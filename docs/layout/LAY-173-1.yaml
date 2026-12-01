@@ -380,6 +380,10 @@ entries:
         name: pr
         contents: 作業 PR ごとの PR ドキュメント
         children:
+          - type: file
+            name: files.yml
+            contents: '`pr/` の Markdown の名前・概要文・タグ'
+            content_types: [file_list]
           - type: folder
             name: '{pr}'
             contents: 1 つの作業 PR の計画書・タスク一覧・要件・確認ログと、テスト結果・反映作業のフォルダ

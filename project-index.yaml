@@ -287,6 +287,24 @@ documents:
       ref: design-schemas/v8.2.0
     records: files
     body_file: path
+  - id: files_pr
+    title: PR ドキュメントの Markdown
+    paths: ["docs/pr/files.yml"]
+    exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png", "*.tsv", "*.jsonl"]
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v8.2.0
+    records: files
+    body_file: path
+  - id: pr_tasks
+    title: PR ドキュメントのタスク一覧
+    paths: ["docs/pr/*/tasks.yaml"]
+    schema:
+      source: ai-monitor
+      path: schemas/pr-tasks.schema.yaml
+      ref: 35f31504bee41fd940b50014314c205b091d910d
+    converter: ai-monitor-pr-tasks
   - id: rule_index
     title: ルール索引のエントリ
     paths: [rules.yaml]
@@ -414,6 +432,9 @@ documents:
 validators:
   - id: rule_index_entry
     run: [rule-inject-validate-entry, --index, rules.yaml]
+converters:
+  - id: ai-monitor-pr-tasks
+    run: [sh, -c, 'PYTHONPATH="$AI_MONITOR_HOME/src" exec uv run --project "$AI_MONITOR_HOME" python -m ai_monitor.design_docs dev-docs-convert']
 nav:
   tabs:
     - title: はじめに
