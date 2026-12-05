@@ -1,0 +1,37 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: changed
+    detail: 案内された複数のルールを 1 回の呼び出しでまとめて参照したとき、返ったルールが全て既読になる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: 止められたルールを参照してから再試行して通る流れは変わらないが、既読の判定の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-11.yaml
+    impact: none
+    detail: 記録が消えた原因の調査対象。原因が圧縮の破棄にあれば changed へ変える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-21.yaml
+    impact: none
+    detail: 記録が消えた原因の調査対象。原因が掃除にあれば changed へ変える
+    depends_on: []
+docs:
+  - page: docs/guide/索引の書式.md
+    new: false
+    change: '`### read_tool` の値の比べ方を、配列は呼び出しの配列が要素を全て含めば一致に修正する'
+    status: todo
+  - page: docs/config/CFG-122-1.yaml
+    new: false
+    change: '`rules[].read_tool.args` の配列の比べ方の記載を修正する'
+    status: todo
+scope_out:
+  - item: project-index で、commit から返した文書にも作業ツリーのファイルの `path`・`scope` を付ける
+    reason: commit の中身と作業ツリーのファイルが違うことがあり、属性を付けない project-index の設計を崩す（Issue の見送った案）
+    plan: none
+  - item: ルール案内の `args`・`read_by` の照合の比べ方
+    reason: 要望は `read_tool` による既読の記録だけで、案内の照合はパターンで要素ごとに比べており同じ問題を持たない
+    plan: none
