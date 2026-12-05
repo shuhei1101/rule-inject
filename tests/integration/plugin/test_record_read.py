@@ -624,6 +624,70 @@ def test_normal_when_read_tool_args_unmatched(
     assert completed.stdout == ""
 
 
+def test_normal_when_read_tool_array_contained(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., dict[str, Any]],
+    rule_file: Callable[..., Path],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    state_dir: Path,
+    session_id: str,
+    read_lines: Callable[[Path], list[str]],
+    read_history: Callable[[], list[dict[str, Any]]],
+) -> None:
+    """`read_tool` の `args` の配列の要素を全て含む配列を指定した呼び出しは、順や余分な要素によらずそのエントリのルールの場所を記録し、要素を含まないエントリは記録しない（正常系）。"""
+    # 準備
+    python = rule_file("python.md")
+    typescript = rule_file("typescript.md")
+    go = rule_file("go.md")
+    index = make_index(
+        index_text(
+            {
+                "rule": str(python),
+                "read_tool": {
+                    "tool": "mcp__docs__search_docs",
+                    "args": '{"filter": {"field": "id", "op": "eq", "values": ["python"]}}',
+                },
+            },
+            {
+                "rule": str(typescript),
+                "read_tool": {
+                    "tool": "mcp__docs__search_docs",
+                    "args": '{"filter": {"field": "id", "op": "eq", "values": ["typescript"]}}',
+                },
+            },
+            {
+                "rule": str(go),
+                "read_tool": {
+                    "tool": "mcp__docs__search_docs",
+                    "args": '{"filter": {"field": "id", "op": "eq", "values": ["go"]}}',
+                },
+            },
+        )
+    )
+    # values の順を索引の並びと変え、索引に無い rust を加え、go を含めない
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={
+            "filter": {"field": "id", "op": "eq", "values": ["typescript", "rust", "python"]},
+            "view": "full",
+        },
+        tool_response="<document># 規約</document>",
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index)
+    # 検証
+    assert sorted(read_lines(state_dir / f"{session_id}.txt")) == sorted(
+        [f"{python}\t{HASH_RULE}", f"{typescript}\t{HASH_RULE}"]
+    )
+    history = read_history()
+    assert sorted(row["location"] for row in history) == sorted([str(python), str(typescript)])
+    assert {row["method"] for row in history} == {"mcp"}
+    assert {row["tool"] for row in history} == {"mcp__docs__search_docs"}
+    assert completed.stdout == ""
+
+
 def test_error_when_prompt_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     hook_payload: Callable[..., dict[str, Any]],
