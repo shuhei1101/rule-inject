@@ -22,7 +22,7 @@ from rule_inject.features.index.service import (
     _argument_values,
     _compile_pattern,
     _glob_match,
-    _json_equal,
+    _json_matches,
     _match_args,
     _match_pattern,
 )
@@ -501,13 +501,6 @@ def test_match_read_tool(make_entry: Callable[..., Any]) -> None:
             {"filter": {"field": "id", "op": "eq", "values": ["python"]}}, id="sections_missing"
         ),
         pytest.param(
-            {
-                "filter": {"field": "id", "op": "eq", "values": ["python"]},
-                "sections": ["命名", "例外"],
-            },
-            id="sections_longer",
-        ),
-        pytest.param(
             {"filter": {"field": "id", "op": "eq", "values": ["go"]}, "sections": ["命名"]},
             id="filter_values_differ",
         ),
@@ -524,6 +517,27 @@ def test_match_read_tool_when_args_unmatched(
     result = match_read_tool(entries, "mcp__docs__search_docs", tool_input)
     # 検証
     assert result == []
+
+
+def test_match_read_tool_when_array_contained(make_entry: Callable[..., Any]) -> None:
+    """引数の配列が `args` の配列の要素を全て含むエントリだけに照合する（正常系）。"""
+    # 準備
+    entries = [
+        make_entry(
+            f"/r/{rule_id}.md",
+            read_tool=ReadTool(
+                tool="mcp__docs__search_docs",
+                args={"filter": {"field": "id", "op": "eq", "values": [rule_id]}},
+                optional_args={},
+            ),
+        )
+        for rule_id in ("python", "typescript", "go")
+    ]
+    tool_input = {"filter": {"field": "id", "op": "eq", "values": ["typescript", "rust", "python"]}}
+    # 実行
+    result = match_read_tool(entries, "mcp__docs__search_docs", tool_input)
+    # 検証
+    assert result == ["/r/python.md", "/r/typescript.md"]
 
 
 def test_match_read_tool_when_tool_unmatched(make_entry: Callable[..., Any]) -> None:
@@ -613,16 +627,35 @@ def test_match_read_tool_when_duplicate(make_entry: Callable[..., Any]) -> None:
     ("actual", "expected"),
     [
         pytest.param({"c": 2, "a": [1, {"b": True}]}, True, id="key_order_differs"),
-        pytest.param({"a": [{"b": True}, 1], "c": 2}, False, id="array_order_differs"),
+        pytest.param({"a": [{"b": True}, 1], "c": 2}, True, id="array_order_differs"),
         pytest.param({"a": [1, {"b": 1}], "c": 2}, False, id="bool_to_number"),
+        pytest.param({"a": [1, {"b": True, "d": 3}], "c": 2}, False, id="object_key_added"),
     ],
 )
-def test_json_equal(actual: Any, expected: bool) -> None:
-    """型を区別して入れ子まで比べる（正常系）。"""
+def test_json_matches(actual: Any, expected: bool) -> None:
+    """型を区別して入れ子まで照合する（正常系）。"""
     # 準備
     written = {"a": [1, {"b": True}], "c": 2}
     # 実行
-    result = _json_equal(written, actual)
+    result = _json_matches(written, actual)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("written", "actual", "expected"),
+    [
+        pytest.param(["b"], ["a", "b", "c"], True, id="contained"),
+        pytest.param([["b"]], [["a", "b"]], True, id="nested_contained"),
+        pytest.param(["b", "d"], ["a", "b", "c"], False, id="partly_missing"),
+        pytest.param([], ["a"], True, id="empty_written"),
+        pytest.param([], "a", False, id="actual_not_array"),
+    ],
+)
+def test_json_matches_when_array_contained(written: Any, actual: Any, expected: bool) -> None:
+    """配列は要素を全て含むかで照合する（正常系）。"""
+    # 実行
+    result = _json_matches(written, actual)
     # 検証
     assert result is expected
 
