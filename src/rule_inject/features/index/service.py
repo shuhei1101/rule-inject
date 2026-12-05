@@ -431,24 +431,22 @@ def match_read_by(
     return list(dict.fromkeys(locations))
 
 
-def _json_equal(written: Any, actual: Any) -> bool:
-    """2 つの JSON の値が等しいかを返却する（真偽値と数値を区別し、オブジェクトはキーの順を問わず、配列は順まで比べる）。"""
+def _json_matches(written: Any, actual: Any) -> bool:
+    """呼び出しの JSON の値が `read_tool.args` の値に該当するかを返却する（真偽値と数値を区別し、オブジェクトはキーの順を問わず、配列は要素を全て含むかで比べる）。"""
     # 真偽値は真偽値とだけ比べる（Python では True == 1 のため型で分ける）
     if isinstance(written, bool) or isinstance(actual, bool):
         return type(written) is type(actual) and written == actual
-    # オブジェクトは同じキーの集合を持ち、キーごとに等しいとき
+    # オブジェクトは同じキーの集合を持ち、キーごとに該当するとき
     if isinstance(written, Mapping):
         return (
             isinstance(actual, Mapping)
             and written.keys() == actual.keys()
-            and all(_json_equal(value, actual[key]) for key, value in written.items())
+            and all(_json_matches(value, actual[key]) for key, value in written.items())
         )
-    # 配列は同じ長さで、要素が順に等しいとき
+    # 配列は written の要素が全て actual のどれかの要素に該当するとき（順と余分な要素は問わない）
     if isinstance(written, list):
-        return (
-            isinstance(actual, list)
-            and len(written) == len(actual)
-            and all(_json_equal(left, right) for left, right in zip(written, actual, strict=True))
+        return isinstance(actual, list) and all(
+            any(_json_matches(element, candidate) for candidate in actual) for element in written
         )
     # 数値は数値と、文字列・null は同じ型とだけ比べる
     if isinstance(written, int | float):
@@ -457,9 +455,9 @@ def _json_equal(written: Any, actual: Any) -> bool:
 
 
 def _read_tool_matches(read_tool: ReadTool, tool_name: str, tool_input: Mapping[str, Any]) -> bool:
-    """呼び出しが `read_tool` に一致するか（`args` の全てのキーが最上位にあり値が等しい。`optional_args` は確認しない）。"""
+    """呼び出しが `read_tool` に一致するか（`args` の全てのキーが最上位にあり値が該当する。`optional_args` は確認しない）。"""
     return read_tool.tool == tool_name and all(
-        key in tool_input and _json_equal(value, tool_input[key])
+        key in tool_input and _json_matches(value, tool_input[key])
         for key, value in read_tool.args.items()
     )
 
