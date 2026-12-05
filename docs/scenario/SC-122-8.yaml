@@ -258,6 +258,46 @@ scenarios:
       - そのセッションの既読の記録に、ルールの場所と、読んだ時点のルールの本文のハッシュが載っている
       - そのセッションの既読の履歴に、読み方が `mcp` でツール名 `mcp__docs__search_docs` とルールの場所を持つ行がある
     test: test_normal_when_read_by_guided_tool
+  - name: 正常シナリオ（案内された複数のルールを 1 回の呼び出しで参照する）
+    setup:
+      - name: Mock
+        description: 案内されたツールと引数で読むシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}` と、テストが用意する stdio の MCP サーバー）
+        notes: ツール `search_docs` は、`filter` の `values` に並べた ID ごとに、ルールの本文全体を `path`・`scope` の属性を持たない `<document>` で包んで返却する（作業場所が配信元の外で、commit から文書を返却する状態）
+      - name: ルールの本文
+        description: ローカルに配置したルールの Markdown を 4 つ
+      - name: 索引
+        description: 4 つのルールの場所ごとに、ルールを参照する MCP のツール（`mcp__docs__search_docs`）と、`filter` の `values` にそのルールの ID 1 件だけを持つ引数を記載し、`read_by` を持たないエントリを 4 つ持つ YAML
+      - name: 操作
+        description: プロンプトで、`search_docs` を `filter` の `values` に 4 つ目を除く 3 つの ID を並べた引数で 1 回呼ぶよう指示する
+        notes: '`--allowedTools` で `mcp__docs__search_docs` を許可し、Read と Bash を `--disallowedTools` で除外して読み方を 1 つに定める'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant DOC as 文書の MCP サーバー
+        participant P as PostToolUse フック
+        participant IDX as 索引
+        participant ST as 既読の記録
+        participant HS as 既読の履歴
+
+        CC->>DOC: search_docs（3 つの ID を並べた引数）
+        DOC-->>CC: 属性の無い document で包んだ 3 つのルールの本文
+        CC->>P: MCP のツールの名前・入力と結果
+        P->>IDX: ツール名と引数が、参照するツールと引数の記載に一致するエントリを検索する
+        IDX-->>P: 3 つのルールの場所
+        P->>P: ルールの本文のハッシュを取る
+        P->>ST: そのセッションの既読に 3 つの場所とハッシュを追加する
+        P->>HS: 時刻・読み方・ツール名・ルールの場所を 3 行追加する
+      ```
+
+      <!-- /map -->
+    expected:
+      - そのセッションの既読の記録に、3 つのルールの場所と、参照した時点のそれぞれの本文のハッシュが載っている
+      - そのセッションの既読の履歴に、読み方が `mcp` でツール名 `mcp__docs__search_docs` と 3 つのルールの場所をそれぞれ持つ行がある
+      - 4 つ目のルールの場所は、そのセッションの既読の記録にも既読の履歴にも載っていない
+    test: test_normal_when_read_rules_by_one_guided_call
 lead: ルールの本文を読んだ後にフックがその場所を既読として記録する流れを示し、既読の記録の判定を変えるときに参照する。
 primary_actor: Claude Code のセッション
 trigger: Read か Bash のツールが索引に載ったルールの場所を読み終えるか、MCP のツールの呼び出しが終わる

@@ -571,7 +571,7 @@ functions:
       description: 一致したルールの場所（索引の順。重なりを落とす）
     process: |-
       1. `read_tool` を持ち、`read_tool.tool` が `tool_name` と同じ（パターンでなく文字列の一致）エントリを選ぶ
-      2. `read_tool.args` の全てのキーが `tool_input` の最上位にあり、値が JSON の値として等しい（`_json_equal`）エントリだけを残す（`tool_input` の他のキーは確認しない。`args` が空なら残す）
+      2. `read_tool.args` の全てのキーが `tool_input` の最上位にあり、値が JSON の値として該当する（`_json_matches`）エントリだけを残す（`tool_input` の他のキーは確認しない。`args` が空なら残す）
       3. `read_tool.optional_args` と、エントリの `tools`・`args`・`read_by` は確認しない
       4. 同じ `location` を 1 件にまとめる（並びは保つ）
     unit_tests:
@@ -584,7 +584,7 @@ functions:
       - name: test_match_read_tool_when_args_unmatched
         case: 正常
         summary: 引数の値が違うか無ければ適用しない
-        condition: '同じエントリ、`sections` が `["例外"]`・`sections` が無い・`sections` が `["命名", "例外"]`・`filter.values` が `["go"]` の引数（4 通りをパラメータ化）'
+        condition: '同じエントリ、`sections` が `["例外"]`・`sections` が無い・`filter.values` が `["go"]` の引数（3 通りをパラメータ化）'
         mock: なし
         expected: 空
       - name: test_match_read_tool_when_tool_unmatched
@@ -617,6 +617,12 @@ functions:
         condition: 同じ `location` でどちらも一致する `read_tool` を持つ 2 エントリ
         mock: なし
         expected: 場所 1 件
+      - name: test_match_read_tool_when_array_contained
+        case: 正常
+        summary: 引数の配列が `args` の配列の要素を全て含むエントリだけに適用する
+        condition: '`read_tool` が `mcp__docs__search_docs` と `{"filter": {"field": "id", "op": "eq", "values": ["{ID}"]}}`（ID は `python`・`typescript`・`go`）の 3 エントリ、`filter.values` が `["typescript", "rust", "python"]` の引数'
+        mock: なし
+        expected: '`python`・`typescript` のエントリの場所 2 件（索引の順）'
   - name: _match_args
     title: 引数の条件の照合
     container: features/index/service.py
@@ -922,11 +928,11 @@ functions:
         condition: '`"tags"`・`{"tags": ["a"]}`・`{"and": "x"}` と `tags`（パラメータ展開）'
         mock: なし
         expected: 空
-  - name: _json_equal
-    title: JSON の値の比較
+  - name: _json_matches
+    title: JSON の値の照合
     container: features/index/service.py
     usecase: ルールを読んだことが記録される
-    summary: 2 つの JSON の値が等しいかを返却する（`match_read_tool` が使用する）
+    summary: 呼び出しの JSON の値が `read_tool.args` の値に該当するかを返却する（`match_read_tool` が使用する）
     kind: 関数
     scope: internal
     args:
@@ -942,16 +948,22 @@ functions:
         description: 呼び出しの引数の値
     returns:
       type: bool
-      description: 等しければ True
+      description: 該当すれば True
     process: |-
-      1. 真偽値は真偽値とだけ、数値は数値（真偽値を除く）とだけ、文字列・null は同じ型とだけ `==` で比べる
-      2. オブジェクトは同じキーの集合を持ち、キーごとに等しいときに等しい（キーの順は問わない）
-      3. 配列は同じ長さで、要素が順に等しいときに等しい
+      1. 真偽値は真偽値とだけ、数値は数値（真偽値を除く）とだけ、文字列・null は同じ型とだけ `==` で比べ、等しいときに該当する
+      2. オブジェクトは同じキーの集合を持ち、キーごとに該当するときに該当する（キーの順は問わない）
+      3. 配列は `actual` も配列で、`written` の要素が全て `actual` のどれかの要素に該当するときに該当する（順と `actual` の余分な要素は問わない。`written` が空の配列なら、`actual` が配列であれば該当する）
     unit_tests:
-      - name: test_json_equal
+      - name: test_json_matches
         case: 正常
-        summary: 型を区別して入れ子まで比べる
-        condition: '`{"a": [1, {"b": true}], "c": 2}` と、キーの順だけが違う値・配列の順を変えた値・`true` を `1` にした値'
+        summary: 型を区別して入れ子まで照合する
+        condition: '`{"a": [1, {"b": true}], "c": 2}` と、キーの順だけが違う値・配列の順を変えた値・`true` を `1` にした値・オブジェクトにキーを加えた値'
         mock: なし
-        expected: 1 つ目は True、2 つ目と 3 つ目は False
+        expected: 1 つ目と 2 つ目は True、3 つ目と 4 つ目は False
+      - name: test_json_matches_when_array_contained
+        case: 正常
+        summary: 配列は要素を全て含むかで照合する
+        condition: '`written` が `["b"]` で `actual` が `["a", "b", "c"]`、`written` が `[["b"]]` で `actual` が `[["a", "b"]]`、`written` が `["b", "d"]` で `actual` が `["a", "b", "c"]`、`written` が `[]` で `actual` が `["a"]`、`written` が `[]` で `actual` が `"a"`（パラメータ化）'
+        mock: なし
+        expected: 1・2・4 つ目は True、3・5 つ目は False
 lead: 索引の読み込みと、操作の対象やツールの呼び出しとエントリの照合、エントリのバージョンの関数を定め、ルールの照合を修正するときに参照する。
