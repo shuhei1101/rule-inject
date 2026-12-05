@@ -646,6 +646,45 @@ flows:
       - 'ログに `operation: write_record` の行と `operation: read_prompt` の行（`path` が削除したプロンプトファイル）がある'
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable
+  - name: 正常系（参照するツールの配列の要素を含む引数で参照する）
+    summary: '`read_tool` の `args` の配列の要素を全て含む配列を指定した呼び出しは、順や余分な要素によらずそのエントリのルールの場所を記録し、要素を含まないエントリは記録しない'
+    setup:
+      - name: Mock
+        description: なし（フックを子プロセスとして起動し、標準入力へ JSON を指定する）
+      - name: 索引
+        description: '3 つのルールの場所ごとに、`read_tool` に `tool: mcp__docs__search_docs` と `args` の JSON の文字列 `{"filter": {"field": "id", "op": "eq", "values": ["{ID}"]}}`（ID は `python`・`typescript`・`go`）を持ち、`read_by` を持たないエントリを 3 つ持つ'
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: '`tool_name: mcp__docs__search_docs`、`tool_input` は `{"filter": {"field": "id", "op": "eq", "values": ["typescript", "rust", "python"]}, "view": "full"}`、`tool_response` は `path`・`scope` の属性を持たない `<document>` で包んだ文字列'
+        notes: '`values` の順を索引の並びと変え、索引に無い `rust` を加え、`go` を含めない'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant IDX as 索引
+        participant ST as 記録ファイル
+        participant HS as 既読の履歴
+
+        CC->>P: 標準入力（MCP のツール名・引数・結果）
+        P->>P: 結果から文書を取り出す（属性が無いため場所を取らない）
+        P->>IDX: read_tool に一致するエントリを選ぶ（python・typescript）
+        P->>P: 2 つのルールの本文のハッシュを取る
+        P->>ST: 2 つのルールの場所とハッシュを追記する
+        P->>HS: 読み方 mcp の行を 2 行追記する
+        P-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルに、`python`・`typescript` のルールの場所とそれぞれのファイルの SHA-256 の行が 1 行ずつある
+      - 記録ファイルに、`go` のルールの場所の行が無い
+      - '既読の履歴に、`method: mcp`・`tool: mcp__docs__search_docs` で `location` が `python`・`typescript` のルールの場所の行が 1 行ずつあり、`go` の行が無い'
+      - 標準出力が空
+    test: test_normal_when_read_tool_array_contained
 lead: Read・Bash・MCP のツールで全体を読んだルールの場所を本文のハッシュと一緒に既読として記録するフックを定め、既読の判定を修正するときに参照する。
 idempotent: true
 side_effects: そのセッションの既読の記録ファイルへルールの場所と本文のハッシュを 1 行ずつ追記し、既読の履歴ファイルへ同じ場所の行を 1 行ずつ追記する
@@ -741,8 +780,8 @@ constraints:
     constraint: ルール案内の制約「設定ファイル」と同じく読む。使用するキーは `global.indexes`・`global.state_dir`・`global.log_dir` と `projects`
     notes: '-'
   - item: 参照するツールの一致
-    constraint: '`read_tool` の `tool` がツールの完全名と同じで、`args`（JSON のオブジェクト）に記載した全てのキーが `tool_input` の最上位にあり、値が JSON の値として等しいときに一致とする。オブジェクトはキーの順を問わず、配列は順まで同じで、真偽値と数値は区別する。`tool_input` が `args` に無いキーを持っていても一致とする。`args` を持たない `read_tool` は、ツールの完全名が同じなら一致とする。`optional_args` は照合に使用しない（省いても、違う値でも一致とする）'
-    notes: パターンでなく値で比べる（`*`・`re:` も文字どおりの値）。Claude Code が既定値の引数を加えて呼んでも既読にするため、`tool_input` の余分なキーは問わない
+    constraint: '`read_tool` の `tool` がツールの完全名と同じで、`args`（JSON のオブジェクト）に記載した全てのキーが `tool_input` の最上位にあり、値が JSON の値として該当するときに一致とする。オブジェクトは同じキーの集合を持ち（キーの順は問わない）キーごとの値が該当し、配列は `args` の配列の要素が全て `tool_input` の配列のどれかの要素に該当する（順と、`tool_input` の配列の余分な要素は問わない。入れ子の配列も同じ）ときに該当する。文字列・数値・真偽値・`null` は等しいときに該当し、真偽値と数値は区別する。`tool_input` が `args` に無いキーを持っていても一致とする。`args` を持たない `read_tool` は、ツールの完全名が同じなら一致とする。`optional_args` は照合に使用しない（省いても、違う値でも一致とする）'
+    notes: 'パターンでなく値で比べる（`*`・`re:` も文字どおりの値）。Claude Code が既定値の引数を加えて呼んでも既読にするため、`tool_input` の余分なキーは問わない。案内された複数のルールを 1 回の呼び出しで参照してもそれぞれを既読にするため、配列は要素を含むかで比べる（`values: ["a", "b"]` の呼び出しは `values: ["b"]` の `args` に一致する）'
   - item: 文面の原本
     constraint: '`additionalContext` の文面（既読にできなかった通知・既読の履歴に書き込めなかった通知・設定ファイルが読めない通知・想定外の例外の通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
 identifier: record_read
