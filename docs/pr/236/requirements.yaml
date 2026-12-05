@@ -12,12 +12,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-122-11.yaml
     impact: none
-    detail: 記録が消えた原因の調査対象。原因が圧縮の破棄にあれば changed へ変える
+    detail: 記録が消えたのはこのシナリオどおりの自動圧縮の破棄で、流れは変わらない
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-21.yaml
     impact: none
-    detail: 記録が消えた原因の調査対象。原因が掃除にあれば changed へ変える
+    detail: 記録が消えた原因ではなかった（原因は自動圧縮の破棄）。流れは変わらない
     depends_on: []
 docs:
   - page: docs/guide/索引の書式.md
