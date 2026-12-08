@@ -1,0 +1,112 @@
+id: LIB-122-7
+visibility: internal
+title: basedpyright
+kind: CLI
+lead: pyright を基にした Python の型検査器。明示の `Any` を検知するルールと、既存の違反を記録して新規の違反だけで失敗させるベースラインを持つ。
+version:
+  current: 1.40.2
+  latest: 1.40.2
+  checked_on: '2026-12-08'
+  source: pyproject.toml
+  pinning: 範囲（`>=1.40.2,<1.41`。`--baselinemode` が experimental のため minor までで固定する）
+catalogs:
+  - name: コマンド
+    version: 1.40.2
+    entries:
+      - name: basedpyright
+        kind: コマンド
+        purpose: pyproject.toml の `[tool.basedpyright]` の設定で型検査を実行する
+        description: 違反が無ければ終了コード 0、違反があれば 1、設定の誤りか lock の違反は 3 を返却する。
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+        params:
+          - name: --writebaseline
+            type: フラグ
+            required: false
+            description: 今の違反を `.basedpyright/baseline.json` に書き込む
+            verification_state: verified
+            verified_at: '2026-12-08T19:45:00+09:00'
+          - name: --baselinemode
+            type: '`auto` / `lock` / `discard`'
+            required: false
+            default: '`auto`（CI の環境変数があれば `lock`）'
+            description: '`lock` は、ベースラインに入った違反が減っていてベースラインを更新していないときも終了コード 3 で失敗する'
+            notes: experimental。CI を判定できない環境のため、lint の層では `lock` を明示する
+            verification_state: verified
+            verified_at: '2026-12-08T19:45:00+09:00'
+          - name: --outputjson
+            type: フラグ
+            required: false
+            description: 違反をルール名つきの JSON で出力する
+            verification_state: docs_only
+  - name: 設定
+    version: 1.40.2
+    entries:
+      - name: typeCheckingMode
+        kind: 設定のキー
+        purpose: '`strict` で厳格な検査の規則をまとめて有効にする'
+        description: '`strict` にしただけでは `reportExplicitAny` は有効にならない。'
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+      - name: reportExplicitAny
+        kind: 設定のキー
+        purpose: 明示の `Any`（型引数・`Callable[..., Any]`・type 文・TypedDict や pydantic のフィールドの中を含む）を検知する
+        description: '`"error"` を明示して有効にする。'
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+      - name: reportIgnoreCommentWithoutRule
+        kind: 設定のキー
+        purpose: 'ルール名の無い `# pyright: ignore` を違反にする'
+        description: ルール名の有無だけを検査し、理由の本文は検査しない。
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+      - name: reportUnnecessaryTypeIgnoreComment
+        kind: 設定のキー
+        purpose: 不要になった ignore のコメントを違反にする
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+      - name: executionEnvironments
+        kind: 設定のキー
+        purpose: フォルダごとにルールの重さを上書きする
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+      - name: '# pyright: ignore[reportExplicitAny] {理由}'
+        kind: コメント
+        purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する
+        description: 括弧の後ろに理由の文字を続けても抑止として扱う。
+        verification_state: verified
+        verified_at: '2026-12-08T19:45:00+09:00'
+limitations:
+  - item: 抑止の理由
+    content: 抑止のコメントの理由の本文の有無は検査しない
+  - item: ベースラインの照合
+    content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る
+selection:
+  candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）を比べた。ty・pyright は明示の `Any` を検知するルールが無いため除外した。
+  decision: ベースラインを本体が持ち、違反を修正するとローカルの実行で自動で減り、lock で新規の違反と更新漏れの両方で失敗する。mypy はベースラインを外部ツールの文字列照合に頼り、pydantic 2.13.5 で `BaseModel` のサブクラスに誤検知が出る。pyrefly はベースラインが試験段階で、既定の照合では新規の `Any` を見逃す。
+  consequences: mypy は置き換えて併用しない。抑止の理由の有無は型検査器とは別の検査で止める。strict で出る `Any` 以外の既存の違反もベースラインに入る。
+purl: pkg:pypi/basedpyright
+upstream: detachhead/basedpyright
+supplier: DetachHead
+license: MIT（商用利用可）
+official_url: https://github.com/detachhead/basedpyright
+docs_url: https://docs.basedpyright.com/
+install: |-
+  ```bash
+  uv add --dev 'basedpyright>=1.40.2,<1.41'
+  ```
+
+  依存の `nodejs-wheel-binaries` が Node を同梱するため、システムに Node は要らない。
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+  - docs/test-procedure/TP-122-1.yaml
+verification:
+  state: 済
+  date: '2026-12-08'
+  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した'
+tags:
+  - name: tool:basedpyright
+    main: true
+  - name: topic:型
