@@ -33,3 +33,4 @@
 | --- | --- | --- |
 | モジュール構成設計 | `d2bd7d2..5f79c6c` | - |
 | モジュール構成設計（レビュー指摘への対応） | `5f79c6c..a2b3267` | `search_rules`・`write_index_entry` の公開する入力の Schema の固定（MOD-122-37） |
+| フォルダ構成（マージ前の設計書の検証） | `a2b3267..c2e6622` | `.basedpyright/baseline.json` のエントリの追加（LAY-173-1） |
