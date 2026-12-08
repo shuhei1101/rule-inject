@@ -98,3 +98,45 @@ def test_parse_settings_when_removed_key() -> None:
     # 実行・検証
     with pytest.raises(ValueError, match=re.compile(r"\d+行目.*global-setup")):
         parse_settings("global:\n  server_port: 9000\n")
+
+
+def test_parse_settings_when_every_key() -> None:
+    """キーの定義の全てのキーを読み込み、型と一致する（正常系）。"""
+    from rule_inject.shared.settings_keys import (
+        GLOBAL_KEY_SPECS,
+        PROJECT_KEY_SPECS,
+        GlobalTable,
+        ProjectTable,
+    )
+
+    # 準備
+    text = (
+        "global:\n"
+        "  indexes: [a.yaml]\n"
+        "  state_dir: /s/state\n"
+        "  log_dir: /s/logs\n"
+        "  record_retention_days: 30\n"
+        "  log_retention_days: 3\n"
+        "  dev_docs_url: http://127.0.0.1:8786/mcp\n"
+        "  server_service: rule-inject\n"
+        "projects:\n"
+        "  - match: repo\n"
+        "    indexes: [b.yaml]\n"
+    )
+    # 実行
+    result = parse_settings(text)
+    # 検証
+    assert result == {
+        "global": {
+            "indexes": ["a.yaml"],
+            "state_dir": "/s/state",
+            "log_dir": "/s/logs",
+            "record_retention_days": "30",
+            "log_retention_days": "3",
+            "dev_docs_url": "http://127.0.0.1:8786/mcp",
+            "server_service": "rule-inject",
+        },
+        "projects": [{"match": "repo", "indexes": ["b.yaml"]}],
+    }
+    assert set(GlobalTable.__annotations__) == {spec.name for spec in GLOBAL_KEY_SPECS}
+    assert set(ProjectTable.__annotations__) == {spec.name for spec in PROJECT_KEY_SPECS}

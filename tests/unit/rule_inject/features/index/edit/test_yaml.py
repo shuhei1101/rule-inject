@@ -89,3 +89,37 @@ def test_to_yaml_value_when_read_tool() -> None:
     assert parse_index(text)[1] == [
         {"rule": "a.md", "read_tool": {"tool": "mcp__docs__search_docs", "args": arguments}}
     ]
+
+
+def test_to_yaml_value_when_every_entry_key() -> None:
+    """キーの定義の全てのキーを書き出し、フックの読み取りで同じ値に戻る（正常系）。"""
+    from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
+    from rule_inject.features.index.types import ENTRY_KEYS
+
+    # 準備
+    values = {
+        "rule": "a.md",
+        "paths": ["**/*.py"],
+        "exclude": ["**/tests/**"],
+        "tools": ["mcp__docs__*"],
+        "args": {"kind": ["rule"]},
+        "on": ["read", "write"],
+        "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}],
+        "read_tool": {
+            "tool": "mcp__docs__search_docs",
+            "args": '{"q": "a"}',
+            "optional_args": '{"view": "full"}',
+        },
+        "enabled": True,
+        "name": "a",
+    }
+    entry = CommentedMap()
+    for key in ENTRY_KEYS:
+        entry[key] = to_yaml_value(key, values[key])
+    document = CommentedMap()
+    document["rules"] = CommentedSeq([entry])
+    buffer = io.StringIO()
+    # 実行
+    round_trip_yaml().dump(document, buffer)
+    # 検証
+    assert parse_index(buffer.getvalue())[1] == [{**values, "enabled": "true"}]

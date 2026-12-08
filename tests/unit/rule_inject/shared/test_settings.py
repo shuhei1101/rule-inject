@@ -551,3 +551,30 @@ def test_load_settings_when_invalid_server_service(
     # 実行・検証
     with pytest.raises(SettingsReadError, match=r"global\.server_service"):
         load_settings(env)
+
+
+def test_load_settings_when_key_specs(
+    project_dir: Path,
+    make_settings: Callable[..., Path],
+) -> None:
+    """global のキーの定義と Settings が一致する（正常系）。"""
+    from rule_inject.shared.settings import Settings
+    from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS
+
+    # 準備
+    config = make_settings("")
+    env = {"RULE_INJECT_CONFIG": str(config), "CLAUDE_PROJECT_DIR": str(project_dir)}
+    # 実行
+    settings = load_settings(env)
+    # 検証
+    assert {spec.name for spec in GLOBAL_KEY_SPECS} <= set(Settings.__dataclass_fields__)
+    assert settings.record_retention_days == 30
+    assert settings.log_retention_days == 3
+    assert settings.dev_docs_url == "http://127.0.0.1:8786/mcp"
+    assert settings.server_service == "rule-inject"
+    assert {spec.name: spec.default for spec in GLOBAL_KEY_SPECS if spec.default is not None} == {
+        "record_retention_days": 30,
+        "log_retention_days": 3,
+        "dev_docs_url": "http://127.0.0.1:8786/mcp",
+        "server_service": "rule-inject",
+    }

@@ -251,3 +251,14 @@ def test_update_server_when_failed(
         )
     control.begin_update()
     assert control.restarting is False
+
+
+def test_reload_settings_when_key_specs() -> None:
+    """応答の項目が global のキーの定義と一致する（正常系）。"""
+    from rule_inject.server.types import ReloadSettingsResult
+    from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS
+
+    # 実行
+    fields = set(ReloadSettingsResult.model_fields) - {"success", "output", "config_path"}
+    # 検証
+    assert fields == {spec.name for spec in GLOBAL_KEY_SPECS if spec.reported}

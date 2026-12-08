@@ -265,3 +265,49 @@ def test_parse_index_when_name_empty() -> None:
     # 実行・検証
     with pytest.raises(ValueError, match=r"^3行目: name は空でない文字列で記載してください$"):
         parse_index(text)
+
+
+EVERY_ENTRY_KEY_INDEX = """\
+rules:
+  - rule: /r/a.md
+    paths: ["**/*.py"]
+    exclude: ["**/tests/**"]
+    tools: ["mcp__docs__*"]
+    args:
+      kind: [rule]
+    on: [read, write]
+    read_by:
+      - tools: [mcp__docs__get_doc]
+        args:
+          path: ["*.md"]
+    read_tool:
+      tool: mcp__docs__search_docs
+      args: '{"q": "a"}'
+      optional_args: '{"view": "full"}'
+    enabled: true
+    name: a
+"""
+
+
+def test_parse_index_when_every_entry_key() -> None:
+    """キーの定義の全てのキーを読み込み、型と一致する（正常系）。"""
+    from rule_inject.features.index.types import (
+        ENTRY_KEYS,
+        READ_BY_KEYS,
+        READ_TOOL_KEYS,
+        RawEntry,
+        RawReadBy,
+        RawReadTool,
+    )
+
+    # 実行
+    _, entries = parse_index(EVERY_ENTRY_KEY_INDEX)
+    # 検証
+    entry = entries[0]
+    assert tuple(entry) == ENTRY_KEYS
+    assert set(RawEntry.__annotations__) == set(ENTRY_KEYS)
+    assert RawEntry.__required_keys__ == frozenset({"rule"})
+    assert tuple(entry["read_by"][0]) == READ_BY_KEYS
+    assert set(RawReadBy.__annotations__) == set(READ_BY_KEYS)
+    assert tuple(entry["read_tool"]) == READ_TOOL_KEYS
+    assert set(RawReadTool.__annotations__) == set(READ_TOOL_KEYS)
