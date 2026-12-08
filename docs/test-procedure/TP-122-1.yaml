@@ -49,12 +49,13 @@ layers:
       basedpyright は `--baselinemode=lock` で実行し、ベースラインに無い違反と、違反が減ったのにベースラインを更新していないときに失敗する。
     prerequisites:
       - 検査の設定は `pyproject.toml` の `[tool.ruff]`・`[tool.basedpyright]`・`[tool.ty]`・`[tool.importlinter]` が持つ。basedpyright のベースラインは `.basedpyright/baseline.json`
+      - '`[tool.basedpyright]` は `enableTypeIgnoreComments = false` にし、`# type: ignore` を basedpyright の抑止として扱わない'
       - 違反を修正してベースラインの違反が減ったら、`uv run basedpyright --writebaseline` でベースラインを更新して commit する
-      - '理由の無い抑止の検査は、`# pyright: ignore[...reportExplicitAny...]`・`# noqa: ... ANN401` の後ろに理由が無い行と、`# pyright: reportExplicitAny=false` の行を検出したときに失敗する'
+      - '抑止の検査は、ファイル単位の `# pyright:` のコメント（`ignore` 以外。`basic`・`strict`・ルールの重さの指定）と `# ruff: noqa` を値によらず検出し、行単位は `# pyright: ignore[...reportExplicitAny...]`（`ignore` と `[` の間の空白も検出する）・`# noqa: ... ANN401` の後ろに理由が無い行を検出して失敗する'
       - mdmark check は Node 24 以降の `npx` で mdmark の develop の最新を参照する。固定するときは `#develop` をタグ（`#v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA に替える。タグに固定するときは `docs/mdmark.config.yaml`・`docs/guide/mdmark.config.yaml` の `version` も同じタグにする
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nE '#[[:space:]]*(pyright:[[:space:]]*ignore\[[^]]*reportExplicitAny[^]]*\]|noqa:[[:space:]]*[A-Z0-9, ]*ANN401[A-Z0-9, ]*)$|#[[:space:]]*pyright:[[:space:]]*reportExplicitAny[[:space:]]*=[[:space:]]*false' -- '*.py' || rc=1; uv run lint-imports || rc=1; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; (cd docs/guide && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP '#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*reportExplicitAny[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$' -- '*.py' || rc=1; uv run lint-imports || rc=1; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; (cd docs/guide && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
       ```
 notes:
   画面の起動: |-

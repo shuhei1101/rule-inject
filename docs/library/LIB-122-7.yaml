@@ -76,6 +76,12 @@ catalogs:
         description: 括弧の後ろに理由の文字を続けても抑止として扱う。
         verification_state: verified
         verified_at: '2026-12-08T19:45:00+09:00'
+      - name: enableTypeIgnoreComments
+        kind: 設定のキー
+        purpose: '`false` で `# type: ignore` を抑止として扱わず、`# type: ignore` の行の明示の `Any` も `reportExplicitAny` で検知する'
+        description: '既定は `true` で、`# type: ignore` がその行の全ての違反を抑止する。'
+        verification_state: verified
+        verified_at: '2026-12-08T20:30:00+09:00'
 limitations:
   - item: 抑止の理由
     content: 抑止のコメントの理由の本文の有無は検査しない
