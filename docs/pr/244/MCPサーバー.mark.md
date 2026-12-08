@@ -33,3 +33,23 @@
 | --- | --- | --- |
 | モジュール構成設計 | `88db8d0..06f3c02` | - |
 | モジュール構成設計 | `999d1ef..c8bf03f` | レビューの指摘の修正 |
+
+## テスト結果
+
+### 単体
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/unit/` | 全実行 | 実行のみ | ✅ | 636 テスト pass<br>`テスト結果/20261208191414_238f528_単体テスト.log`<br>lint: `テスト結果/20261208191414_238f528_lint.log` |
+
+### 結合テストの実行範囲
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `src/rule_inject/server/__main__.py` | R7 | `tests/integration/server/test_server_start.py` | - |
+| `src/rule_inject/server/admin_tools.py` | R7 | `tests/integration/server/test_reload_settings.py`・`tests/integration/server/test_get_server_status.py` | - |
+| `src/rule_inject/server/prompts.py` | R7 | `tests/integration/server/test_server_start.py` | - |
+| `src/rule_inject/server/tools.py` | R7 | `tests/integration/server/test_list_rules.py`・`tests/integration/server/test_search_rules.py` | - |
+| `src/rule_inject/server/types.py` | R7 | `tests/integration/server/` | - |
+
+設定ファイル・索引の読み取りの実行範囲と理由は [プラグイン](./プラグイン.mark.md) の `### 結合テストの実行範囲` に記載した。
