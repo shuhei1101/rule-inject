@@ -42,9 +42,9 @@ data_models:
         type: str
         description: MCP のツールの完全名
       - name: args
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         description: 引数のオブジェクト（索引に記載したキーの順）
       - name: optional_args
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         description: '省略してよい引数のオブジェクト（空なら `（省略可: ...）` を付けない）'
 lead: 案内に使用するルールと、組み立てた案内文・記載したルールの場所のデータモデルを定め、案内の組み立てを修正するときに参照する。

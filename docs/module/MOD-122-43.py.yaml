@@ -120,7 +120,7 @@ functions:
         passing: keyword
         description: MCP のツールの完全名
       - name: arguments
-        type: dict[str, Any] | None
+        type: dict[str, JsonValue] | None
         required: false
         default: None
         passing: keyword
@@ -182,7 +182,7 @@ functions:
         passing: keyword
         description: 書き込む索引の場所
       - name: entry
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: keyword
         description: 書き込むキーと値

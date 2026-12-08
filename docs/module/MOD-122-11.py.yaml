@@ -57,12 +57,12 @@ functions:
         passing: positional
         description: エントリのキー
       - name: value
-        type: Any
+        type: JsonValue
         required: true
         passing: positional
         description: ツールの引数の `entry` の値
     returns:
-      type: Any
+      type: object
       description: '`CommentedSeq`・`CommentedMap` か、受けたままの値'
     process: |-
       1. 文字列のリストは 1 行のフロー形式（`fa.set_flow_style()`）の `CommentedSeq` にする（`LIST_ENTRY_KEYS` のキー。`paths`・`exclude`・`tools`・`on`）

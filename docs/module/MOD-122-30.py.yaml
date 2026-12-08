@@ -14,7 +14,7 @@ functions:
     inherits: HookHandler
     args:
       - name: payload
-        type: dict[str, Any]
+        type: JsonObject
         required: true
         passing: positional
         description: SessionStart の入力
@@ -24,7 +24,7 @@ functions:
         passing: positional
         description: 環境変数
     returns:
-      type: dict[str, Any] | None
+      type: HookOutput | None
       description: '起動を依頼したときだけ `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": build_server_start_notice(サービス名)}}`。それ以外は None（出力しない）'
     process: |-
       1. `payload` の `session_id` が `is_valid_session_id` にヒットすればログの `session_id` に使用し、ヒットしなければ None にする（形式に合わなくても補助はする）

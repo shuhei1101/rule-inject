@@ -78,10 +78,10 @@ data_models:
         type: str
         description: 呼ばれた・呼ばれるツールの名前
       - name: tool_input
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         description: ツールの入力。組み込みのツールは下の入力の型で受け、MCP のツールは引数のまま照合する
       - name: tool_response
-        type: NotRequired[Any]
+        type: NotRequired[JsonValue]
         description: ツールの結果。組み込みのツールは下の結果の型で受け、MCP のツールは文字列・辞書・リストのまま扱う
   - name: FilePathInput
     title: ファイルのパスの入力

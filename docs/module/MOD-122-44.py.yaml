@@ -232,22 +232,22 @@ data_models:
         type: str | None
         description: '`hook_error` の理由'
       - name: violations
-        type: list[dict[str, str]]
+        type: list[ViolationReport]
         description: '`violation` の `location`・`reason`'
       - name: missing_rules
-        type: list[dict[str, Any]]
+        type: list[MissingRuleReport]
         description: '`missing_rule` の `position`・`rule`（理由に入れた解いた場所）'
       - name: skipped_entries
-        type: list[dict[str, Any]]
+        type: list[SkippedEntryReport]
         description: '`skipped_entry` の `position`・`reason`'
       - name: origin
         type: Literal["global", "project"]
         description: 索引の出所。`Settings.project_indexes` に入っていれば `project`
       - name: unmatched_paths
-        type: list[dict[str, Any]]
+        type: list[UnmatchedPathReport]
         description: '`unmatched_path` の `position`・`rev`・`rule`（理由に入れた解いた場所）'
       - name: unused_tag_patterns
-        type: list[dict[str, Any]]
+        type: list[UnusedTagPatternReport]
         description: 使用されていないタグのパターンの `position`・`rev`・`location`・`key`・`pattern`（`TagPattern.pattern.source`）
         default: 空のリスト
   - name: CheckIndexesResult
@@ -602,4 +602,86 @@ data_models:
       - name: steps
         type: list[str]
         description: '`plan_migrations` の結果。`migration_required` 以外は空'
+  - name: ViolationReport
+    title: スキーマの違反
+    container: server/types.py
+    usecase: 索引をチェックする
+    role: DTO
+    summary: '`IndexReport.violations` の 1 件'
+    properties:
+      - name: location
+        type: str
+        description: 違反した箇所
+      - name: reason
+        type: str
+        description: 違反の理由
+  - name: MissingRuleReport
+    title: ルールの無いエントリ
+    container: server/types.py
+    usecase: 索引をチェックする
+    role: DTO
+    summary: '`IndexReport.missing_rules` の 1 件'
+    properties:
+      - name: position
+        type: int
+        description: エントリの位置
+      - name: rule
+        type: str
+        description: 解いたルールの場所
+  - name: SkippedEntryReport
+    title: 読み飛ばしたエントリ
+    container: server/types.py
+    usecase: 索引をチェックする
+    role: DTO
+    summary: '`IndexReport.skipped_entries` の 1 件'
+    properties:
+      - name: position
+        type: int
+        description: エントリの位置
+      - name: reason
+        type: str
+        description: 読み飛ばした理由
+  - name: UnmatchedPathReport
+    title: 該当しない paths のエントリ
+    container: server/types.py
+    usecase: 索引をチェックする
+    role: DTO
+    summary: '`IndexReport.unmatched_paths` の 1 件'
+    properties:
+      - name: position
+        type: int
+        description: エントリの位置
+      - name: rev
+        type: str
+        description: エントリのバージョン
+      - name: rule
+        type: str
+        description: 解いたルールの場所
+  - name: UnusedTagPatternReport
+    title: 使用されていないタグのパターン
+    container: server/types.py
+    usecase: 索引をチェックする
+    role: DTO
+    summary: '`IndexReport.unused_tag_patterns` の 1 件'
+    properties:
+      - name: position
+        type: int
+        description: エントリの位置
+      - name: rev
+        type: str
+        description: エントリのバージョン
+      - name: location
+        type: str
+        description: パターンを記載した箇所
+      - name: key
+        type: str
+        description: パターンを記載したキー
+      - name: pattern
+        type: str
+        description: 記載したままのパターン
 lead: ツールの応答の形式の種類と、各ツールの応答のモデルを定め、ツールの応答の項目を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ViolationReport`・`MissingRuleReport`・`SkippedEntryReport`・`UnmatchedPathReport`・`UnusedTagPatternReport` | 違反・ルールの無いエントリ・読み飛ばした・位置・バージョン | `EntryIssue`（`index`・`position`・`rev`・`rule`・`reason`）、`check_tools.py` の `dict` の組み立て | 別に新規作成する（`EntryIssue` は `index` を必須に持ち、`IndexReport` の一覧の要素は `index` を持たないため。応答の JSON は今の `dict` と同じキーにする） |

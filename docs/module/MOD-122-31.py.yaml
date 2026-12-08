@@ -14,7 +14,7 @@ functions:
     inherits: HookHandler
     args:
       - name: payload
-        type: dict[str, Any]
+        type: JsonObject
         required: true
         passing: positional
         description: SessionStart の入力

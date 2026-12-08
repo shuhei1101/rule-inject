@@ -280,10 +280,10 @@ data_models:
         type: str
         description: MCP のツールの完全名（`mcp__` で始まる）
       - name: args
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         description: '`args` の JSON の文字列を `json.loads` で読み込んだオブジェクト（キーの順を保つ）。`args` を記載しないときは空の辞書'
       - name: optional_args
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         description: '`optional_args` を同じく読み込んだオブジェクト。案内にだけ使用し、既読の照合には使用しない。記載しないときは空の辞書'
   - name: EntryKeySpec
     title: エントリのキーの定義

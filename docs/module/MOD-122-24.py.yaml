@@ -17,7 +17,7 @@ function_types:
     summary: 入力の JSON と環境変数を受け、標準出力へ返却する JSON（無ければ None）を返却する
     args:
       - name: payload
-        type: dict[str, Any]
+        type: JsonObject
         required: true
         description: フックの入力
       - name: env
@@ -25,7 +25,7 @@ function_types:
         required: true
         description: 環境変数
     returns:
-      type: dict[str, Any] | None
+      type: HookOutput | None
       description: 出力する JSON
     implementations:
       - target: guide_rules
@@ -54,7 +54,7 @@ functions:
         passing: positional
         description: 処理
       - name: on_unexpected
-        type: Callable[[str, Path], dict[str, Any] | None]
+        type: Callable[[str, Path], HookOutput | None]
         required: true
         passing: positional
         description: 想定外の例外の文面とログの場所から、通知の JSON を作る
@@ -80,7 +80,7 @@ functions:
       type: int
       description: 常に 0
     process: |-
-      1. 標準入力を JSON として解釈する
+      1. 標準入力を JSON として解釈し、`JsonObject` として受ける（`cast`。Claude Code はオブジェクトを指定する）
       2. `handle(payload, env)` を呼び、None でなければ JSON を 1 行出す
       3. 例外は捕まえ、`write_log(component, operation="unexpected")` を記載し、`on_unexpected` の結果を出す。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
       4. 2 で送出された例外が `PromptLoadError` のときは、3 の代わりに `write_log(component, operation="read_prompt", path=例外の path)` を記載して何も出さない（ログのフォルダの決め方は 3 と同じ）
@@ -202,3 +202,61 @@ functions:
       1. `log_settings_failure(component, error, env, session_id)` でログへ書き込み、ログのファイルの場所を受け取る
       2. `build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログのファイルの場所)` を返却する
 lead: フックに共通の標準入出力・想定外の例外・ログ・設定ファイルの誤りの扱いを定め、フックの共通処理を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `HookSpecificOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。各フックの戻り値の型にする） |
+    | `SessionPayload` | session_id・source・SessionStart・入力 | `_tools.py` の `HookPayload` | 別に新規作成する（`HookPayload` はツールのフックの入力で `tool_name`・`tool_input` を必須に持ち、セッションのフックの入力は持たないため） |
+data_models:
+  - name: HookSpecificOutput
+    title: フックの種類ごとの出力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: 標準出力の JSON の `hookSpecificOutput`（`TypedDict`、`total=False`）
+    properties:
+      - name: hookEventName
+        type: Required[Literal["PreToolUse", "PostToolUse", "SessionStart"]]
+        description: 出力するフックの種類
+      - name: additionalContext
+        type: str
+        description: 文脈に追加する文
+      - name: permissionDecision
+        type: Literal["allow", "deny"]
+        description: PreToolUse だけ。ツールの呼び出しを許可するか止めるか
+      - name: permissionDecisionReason
+        type: str
+        description: PreToolUse だけ。`permissionDecision` の理由
+      - name: updatedInput
+        type: JsonObject
+        description: PreToolUse だけ。書き換えたツールの入力
+  - name: HookOutput
+    title: フックの出力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: フックが標準出力へ出す JSON（`TypedDict`）
+    properties:
+      - name: hookSpecificOutput
+        type: HookSpecificOutput
+        description: フックの種類ごとの出力
+  - name: SessionPayload
+    title: セッションのフックの入力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: SessionStart・PreCompact のフックが標準入力で受ける JSON（`TypedDict`。`work_rules`・`sweep_read`・`start_server`・`discard_read` が `cast` で受ける）
+    properties:
+      - name: session_id
+        type: str
+        description: 呼び出し元のセッションの識別子
+      - name: cwd
+        type: str
+        description: セッションの作業フォルダ
+      - name: hook_event_name
+        type: str
+        description: フックの種類
+      - name: source
+        type: NotRequired[str]
+        description: SessionStart だけ。セッションを始めたきっかけ（`compact` など）
