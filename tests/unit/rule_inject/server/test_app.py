@@ -124,7 +124,7 @@ def test_build_server_when_prompt_missing(bare_clone_dir: Path) -> None:
     with pytest.raises(PromptLoadError) as raised:
         build_server({}, control=ServerControl(port=8783), clone=bare_clone_dir)
     expected = bare_clone_dir / "content" / "prompts" / "mcp" / "rule-inject" / "instructions.yaml"
-    assert raised.value.path == expected
+    assert raised.value.path == str(expected)
 
 
 def test_build_server_when_restarting(clone_dir: Path) -> None:
