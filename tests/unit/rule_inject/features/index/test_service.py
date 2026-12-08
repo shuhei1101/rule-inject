@@ -28,6 +28,7 @@ from rule_inject.features.index.service import (
 )
 from rule_inject.features.index.types import MatchedRule, MatchPattern, ReadTool
 from rule_inject.shared.errors import IndexReadError
+from rule_inject.shared.json_types import JsonObject, JsonValue
 
 
 def test_load_indexes(
@@ -369,7 +370,7 @@ def test_match_tool_when_args_match(make_entry: Callable[..., Any]) -> None:
             args={"tags": ["re:^python$"], "filter.kind": ["rule"]},
         ),
     ]
-    tool_input = {"tags": ["go", "python"], "filter": {"kind": "rule"}}
+    tool_input: JsonObject = {"tags": ["go", "python"], "filter": {"kind": "rule"}}
     # 実行
     result = match_tool(entries, "mcp__docs__search_docs", tool_input)
     # 検証
@@ -471,7 +472,10 @@ def test_match_read_by_when_duplicate(make_entry: Callable[..., Any]) -> None:
     assert result == ["/r/doc.md"]
 
 
-SEARCH_ARGS = {"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}
+SEARCH_ARGS: JsonObject = {
+    "filter": {"field": "id", "op": "eq", "values": ["python"]},
+    "sections": ["命名"],
+}
 
 
 def test_match_read_tool(make_entry: Callable[..., Any]) -> None:
@@ -479,7 +483,7 @@ def test_match_read_tool(make_entry: Callable[..., Any]) -> None:
     # 準備
     read_tool = ReadTool(tool="mcp__docs__search_docs", args=SEARCH_ARGS, optional_args={})
     entries = [make_entry("/r/doc.md", read_tool=read_tool)]
-    tool_input = {
+    tool_input: JsonObject = {
         "view": "full",
         "sections": ["命名"],
         "filter": {"values": ["python"], "op": "eq", "field": "id"},
@@ -533,7 +537,9 @@ def test_match_read_tool_when_array_contained(make_entry: Callable[..., Any]) ->
         )
         for rule_id in ("python", "typescript", "go")
     ]
-    tool_input = {"filter": {"field": "id", "op": "eq", "values": ["typescript", "rust", "python"]}}
+    tool_input: JsonObject = {
+        "filter": {"field": "id", "op": "eq", "values": ["typescript", "rust", "python"]}
+    }
     # 実行
     result = match_read_tool(entries, "mcp__docs__search_docs", tool_input)
     # 検証
@@ -635,7 +641,7 @@ def test_match_read_tool_when_duplicate(make_entry: Callable[..., Any]) -> None:
 def test_json_matches(actual: Any, expected: bool) -> None:
     """型を区別して入れ子まで照合する（正常系）。"""
     # 準備
-    written = {"a": [1, {"b": True}], "c": 2}
+    written: JsonValue = {"a": [1, {"b": True}], "c": 2}
     # 実行
     result = _json_matches(written, actual)
     # 検証
@@ -755,7 +761,7 @@ def test_match_pattern_when_regex_anchored() -> None:
 def test_argument_values_when_nested_array() -> None:
     """途中の配列を要素ごとにたどる（正常系）。"""
     # 準備
-    tool_input = {"filters": [{"tag": "a"}, {"tag": "b"}, {"x": 1}]}
+    tool_input: JsonObject = {"filters": [{"tag": "a"}, {"tag": "b"}, {"x": 1}]}
     # 実行
     result = _argument_values(tool_input, "filters.tag")
     # 検証
@@ -765,7 +771,7 @@ def test_argument_values_when_nested_array() -> None:
 def test_argument_values_when_scalars() -> None:
     """文字列以外のスカラーを JSON の表記にする（正常系）。"""
     # 準備
-    tool_input = {"v": [True, None, 1.5, "s", {"k": 1}]}
+    tool_input: JsonObject = {"v": [True, None, 1.5, "s", {"k": 1}]}
     # 実行
     result = _argument_values(tool_input, "v")
     # 検証
@@ -783,7 +789,7 @@ def test_argument_values_when_missing() -> None:
 def test_argument_values_when_tree() -> None:
     """道筋の値を条件の木として読む（正常系）。"""
     # 準備
-    tool_input = {
+    tool_input: JsonObject = {
         "filter": {
             "or": [
                 {"field": "tags", "op": "in", "values": ["a", 1]},
@@ -800,7 +806,7 @@ def test_argument_values_when_tree() -> None:
 def test_argument_values_when_tree_in_array() -> None:
     """道筋の値が配列のときは要素ごとに条件の木として読む（正常系）。"""
     # 準備
-    tool_input = {
+    tool_input: JsonObject = {
         "filters": [
             {"field": "tags", "op": "in", "values": ["a"]},
             {"field": "tags", "op": "in", "values": ["b"]},
@@ -824,7 +830,7 @@ def test_match_args_when_tree(index_conditions: Callable[..., Any]) -> None:
     """入れ子の and・or の中の条件の値に該当する（正常系）。"""
     # 準備
     conditions = index_conditions({"filter[tags]": ["python"]})
-    tool_input = {
+    tool_input: JsonObject = {
         "filter": {
             "and": [
                 {"field": "kind", "op": "eq", "values": ["rule"]},
@@ -842,7 +848,9 @@ def test_match_args_when_tree_negated_only(index_conditions: Callable[..., Any])
     """条件の木の否定の中にだけある値には照合しない（正常系）。"""
     # 準備
     conditions = index_conditions({"filter[tags]": ["python"]})
-    tool_input = {"filter": {"not": {"field": "tags", "op": "in", "values": ["python"]}}}
+    tool_input: JsonObject = {
+        "filter": {"not": {"field": "tags", "op": "in", "values": ["python"]}}
+    }
     # 実行
     result = _match_args(conditions, tool_input)
     # 検証
@@ -1056,7 +1064,7 @@ def test_tree_values_when_nested() -> None:
     from rule_inject.features.index.service import _tree_values
 
     # 準備
-    node = {
+    node: JsonValue = {
         "and": [
             {"field": "tags", "op": "in", "values": ["a"]},
             {
@@ -1078,7 +1086,7 @@ def test_tree_values_when_negated() -> None:
     from rule_inject.features.index.service import _tree_values
 
     # 準備
-    node = {
+    node: JsonValue = {
         "and": [
             {"not": {"field": "tags", "op": "in", "values": ["a"]}},
             {"field": "tags", "op": "ne", "values": ["b"]},

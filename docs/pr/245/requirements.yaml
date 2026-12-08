@@ -1,0 +1,223 @@
+docs:
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: lint の層（TL-4）の型検査のコマンドと、検査の設定（ruff の select・型検査器・ベースライン・import-linter の independence）の説明を、採用した設定に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:18:55.584916+00:00'
+  - page: docs/module/MOD-122-24.py.yaml
+    new: false
+    change: フックの処理の関数の型（HookHandler）の入力と出力を、出来事ごとの入力と応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-25.py.yaml
+    new: false
+    change: discard_read の入力を PreCompact の入力の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-26.py.yaml
+    new: false
+    change: record_read の入力・応答を PostToolUse の入力と応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-27.py.yaml
+    new: false
+    change: guide_rules の入力・応答を PreToolUse の入力と hookSpecificOutput を含む応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-29.py.yaml
+    new: false
+    change: search_guide の入力・応答を PostToolUse の入力と応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-30.py.yaml
+    new: false
+    change: start_server の入力・応答を SessionStart の入力と応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-31.py.yaml
+    new: false
+    change: sweep_read の入力を SessionStart の入力の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-32.py.yaml
+    new: false
+    change: work_rules の入力・応答を SessionStart の入力と応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-63.py.yaml
+    new: false
+    change: fill_config の入力・応答を PreToolUse の入力と updatedInput を含む応答の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-243-2.py.yaml
+    new: false
+    change: ツールの入力・結果の型から Any を除き、出来事ごとの入力の型と組み合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-14.py.yaml
+    new: false
+    change: 照合の関数が受ける tool_input を hooks/_tools.py で型を付けたツールの入力の型にし、entry_rev と JSON を辿る関数の Any を JSON の値の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-15.py.yaml
+    new: false
+    change: data_models に残る Any を型の付いた値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-44.py.yaml
+    new: false
+    change: check_indexes の応答の missing_rules・skipped_entries・unmatched_paths・unused_tag_patterns の要素のモデルを data_models に記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-43.py.yaml
+    new: false
+    change: ツールの本体の引数・戻り値の Any を型の付いた値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-40.py.yaml
+    new: false
+    change: 引数・戻り値の Any を型の付いた値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-11.py.yaml
+    new: false
+    change: YAML の読み込み・書き込みの値の Any を、理由のコメントを付けて残すか型の付いた値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-12.py.yaml
+    new: false
+    change: 引数・戻り値の Any を型の付いた値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-5.py.yaml
+    new: false
+    change: data_models に残る Any を型の付いた値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-6.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。非公開の関数の Any は実装で object に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-37.py.yaml
+    new: false
+    change: search_rules の arguments と write_index_entry の entry の公開する入力の Schema を、JSON_OBJECT_SCHEMA で任意のキーを持つオブジェクトに固定する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-38.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。非公開の関数の Any は実装で object と MOD-122-44 の応答の要素のモデルに置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-35.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。非公開の関数の Any は実装で object に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-41.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。非公開の関数の Any は実装で object に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-4.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。非公開の関数の Any は実装で JsonValue に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-2.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。非公開の関数の Any は実装で object に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-122-16.py.yaml
+    new: false
+    change: 設計書に記載した要素に Any が無いため変更なし。関数の引数の Any は実装で object に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/library/LIB-122-7.yaml
+    new: true
+    change: 型検査器に採用した basedpyright の使用するコマンド・設定・選定の記録を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/module/MOD-245-1.py.yaml
+    new: true
+    change: JSON から読み込んだ値の型 JsonValue・JsonObject を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/dev-command/CMD-183-1.yaml
+    change: 依存の追加・更新・削除と取り込み後の追従の uv のコマンドを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:50:48.976918+00:00'
+  - page: docs/layout/LAY-173-1.yaml
+    change: basedpyright のベースライン `.basedpyright/baseline.json` のエントリを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:03:26.912317+00:00'
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: run_only
+    detail: ルール案内のフックの入出力に型を付けるため、案内の文面と止め方が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: run_only
+    detail: 既読の記録のフックの入出力に型を付けるため、既読として記録されることが変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: run_only
+    detail: 検索結果の案内のフックの入出力に型を付けるため、案内が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-22.yaml
+    impact: run_only
+    detail: セッションの開始時のフックの入出力に型を付けるため、サーバーの起動の依頼が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-20.yaml
+    impact: run_only
+    detail: 索引のチェックの応答の要素に型を付けるため、返る問題の中身が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-4.yaml
+    impact: run_only
+    detail: pyproject.toml の開発用の依存と検査の設定を変えるため、クローンからサーバーを起動して接続できることを確かめる
+    depends_on: []
+scope_out:
+  - item: Python の最低のバージョン（requires-python・フックの MIN_PYTHON）を規約の 3.14 へ上げること
+    reason: フックを利用者の python3 で動かすために下げており、起点 Issue が変えないと定めている
+    plan: none
+  - item: 索引のエントリ（Mapping[str, Any]）と RuleEntry.read_by・read_tool、フックが受けるツールの入力・結果の型の作り替え
+    reason: '#239・#240（作業 PR #244）で型を付けた。この作業 PR はその型を受けて使用し、構造は作り替えない'
+    plan: none

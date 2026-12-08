@@ -490,6 +490,15 @@ files:
     related:
       - to: MOD-122-46
         type: implements
+  - path: rule_inject/shared/json_types.py
+    name: JSON の値の型
+    description: JSON を解析した値（フックの入出力・MCP の引数・索引の引数）の型を定め、JSON の値を受け取る・返却する関数の型を修正するときに参照する。
+    tags:
+      - topic:型
+      - topic:JSON
+    related:
+      - to: MOD-245-1
+        type: implements
   - path: rule_inject/shared/logger.py
     name: 失敗のログ
     description: 失敗した操作を日付ごとのログ（JSON Lines）へ記録し、古いログを削除し、ログの出力と保持を修正するときに参照する。

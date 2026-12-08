@@ -73,7 +73,8 @@ def stub_update(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
         def _sync(clone: Path, env: Mapping[str, str], *, run: Any) -> None:
             calls.append("sync")
             if sync_fails:
-                raise UpdateFailedError("uv sync --extra server が終了コード 1 で終わった")
+                msg = "uv sync --extra server が終了コード 1 で終わった"
+                raise UpdateFailedError(msg)
 
         def _plan(clone: Path, env: Mapping[str, str], *, run: Any) -> list[str]:
             calls.append("plan")

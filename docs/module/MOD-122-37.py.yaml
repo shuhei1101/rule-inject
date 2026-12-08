@@ -19,6 +19,11 @@ constants:
     container: server/app.py
     summary: 非機能要件「project-index への問い合わせの待ち時間」の決定値（秒）。`build_server` の `dev_docs_timeout` の既定
     value: '`207`'
+  - name: JSON_OBJECT_SCHEMA
+    title: JSONのオブジェクトの入力のSchema
+    container: server/app.py
+    summary: '`JsonObject` の引数の入力の Schema を、任意のキーを持つオブジェクトにする `WithJsonSchema`'
+    value: '`WithJsonSchema({"type": "object", "additionalProperties": True})`'
 functions:
   - name: build_server
     title: サーバーの組み立て
@@ -67,7 +72,7 @@ functions:
     process: |-
       1. `validator = load_validator()`、`locks = IndexLocks()`、`check = partial(check_change, env=env, validator=validator)` を作る
       2. `MCPServer(SERVER_NAME, instructions=load_prompt(clone, f"mcp/{SERVER_NAME}/instructions"))` を作る（`PromptLoadError` はそのまま送出する）
-      3. 各ツールを、依存（`env`・`validator`・`locks`・`check`・`scan_time_limit`・`dev_docs_timeout`・`control`・`clone`・`run_command`）を閉じ込めて引数をツールの引数だけにした関数で `add_tool(..., description=..., structured_output=False)` する（`partial` で引き渡すと依存の引数がツールの引数の Schema に残るため）。`description` はツールのプロンプトファイル `mcp/{SERVER_NAME}/tools/{ツールの名前の _ を - にした名前}` を `load_prompt` で読み込んだ文で、ツール関数には docstring を記載しない。`check_indexes`・`restart_server`・`update_server` は `async def` で閉じ込める。`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` はツールの引数に `session_env: dict[str, str] | None = None` を持ち、`_session_environment(env, session_env)` の環境変数を `env` として引き渡す（`write_index_entry` の `check_change` も、その環境変数で `partial(check_change, env=..., validator=validator)` を作って引き渡す）。`annotations` は、各ツールのインターフェース定義の `read_only`・`destructive` のとおりにする。`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`get_server_status`・`reload_settings` が `readOnlyHint: true`、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` が `destructiveHint: true`、`restart_server` が `destructiveHint: false` で、全て `openWorldHint: false`
+      3. 各ツールを、依存（`env`・`validator`・`locks`・`check`・`scan_time_limit`・`dev_docs_timeout`・`control`・`clone`・`run_command`）を閉じ込めて引数をツールの引数だけにした関数で `add_tool(..., description=..., structured_output=False)` する（`partial` で引き渡すと依存の引数がツールの引数の Schema に残るため）。`description` はツールのプロンプトファイル `mcp/{SERVER_NAME}/tools/{ツールの名前の _ を - にした名前}` を `load_prompt` で読み込んだ文で、ツール関数には docstring を記載しない。`check_indexes`・`restart_server`・`update_server` は `async def` で閉じ込める。`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` はツールの引数に `session_env: dict[str, str] | None = None` を持ち、`_session_environment(env, session_env)` の環境変数を `env` として引き渡す（`write_index_entry` の `check_change` も、その環境変数で `partial(check_change, env=..., validator=validator)` を作って引き渡す）。`search_rules` の `arguments` と `write_index_entry` の `entry` は、型を `JsonObject` にし、`JSON_OBJECT_SCHEMA` と `Field(title=...)` で公開する入力の Schema を `{"type": "object", "additionalProperties": true, "title": ...}` に固定する（`JsonValue` を `$ref` で公開しない）。`annotations` は、各ツールのインターフェース定義の `read_only`・`destructive` のとおりにする。`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`get_server_status`・`reload_settings` が `readOnlyHint: true`、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` が `destructiveHint: true`、`restart_server` が `destructiveHint: false` で、全て `openWorldHint: false`
       4. `get_server_status` と `restart_server` を除くツールを `control.guard` で包んでから登録する（再起動の途中は断り、処理中の数を数える）。`restart_server` は `begin_restart` が自分で断る
       5. サーバーを返却する
     unit_tests:
@@ -115,6 +120,12 @@ functions:
         mock: なし
         expected: '`PromptLoadError` で、`path` が `content/prompts/mcp/rule-inject/instructions.yaml`'
         exception: プロンプトファイルが無い
+      - name: test_build_server_json_object_schema
+        case: 正常
+        summary: JSON のオブジェクトの引数の入力の Schema を任意のキーを持つオブジェクトにする
+        condition: 空の `env`、`ServerControl`、`version.ini` とリポジトリの `content/prompts` のコピーを配置した一時フォルダの `clone`
+        mock: なし
+        expected: '`search_rules` の `arguments` が `anyOf`（`{"type": "object", "additionalProperties": true}` と `{"type": "null"}`）・`default: null`・`title: Arguments`、`write_index_entry` の `entry` が `{"type": "object", "additionalProperties": true, "title": "Entry"}` で、どちらのプロパティも `$ref` を持たない'
   - name: _session_environment
     title: セッションの環境変数の重ね合わせ
     container: server/app.py

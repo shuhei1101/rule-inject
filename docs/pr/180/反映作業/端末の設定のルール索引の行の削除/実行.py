@@ -24,7 +24,8 @@ def rule_indexes(text: str) -> list[str]:
     for project in data.get("projects") or []:
         if project.get("name") == PROJECT:
             return list(project.get("rule_indexes") or [])
-    raise LookupError(f"projects に {PROJECT} がありません")
+    msg = f"projects に {PROJECT} がありません"
+    raise LookupError(msg)
 
 
 def fail(step: str, command: str, err: object) -> None:

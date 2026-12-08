@@ -15,17 +15,17 @@ functions:
     side_effects: 案内に記載した場所を案内済みの記録へ追記する
     args:
       - name: payload
-        type: dict[str, Any]
+        type: JsonObject
         required: true
         passing: positional
-        description: PostToolUse の入力。`HookPayload` として受ける（型は `HookHandler` に合わせて `dict[str, Any]`）
+        description: PostToolUse の入力。`PostToolUsePayload` として受ける（型は `HookHandler` に合わせて `JsonObject`）
       - name: env
         type: Mapping[str, str]
         required: true
         passing: positional
         description: 環境変数
     returns:
-      type: dict[str, Any] | None
+      type: HookOutput | None
       description: additionalContext（案内と通知）か、無ければ None
     process: |-
       1. session_id の形式に合わなければ None

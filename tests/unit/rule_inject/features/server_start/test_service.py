@@ -89,7 +89,8 @@ def test_server_responds_when_timed_out(monkeypatch: pytest.MonkeyPatch) -> None
     def _connect(address: tuple[str, int], timeout: float) -> socket.socket:
         """待ちを過ぎた接続。"""
         timeouts.append(timeout)
-        raise TimeoutError("timed out")
+        msg = "timed out"
+        raise TimeoutError(msg)
 
     monkeypatch.setattr(service.socket, "create_connection", _connect)
     # 実行

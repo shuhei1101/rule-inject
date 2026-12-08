@@ -48,7 +48,8 @@ def request_unit_start(service: str, *, timeout: float = SYSTEMCTL_TIMEOUT_SECON
         # systemctl が無い端末: 補助の対象外として何もしない
         return UnitStart.SYSTEMCTL_MISSING
     except subprocess.TimeoutExpired as exc:
-        raise UnitCheckError(f"systemctl --user is-enabled {service}", describe(exc)) from exc
+        msg = f"systemctl --user is-enabled {service}"
+        raise UnitCheckError(msg, describe(exc)) from exc
     # 有効でない・ユニットが無い・ユーザーの systemd に接続できない: 起動しない
     if enabled != 0:
         return UnitStart.NOT_ENABLED
@@ -56,7 +57,9 @@ def request_unit_start(service: str, *, timeout: float = SYSTEMCTL_TIMEOUT_SECON
     try:
         started = _systemctl(["start", "--no-block", "--", service], timeout)
     except subprocess.TimeoutExpired as exc:
-        raise UnitStartError(f"systemctl --user start {service}", describe(exc)) from exc
+        msg = f"systemctl --user start {service}"
+        raise UnitStartError(msg, describe(exc)) from exc
     if started != 0:
-        raise UnitStartError(f"systemctl --user start {service}", f"終了コード {started}")
+        msg = f"systemctl --user start {service}"
+        raise UnitStartError(msg, f"終了コード {started}")
     return UnitStart.REQUESTED

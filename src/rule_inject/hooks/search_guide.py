@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 from rule_inject.features.command import extract_result_paths, search_output_base
 from rule_inject.features.guidance import (
@@ -27,16 +27,23 @@ from rule_inject.features.record import (
     read_guided,
     read_record,
 )
-from rule_inject.hooks._runner import settings_failure_notice
-from rule_inject.hooks._tools import BashInput, BashResponse, SearchResponse, find_tool
+from rule_inject.hooks._runner import HookOutput, settings_failure_notice
+from rule_inject.hooks._tools import (
+    BashInput,
+    BashResponse,
+    PostToolUsePayload,
+    SearchResponse,
+    find_tool,
+)
 from rule_inject.shared.errors import RecordReadError, RecordWriteError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.settings import load_settings
 
 NOTICE_SEPARATOR = "\n\n"
 
 
-def _result_lines(payload: Mapping[str, Any]) -> tuple[list[str], Path] | None:
+def _result_lines(payload: PostToolUsePayload) -> tuple[list[str], Path] | None:
     """結果の行と、その相対パスを解く基準を返却する（検索の結果でなければ None）。"""
     spec = find_tool(payload["tool_name"])
     if spec is None or spec.result is None:
@@ -48,18 +55,18 @@ def _result_lines(payload: Mapping[str, Any]) -> tuple[list[str], Path] | None:
     cwd = Path(payload["cwd"])
     if spec.result == "search":
         # Grep の files_with_matches と Glob は filenames、Grep の content・count は content の各行
-        search = cast(SearchResponse, response)
+        search = cast("SearchResponse", response)
         lines = [
             *(search.get("filenames") or ()),
             *str(search.get("content") or "").splitlines(),
         ]
         return lines, cwd
     # Bash は検索のコマンドのときだけ、標準出力の各行を、そのコマンドの出力の基準から解く
-    command = cast(BashInput, payload["tool_input"]).get("command", "")
+    command = cast("BashInput", payload["tool_input"]).get("command", "")
     base = search_output_base(command, cwd)
     if base is None:
         return None
-    return str(cast(BashResponse, response).get("stdout") or "").splitlines(), base
+    return str(cast("BashResponse", response).get("stdout") or "").splitlines(), base
 
 
 def _log_record_failure(
@@ -89,13 +96,14 @@ def _build(rules: Sequence[MatchedRule], unchecked: int, notices: Sequence[str])
     return build_search_guidance(rules, unchecked=unchecked, limit=budget)
 
 
-def search_guide(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, Any] | None:
+def search_guide(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:
     """検索の結果に出たファイルに該当する未読・未案内のルールを案内する PostToolUse の出力を作る。"""
-    session_id = payload.get("session_id")
+    hook_input = cast("PostToolUsePayload", payload)
+    session_id = hook_input.get("session_id")
     # 案内済みを記録できないと毎回同じ案内が出るため、形式に合わない session_id では何も出さない
     if not is_valid_session_id(session_id):
         return None
-    result_lines = _result_lines(payload)
+    result_lines = _result_lines(hook_input)
     if result_lines is None:
         return None
     lines, base = result_lines

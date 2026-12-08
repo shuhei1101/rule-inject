@@ -51,15 +51,15 @@ def _record_settings(env: Mapping[str, str]) -> Settings:
     try:
         return load_settings({key: value for key, value in env.items() if key != PROJECT_DIR_ENV})
     except SettingsReadError as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
 
 
 def _check_session_id(session_id: str) -> None:
     """記録ファイル名に使用できない形式の `session_id` を ToolError にする（ファイルのパスには使用しない）。"""
     if not is_valid_session_id(session_id):
-        raise ToolError(
-            f"session_id の形式が誤っています（英数字・`_`・`-` の 1〜128 字）: {session_id}"
-        )
+        msg = f"session_id の形式が誤っています（英数字・`_`・`-` の 1〜128 字）: {session_id}"
+        raise ToolError(msg)
 
 
 def _summaries(history: tuple[HistoryEntry, ...]) -> dict[str, list[ReadSummary]]:
@@ -113,7 +113,8 @@ def get_read_records(
                 for location, state in list_rule_states(list_read_entries(state_dir, session_id))
             ]
     except RecordReadError as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
     total = len(rules) if session_id is not None else len(sessions)
     start = int(cursor or 0)
     page_rules = rules[start : start + limit]
@@ -156,7 +157,8 @@ def delete_read_records(*, session_id: str, env: Mapping[str, str]) -> CallToolR
         delete_record(settings.state_dir, session_id)
         delete_guided(settings.state_dir, session_id)
     except (RecordReadError, RecordDeleteError) as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
     result = DeleteRecordsResult(
         success=True,
         output=f"既読のルール {len(locations)} 件の記録を削除しました",

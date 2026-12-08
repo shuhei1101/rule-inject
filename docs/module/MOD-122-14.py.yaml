@@ -205,10 +205,10 @@ functions:
         passing: positional
         description: MCP のツールの完全名
       - name: tool_input
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
-        description: MCP のツールの引数（JSON 由来の値のため Any）
+        description: MCP のツールの引数
     returns:
       type: list[MatchedRule]
       description: ヒットしたルール。操作の種別は `mcp` として `blocking` を決める
@@ -428,7 +428,7 @@ functions:
     scope: internal
     args:
       - name: tool_input
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: MCP のツールの引数
@@ -501,10 +501,10 @@ functions:
         passing: positional
         description: MCP のツールの完全名
       - name: tool_input
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
-        description: MCP のツールの引数（JSON 由来の値のため Any）
+        description: MCP のツールの引数
     returns:
       type: list[str]
       description: ヒットしたルールの場所（索引の順。重なりを落とす）
@@ -562,10 +562,10 @@ functions:
         passing: positional
         description: MCP のツールの完全名
       - name: tool_input
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
-        description: MCP のツールの引数（JSON 由来の値のため Any）
+        description: MCP のツールの引数
     returns:
       type: list[str]
       description: 一致したルールの場所（索引の順。重なりを落とす）
@@ -637,7 +637,7 @@ functions:
         passing: positional
         description: 引数の条件
       - name: tool_input
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: MCP のツールの引数
@@ -724,7 +724,7 @@ functions:
     scope: public
     args:
       - name: raw
-        type: Mapping[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: '`parse_index` が返却したエントリ'
@@ -892,7 +892,7 @@ functions:
     scope: internal
     args:
       - name: node
-        type: Any
+        type: JsonValue
         required: true
         passing: positional
         description: 条件の木のノード（条件か束）
@@ -902,7 +902,7 @@ functions:
         passing: positional
         description: 取り出す条件の `field`
     returns:
-      type: list[Any]
+      type: list[JsonValue]
       description: ヒットした条件の `values` を木の並びの順につないだもの（文字列にするのは呼び出し元）。木として読み込めなければ空
     process: |-
       1. `node` がオブジェクトでなければ空を返却する
@@ -937,12 +937,12 @@ functions:
     scope: internal
     args:
       - name: written
-        type: Any
+        type: JsonValue
         required: true
         passing: positional
         description: '`read_tool.args` の値'
       - name: actual
-        type: Any
+        type: JsonValue
         required: true
         passing: positional
         description: 呼び出しの引数の値

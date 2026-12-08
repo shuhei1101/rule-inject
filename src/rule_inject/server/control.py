@@ -8,9 +8,9 @@ import inspect
 import logging
 import os
 import threading
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -65,24 +65,26 @@ class ServerControl:
         """`serve` が返った後に再起動するか。Ctrl+C・SIGTERM で終わったときは偽。"""
         return self._restarting
 
-    def guard(self, function: Callable[..., Any]) -> Callable[..., Any]:
+    def guard[**P, R](self, function: Callable[P, R]) -> Callable[P, R]:
         """ツールの関数を包み、再起動の途中なら断り、それ以外は処理中の数を数えて呼ぶ。"""
         # `async def` は `async def` で包み、SDK がイベントループで await できるようにする
         if inspect.iscoroutinefunction(function):
+            # R は await した値を返すコルーチンの型
+            async_function = cast("Callable[P, Awaitable[object]]", function)
 
             @functools.wraps(function)
-            async def guarded_async(*args: Any, **kwargs: Any) -> Any:
+            async def guarded_async(*args: P.args, **kwargs: P.kwargs) -> object:
                 """処理中の数を数えて await する。"""
                 self._enter()
                 try:
-                    return await function(*args, **kwargs)
+                    return await async_function(*args, **kwargs)
                 finally:
                     self._leave()
 
-            return guarded_async
+            return cast("Callable[P, R]", guarded_async)
 
         @functools.wraps(function)
-        def guarded(*args: Any, **kwargs: Any) -> Any:
+        def guarded(*args: P.args, **kwargs: P.kwargs) -> R:
             """処理中の数を数えて呼ぶ。"""
             self._enter()
             try:
@@ -117,10 +119,11 @@ class ServerControl:
         with self._lock:
             # 再起動を始めた後か、別の更新が動いている: 断る
             if self._restarting or self._updating:
-                raise RestartInProgressError(
+                msg = (
                     "再起動の途中か、別の更新が動いています。"
                     "終わってから get_server_status で確認してください"
                 )
+                raise RestartInProgressError(msg)
             self._updating = True
 
     def end_update(self) -> None:
@@ -133,10 +136,11 @@ class ServerControl:
         with self._lock:
             # 再起動を始めた後か、更新が動いている: 断る（更新は自分で再起動を始める）
             if self._restarting or self._updating:
-                raise RestartInProgressError(
+                msg = (
                     "再起動の途中か、更新が動いています。"
                     "再接続してから get_server_status で確認してください"
                 )
+                raise RestartInProgressError(msg)
             self._restarting = True
         self._start_stop()
 
@@ -152,9 +156,8 @@ class ServerControl:
         """再起動の途中なら断り、それ以外は処理中の数を 1 増やす。"""
         with self._lock:
             if self._restarting:
-                raise RestartInProgressError(
-                    "再起動の途中です。再接続してから get_server_status で確認してください"
-                )
+                msg = "再起動の途中です。再接続してから get_server_status で確認してください"
+                raise RestartInProgressError(msg)
             self._in_flight += 1
 
     def _leave(self) -> None:

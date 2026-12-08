@@ -1,13 +1,14 @@
 """コンポジションルート。依存を作ってツールへ引き渡し、`MCPServer` に 11 のツールを登録する。"""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from types import FunctionType
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations
-from pydantic import Field
+from pydantic import Field, WithJsonSchema
 
 from rule_inject.features.index.check import check_change, load_validator
 from rule_inject.features.index.edit import IndexLocks
@@ -16,6 +17,7 @@ from rule_inject.server.clone import RunCommand, run_command
 from rule_inject.server.control import ServerControl
 from rule_inject.server.prompts import load_prompt
 from rule_inject.server.types import ResponseFormat
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.settings import SESSION_ENV_KEYS
 
 # MCPServer の名前（プロンプトファイルの id の mcp/{SERVER_NAME}/... にも使用する）
@@ -27,6 +29,8 @@ DEV_DOCS_TIMEOUT = 207
 LIST_LIMIT_FIELD = Field(ge=1, le=tools.MAX_LIST_LIMIT)
 CURSOR_FIELD = Field(pattern=tools.CURSOR_PATTERN)
 POSITION_FIELD = Field(ge=0)
+# JSON のオブジェクトの引数の入力スキーマ。JsonValue の $defs を公開せず、任意のキーを持つオブジェクトのまま公開する
+JSON_OBJECT_SCHEMA = WithJsonSchema({"type": "object", "additionalProperties": True})
 
 
 def _session_environment(
@@ -58,7 +62,7 @@ def build_server(
         SERVER_NAME, instructions=load_prompt(clone, f"mcp/{SERVER_NAME}/instructions")
     )
 
-    def describe(function: Callable[..., Any]) -> str:
+    def describe(function: FunctionType) -> str:
         """ツールの description を、ツールの名前の _ を - にしたプロンプトファイルから読み込む。"""
         return load_prompt(clone, f"mcp/{SERVER_NAME}/tools/{function.__name__.replace('_', '-')}")
 
@@ -84,7 +88,9 @@ def build_server(
         path: str | None = None,
         operation: Literal["read", "write"] | None = None,
         tool_name: str | None = None,
-        arguments: dict[str, Any] | None = None,
+        arguments: Annotated[
+            Annotated[JsonObject, JSON_OBJECT_SCHEMA] | None, Field(title="Arguments")
+        ] = None,
         format: ResponseFormat = "markdown",
         session_env: dict[str, str] | None = None,
     ) -> CallToolResult:
@@ -119,7 +125,7 @@ def build_server(
     def write_index_entry(
         project_dir: str,
         index: str,
-        entry: dict[str, Any],
+        entry: Annotated[JsonObject, JSON_OBJECT_SCHEMA, Field(title="Entry")],
         position: Annotated[int | None, POSITION_FIELD] = None,
         expected_rev: str | None = None,
         remove_keys: list[str] | None = None,
@@ -212,7 +218,14 @@ def build_server(
         structured_output=False,
     )
     # それ以外は、再起動の途中なら断り、処理中の数を数える
-    for function in (list_rules, search_rules, check_indexes, get_read_records, reload_settings):
+    guarded_tools: list[FunctionType] = [
+        list_rules,
+        search_rules,
+        check_indexes,
+        get_read_records,
+        reload_settings,
+    ]
+    for function in guarded_tools:
         server.add_tool(
             control.guard(function),
             description=describe(function),
@@ -220,12 +233,13 @@ def build_server(
             structured_output=False,
         )
     # 索引のエントリの書き換え・削除、記録の削除、クローンの更新は破壊的にする
-    for destructive_function in (
+    destructive_tools: list[FunctionType] = [
         write_index_entry,
         delete_index_entry,
         delete_read_records,
         update_server,
-    ):
+    ]
+    for destructive_function in destructive_tools:
         server.add_tool(
             control.guard(destructive_function),
             description=describe(destructive_function),

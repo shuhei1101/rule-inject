@@ -11,6 +11,7 @@ import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import cast
 
 # フックの Python の最低のバージョン（これより古い python3 ではパッケージを import しない）
 MIN_PYTHON = (3, 12)
@@ -35,11 +36,13 @@ def _report_old_python(hook_name: str) -> int:
         f"フックには Python {required} 以上が要ります（動いた python3 は {major}.{minor}.{micro}）"
     )
     try:
-        payload = json.load(sys.stdin)
+        payload: object = json.load(sys.stdin)
     except ValueError:
-        payload = {}
-    session_id = payload.get("session_id") if isinstance(payload, dict) else None
-    event = payload.get("hook_event_name") if isinstance(payload, dict) else None
+        payload = None
+    # オブジェクトでない入力からは何も取り出さない
+    fields = cast("dict[str, object]", payload) if isinstance(payload, dict) else {}
+    session_id = fields.get("session_id")
+    event = fields.get("hook_event_name")
     # ログへ書き込めなければ、同じ 1 行を標準エラー出力へ出す
     # datetime.UTC は 3.11 以降のため、古いバージョンでも読める timezone.utc を使用する
     now = datetime.now(timezone.utc)  # noqa: UP017
@@ -78,8 +81,7 @@ def main(argv: list[str]) -> int:
         return _report_old_python(argv[0])
     # バージョンを確認した後で、同梱のパッケージを import できるようにする
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from rule_inject.hooks import find_hook
-    from rule_inject.hooks._runner import run_hook
+    from rule_inject.hooks import find_hook, run_hook
 
     spec = find_hook(argv[0])
     if spec is None:

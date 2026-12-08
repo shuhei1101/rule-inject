@@ -114,13 +114,13 @@ classes:
         thread_safe: true
         args:
           - name: function
-            type: Callable[..., Any]
+            type: Callable[P, R]
             required: true
             passing: positional
             description: 包むツールの関数（同期か `async def`）
         returns:
-          type: Callable[..., Any]
-          description: '同じ引数の Schema を持つ関数（`functools.wraps`）。`async def` は `async def` で包む'
+          type: Callable[P, R]
+          description: '同じ引数の Schema を持つ関数（`functools.wraps`）。`async def` は `async def` で包む。型引数 `[**P, R]` で受け、包んだ関数を `cast(Callable[P, R], ...)` で返却する（`async def` の関数も同じ型のまま返却する）'
         process: |-
           1. `_lock` の中で、`_restarting` なら `RestartInProgressError` を送出し、そうでなければ `_in_flight` を 1 増やす
           2. 包んだ関数を呼ぶ（`async def` は await する）

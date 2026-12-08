@@ -23,8 +23,9 @@ dev = [
     "ruamel.yaml>=0.19,<0.20",
     "jinja2>=3.1.6,<4",
     "pytest>=8.0",
-    "ruff>=0.5",
-    "mypy>=1.10",
+    "ruff>=0.17,<0.18",
+    "basedpyright>=1.40.2,<1.41",
+    "ty>=1.3,<2",
     "import-linter>=2.0",
     "types-jsonschema>=4.26,<5",
 ]
@@ -47,25 +48,92 @@ target-version = "py312"
 src = ["src"]
 
 [tool.ruff.lint]
+# 標準テンプレートとの差: PLC2701・PLW1514 は preview の規則のため、select で名前を挙げた preview の規則だけを有効にする
+preview = true
+explicit-preview-rules = true
+# knowledge の規約『pyproject.toml 標準テンプレート』の select。差を残す規則は下のコメントに理由を記載する
 select = [
     "E", "F", "I", "B", "UP", "SIM", "RUF",
-    "PLR2004",
-    "BLE001",
-    "TRY400",
-    "DTZ",
-    "ASYNC",
-    "S101",
-    "S602", "S604",
-    "S301", "S506",
-    "PT011", "PT012",
+    "N", "PLC2701",   # 命名と、他モジュールの _ 付きシンボルの import
+    "ANN", "TC",      # 型注釈と TYPE_CHECKING
+    "C901", "PLR2004",   # 複雑度とマジックナンバー
+    "G004", "T20", "LOG",   # logger への f-string・print・logging の使い方
+    "BLE001", "TRY002", "TRY400", "EM",   # 例外の捕まえ方・投げ方・出し方
+    "PLW1514",   # encoding の明示
+    "DTZ",   # 保存する日時はタイムゾーン付き
+    "ASYNC",   # async の中でブロックする処理を呼ばない
+    "FAST",   # FastAPI の書き方
+    "S",   # セキュリティ（assert・シェル・pickle・yaml.load など）
+    "PT",   # pytest の書き方
+    "TID251",   # 使わない API（banned-api）
 ]
 ignore = [
-    "E501",
-    "RUF001", "RUF002", "RUF003",
+    "E501",   # 行長は formatter に任せる
+    "RUF001", "RUF002", "RUF003",   # 日本語の文字列 / docstring / コメントの全角記号を紛らわしい Unicode として指すため除外する
+    # 標準テンプレートとの差: Python 3.12 は注釈を実行時に評価し、mcp・pydantic がツールの引数とモデルの注釈を実行時に解決するため、
+    # import を TYPE_CHECKING へ移すと解決できない。requires-python を 3.14 に上げたときに有効にする
+    "TC001", "TC002", "TC003",
 ]
 
+# 標準テンプレートの banned-api のうち、fastapi・starlette を使用しない分と、os.environ を除く。
+# os.environ: フックは Claude Code が渡す環境変数をそのまま読み、Settings を持たないため禁止しない
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"asyncio.gather".msg = "asyncio.TaskGroup を使う"
+"asyncio.wait_for".msg = "asyncio.timeout を使う"
+
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]
+# テストの assert と期待値の数値は許可する。テストはサーバー・git・フックを固定の引数の子プロセスとして起動し、非公開の関数・モジュールを直接確認する
+"tests/**" = ["S101", "PLR2004", "S603", "S607", "PLC2701"]
+# 反映作業・実測のスクリプトは print で結果を出力し、固定の引数で git・uv・サーバーを起動し、ローカルの URL を開き、同じフォルダの共通の処理（`_common` など）を import する
+"docs/pr/**" = ["T20", "S603", "S607", "S310", "PLC2701"]
+# CLI の入口は標準出力・標準エラーへ結果とエラーを出力する。logger はログを書き込めないときに標準エラーへ出す
+"hooks/run.py" = ["T20"]
+"src/rule_inject/features/index/check/cli.py" = ["T20"]
+"src/rule_inject/migrate/__main__.py" = ["T20"]
+"src/rule_inject/server/__main__.py" = ["T20", "S606"]   # 再起動は同じ引数で自分自身を exec する
+"src/rule_inject/shared/logger.py" = ["T20"]
+# 固定の引数で systemctl・git・uv を起動する
+"src/rule_inject/features/server_start/service.py" = ["S603", "S607"]
+"src/rule_inject/server/clone.py" = ["S603"]
+# Markdown の本文を描き、HTML として出力しない
+"src/rule_inject/server/prompts.py" = ["S701"]
+# 既存の違反（明示した Any。conftest は複雑度も）。型を付けたファイルは一覧から除外する
+"tests/integration/conftest.py" = ["ANN401", "C901"]
+"tests/integration/server/conftest.py" = ["ANN401"]
+"tests/integration/server/test_delete_read_records.py" = ["ANN401"]
+"tests/integration/server/test_get_read_records.py" = ["ANN401"]
+"tests/integration/server/test_get_server_status.py" = ["ANN401"]
+"tests/integration/server/test_reload_settings.py" = ["ANN401"]
+"tests/integration/server/test_restart_server.py" = ["ANN401"]
+"tests/integration/server/test_server_start.py" = ["ANN401"]
+"tests/integration/server/test_update_server.py" = ["ANN401"]
+"tests/unit/conftest.py" = ["ANN401", "C901"]
+"tests/unit/rule_inject/features/index/check/test_cli.py" = ["ANN401"]
+"tests/unit/rule_inject/features/index/check/test_service.py" = ["ANN401"]
+"tests/unit/rule_inject/features/index/edit/test_service.py" = ["ANN401"]
+"tests/unit/rule_inject/features/index/test_service.py" = ["ANN401"]
+"tests/unit/rule_inject/features/server_start/test_service.py" = ["ANN401"]
+"tests/unit/rule_inject/hooks/test_record_read.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_admin_tools.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_app.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_check_tools.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_control.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_format.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_main.py" = ["ANN401"]
+"tests/unit/rule_inject/server/test_tools.py" = ["ANN401"]
+# 既存の違反（複雑度・型注釈の無い関数）。修正したファイルは一覧から除外する
+"src/rule_inject/features/command/service.py" = ["C901"]
+"src/rule_inject/features/index/edit/service.py" = ["C901"]
+"src/rule_inject/hooks/rule_guide.py" = ["C901"]
+"src/rule_inject/hooks/search_guide.py" = ["C901"]
+"src/rule_inject/server/app.py" = ["C901"]
+"docs/pr/186/反映作業/プロジェクトの索引の設定ファイルへの移行/実行.py" = ["C901"]
+"docs/pr/186/反映作業/配布先の移した文書の写しの削除/実行.py" = ["C901"]
+"docs/pr/186/反映作業/各プロジェクトのスキーマの参照への移行/common.py" = ["ANN001", "ANN201"]
+"docs/pr/186/反映作業/配布先のデータの設計書の作成/common.py" = ["ANN001", "ANN201"]
+"docs/pr/201/反映作業/配布先の配信元の設定への種類の行の追加/*.py" = ["ANN001", "ANN201", "C901"]
+"docs/pr/52/反映作業/利用者の設定ファイルへの移行/実行.py" = ["C901"]
+"docs/pr/90/実測/measure.py" = ["ANN001", "ANN002", "ANN003", "ANN202"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -74,12 +142,53 @@ indent-style = "space"
 [tool.ruff.lint.isort]
 known-first-party = ["rule_inject"]
 
-[tool.mypy]
-python_version = "3.12"
-mypy_path = "src"
-explicit_package_bases = true
-# 反映作業のスクリプトは PR ごとに同じファイル名を持つため、`mypy .` からは除外し、フォルダごとに検査する
-exclude = ["^docs/pr/"]
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+reportExplicitAny = "error"   # 型引数の中を含む明示した Any
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+enableTypeIgnoreComments = false   # `# type: ignore` を抑止として扱わない
+extraPaths = ["src"]
+
+[tool.ty.environment]
+python-version = "3.12"
+extra-paths = ["src"]
+
+# 配布先で実行する反映作業のスクリプトは、配布先の環境の PyYAML を import する
+[[tool.ty.overrides]]
+include = ["docs/pr/186/反映作業/**"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"
+
+# 既存の違反。修正したファイルは一覧から除外する
+[[tool.ty.overrides]]
+include = ["docs/pr/102/反映作業/索引の参照するツールの記載の依頼/実行.py"]
+
+[tool.ty.overrides.rules]
+redundant-condition = "ignore"
+
+[[tool.ty.overrides]]
+include = ["docs/pr/104/反映作業/メインのクローンへの索引の取り込み/確認.py"]
+
+[tool.ty.overrides.rules]
+unsupported-operator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["docs/pr/201/反映作業/配布先の配信元の設定への種類の行の追加/実行.py"]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-union-attribute = "ignore"
+no-matching-overload = "ignore"
+
+[[tool.ty.overrides]]
+include = ["docs/pr/90/実測/measure.py"]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+invalid-assignment = "ignore"
 
 [tool.importlinter]
 root_package = "rule_inject"
@@ -96,11 +205,4 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "features の機能どうしは import しない"
 type = "independence"
-modules = [
-    "rule_inject.features.command",
-    "rule_inject.features.document",
-    "rule_inject.features.guidance",
-    "rule_inject.features.index",
-    "rule_inject.features.migrate",
-    "rule_inject.features.record",
-]
+modules = ["rule_inject.features.*"]

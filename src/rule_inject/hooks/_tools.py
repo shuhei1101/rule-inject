@@ -2,10 +2,12 @@
 
 # Required・NotRequired を TypedDict が判別できるよう、注釈を文字列にしない
 from dataclasses import dataclass
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Literal, TypedDict
 
 from rule_inject.features.index.types import MCP_TOOL_PREFIX, Operation
 from rule_inject.features.record import ReadMethod
+from rule_inject.hooks._runner import HookPayloadBase
+from rule_inject.shared.json_types import JsonValue
 
 # ルール案内が操作の対象のパスを取り出す入力のキー
 type TargetSource = Literal["file_path", "notebook_path", "grep_path", "command"]
@@ -29,17 +31,26 @@ class ToolSpec:
     result: ResultSource | None
 
 
-class HookPayload(TypedDict):
-    """PreToolUse・PostToolUse のフックが標準入力で受ける JSON。"""
+class ToolHookPayload(HookPayloadBase):
+    """PreToolUse・PostToolUse の入力に共通のキー。"""
 
-    session_id: str
-    cwd: str
-    hook_event_name: str
     tool_name: str
     # 組み込みのツールは下の入力の型で受け、MCP のツールは引数のまま照合する
-    tool_input: dict[str, Any]
-    # PostToolUse だけ。組み込みのツールは下の結果の型で受ける
-    tool_response: NotRequired[Any]
+    tool_input: dict[str, JsonValue]
+
+
+class PreToolUsePayload(ToolHookPayload):
+    """PreToolUse のフックが標準入力で受ける JSON。"""
+
+    hook_event_name: Literal["PreToolUse"]
+
+
+class PostToolUsePayload(ToolHookPayload):
+    """PostToolUse のフックが標準入力で受ける JSON。"""
+
+    hook_event_name: Literal["PostToolUse"]
+    # 組み込みのツールは下の結果の型で受け、MCP のツールは文字列・辞書・リストのまま扱う
+    tool_response: JsonValue
 
 
 class FilePathInput(TypedDict, total=False):

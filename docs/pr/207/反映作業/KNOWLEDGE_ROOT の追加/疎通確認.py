@@ -12,7 +12,8 @@ for path in SETTINGS_FILES:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("env"), dict):
-            raise ValueError("最上位か env がオブジェクトでない")
+            msg = "最上位か env がオブジェクトでない"
+            raise ValueError(msg)
         print(f"{path}: ok")
     except (OSError, ValueError) as exc:
         print(f"{path}: failed")

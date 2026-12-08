@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal, cast
 
-from pydantic import BaseModel, Field, model_serializer
+from pydantic import BaseModel, Field, SerializerFunctionWrapHandler, model_serializer
 
 from rule_inject.features.index.types import Operation, RawReadBy, RawReadTool
 from rule_inject.features.record.types import ReadMethod, ReadState
@@ -54,9 +54,10 @@ class EntryIssue(BaseModel):
     reason: str | None = None
 
     @model_serializer(mode="wrap")
-    def _drop_empty_reason(self, handler: Any) -> dict[str, Any]:
+    def _drop_empty_reason(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
         """`reason` が無いとき（無効のエントリ）は応答から除外する。"""
-        data: dict[str, Any] = handler(self)
+        # 既定の直列化はモデルをオブジェクトにする
+        data = cast("dict[str, object]", handler(self))
         if data.get("reason") is None:
             data.pop("reason", None)
         return data
@@ -104,6 +105,49 @@ class SearchRulesResult(BaseModel):
     skipped_entries: list[EntryIssue]
 
 
+class ViolationReport(BaseModel):
+    """`IndexReport.violations` の 1 件。"""
+
+    location: str
+    reason: str
+
+
+class MissingRuleReport(BaseModel):
+    """`IndexReport.missing_rules` の 1 件。"""
+
+    position: int
+    # 解いたルールの場所
+    rule: str
+
+
+class SkippedEntryReport(BaseModel):
+    """`IndexReport.skipped_entries` の 1 件。"""
+
+    position: int
+    reason: str
+
+
+class UnmatchedPathReport(BaseModel):
+    """`IndexReport.unmatched_paths` の 1 件。"""
+
+    position: int
+    rev: str
+    # 解いたルールの場所
+    rule: str
+
+
+class UnusedTagPatternReport(BaseModel):
+    """`IndexReport.unused_tag_patterns` の 1 件。"""
+
+    position: int
+    rev: str
+    # パターンを記載した箇所とキー
+    location: str
+    key: str
+    # 記載したままのパターン
+    pattern: str
+
+
 class IndexReport(BaseModel):
     """索引ごとのチェックの結果。"""
 
@@ -111,12 +155,14 @@ class IndexReport(BaseModel):
     # 索引の出所。`global` は `global.indexes`（無ければユーザーの既定の索引）、`project` はプロジェクトの索引
     origin: Literal["global", "project"]
     hook_error: str | None
-    violations: list[dict[str, str]]
-    missing_rules: list[dict[str, Any]]
-    skipped_entries: list[dict[str, Any]]
-    unmatched_paths: list[dict[str, Any]]
+    violations: list[ViolationReport]
+    missing_rules: list[MissingRuleReport]
+    skipped_entries: list[SkippedEntryReport]
+    unmatched_paths: list[UnmatchedPathReport]
     # 使用中のどのタグにも該当しないタグのパターン（`global` と `project` のどちらの索引も記載する）
-    unused_tag_patterns: list[dict[str, Any]] = Field(default_factory=list)
+    unused_tag_patterns: list[UnusedTagPatternReport] = Field(
+        default_factory=list[UnusedTagPatternReport]
+    )
 
 
 class UnmatchedScanReport(BaseModel):

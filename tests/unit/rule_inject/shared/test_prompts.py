@@ -146,9 +146,11 @@ def test_load_hook_prompt_when_read_twice(
     calls: list[Path] = []
     original = Path.read_text
 
-    def counting_read_text(self: Path, *args: object, **kwargs: object) -> str:
+    def counting_read_text(
+        self: Path, encoding: str | None = None, errors: str | None = None
+    ) -> str:
         calls.append(self)
-        return original(self, *args, **kwargs)  # type: ignore[arg-type]
+        return original(self, encoding, errors)
 
     monkeypatch.setattr(Path, "read_text", counting_read_text)
     # 実行

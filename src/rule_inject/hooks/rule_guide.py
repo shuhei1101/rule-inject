@@ -7,7 +7,7 @@ import os
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 from rule_inject.features.command import READ_COMMANDS, extract_read_paths
 from rule_inject.features.guidance import (
@@ -35,16 +35,18 @@ from rule_inject.features.record import (
     read_guided,
     read_record,
 )
-from rule_inject.hooks._runner import settings_failure_notice
+from rule_inject.hooks._runner import HookOutput, PreToolUseOutput, settings_failure_notice
 from rule_inject.hooks._tools import (
     BashInput,
     FilePathInput,
     GrepInput,
     NotebookEditInput,
+    PreToolUsePayload,
     TargetSource,
     find_tool,
 )
 from rule_inject.shared.errors import RecordReadError, RecordWriteError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.paths import resolve_location
 from rule_inject.shared.settings import load_settings
@@ -52,26 +54,26 @@ from rule_inject.shared.settings import load_settings
 NOTICE_SEPARATOR = "\n\n"
 
 
-def _target_paths(payload: Mapping[str, Any], target: TargetSource) -> list[str]:
+def _target_paths(payload: PreToolUsePayload, target: TargetSource) -> list[str]:
     """ツールの入力から、照合する操作の対象の絶対パスを取り出す。"""
     cwd = Path(payload["cwd"])
     # Bash は読むコマンドの引数から取り出す
     if target == "command":
-        bash_input = cast(BashInput, payload["tool_input"])
+        bash_input = cast("BashInput", payload["tool_input"])
         return extract_read_paths(bash_input.get("command", ""), cwd, READ_COMMANDS)
     # Grep は、ファイルを指すときだけ照合する（フォルダは中のどのファイルを読むかが決まらない）
     if target == "grep_path":
-        grep_path = cast(GrepInput, payload["tool_input"]).get("path")
+        grep_path = cast("GrepInput", payload["tool_input"]).get("path")
         resolved = resolve_location(grep_path, cwd) if grep_path else ""
         return [resolved] if resolved and os.path.isfile(resolved) else []
     if target == "notebook_path":
-        raw = cast(NotebookEditInput, payload["tool_input"]).get("notebook_path")
+        raw = cast("NotebookEditInput", payload["tool_input"]).get("notebook_path")
     else:
-        raw = cast(FilePathInput, payload["tool_input"]).get("file_path")
+        raw = cast("FilePathInput", payload["tool_input"]).get("file_path")
     return [resolve_location(raw, cwd)] if raw else []
 
 
-def _match(payload: Mapping[str, Any], entries: Sequence[IndexEntry]) -> list[MatchedRule]:
+def _match(payload: PreToolUsePayload, entries: Sequence[IndexEntry]) -> list[MatchedRule]:
     """操作の対象のパスかツール名に該当するルールを、ルールごとに 1 件へまとめて返却する。"""
     tool_name = payload["tool_name"]
     spec = find_tool(tool_name)
@@ -125,9 +127,10 @@ def _log_record_failure(
     )
 
 
-def guide_rules(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, Any] | None:
+def guide_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:
     """操作の対象に該当する未読のルールを案内する PreToolUse の出力を作る。"""
-    raw_session_id = payload.get("session_id")
+    hook_input = cast("PreToolUsePayload", payload)
+    raw_session_id = hook_input.get("session_id")
     # 形式に合わない session_id は記録の読み込み・書き込みに使用せず、None として扱う
     session_id = raw_session_id if is_valid_session_id(raw_session_id) else None
     # 設定ファイルが読めなければ、既定値でも動かさず、照合せずに止めない通知だけを返却する
@@ -153,7 +156,7 @@ def guide_rules(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, An
         )
     if loaded.failures:
         notices.append(build_failure_notice(INDEX_FAILURE, loaded.failures, log_path))
-    matched = _match(payload, loaded.entries)
+    matched = _match(hook_input, loaded.entries)
     # そのセッションで読んだルールを除く（読んだ後に本文が変わったルールは未読のまま残す）。記録が読めなければ止めずに理由を通知する
     already_read: frozenset[str] = frozenset()
     record_failed = False
@@ -176,7 +179,7 @@ def guide_rules(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, An
         try:
             guided = read_guided(folder, session_id)
         except RecordReadError as exc:
-            guided = frozenset()
+            guided = frozenset[str]()
             _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
             notices.append(build_failure_notice(GUIDED_READ_FAILURE, [exc], log_path))
         unread = [rule for rule in unread if rule.location not in guided]
@@ -207,12 +210,12 @@ def _build(unread: Sequence[MatchedRule], notices: Sequence[str]) -> Guidance | 
 
 def _output(
     guidance: Guidance | None, unread: Sequence[MatchedRule], notices: Sequence[str]
-) -> dict[str, Any]:
+) -> HookOutput:
     """案内と通知から、止める出力か止めない出力を作る。"""
     text = NOTICE_SEPARATOR.join(
         part for part in (guidance.text if guidance else "", *notices) if part
     )
-    output: dict[str, Any] = {"hookEventName": "PreToolUse"}
+    output: PreToolUseOutput = {"hookEventName": "PreToolUse"}
     if any(rule.blocking for rule in unread):
         output["permissionDecision"] = "deny"
         output["permissionDecisionReason"] = text

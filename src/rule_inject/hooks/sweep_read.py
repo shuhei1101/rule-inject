@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 from rule_inject.features.record import is_valid_session_id, sweep_records
-from rule_inject.hooks._runner import log_settings_failure
+from rule_inject.hooks._runner import SessionStartPayload, log_settings_failure
 from rule_inject.shared.errors import RuleInjectError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import (
     Component,
     LogOperation,
@@ -36,9 +37,9 @@ def _log_failure(
     )
 
 
-def sweep_read(payload: dict[str, Any], env: Mapping[str, str]) -> None:
+def sweep_read(payload: JsonObject, env: Mapping[str, str]) -> None:
     """保持期間を過ぎた記録ファイル・変更前のログ・保持日数を過ぎたログを削除し、失敗をログへ書き込む。"""
-    session_id = payload.get("session_id")
+    session_id = cast("SessionStartPayload", payload).get("session_id")
     # 形式に合わない session_id では、始まったセッションを見分けられないため何も削除しない
     if not is_valid_session_id(session_id):
         return

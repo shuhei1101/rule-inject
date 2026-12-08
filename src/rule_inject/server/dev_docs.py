@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
-from typing import Any
 
 import httpx2
 from mcp import ClientSession
@@ -16,6 +15,7 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 
 from rule_inject.shared.errors import describe
+from rule_inject.shared.json_types import JsonValue
 
 # 使用中のタグを取得する project-index のツール
 SEARCH_DOCS_TOOL = "search_docs"
@@ -38,7 +38,7 @@ class UsedTags:
 
 
 @asynccontextmanager
-async def _open_session(url: str) -> AsyncIterator[ClientSession]:
+async def _open_session(url: str) -> AsyncGenerator[ClientSession]:
     """接続先へ Streamable HTTP で接続し、初期化したセッションを引き渡す。抜けるときにセッションとストリームを閉じる。"""
     async with streamable_http_client(url) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
@@ -50,36 +50,35 @@ def _skipped(reason: str) -> UsedTags:
     return UsedTags(tags=(), reason=reason)
 
 
-def _parse_tags(url: str, project_dir: str, result: Any) -> UsedTags:
+def _parse_tags(url: str, project_dir: str, result: CallToolResult | None) -> UsedTags:
     """`search_docs` の結果から、使用中のタグか取得できなかった理由を作る。"""
     text = (
         "".join(item.text for item in result.content if isinstance(item, TextContent))
-        if isinstance(result, CallToolResult)
+        if result is not None
         else ""
     )
     # ツールがエラーを返却したときは、その文面を理由にする
-    if isinstance(result, CallToolResult) and result.is_error:
+    if result is not None and result.is_error:
         return _skipped(f"{url} が {SEARCH_DOCS_TOOL} のエラーを返却した: {text}")
     try:
-        body = json.loads(text)
+        body: JsonValue = json.loads(text)
     except ValueError:
         body = None
     total = body.get("total_count") if isinstance(body, dict) else None
     # `total_count` が整数でない応答は読めない
-    if not isinstance(total, int) or isinstance(total, bool):
+    if not isinstance(body, dict) or not isinstance(total, int) or isinstance(total, bool):
         return _skipped(f"{url} の応答を読めない: {text[:UNREADABLE_EXCERPT_CHARS]}")
     # 読める文書が 0 件のときは `groups` が返らず、全てのパターンが使用されていないと誤って報告してしまう
     if total == 0:
         return _skipped(f"{url} から {project_dir} で読める文書が 0 件だった")
-    groups = body.get("groups", [])
+    groups = body.get("groups")
+    values = (
+        [group.get("value") for group in groups if isinstance(group, dict)]
+        if isinstance(groups, list)
+        else []
+    )
     return UsedTags(
-        tags=tuple(
-            group["value"]
-            for group in groups
-            if isinstance(group, dict)
-            and isinstance(group.get("value"), str)
-            and group["value"] != NO_TAG_LABEL
-        ),
+        tags=tuple(value for value in values if isinstance(value, str) and value != NO_TAG_LABEL),
         reason=None,
     )
 
@@ -90,7 +89,7 @@ async def _search_tags(
     open_session: Callable[[str], AbstractAsyncContextManager[ClientSession]],
 ) -> UsedTags:
     """セッションを開いて `search_docs` を呼び、接続・通信に失敗したときは理由を返却する。"""
-    result: Any = None
+    result: CallToolResult | None = None
     failure: str | None = None
     try:
         async with open_session(url) as session:

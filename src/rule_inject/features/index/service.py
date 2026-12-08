@@ -8,7 +8,6 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
 
 from rule_inject.features.index._yaml import ENABLED_KEY, parse_index
 from rule_inject.features.index.types import (
@@ -28,6 +27,7 @@ from rule_inject.features.index.types import (
     ReadTool,
 )
 from rule_inject.shared.errors import IndexReadError, describe
+from rule_inject.shared.json_types import JsonValue
 from rule_inject.shared.paths import resolve_location
 from rule_inject.shared.variables import expand_variables
 
@@ -112,7 +112,7 @@ def _build_entry(raw: RawEntry, location: str, fallback_on: frozenset[Operation]
     )
 
 
-def entry_rev(raw: Mapping[str, Any]) -> str:
+def entry_rev(raw: Mapping[str, object]) -> str:
     """エントリのキーと値から、書式によらないバージョンを求める。"""
     # キーの順に並べた JSON の SHA-256 の先頭を使用する（コメント・引用符・字下げは入らない）
     canonical = json.dumps(raw, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -312,9 +312,9 @@ def _match_pattern(
     return glob_match(pattern.source, value)
 
 
-def _expand_arrays(nodes: Sequence[Any]) -> list[Any]:
+def _expand_arrays(nodes: Sequence[JsonValue]) -> list[JsonValue]:
     """配列は要素に開き、それ以外の値はそのまま並べる（配列の中の配列は開かない）。"""
-    expanded: list[Any] = []
+    expanded: list[JsonValue] = []
     for node in nodes:
         if isinstance(node, list):
             expanded.extend(node)
@@ -323,11 +323,11 @@ def _expand_arrays(nodes: Sequence[Any]) -> list[Any]:
     return expanded
 
 
-def _tree_values(node: Any, field: str) -> list[Any]:
+def _tree_values(node: JsonValue, field: str) -> list[JsonValue]:
     """条件の木を `and`・`or` の入れ子までたどり、`field` が一致する条件の `values` をつないで返却する。木として読めなければ空。"""
-    if not isinstance(node, Mapping):
+    if not isinstance(node, dict):
         return []
-    values: list[Any] = []
+    values: list[JsonValue] = []
     # 束は、中の条件を深さを問わずたどる（`not` の中はたどらない）
     for group_key in TREE_GROUP_KEYS:
         children = node.get(group_key)
@@ -345,16 +345,14 @@ def _tree_values(node: Any, field: str) -> list[Any]:
 
 
 def _argument_values(
-    tool_input: Mapping[str, Any], path: str, field: str | None = None
+    tool_input: Mapping[str, JsonValue], path: str, field: str | None = None
 ) -> list[str]:
     """ドット区切りの道筋が指す引数の値を、`field` があれば条件の木として読んだ値を、照合する文字列の並びにする。道筋が無ければ空。"""
-    nodes: list[Any] = [tool_input]
+    nodes: list[JsonValue] = [dict(tool_input)]
     # 先頭から順にたどる。途中の配列は要素ごとにたどり、オブジェクトでない値と無いキーは捨てる
     for part in path.split(ARG_KEY_SEPARATOR):
         nodes = [
-            node[part]
-            for node in _expand_arrays(nodes)
-            if isinstance(node, Mapping) and part in node
+            node[part] for node in _expand_arrays(nodes) if isinstance(node, dict) and part in node
         ]
     # `field` があれば、たどり着いた値（配列は要素ごと）を条件の木の値に置き換える
     if field is not None:
@@ -364,7 +362,7 @@ def _argument_values(
         # 文字列はそのまま、文字列以外のスカラーは JSON の表記にし、オブジェクトと配列は捨てる
         if isinstance(node, str):
             values.append(node)
-        elif not isinstance(node, Mapping | list):
+        elif not isinstance(node, dict | list):
             values.append(json.dumps(node))
     return values
 
@@ -374,7 +372,7 @@ def match_arg_pattern(pattern: MatchPattern, value: str) -> bool:
     return _match_pattern(pattern, value, glob_match=_fnmatch_glob)
 
 
-def _match_args(conditions: Sequence[ArgCondition], tool_input: Mapping[str, Any]) -> bool:
+def _match_args(conditions: Sequence[ArgCondition], tool_input: Mapping[str, JsonValue]) -> bool:
     """全てのキーについて、値のどれかがパターンのどれかに該当するか。値が 1 つも無いキーは該当しない。"""
     return all(
         any(
@@ -402,7 +400,7 @@ def match_path(entries: Sequence[IndexEntry], path: str, operation: Operation) -
 
 
 def match_tool(
-    entries: Sequence[IndexEntry], tool_name: str, tool_input: Mapping[str, Any]
+    entries: Sequence[IndexEntry], tool_name: str, tool_input: Mapping[str, JsonValue]
 ) -> list[MatchedRule]:
     """MCP のツール名と引数に該当するエントリをルールごとに 1 件へまとめる。"""
     matched = [
@@ -417,7 +415,7 @@ def match_tool(
 
 
 def match_read_by(
-    entries: Sequence[IndexEntry], tool_name: str, tool_input: Mapping[str, Any]
+    entries: Sequence[IndexEntry], tool_name: str, tool_input: Mapping[str, JsonValue]
 ) -> list[str]:
     """MCP のツールの呼び出しが `read_by` に該当するエントリのルールの場所を、索引の順に重なりを落として返却する。"""
     # 案内用の tools・args は確認せず、read_by の要素のどれか 1 つに該当するエントリだけを選ぶ
@@ -436,15 +434,15 @@ def match_read_by(
     return list(dict.fromkeys(locations))
 
 
-def _json_matches(written: Any, actual: Any) -> bool:
+def _json_matches(written: JsonValue, actual: JsonValue) -> bool:
     """呼び出しの JSON の値が `read_tool.args` の値に該当するかを返却する（真偽値と数値を区別し、オブジェクトはキーの順を問わず、配列は要素を全て含むかで比べる）。"""
     # 真偽値は真偽値とだけ比べる（Python では True == 1 のため型で分ける）
     if isinstance(written, bool) or isinstance(actual, bool):
         return type(written) is type(actual) and written == actual
     # オブジェクトは同じキーの集合を持ち、キーごとに該当するとき
-    if isinstance(written, Mapping):
+    if isinstance(written, dict):
         return (
-            isinstance(actual, Mapping)
+            isinstance(actual, dict)
             and written.keys() == actual.keys()
             and all(_json_matches(value, actual[key]) for key, value in written.items())
         )
@@ -459,7 +457,9 @@ def _json_matches(written: Any, actual: Any) -> bool:
     return type(written) is type(actual) and written == actual
 
 
-def _read_tool_matches(read_tool: ReadTool, tool_name: str, tool_input: Mapping[str, Any]) -> bool:
+def _read_tool_matches(
+    read_tool: ReadTool, tool_name: str, tool_input: Mapping[str, JsonValue]
+) -> bool:
     """呼び出しが `read_tool` に一致するか（`args` の全てのキーが最上位にあり値が該当する。`optional_args` は確認しない）。"""
     return read_tool.tool == tool_name and all(
         key in tool_input and _json_matches(value, tool_input[key])
@@ -468,7 +468,7 @@ def _read_tool_matches(read_tool: ReadTool, tool_name: str, tool_input: Mapping[
 
 
 def match_read_tool(
-    entries: Sequence[IndexEntry], tool_name: str, tool_input: Mapping[str, Any]
+    entries: Sequence[IndexEntry], tool_name: str, tool_input: Mapping[str, JsonValue]
 ) -> list[str]:
     """MCP のツールの呼び出しが `read_tool` に一致するエントリのルールの場所を、索引の順に重なりを落として返却する。"""
     # 案内用の tools・args と read_by は確認せず、read_tool に一致するエントリだけを選ぶ

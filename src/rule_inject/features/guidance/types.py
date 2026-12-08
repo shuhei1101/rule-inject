@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Protocol
+
+from rule_inject.shared.json_types import JsonValue
 
 
 class GuidedReadTool(Protocol):
@@ -16,12 +18,12 @@ class GuidedReadTool(Protocol):
         ...
 
     @property
-    def args(self) -> Mapping[str, Any]:
+    def args(self) -> Mapping[str, JsonValue]:
         """引数のオブジェクト（索引に書き込んだキーの順）。"""
         ...
 
     @property
-    def optional_args(self) -> Mapping[str, Any]:
+    def optional_args(self) -> Mapping[str, JsonValue]:
         """省略してよい引数のオブジェクト。"""
         ...
 

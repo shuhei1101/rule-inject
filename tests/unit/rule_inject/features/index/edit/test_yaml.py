@@ -7,6 +7,7 @@ import io
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from rule_inject.features.index._yaml import parse_index
+from rule_inject.shared.json_types import JsonObject
 
 LONG_GLOB = "**/some/very/long/folder/name/that/goes/on/and/on/and/on/until/it/passes/eighty/*.py"
 
@@ -39,7 +40,7 @@ def test_to_yaml_value() -> None:
     from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
 
     # 準備
-    values = {
+    values: JsonObject = {
         "rule": "a.md",
         "paths": ["**/*.py"],
         "args": {"doc_path": ["dev/**"]},
@@ -70,7 +71,7 @@ def test_to_yaml_value_when_read_tool() -> None:
     arguments = (
         '{"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}'
     )
-    read_tool = {"args": arguments, "tool": "mcp__docs__search_docs"}
+    read_tool: JsonObject = {"args": arguments, "tool": "mcp__docs__search_docs"}
     entry = CommentedMap()
     entry["rule"] = "a.md"
     entry["read_tool"] = to_yaml_value("read_tool", read_tool)
@@ -97,7 +98,7 @@ def test_to_yaml_value_when_every_entry_key() -> None:
     from rule_inject.features.index.types import ENTRY_KEYS
 
     # 準備
-    values = {
+    values: JsonObject = {
         "rule": "a.md",
         "paths": ["**/*.py"],
         "exclude": ["**/tests/**"],

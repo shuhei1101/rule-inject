@@ -1,18 +1,18 @@
 """フックの標準入出力・想定外の例外・ログの共通処理。"""
 
-from __future__ import annotations
-
+# Required を TypedDict が判別できるよう、注釈を文字列にしない
 import json
 import os
 import sys
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Literal, Required, TextIO, TypedDict, cast
 
 from rule_inject.features.guidance import build_failure_notice
 from rule_inject.features.record.service import is_valid_session_id
 from rule_inject.shared.errors import PromptLoadError, SettingsReadError, describe
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.paths import default_log_dir
 from rule_inject.shared.settings import load_settings
@@ -20,10 +20,68 @@ from rule_inject.shared.settings import load_settings
 # 設定ファイルを読めなかったときに `build_failure_notice` へ引き渡す 1 文のプロンプトの名前
 SETTINGS_FAILURE_SUMMARY = "settings-unreadable"
 
+
+class HookPayloadBase(TypedDict):
+    """全ての出来事の入力に共通のキー。`hook_event_name` は出来事ごとの型が持つ。"""
+
+    session_id: str
+    cwd: str
+
+
+class SessionStartPayload(HookPayloadBase):
+    """SessionStart のフックが標準入力で受ける JSON。"""
+
+    hook_event_name: Literal["SessionStart"]
+    # セッションを始めたきっかけ
+    source: Literal["startup", "resume", "clear", "compact"]
+
+
+class PreCompactPayload(HookPayloadBase):
+    """PreCompact のフックが標準入力で受ける JSON。"""
+
+    hook_event_name: Literal["PreCompact"]
+    # 圧縮を始めたきっかけ
+    trigger: Literal["manual", "auto"]
+    # 手動の圧縮で利用者が指定した指示
+    custom_instructions: str
+
+
+class PreToolUseOutput(TypedDict, total=False):
+    """PreToolUse の `hookSpecificOutput`。"""
+
+    hookEventName: Required[Literal["PreToolUse"]]
+    additionalContext: str
+    # ツールの呼び出しを許可するか止めるか
+    permissionDecision: Literal["allow", "deny"]
+    permissionDecisionReason: str
+    # 書き換えたツールの入力
+    updatedInput: JsonObject
+
+
+class PostToolUseOutput(TypedDict):
+    """PostToolUse の `hookSpecificOutput`。"""
+
+    hookEventName: Literal["PostToolUse"]
+    additionalContext: str
+
+
+class SessionStartOutput(TypedDict):
+    """SessionStart の `hookSpecificOutput`。"""
+
+    hookEventName: Literal["SessionStart"]
+    additionalContext: str
+
+
+class HookOutput(TypedDict):
+    """フックが標準出力へ出す JSON。"""
+
+    hookSpecificOutput: PreToolUseOutput | PostToolUseOutput | SessionStartOutput
+
+
 # 入力の JSON と環境変数を受け、標準出力へ返却する JSON（無ければ None）を返却する
-type HookHandler = Callable[[dict[str, Any], Mapping[str, str]], dict[str, Any] | None]
+type HookHandler = Callable[[JsonObject, Mapping[str, str]], HookOutput | None]
 # 想定外の例外の文面とログの場所から、通知の JSON（無ければ None）を作る
-type UnexpectedNotifier = Callable[[str, Path], dict[str, Any] | None]
+type UnexpectedNotifier = Callable[[str, Path], HookOutput | None]
 
 
 def log_settings_failure(
@@ -91,10 +149,10 @@ def run_hook(
     """標準入力を読んで処理を呼び、結果を標準出力へ出す。想定外の例外も捕まえて 0 を返却する。"""
     session_id: str | None = None
     try:
-        payload = json.load(stdin)
-        session_id = (
-            payload.get("session_id") if is_valid_session_id(payload.get("session_id")) else None
-        )
+        # Claude Code はオブジェクトを指定する
+        payload = cast("JsonObject", json.load(stdin))
+        raw_session_id = payload.get("session_id")
+        session_id = raw_session_id if is_valid_session_id(raw_session_id) else None
         output = handle(payload, env)
     except PromptLoadError as exc:
         # 文面のプロンプトファイルが読めない: 通知の文面も作れないため、ログにだけ書き込んで何も出さない

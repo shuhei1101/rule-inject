@@ -181,6 +181,26 @@ def test_build_server_session_env(clone_dir: Path) -> None:
     assert "session_env" not in required
 
 
+def test_build_server_json_object_schema(clone_dir: Path) -> None:
+    """JSON のオブジェクトの引数の入力の Schema を任意のキーを持つオブジェクトにする（正常系）。"""
+    from rule_inject.server.app import build_server
+    from rule_inject.server.control import ServerControl
+
+    # 準備
+    server = build_server({}, control=ServerControl(port=8783), clone=clone_dir)
+    # 実行
+    tools = {tool.name: tool for tool in asyncio.run(server.list_tools())}
+    # 検証
+    arguments = tools["search_rules"].input_schema["properties"]["arguments"]
+    entry = tools["write_index_entry"].input_schema["properties"]["entry"]
+    assert arguments == {
+        "anyOf": [{"type": "object", "additionalProperties": True}, {"type": "null"}],
+        "default": None,
+        "title": "Arguments",
+    }
+    assert entry == {"type": "object", "additionalProperties": True, "title": "Entry"}
+
+
 def test_build_server_when_session_env(
     clone_dir: Path,
     tmp_path: Path,

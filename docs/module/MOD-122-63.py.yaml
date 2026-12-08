@@ -38,7 +38,7 @@ functions:
     inherits: HookHandler
     args:
       - name: payload
-        type: dict[str, Any]
+        type: JsonObject
         required: true
         passing: positional
         description: PreToolUse の入力
@@ -48,7 +48,7 @@ functions:
         passing: positional
         description: フックが受け取った環境変数
     returns:
-      type: dict[str, Any] | None
+      type: HookOutput | None
       description: '対象のツールのときは `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow", "permissionDecisionReason": DECISION_REASON, "updatedInput": …}}`。対象外のツール・`tool_input` がオブジェクトでないときは None'
     process: |-
       1. `tool_name` が `TOOL_PREFIX` で始まり、残りが `TARGET_TOOLS` に入っていなければ None を返却する

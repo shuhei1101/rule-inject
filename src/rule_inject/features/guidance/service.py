@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
 
 from rule_inject.features.guidance.types import Guidance, GuidedReadTool, GuidedRule
 from rule_inject.shared.errors import RuleInjectError
+from rule_inject.shared.json_types import JsonValue
 from rule_inject.shared.prompts import load_hook_prompt
 
 # 案内文 1 つの字数の上限
@@ -56,7 +56,7 @@ def _unchecked_line(count: int) -> str:
     return load_hook_prompt(UNCHECKED_LINE, {"count": count})
 
 
-def _json_text(value: Mapping[str, Any]) -> str:
+def _json_text(value: Mapping[str, JsonValue]) -> str:
     """引数のオブジェクトを、記載した順のキーの 1 行の JSON にする。"""
     return json.dumps(value, ensure_ascii=False)
 

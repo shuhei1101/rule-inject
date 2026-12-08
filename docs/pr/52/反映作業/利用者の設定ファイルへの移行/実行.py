@@ -66,7 +66,8 @@ def _write_verified(path: Path, content: str, verify: str) -> None:
             handle.write(content)
         # 検証に通らなければ元のファイルに触れずに止める
         if temp.read_text(encoding="utf-8") != verify:
-            raise MigrationError(f"{path} の一時ファイルの内容が計画と一致しません")
+            msg = f"{path} の一時ファイルの内容が計画と一致しません"
+            raise MigrationError(msg)
         # 書き換えるファイルは元の権限を引き継ぐ
         if path.exists():
             shutil.copymode(path, temp)
@@ -81,13 +82,15 @@ def _check_prerequisites(targets: list[Target], values: dict[str, str], settings
     if CONFIG_PATH.exists() and CONFIG_PATH.read_text(encoding="utf-8") != settings_text:
         missing = missing_values(values, read_existing_global())
         if missing:
-            raise MigrationError(
+            msg = (
                 f"{CONFIG_PATH} が既にあり、次の値が global に入っていません: {', '.join(missing)}"
             )
+            raise MigrationError(msg)
     for target in targets:
         # 前のバックアップを上書きすると元に戻せなくなる
         if backup_path(target.path).exists():
-            raise MigrationError(f"{backup_path(target.path)} が既にあります")
+            msg = f"{backup_path(target.path)} が既にあります"
+            raise MigrationError(msg)
 
 
 def _apply_settings(settings_text: str) -> None:
@@ -99,12 +102,14 @@ def _apply_settings(settings_text: str) -> None:
 def _apply_target(target: Target, original: str, new_text: str, *, add_config: bool) -> None:
     """settings.json をバックアップしてから書き換える。"""
     if json.loads(new_text) != migrated(target.data, add_config=add_config):
-        raise MigrationError(f"{target.path} の新しい内容が JSON として計画と一致しません")
+        msg = f"{target.path} の新しい内容が JSON として計画と一致しません"
+        raise MigrationError(msg)
     backup = backup_path(target.path)
     shutil.copy2(target.path, backup)
     # バックアップから戻せることを確かめる
     if backup.read_text(encoding="utf-8") != original:
-        raise MigrationError(f"{backup} の内容が元のファイルと一致しません")
+        msg = f"{backup} の内容が元のファイルと一致しません"
+        raise MigrationError(msg)
     _write_verified(target.path, new_text, new_text)
 
 
@@ -123,7 +128,8 @@ def main() -> int:
                 print("前提確認: ok")
                 print(f"{CONFIG_STEP}: skipped")
                 return 0
-            raise MigrationError("RULE_INJECT_ の環境変数を持つ settings.json がありません")
+            msg = "RULE_INJECT_ の環境変数を持つ settings.json がありません"
+            raise MigrationError(msg)
         values = collect_values(targets)
         settings_text = render_settings(values)
         _check_prerequisites(targets, values, settings_text)

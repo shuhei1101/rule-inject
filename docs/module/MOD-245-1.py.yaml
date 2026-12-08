@@ -1,0 +1,28 @@
+id: MOD-245-1
+visibility: internal
+title: プラグイン / 共通 / json_types.py
+lead: JSON から読み込んだ値の型を定め、フック・索引・MCP サーバーが JSON の値を扱う型を修正するときに参照する。
+data_models:
+  - name: JsonValue
+    title: JSON の値
+    container: shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: JSON から読み込んだ値 1 つ（`type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]`）
+    description: |-
+      `json.loads` の結果と MCP のツールの引数を受ける型。`Any` の代わりに使用し、値を参照する側は `isinstance` で絞る。
+      標準ライブラリだけで定義し、フックからも import できるようにする。
+  - name: JsonObject
+    title: JSON のオブジェクト
+    container: shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: JSON から読み込んだオブジェクト（`type JsonObject = dict[str, JsonValue]`）
+    description: |-
+      フックの入力と、MCP のツールの引数のオブジェクトを受ける型。
+      受け取った側が書き換えないときの引数は `Mapping[str, JsonValue]` で受ける（`dict` は不変のため、`dict[str, str]` を指定できない）。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `JsonValue`・`JsonObject` | JSON の値・JsonValue・Any | `pydantic.JsonValue`、各モジュールの `Any`・`dict[str, Any]` | 別に新規作成する（`pydantic.JsonValue` は標準ライブラリだけで動くフックから import できないため、標準ライブラリで定義し、サーバーと機能も同じ型を使用する） |

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import socket
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 
@@ -48,7 +48,7 @@ def fake_open_session() -> Callable[..., tuple[OpenSession, list[dict[str, Any]]
         result = CallToolResult(content=[TextContent(type="text", text=text)], is_error=is_error)
 
         @asynccontextmanager
-        async def open_session(url: str) -> AsyncIterator[FakeSession]:
+        async def open_session(url: str) -> AsyncGenerator[FakeSession]:
             """接続先を記録し、偽のセッションを引き渡す。"""
             calls.append({"url": url})
             yield FakeSession(result, delay, calls)
