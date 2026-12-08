@@ -3,8 +3,21 @@
 from __future__ import annotations
 
 import json
+from typing import Any, cast
 
-from rule_inject.features.index.types import OPERATIONS, Operation
+from rule_inject.features.index.types import (
+    ENTRY_KEYS,
+    LIST_ENTRY_KEYS,
+    MCP_TOOL_PREFIX,
+    OPERATIONS,
+    READ_BY_KEYS,
+    READ_TOOL_JSON_KEYS,
+    READ_TOOL_KEYS,
+    Operation,
+    RawEntry,
+    RawReadBy,
+    RawReadTool,
+)
 from rule_inject.shared.yaml_lines import (
     LIST_ITEM_MARK,
     Line,
@@ -16,40 +29,15 @@ from rule_inject.shared.yaml_lines import (
 )
 
 TOP_KEYS = ("default_on", "rules")
-ENTRY_KEYS = (
-    "rule",
-    "paths",
-    "exclude",
-    "tools",
-    "args",
-    "on",
-    "read_by",
-    "read_tool",
-    "enabled",
-    "name",
-)
-# 値がリストのエントリのキー（`rule` と `enabled` が文字列、`args` はキーごとのリストのマップ、`read_by` はマップのリスト）
-LIST_ENTRY_KEYS = ("paths", "exclude", "tools", "on")
 ENABLED_KEY = "enabled"
 NAME_KEY = "name"
 # `enabled` に書き込める値
 ENABLED_VALUES = ("true", "false")
 ARGS_KEY = "args"
 READ_BY_KEY = "read_by"
-# `read_by` の要素のキー（`tools` は必須）
-READ_BY_KEYS = ("tools", ARGS_KEY)
 READ_BY_TOOLS_KEY = "tools"
 READ_TOOL_KEY = "read_tool"
 READ_TOOL_TOOL_KEY = "tool"
-# `read_tool` の値が JSON のオブジェクトの文字列のキー
-READ_TOOL_JSON_KEYS = ("args", "optional_args")
-# `read_tool` のマップのキー（`tool` は必須）
-READ_TOOL_KEYS = (READ_TOOL_TOOL_KEY, *READ_TOOL_JSON_KEYS)
-# `read_tool.tool` の頭（MCP のツールの完全名）
-MCP_TOOL_PREFIX = "mcp__"
-
-type ReadByItem = dict[str, list[str] | dict[str, list[str]]]
-type Value = str | list[str] | dict[str, list[str]] | list[ReadByItem] | dict[str, str]
 
 
 def _parse_operations(values: list[str], number: int) -> tuple[Operation, ...]:
@@ -87,7 +75,7 @@ def _read_args(
     return args, position
 
 
-def _read_read_by_item(lines: list[Line], position: int) -> tuple[ReadByItem, int]:
+def _read_read_by_item(lines: list[Line], position: int) -> tuple[RawReadBy, int]:
     """`read_by` の `- ` で始まる要素 1 つ（`tools` と任意の `args`）を読み、次に読む行の位置を返却する。"""
     first = lines[position]
     after_mark = first.text[len(LIST_ITEM_MARK) :]
@@ -95,7 +83,7 @@ def _read_read_by_item(lines: list[Line], position: int) -> tuple[ReadByItem, in
     # `- ` の後ろのキーの桁に、続くキーがそろう
     key_indent = first.indent + len(LIST_ITEM_MARK) + len(after_mark) - len(content)
     current = Line(number=first.number, indent=key_indent, text=content)
-    item: ReadByItem = {}
+    item: dict[str, Any] = {}
     while True:
         key, rest = split_key(current)
         if key not in READ_BY_KEYS:
@@ -116,17 +104,17 @@ def _read_read_by_item(lines: list[Line], position: int) -> tuple[ReadByItem, in
         current = lines[position]
     if READ_BY_TOOLS_KEY not in item:
         raise yaml_error(first.number, "read_by の要素に tools がありません")
-    return item, position
+    return cast(RawReadBy, item), position
 
 
 def _read_read_by(
     lines: list[Line], line: Line, next_position: int, rest: str, key_indent: int
-) -> tuple[list[ReadByItem], int]:
+) -> tuple[list[RawReadBy], int]:
     """`read_by` の続く行に並ぶ `- ` で始まる要素のブロックのリストを読み、次に読む行の位置を返却する。"""
     # 同じ行に値がある（フローのリストなど）形式は読まない
     if rest.strip():
         raise yaml_error(line.number, "read_by は続く行に `- ` で始まるマップを並べてください")
-    items: list[ReadByItem] = []
+    items: list[RawReadBy] = []
     position = next_position
     while (
         position < len(lines)
@@ -152,7 +140,7 @@ def _check_json_object(text: str, key: str, number: int) -> None:
 
 def _read_read_tool(
     lines: list[Line], line: Line, next_position: int, rest: str, key_indent: int
-) -> tuple[dict[str, str], int]:
+) -> tuple[RawReadTool, int]:
     """`read_tool` の続く行に並ぶ `tool`・`args`・`optional_args` のブロックのマップを読み、次に読む行の位置を返却する。"""
     # 同じ行に値がある（フローのマップなど）形式は読まない
     if rest.strip():
@@ -185,10 +173,10 @@ def _read_read_tool(
         position += 1
     if READ_TOOL_TOOL_KEY not in item:
         raise yaml_error(line.number, "read_tool に tool がありません")
-    return item, position
+    return cast(RawReadTool, item), position
 
 
-def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Value], int]:
+def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Any], int]:
     """`- ` で始まるエントリ 1 つを読み、次に読む行の位置を返却する。"""
     first = lines[position]
     after_mark = first.text[len(LIST_ITEM_MARK) :]
@@ -196,7 +184,7 @@ def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Value], int
     # `- ` の後ろのキーの桁に、続くキーがそろう
     key_indent = first.indent + len(LIST_ITEM_MARK) + len(after_mark) - len(content)
     current = Line(number=first.number, indent=key_indent, text=content)
-    entry: dict[str, Value] = {}
+    entry: dict[str, Any] = {}
     while True:
         key, rest = split_key(current)
         if key not in ENTRY_KEYS:
@@ -226,7 +214,7 @@ def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Value], int
         current = lines[position]
 
 
-def _validate_entry(entry: dict[str, Value], number: int) -> None:
+def _validate_entry(entry: dict[str, Any], number: int) -> RawEntry:
     """エントリの `rule` の有無と各キーの値の形式を確認する。"""
     if "rule" not in entry:
         raise yaml_error(number, "エントリに rule がありません")
@@ -238,13 +226,14 @@ def _validate_entry(entry: dict[str, Value], number: int) -> None:
     operations = entry.get("on")
     if isinstance(operations, list):
         _parse_operations([str(item) for item in operations], number)
+    return cast(RawEntry, entry)
 
 
-def parse_index(text: str) -> tuple[tuple[Operation, ...] | None, list[dict[str, Value]]]:
+def parse_index(text: str) -> tuple[tuple[Operation, ...] | None, list[RawEntry]]:
     """索引の YAML から `default_on`（無ければ None）と `rules` の各エントリのキーと値を返却する。"""
     lines = tokenize(text)
     default_on: tuple[Operation, ...] | None = None
-    entries: list[dict[str, Value]] = []
+    entries: list[RawEntry] = []
     position = 0
     while position < len(lines):
         line = lines[position]
@@ -267,6 +256,5 @@ def parse_index(text: str) -> tuple[tuple[Operation, ...] | None, list[dict[str,
         while position < len(lines) and lines[position].text.startswith(LIST_ITEM_MARK):
             entry_number = lines[position].number
             entry, position = _read_entry(lines, position)
-            _validate_entry(entry, entry_number)
-            entries.append(entry)
+            entries.append(_validate_entry(entry, entry_number))
     return default_on, entries

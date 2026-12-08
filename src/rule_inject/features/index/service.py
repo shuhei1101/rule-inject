@@ -13,6 +13,7 @@ from typing import Any
 from rule_inject.features.index._yaml import ENABLED_KEY, parse_index
 from rule_inject.features.index.types import (
     DEFAULT_ON,
+    OPERATIONS,
     ArgCondition,
     EntryOutcome,
     IndexContent,
@@ -21,6 +22,8 @@ from rule_inject.features.index.types import (
     MatchedRule,
     MatchPattern,
     Operation,
+    RawEntry,
+    RawReadTool,
     ReadByCondition,
     ReadTool,
 )
@@ -73,7 +76,7 @@ def _compile_arg_conditions(raw_args: Mapping[str, Sequence[str]]) -> tuple[ArgC
     )
 
 
-def _build_read_tool(raw: Mapping[str, str] | None) -> ReadTool | None:
+def _build_read_tool(raw: RawReadTool | None) -> ReadTool | None:
     """読み取った `read_tool`（JSON の文字列のまま）を、引数を読んだ ReadTool にする。"""
     if raw is None:
         return None
@@ -85,9 +88,7 @@ def _build_read_tool(raw: Mapping[str, str] | None) -> ReadTool | None:
     )
 
 
-def _build_entry(
-    raw: Mapping[str, Any], location: str, fallback_on: frozenset[Operation]
-) -> IndexEntry:
+def _build_entry(raw: RawEntry, location: str, fallback_on: frozenset[Operation]) -> IndexEntry:
     """読み取ったエントリのキーと値から、パターンをコンパイルした IndexEntry を作る。"""
     return IndexEntry(
         location=location,
@@ -95,7 +96,11 @@ def _build_entry(
         exclude=_compile_patterns(raw.get("exclude", ())),
         tools=_compile_patterns(raw.get("tools", ())),
         args=_compile_arg_conditions(raw.get("args", {})),
-        on=frozenset(raw["on"]) if "on" in raw else fallback_on,
+        on=(
+            frozenset(operation for operation in OPERATIONS if operation in raw["on"])
+            if "on" in raw
+            else fallback_on
+        ),
         read_by=tuple(
             ReadByCondition(
                 tools=_compile_patterns(item["tools"]),
@@ -121,7 +126,7 @@ def entry_revs(text: str) -> tuple[str, ...]:
 
 def _outcome(
     position: int,
-    raw: Mapping[str, Any],
+    raw: RawEntry,
     *,
     index_dir: Path,
     env: Mapping[str, str],

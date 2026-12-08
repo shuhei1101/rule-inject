@@ -54,7 +54,7 @@ class UnitStartError(RuleInjectError):
 
 
 class PromptLoadError(RuleInjectError):
-    """フックのプロンプトファイルが無い・読めない・構造が違う・描画できない。"""
+    """フックと MCP サーバーのプロンプトファイルが無い・読めない・構造が違う・描画できない。"""
 
 
 def describe(exc: BaseException) -> str:

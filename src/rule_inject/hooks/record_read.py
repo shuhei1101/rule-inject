@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from rule_inject.features.command import FULL_READ_COMMANDS, extract_read_paths
 from rule_inject.features.document import DocumentScope, extract_documents
@@ -25,7 +25,7 @@ from rule_inject.features.record import (
     is_valid_session_id,
 )
 from rule_inject.hooks._runner import settings_failure_notice
-from rule_inject.hooks.rule_guide import MCP_TOOL_PREFIX
+from rule_inject.hooks._tools import BashInput, FilePathInput, ReadResponse, find_tool
 from rule_inject.shared.errors import (
     HistoryWriteError,
     RecordWriteError,
@@ -44,7 +44,9 @@ HISTORY_WRITE_FAILURE = "history-write-failure"
 
 def _is_whole_file(tool_response: object) -> bool:
     """Read の `tool_response.file` が、ファイルの先頭から最後までを読んだ結果かを返却する。"""
-    file_info = tool_response.get("file") if isinstance(tool_response, Mapping) else None
+    if not isinstance(tool_response, Mapping):
+        return False
+    file_info = cast(ReadResponse, tool_response).get("file")
     if not isinstance(file_info, Mapping):
         return False
     start_line = file_info.get("startLine")
@@ -56,16 +58,16 @@ def _is_whole_file(tool_response: object) -> bool:
     return start_line == 1 and num_lines == total_lines
 
 
-def _read_paths(payload: Mapping[str, Any]) -> list[str]:
+def _read_paths(payload: Mapping[str, Any], method: ReadMethod) -> list[str]:
     """全体を読んだパスを決める（Read は先頭から最後まで読んだ file_path、Bash は全体を読むコマンドの引数）。"""
-    tool_input = payload["tool_input"]
     cwd = Path(payload["cwd"])
-    if payload["tool_name"] == "Read":
-        file_path = tool_input.get("file_path")
+    if method == ReadMethod.READ:
+        file_path = cast(FilePathInput, payload["tool_input"]).get("file_path")
         if not file_path or not _is_whole_file(payload.get("tool_response")):
             return []
         return [resolve_location(file_path, cwd)]
-    return extract_read_paths(tool_input.get("command", ""), cwd, FULL_READ_COMMANDS)
+    command = cast(BashInput, payload["tool_input"]).get("command", "")
+    return extract_read_paths(command, cwd, FULL_READ_COMMANDS)
 
 
 def _document_paths(payload: Mapping[str, Any]) -> list[str] | None:
@@ -83,11 +85,15 @@ def _document_paths(payload: Mapping[str, Any]) -> list[str] | None:
 
 def _locations_and_method(
     payload: Mapping[str, Any], entries: tuple[IndexEntry, ...]
-) -> tuple[list[str], ReadMethod]:
-    """既読にする場所と読み方を決める。MCP のツールは結果の全文の文書（無ければ `read_by` に該当するエントリ）と `read_tool` に一致するエントリのルールの場所。それ以外は索引に載ったルールのパスだけ。"""
+) -> tuple[list[str], ReadMethod] | None:
+    """既読にする場所と読み方を決める。MCP のツールは結果の全文の文書（無ければ `read_by` に該当するエントリ）と `read_tool` に一致するエントリのルールの場所。それ以外は索引に載ったルールのパスだけ。既読にしないツールは None。"""
     tool_name = payload["tool_name"]
+    spec = find_tool(tool_name)
+    if spec is None or spec.read_method is None:
+        return None
+    method = spec.read_method
     listed = rule_locations(entries)
-    if tool_name.startswith(MCP_TOOL_PREFIX):
+    if method == ReadMethod.MCP:
         tool_input = payload.get("tool_input") or {}
         paths = _document_paths(payload)
         # 書式に従う文書が無い結果は、`read_by` に該当する呼び出しで判断する
@@ -97,10 +103,10 @@ def _locations_and_method(
             found = [path for path in paths if path in listed]
         # `read_tool` に一致する呼び出しは、文書の範囲と `read_by` によらず後ろに加える
         found.extend(match_read_tool(entries, tool_name, tool_input))
-        return list(dict.fromkeys(found)), ReadMethod.MCP
+        return list(dict.fromkeys(found)), method
     # Read・Bash: 索引に載ったルールの場所と同じパスだけ
-    locations = [path for path in dict.fromkeys(_read_paths(payload)) if path in listed]
-    return locations, ReadMethod.READ if tool_name == "Read" else ReadMethod.BASH
+    locations = [path for path in dict.fromkeys(_read_paths(payload, method)) if path in listed]
+    return locations, method
 
 
 def _failure_context(
@@ -125,7 +131,10 @@ def record_read(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, An
     except SettingsReadError as exc:
         notice = settings_failure_notice(Component.RECORD_READ, exc, env, session_id)
         return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": notice}}
-    locations, method = _locations_and_method(payload, load_indexes(settings.indexes, env).entries)
+    decided = _locations_and_method(payload, load_indexes(settings.indexes, env).entries)
+    if decided is None:
+        return None
+    locations, method = decided
     # 本文のハッシュを取れない場所は既読にしない
     read_entries = hash_locations(locations)
     if not read_entries:

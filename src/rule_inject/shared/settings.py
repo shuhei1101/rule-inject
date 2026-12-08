@@ -17,6 +17,7 @@ from rule_inject.shared.paths import (
     default_state_dir,
     resolve_location,
 )
+from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS, PROJECT_KEY_SPECS
 
 # 設定ファイルの場所を指す環境変数
 CONFIG_ENV = "RULE_INJECT_CONFIG"
@@ -35,9 +36,6 @@ BACKUP_DIR_DEFAULT = "rule-inject/bk"
 PROJECT_INDEX_DEFAULT = "rules.yaml"
 # `projects[].match` を照合するとき、この下を本体のリポジトリとして確認するフォルダ
 WORKTREES_DIR = ".claude/worktrees"
-# 設定ファイルに保持日数が無いときの日数
-DEFAULT_RECORD_RETENTION_DAYS = 30
-DEFAULT_LOG_RETENTION_DAYS = 3
 # 10 進の整数の記法（符号は付けてよい）
 INTEGER_PATTERN = re.compile(r"[+-]?[0-9]+")
 MIN_RETENTION_DAYS = 1
@@ -47,12 +45,8 @@ MIN_SERVER_PORT = 1024
 MAX_SERVER_PORT = 65535
 # MCP サーバーのポートを指す環境変数
 PORT_ENV = "RULE_INJECT_PORT"
-# 設定ファイルに `global.server_service` が無いときの、サーバーを起動するユニットのサービス名
-DEFAULT_SERVER_SERVICE = "rule-inject"
 # `global.server_service` に許す値（`fullmatch` で照合する）
 SERVICE_NAME_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
-# 設定ファイルに `global.dev_docs_url` が無いときの project-index の接続先
-DEFAULT_DEV_DOCS_URL = "http://127.0.0.1:8786/mcp"
 # `global.dev_docs_url` の先頭に許す文字列
 DEV_DOCS_URL_SCHEMES = ("http://", "https://")
 
@@ -133,7 +127,7 @@ def _resolve_dev_docs_url(config: str, global_values: Mapping[str, object]) -> s
     """設定ファイルの project-index の接続先、無ければ既定の接続先を返却する。"""
     written = global_values.get("dev_docs_url")
     if written is None:
-        return DEFAULT_DEV_DOCS_URL
+        return str(_key_default("dev_docs_url"))
     url = str(written)
     # http か https で始まらない接続先は設定ファイルの誤り
     if not url.startswith(DEV_DOCS_URL_SCHEMES):
@@ -145,7 +139,7 @@ def _resolve_server_service(config: str, global_values: Mapping[str, object]) ->
     """設定ファイルのサービス名、無ければ既定のサービス名を返却する。"""
     written = global_values.get("server_service")
     if written is None:
-        return DEFAULT_SERVER_SERVICE
+        return str(_key_default("server_service"))
     service = str(written)
     # systemctl の引数に引き渡すため、英数字・`_`・`-` の 1〜64 文字だけを許す
     if not SERVICE_NAME_PATTERN.fullmatch(service):
@@ -194,6 +188,14 @@ def _default_user_index(env: Mapping[str, str]) -> list[str]:
     return [str(candidate)] if candidate.is_file() else []
 
 
+def _key_default(name: str) -> int | str:
+    """`GLOBAL_KEY_SPECS` のそのキーの既定値を返却する。"""
+    default = next(spec.default for spec in GLOBAL_KEY_SPECS if spec.name == name)
+    if default is None:
+        raise KeyError(name)
+    return default
+
+
 def load_settings(env: Mapping[str, str]) -> Settings:
     """設定ファイルを読み、該当した `projects` の要素を重ね、既定値で埋めた設定を返却する。"""
     config, parsed = _read_config(env)
@@ -203,10 +205,11 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     projects = list(project_tables) if isinstance(project_tables, list) else []
     # 値を確認する
     for number, project in enumerate(projects):
-        if "match" not in project:
-            raise SettingsReadError(
-                path=config, reason=f"projects[{number}].match: 必須のキーが無い"
-            )
+        for spec in PROJECT_KEY_SPECS:
+            if spec.required and spec.name not in project:
+                raise SettingsReadError(
+                    path=config, reason=f"projects[{number}].{spec.name}: 必須のキーが無い"
+                )
     global_indexes = [
         _absolute_path(config, "global.indexes", written)
         for written in global_values.get("indexes", [])
@@ -226,13 +229,13 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         config,
         "global.record_retention_days",
         global_values.get("record_retention_days"),
-        DEFAULT_RECORD_RETENTION_DAYS,
+        int(_key_default("record_retention_days")),
     )
     log_days = _retention_days(
         config,
         "global.log_retention_days",
         global_values.get("log_retention_days"),
-        DEFAULT_LOG_RETENTION_DAYS,
+        int(_key_default("log_retention_days")),
     )
     server_port = _resolve_server_port(env)
     dev_docs_url = _resolve_dev_docs_url(config, global_values)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from rule_inject.features.command import extract_result_paths, search_output_base
 from rule_inject.features.guidance import (
@@ -28,38 +28,38 @@ from rule_inject.features.record import (
     read_record,
 )
 from rule_inject.hooks._runner import settings_failure_notice
+from rule_inject.hooks._tools import BashInput, BashResponse, SearchResponse, find_tool
 from rule_inject.shared.errors import RecordReadError, RecordWriteError, SettingsReadError
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.settings import load_settings
 
-# 結果を Grep・Glob の形式（ファイル名の一覧と一致した行）で受けるツール
-SEARCH_TOOLS = ("Grep", "Glob")
-BASH_TOOL = "Bash"
 NOTICE_SEPARATOR = "\n\n"
 
 
 def _result_lines(payload: Mapping[str, Any]) -> tuple[list[str], Path] | None:
     """結果の行と、その相対パスを解く基準を返却する（検索の結果でなければ None）。"""
-    tool_name = payload["tool_name"]
+    spec = find_tool(payload["tool_name"])
+    if spec is None or spec.result is None:
+        return None
     response = payload.get("tool_response")
     # 結果が辞書で届かなければ、読める行が無い
     if not isinstance(response, Mapping):
         return None
     cwd = Path(payload["cwd"])
-    if tool_name in SEARCH_TOOLS:
+    if spec.result == "search":
         # Grep の files_with_matches と Glob は filenames、Grep の content・count は content の各行
+        search = cast(SearchResponse, response)
         lines = [
-            *(response.get("filenames") or ()),
-            *str(response.get("content") or "").splitlines(),
+            *(search.get("filenames") or ()),
+            *str(search.get("content") or "").splitlines(),
         ]
         return lines, cwd
-    if tool_name != BASH_TOOL:
-        return None
     # Bash は検索のコマンドのときだけ、標準出力の各行を、そのコマンドの出力の基準から解く
-    base = search_output_base(payload["tool_input"].get("command", ""), cwd)
+    command = cast(BashInput, payload["tool_input"]).get("command", "")
+    base = search_output_base(command, cwd)
     if base is None:
         return None
-    return str(response.get("stdout") or "").splitlines(), base
+    return str(cast(BashResponse, response).get("stdout") or "").splitlines(), base
 
 
 def _log_record_failure(

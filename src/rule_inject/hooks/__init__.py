@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -34,26 +35,43 @@ def _silent(message: str, log_path: Path) -> None:
     return
 
 
-# run.py の引数の名前 → 出した元・処理・想定外の例外の通知方
-HOOKS: dict[str, tuple[Component, HookHandler, UnexpectedNotifier]] = {
-    "rule_guide": (
-        Component.RULE_GUIDE,
-        guide_rules,
-        _notice_of("PreToolUse", "unexpected-rule-guide"),
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HookSpec:
+    """フック 1 つの出した元・処理・想定外の例外の通知方法。"""
+
+    # ログの `component` の値。値が run.py の引数の名前になる
+    component: Component
+    handle: HookHandler
+    on_unexpected: UnexpectedNotifier
+
+
+# フックを追加・削除するときに触る唯一の登録
+HOOK_SPECS: tuple[HookSpec, ...] = (
+    HookSpec(
+        component=Component.RULE_GUIDE,
+        handle=guide_rules,
+        on_unexpected=_notice_of("PreToolUse", "unexpected-rule-guide"),
     ),
-    "record_read": (
-        Component.RECORD_READ,
-        record_read,
-        _notice_of("PostToolUse", "unexpected-record-read"),
+    HookSpec(
+        component=Component.RECORD_READ,
+        handle=record_read,
+        on_unexpected=_notice_of("PostToolUse", "unexpected-record-read"),
     ),
-    "search_guide": (
-        Component.SEARCH_GUIDE,
-        search_guide,
-        _notice_of("PostToolUse", "unexpected-search-guide"),
+    HookSpec(
+        component=Component.SEARCH_GUIDE,
+        handle=search_guide,
+        on_unexpected=_notice_of("PostToolUse", "unexpected-search-guide"),
     ),
-    "discard_read": (Component.DISCARD_READ, discard_read, _silent),
-    "work_rules": (Component.WORK_RULES, work_rules, _silent),
-    "sweep_read": (Component.SWEEP_READ, sweep_read, _silent),
-    "start_server": (Component.START_SERVER, start_server, _silent),
-    "fill_config": (Component.FILL_CONFIG, fill_config, _silent),
-}
+    HookSpec(component=Component.DISCARD_READ, handle=discard_read, on_unexpected=_silent),
+    HookSpec(component=Component.WORK_RULES, handle=work_rules, on_unexpected=_silent),
+    HookSpec(component=Component.SWEEP_READ, handle=sweep_read, on_unexpected=_silent),
+    HookSpec(component=Component.START_SERVER, handle=start_server, on_unexpected=_silent),
+    HookSpec(component=Component.FILL_CONFIG, handle=fill_config, on_unexpected=_silent),
+)
+# run.py の引数の名前（`Component` の値）→ 登録
+HOOKS: dict[str, HookSpec] = {spec.component.value: spec for spec in HOOK_SPECS}
+
+
+def find_hook(name: str) -> HookSpec | None:
+    """run.py の引数の名前からフックの登録を返却する。登録の無い名前は None。"""
+    return HOOKS.get(name)

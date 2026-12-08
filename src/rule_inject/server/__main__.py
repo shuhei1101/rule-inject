@@ -10,8 +10,7 @@ import uvicorn
 from rule_inject.server.app import build_server
 from rule_inject.server.clone import find_clone
 from rule_inject.server.control import GRACEFUL_SHUTDOWN_TIMEOUT, ServerControl
-from rule_inject.server.prompts import PromptLoadError
-from rule_inject.shared.errors import SettingsReadError
+from rule_inject.shared.errors import PromptLoadError, SettingsReadError
 from rule_inject.shared.settings import load_settings
 
 # 待ち受けのアドレス（ループバックだけ）

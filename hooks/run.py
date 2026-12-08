@@ -78,11 +78,13 @@ def main(argv: list[str]) -> int:
         return _report_old_python(argv[0])
     # バージョンを確認した後で、同梱のパッケージを import できるようにする
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from rule_inject.hooks import HOOKS
+    from rule_inject.hooks import find_hook
     from rule_inject.hooks._runner import run_hook
 
-    component, handle, on_unexpected = HOOKS[argv[0]]
-    return run_hook(component, handle, on_unexpected)
+    spec = find_hook(argv[0])
+    if spec is None:
+        raise KeyError(argv[0])
+    return run_hook(spec.component, spec.handle, spec.on_unexpected)
 
 
 if __name__ == "__main__":

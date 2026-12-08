@@ -31,6 +31,16 @@ from rule_inject.server.types import (
 )
 from rule_inject.shared.errors import SettingsReadError
 from rule_inject.shared.settings import PROJECT_DIR_ENV, Settings, config_path, load_settings
+from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS
+
+
+def _reported_value(value: object) -> object:
+    """`Settings` の値を応答の値にする（`Path` は文字列、タプルは文字列のリスト）。"""
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, tuple):
+        return [str(item) for item in value]
+    return value
 
 
 def get_server_status(
@@ -67,15 +77,19 @@ def reload_settings(*, project_dir: str | None = None, env: Mapping[str, str]) -
     """設定ファイルを再読込、読めたかと読んだ値を返却する。"""
     settings = _read_settings(project_dir, env)
     path = _read_config_path(env)
-    result = ReloadSettingsResult(
-        success=True,
-        output=f"{path or '既定値'} を読みました（索引 {len(settings.indexes)} つ）",
-        config_path=path,
-        indexes=[str(index) for index in settings.indexes],
-        state_dir=str(settings.state_dir),
-        record_retention_days=settings.record_retention_days,
-        log_retention_days=settings.log_retention_days,
-        dev_docs_url=settings.dev_docs_url,
+    # 応答の項目は `GLOBAL_KEY_SPECS` の `reported` が真のキー
+    reported = {
+        spec.name: _reported_value(getattr(settings, spec.name))
+        for spec in GLOBAL_KEY_SPECS
+        if spec.reported
+    }
+    result = ReloadSettingsResult.model_validate(
+        {
+            "success": True,
+            "output": f"{path or '既定値'} を読みました（索引 {len(settings.indexes)} つ）",
+            "config_path": path,
+            **reported,
+        }
     )
     return respond(result, "json")
 
