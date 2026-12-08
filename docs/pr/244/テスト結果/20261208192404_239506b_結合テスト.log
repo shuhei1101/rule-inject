@@ -1,0 +1,35 @@
+$ uv run pytest tests/integration
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-plugin-single-source-definitions
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collected 212 items
+
+tests/integration/plugin/test_discard_read.py ....                       [  1%]
+tests/integration/plugin/test_fill_config.py ......                      [  4%]
+tests/integration/plugin/test_migrate_settings.py ......                 [  7%]
+tests/integration/plugin/test_record_read.py .....................       [ 17%]
+tests/integration/plugin/test_rule_guide.py ............................ [ 30%]
+..............                                                           [ 37%]
+tests/integration/plugin/test_search_guide.py ...............            [ 44%]
+tests/integration/plugin/test_start_server.py ........                   [ 48%]
+tests/integration/plugin/test_sweep_read.py .........                    [ 52%]
+tests/integration/plugin/test_work_rules.py .....                        [ 54%]
+tests/integration/server/test_check_indexes.py .................         [ 62%]
+tests/integration/server/test_delete_index_entry.py ...........          [ 67%]
+tests/integration/server/test_delete_read_records.py ...                 [ 69%]
+tests/integration/server/test_get_read_records.py .....                  [ 71%]
+tests/integration/server/test_get_server_status.py ...                   [ 73%]
+tests/integration/server/test_list_rules.py .......                      [ 76%]
+tests/integration/server/test_reload_settings.py ...                     [ 77%]
+tests/integration/server/test_restart_server.py ...                      [ 79%]
+tests/integration/server/test_search_rules.py ......                     [ 82%]
+tests/integration/server/test_server_start.py ......                     [ 84%]
+tests/integration/server/test_update_server.py ......                    [ 87%]
+tests/integration/server/test_validate_entry.py ..........               [ 92%]
+tests/integration/server/test_write_index_entry.py ................      [100%]
+
+============================= 212 passed in 57.18s =============================
+
+# 1 回目は tests/integration/server/test_get_server_status.py::test_normal_when_not_git_clone が fail（develop の 0642f13 でも同じく fail）。テストのクローンにプロンプトファイルが無く build_server が PromptLoadError を送出したため、239506b でテストを修正して流し直した

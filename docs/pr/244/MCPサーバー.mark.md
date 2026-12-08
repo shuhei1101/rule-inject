@@ -51,5 +51,13 @@
 | `src/rule_inject/server/prompts.py` | R7 | `tests/integration/server/test_server_start.py` | - |
 | `src/rule_inject/server/tools.py` | R7 | `tests/integration/server/test_list_rules.py`・`tests/integration/server/test_search_rules.py` | - |
 | `src/rule_inject/server/types.py` | R7 | `tests/integration/server/` | - |
+| `tests/integration/server/test_get_server_status.py` | R2 | `tests/integration/server/test_get_server_status.py` | - |
 
 設定ファイル・索引の読み取りの実行範囲と理由は [プラグイン](./プラグイン.mark.md) の `### 結合テストの実行範囲` に記載した。
+
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/integration/` | 全実行 | 実行のみ | ✅ | 212 テスト pass（プラグインの範囲を含む）<br>`テスト結果/20261208192404_239506b_結合テスト.log` |
+| `tests/integration/server/test_get_server_status.py` | `test_normal_when_not_git_clone` | 変更 | ✅ | develop でも fail していた。テストのクローンにプロンプトファイルが無く `build_server` が `PromptLoadError` を送出するため、クローンへ `content/prompts` を複製した |
