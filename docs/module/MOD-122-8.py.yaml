@@ -40,6 +40,12 @@ functions:
         condition: '`rule`・`paths`・`exclude`・`tools`・`args`・`on`・`read_by`・`read_tool`・`enabled`・`name` を全て持つエントリと `default_on` を持つ索引'
         mock: なし
         expected: 例外を送出せず、返却した検証器の `iter_errors` が 0 件
+      - name: test_load_validator_when_entry_keys
+        case: 正常
+        summary: 同梱の Schema のエントリのキーがキーの定義と一致する
+        condition: 同梱の Schema の `$defs.entry`
+        mock: なし
+        expected: '`properties` のキーが `ENTRY_KEYS` と同じ集合で、`required` が `ENTRY_KEY_SPECS` の `required` が真のキーと同じ。`read_by.items.properties` のキーが `READ_BY_KEYS`、`read_tool.properties` のキーが `READ_TOOL_KEYS` と同じ集合'
   - name: check_index
     title: 索引のチェック
     container: features/index/check/service.py

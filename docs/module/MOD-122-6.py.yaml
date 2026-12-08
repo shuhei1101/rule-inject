@@ -18,12 +18,12 @@ functions:
         passing: positional
         description: 索引のファイルの中身
     returns:
-      type: tuple[tuple[Operation, ...] | None, list[dict[str, str | list[str] | dict[str, list[str]] | list[dict[str, list[str] | dict[str, list[str]]]] | dict[str, str]]]]
+      type: tuple[tuple[Operation, ...] | None, list[RawEntry]]
       description: '`default_on`（無ければ None）と、`rules` の各エントリのキーと値（`args` はキー → パターンのリスト、`read_by` は `tools`・`args` を持つマップのリスト、`read_tool` は `tool` と任意の `args`・`optional_args`（JSON の文字列のまま）を持つマップ）'
     process: |-
       1. コメント（`#` から行末。引用符の中を除く）と空行を落とす
       2. 最上位のキーは `default_on` と `rules` だけを許す
-      3. `rules` の各要素（`- ` で始まるマップ）のキーは `rule` / `paths` / `exclude` / `tools` / `args` / `on` / `read_by` / `read_tool` / `enabled` / `name` だけを許す
+      3. `rules` の各要素（`- ` で始まるマップ）のキーは `ENTRY_KEYS`（`types.py`。`rule` / `paths` / `exclude` / `tools` / `args` / `on` / `read_by` / `read_tool` / `enabled` / `name`）だけを許す。値がリストのキー（`LIST_ENTRY_KEYS`）・`read_by` の要素のキー（`READ_BY_KEYS`）・`read_tool` のキー（`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`）・`read_tool.tool` の頭（`MCP_TOOL_PREFIX`）も `types.py` の定数を参照し、このファイルに持たない
       4. 値は文字列（引用符あり・なし）、フローのリスト（`[a, b]`）、ブロックのリスト（`- a`）だけを読み込む
       5. `args` は続く行に、エントリのキーより深い桁で `キー: リスト`（フローかブロックのリスト）を並べたブロックのマップだけを読み込む。キーは空白を含まない文字列（ドットを含んでよい）
       6. `read_by` は続く行に、エントリのキーより深い桁で `- ` で始まるマップを並べたブロックのリストだけを読み込む。各マップのキーは `tools`（必須。フローかブロックのリスト）と `args`（任意。エントリの `args` と同じブロックのマップを、そのキーより深い桁で）だけを許す
@@ -132,4 +132,10 @@ functions:
         mock: なし
         expected: 行番号つきの ValueError
         exception: 許さないキー・形式・値がある
+      - name: test_parse_index_when_every_entry_key
+        case: 正常
+        summary: キーの定義の全てのキーを読み込み、型と一致する
+        condition: '`ENTRY_KEY_SPECS` の全てのキーを値の種類どおりに記載した 1 エントリ（`read_by` の要素は `READ_BY_KEYS`、`read_tool` は `READ_TOOL_KEYS` を全て持つ）'
+        mock: なし
+        expected: 読み込んだエントリのキーが `ENTRY_KEYS` と同じ並びで、`RawEntry` の `__annotations__` のキーと同じ集合。`RawEntry.__required_keys__` が `required` が真のキーと同じ。`read_by` の要素のキーが `RawReadBy`、`read_tool` のキーが `RawReadTool` の `__annotations__` のキーと同じ
 lead: 索引の YAML からフックが使用するキーだけを読み取る関数を定め、索引の書式の読み取りを修正するときに参照する。

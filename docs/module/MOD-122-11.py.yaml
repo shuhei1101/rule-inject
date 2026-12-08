@@ -65,10 +65,10 @@ functions:
       type: Any
       description: '`CommentedSeq`・`CommentedMap` か、受けたままの値'
     process: |-
-      1. 文字列のリストは 1 行のフロー形式（`fa.set_flow_style()`）の `CommentedSeq` にする（`paths`・`exclude`・`tools`・`on`）
+      1. 文字列のリストは 1 行のフロー形式（`fa.set_flow_style()`）の `CommentedSeq` にする（`LIST_ENTRY_KEYS` のキー。`paths`・`exclude`・`tools`・`on`）
       2. `args` のマップはブロックの `CommentedMap` にし、各値を手順 1 のフロー形式にする
       3. `read_by` のリストはブロックの `CommentedSeq` にし、各要素のマップに手順 1・2 を適用する
-      4. `read_tool` のマップはブロックの `CommentedMap` にし、`tool`・`args`・`optional_args` の順に並べ、`args`・`optional_args` の文字列は単一引用符の文字列（`SingleQuotedScalarString`）にする
+      4. `read_tool` のマップはブロックの `CommentedMap` にし、`READ_TOOL_KEYS` の順（`tool`・`args`・`optional_args`）に並べ、`READ_TOOL_JSON_KEYS`（`args`・`optional_args`）の文字列は単一引用符の文字列（`SingleQuotedScalarString`）にする
       5. それ以外（`rule` の文字列・`enabled` の真偽値・型の合わない値）はそのまま返却する。型の合わない値は書き込みのチェックが JSON Schema の違反として断る
     unit_tests:
       - name: test_to_yaml_value
@@ -83,4 +83,10 @@ functions:
         condition: '`read_tool: {args: <JSON の文字列 {"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}>, tool: "mcp__docs__search_docs"}` を新しいエントリとして書き出す'
         mock: なし
         expected: '`read_tool` の下に `tool`・`args` の順でブロックのマップ、`args` は単一引用符で囲んだ 1 行の文字列。書き出した内容を `parse_index` が読み込める'
+      - name: test_to_yaml_value_when_every_entry_key
+        case: 正常
+        summary: キーの定義の全てのキーを書き出し、フックの読み取りで同じ値に戻る
+        condition: '`ENTRY_KEY_SPECS` の全てのキーを値の種類どおりに持つエントリを新規のエントリとして書き出す'
+        mock: なし
+        expected: 書き出した内容を `parse_index` が読み込め、読み込んだエントリが書き出したエントリと同じキーと値（`enabled` は文字列）
 lead: 索引を round-trip で読み込み・書き込みする YAML の設定と、書き込む値の書式を定め、エントリの書き込みの書式を修正するときに参照する。

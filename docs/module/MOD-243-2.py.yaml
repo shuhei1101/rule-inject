@@ -1,0 +1,251 @@
+id: MOD-243-2
+visibility: internal
+title: プラグイン / フック / _tools.py
+lead: フックが扱う Claude Code のツールごとの操作の種別・対象のパスの取り出し方・既読にする読み方・検索の結果の取り出し方と、ツールの入力・結果の型を定め、フックが扱うツールを追加・修正するときに参照する。
+test_files:
+  - tests/unit/rule_inject/hooks/test_tools.py
+enums:
+  - name: TargetSource
+    title: 対象のパスの取り出し方
+    container: hooks/_tools.py
+    usecase: 未読のルールの案内を受ける
+    summary: ルール案内が操作の対象のパスを取り出す入力のキー（Literal）
+    values:
+      - value: file_path
+        title: ファイルのパス
+        description: '`tool_input.file_path`（Read・Edit・Write）'
+      - value: notebook_path
+        title: ノートブックのパス
+        description: '`tool_input.notebook_path`（NotebookEdit）'
+      - value: grep_path
+        title: 検索するパス
+        description: '`tool_input.path` がファイルを指すときだけ（Grep）'
+      - value: command
+        title: コマンド
+        description: '`tool_input.command` の参照するコマンドの引数（Bash）'
+  - name: ResultSource
+    title: 検索の結果の取り出し方
+    container: hooks/_tools.py
+    usecase: 検索の結果に出たファイルのルールの案内を受ける
+    summary: 検索結果の案内が結果の行を取り出す結果のキー（Literal）
+    values:
+      - value: search
+        title: 検索の結果
+        description: '`tool_response.filenames` と `tool_response.content` の各行（Grep・Glob）'
+      - value: stdout
+        title: 標準出力
+        description: 検索のコマンドのときだけ `tool_response.stdout` の各行（Bash）
+data_models:
+  - name: ToolSpec
+    title: ツールの扱い
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: ツール 1 つをフックがどう扱うか（`@dataclass(frozen=True, slots=True, kw_only=True)`）
+    properties:
+      - name: name
+        type: str
+        description: ツールの名前。MCP のツールは `MCP_TOOL_PREFIX`
+      - name: operation
+        type: Operation | None
+        description: ルール案内で照合する操作の種別。None のツールはルール案内で照合しない
+      - name: target
+        type: TargetSource | None
+        description: ルール案内が操作の対象のパスを取り出す入力のキー。None はパスで照合しない（MCP のツールは引数で照合する）
+      - name: read_method
+        type: ReadMethod | None
+        description: 既読の記録で既読にする読み方。None のツールは既読にしない
+      - name: result
+        type: ResultSource | None
+        description: 検索結果の案内で結果を取り出す方法。None のツールは案内しない
+  - name: HookPayload
+    title: フックの入力
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: PreToolUse・PostToolUse のフックが標準入力で受ける JSON（`TypedDict`。`tool_response` は PostToolUse だけ）
+    properties:
+      - name: session_id
+        type: str
+        description: 呼び出し元のセッションの識別子
+      - name: cwd
+        type: str
+        description: セッションの作業フォルダ
+      - name: hook_event_name
+        type: str
+        description: フックの種類
+      - name: tool_name
+        type: str
+        description: 呼ばれた・呼ばれるツールの名前
+      - name: tool_input
+        type: dict[str, Any]
+        description: ツールの入力。組み込みのツールは下の入力の型で受け、MCP のツールは引数のまま照合する
+      - name: tool_response
+        type: NotRequired[Any]
+        description: ツールの結果。組み込みのツールは下の結果の型で受け、MCP のツールは文字列・辞書・リストのまま扱う
+  - name: FilePathInput
+    title: ファイルのパスの入力
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: Read・Edit・Write の `tool_input`（`TypedDict`、`total=False`）
+    properties:
+      - name: file_path
+        type: str
+        description: 操作の対象のファイルのパス
+  - name: NotebookEditInput
+    title: ノートブックの編集の入力
+    container: hooks/_tools.py
+    usecase: 未読のルールの案内を受ける
+    role: DTO
+    summary: NotebookEdit の `tool_input`（`TypedDict`、`total=False`）
+    properties:
+      - name: notebook_path
+        type: str
+        description: 操作の対象のノートブックのパス
+  - name: GrepInput
+    title: Grep の入力
+    container: hooks/_tools.py
+    usecase: 未読のルールの案内を受ける
+    role: DTO
+    summary: Grep の `tool_input`（`TypedDict`、`total=False`）
+    properties:
+      - name: path
+        type: str
+        description: 検索するファイルかフォルダのパス
+  - name: BashInput
+    title: Bash の入力
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: Bash の `tool_input`（`TypedDict`、`total=False`）
+    properties:
+      - name: command
+        type: str
+        description: 実行する・実行したコマンド
+  - name: ReadFileInfo
+    title: Read で読んだ範囲
+    container: hooks/_tools.py
+    usecase: ルールを読んだことが記録される
+    role: DTO
+    summary: Read の `tool_response.file`（`TypedDict`、`total=False`）。値が bool でない整数かは `record_read` が確認する
+    properties:
+      - name: startLine
+        type: int
+        description: 読み始めた行
+      - name: numLines
+        type: int
+        description: 読んだ行数
+      - name: totalLines
+        type: int
+        description: ファイル全体の行数
+  - name: ReadResponse
+    title: Read の結果
+    container: hooks/_tools.py
+    usecase: ルールを読んだことが記録される
+    role: DTO
+    summary: Read の `tool_response`（`TypedDict`、`total=False`）
+    properties:
+      - name: file
+        type: ReadFileInfo
+        description: 読んだ範囲
+  - name: SearchResponse
+    title: 検索の結果
+    container: hooks/_tools.py
+    usecase: 検索の結果に出たファイルのルールの案内を受ける
+    role: DTO
+    summary: Grep・Glob の `tool_response`（`TypedDict`、`total=False`）
+    properties:
+      - name: filenames
+        type: list[str]
+        description: '該当したファイルのパス（Grep の `mode: content` では空）'
+      - name: content
+        type: str
+        description: 'Grep の `mode: content` / `count` の結果'
+  - name: BashResponse
+    title: Bash の結果
+    container: hooks/_tools.py
+    usecase: 検索の結果に出たファイルのルールの案内を受ける
+    role: DTO
+    summary: Bash の `tool_response`（`TypedDict`、`total=False`）
+    properties:
+      - name: stdout
+        type: str
+        description: 標準出力
+constants:
+  - name: TOOLS
+    title: ツールの扱いの表
+    container: hooks/_tools.py
+    summary: フックが扱う組み込みのツール。ルール案内・既読の記録・検索結果の案内はこの表を参照する
+    entries:
+      - key: Read
+        value: '`ToolSpec(name="Read", operation="read", target="file_path", read_method=ReadMethod.READ, result=None)`'
+      - key: Grep
+        value: '`ToolSpec(name="Grep", operation="read", target="grep_path", read_method=None, result="search")`'
+      - key: Glob
+        value: '`ToolSpec(name="Glob", operation=None, target=None, read_method=None, result="search")`'
+      - key: Edit
+        value: '`ToolSpec(name="Edit", operation="write", target="file_path", read_method=None, result=None)`'
+      - key: Write
+        value: '`ToolSpec(name="Write", operation="write", target="file_path", read_method=None, result=None)`'
+      - key: NotebookEdit
+        value: '`ToolSpec(name="NotebookEdit", operation="write", target="notebook_path", read_method=None, result=None)`'
+      - key: Bash
+        value: '`ToolSpec(name="Bash", operation="read", target="command", read_method=ReadMethod.BASH, result="stdout")`'
+  - name: MCP_TOOL
+    title: MCP のツールの扱い
+    container: hooks/_tools.py
+    summary: '`MCP_TOOL_PREFIX` で始まる全てのツールの扱い'
+    value: '`ToolSpec(name=MCP_TOOL_PREFIX, operation="mcp", target=None, read_method=ReadMethod.MCP, result=None)`'
+functions:
+  - name: find_tool
+    title: ツールの扱いの取得
+    container: hooks/_tools.py
+    usecase: 共通
+    summary: ツール名からフックの扱いを返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: tool_name
+        type: str
+        required: true
+        passing: positional
+        description: フックの入力の `tool_name`
+    returns:
+      type: ToolSpec | None
+      description: ツールの扱い。フックが扱わないツールは None
+    process: |-
+      1. `tool_name` が `MCP_TOOL_PREFIX`（`features/index/types.py`）で始まれば `MCP_TOOL` を返却する
+      2. `TOOLS` に同じ `name` があればそれを、無ければ None を返却する
+    unit_tests:
+      - name: test_find_tool
+        case: 正常
+        summary: 組み込みのツールの扱いを返却する
+        condition: '`Read`'
+        mock: なし
+        expected: '`operation` が `read`・`target` が `file_path`・`read_method` が `ReadMethod.READ`'
+      - name: test_find_tool_when_mcp
+        case: 正常
+        summary: MCP のツールは同じ扱いを返却する
+        condition: '`mcp__docs__get_doc`'
+        mock: なし
+        expected: '`MCP_TOOL`'
+      - name: test_find_tool_when_unknown
+        case: 正常
+        summary: 扱わないツール
+        condition: '`Task`'
+        mock: なし
+        expected: None
+      - name: test_find_tool_matches_hooks_json
+        case: 正常
+        summary: '`hooks.json` の matcher とツールの表が一致する'
+        condition: プラグインの直下の `hooks/hooks.json` を読み込み、コマンドの引数が `rule_guide`・`record_read`・`search_guide` の登録の `matcher` を `|` で分ける
+        mock: なし
+        expected: '`rule_guide` の名前が `operation` を持つ `TOOLS` の名前と `mcp__.*`、`record_read` の名前が `read_method` を持つ `TOOLS` の名前と `mcp__.*`、`search_guide` の名前が `result` を持つ `TOOLS` の名前と、それぞれ集合として同じ'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ToolSpec`・`TOOLS`・`MCP_TOOL`・`find_tool` | ツール 操作の種別・tool_name・TOOL_OPERATIONS | `rule_guide.py` の `TOOL_OPERATIONS`・`PATH_KEYS`・`MCP_TOOL_PREFIX`、`search_guide.py` の `SEARCH_TOOLS`・`BASH_TOOL`、`record_read.py` のツール名の分岐 | 既存を広げる（3 か所の表を 1 つへ移し、既存の定数は削除する） |
+    | `TargetSource`・`ResultSource` | 対象のパス・検索の結果 | `rule_guide._target_paths`・`search_guide._result_lines` のツール名の分岐 | 既存を広げる（分岐の条件をツール名から表の値に置き換える） |
+    | `HookPayload` ほかの入力・結果の `TypedDict` | tool_input・tool_response・TypedDict | 無し（`dict[str, Any]` のまま扱っている） | 別に新規作成する（同じ役割の既存が無い） |

@@ -3,24 +3,7 @@ visibility: internal
 title: "プラグイン / フック / rule_guide.py"
 test_files:
   - tests/unit/rule_inject/hooks/test_rule_guide.py
-constants:
-  - name: TOOL_OPERATIONS
-    title: ツールと操作の種別
-    container: hooks/rule_guide.py
-    summary: ツール名から操作の種別への対応
-    entries:
-      - key: Read
-        value: read
-      - key: Grep
-        value: read
-      - key: Bash
-        value: read
-      - key: Edit
-        value: write
-      - key: Write
-        value: write
-      - key: NotebookEdit
-        value: write
+constants: []
 functions:
   - name: guide_rules
     title: ルール案内の処理
@@ -47,7 +30,7 @@ functions:
     process: |-
       1. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込み、`build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログの場所)` を additionalContext にして返却する（照合しない）。以降の記録フォルダは `settings.state_dir`、ログのフォルダは `settings.log_dir`
       2. `load_indexes(settings.indexes, env)` で索引を読み込む。読み込めない索引とスキップしたエントリはログ（`read_index`）と通知の文に回す
-      3. ツール名から操作の種別と対象を決める（`mcp__*` は `match_tool(entries, tool_name, tool_input)`、Bash は `extract_read_paths(READ_COMMANDS)`、Grep はファイルを指す `path`、ほかは `file_path` / `notebook_path`）。パスごとの `match_path` の結果は `merge_matched` でルールの場所ごとに 1 件へまとめる（`read_tools` も合わせる）。操作の種別が `read` で対象のパスがあれば、`_exempt_rule_reads` に引き渡す
+      3. `find_tool(tool_name)`（`_tools.py`）の `operation` で操作の種別を、`target` で対象を決める（扱いが無いか `operation` が None のツールは照合しない。`operation` が `mcp` は `match_tool(entries, tool_name, tool_input)`、`target` が `command` は `extract_read_paths(READ_COMMANDS)`、`grep_path` はファイルを指す `path`、`file_path` / `notebook_path` はそのキーの値）。パスごとの `match_path` の結果は `merge_matched` でルールの場所ごとに 1 件へまとめる（`read_tools` も合わせる）。操作の種別が `read` で対象のパスがあれば、`_exempt_rule_reads` に引き渡す
       4. ヒットしたルールから、`read_record` の既読の行で `current_read_locations` が返却する場所を除く（本文が変わったルールは未読のまま残る）。記録が読み込めなければログ（`read_record`）と通知の文に回し、止めない（`dataclasses.replace(rule, blocking=False)` で `read_tools` は保つ）
       5. 止めるルールがあれば deny と `build_guidance` を返却する（案内済みにはしない）
       6. 止めるルールが無ければ、`read_guided` の案内済みを除く。読み込めなければ未案内として扱い、ログ（`read_record`）と通知の文に回す

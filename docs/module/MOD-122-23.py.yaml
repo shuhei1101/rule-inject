@@ -2,25 +2,92 @@ id: MOD-122-23
 visibility: internal
 title: "プラグイン / フック / __init__.py"
 constants:
+  - name: HOOK_SPECS
+    title: フックの登録の一覧
+    container: hooks/__init__.py
+    summary: フックを追加・削除するときに触る唯一の登録
+    entries:
+      - key: rule_guide
+        value: '`HookSpec(component=Component.RULE_GUIDE, handle=guide_rules, on_unexpected=プロンプト unexpected-rule-guide を message・log_path で描画し、止めずに additionalContext で通知する)`'
+      - key: record_read
+        value: '`HookSpec(component=Component.RECORD_READ, handle=record_read, on_unexpected=プロンプト unexpected-record-read を message・log_path で描画し、additionalContext で通知する)`'
+      - key: search_guide
+        value: '`HookSpec(component=Component.SEARCH_GUIDE, handle=search_guide, on_unexpected=プロンプト unexpected-search-guide を message・log_path で描画し、additionalContext で通知する)`'
+      - key: discard_read
+        value: '`HookSpec(component=Component.DISCARD_READ, handle=discard_read, on_unexpected=出力しない)`'
+      - key: work_rules
+        value: '`HookSpec(component=Component.WORK_RULES, handle=work_rules, on_unexpected=出力しない)`'
+      - key: sweep_read
+        value: '`HookSpec(component=Component.SWEEP_READ, handle=sweep_read, on_unexpected=出力しない)`'
+      - key: start_server
+        value: '`HookSpec(component=Component.START_SERVER, handle=start_server, on_unexpected=出力しない)`'
+      - key: fill_config
+        value: '`HookSpec(component=Component.FILL_CONFIG, handle=fill_config, on_unexpected=出力しない)`'
   - name: HOOKS
     title: フックの対応表
     container: hooks/__init__.py
-    summary: run.py の引数の名前から、出した元・処理・想定外の例外の通知方法を取得する
-    entries:
-      - key: rule_guide
-        value: '`("rule_guide", guide_rules, プロンプト `unexpected-rule-guide` を `message`・`log_path` で描画し、止めずに additionalContext で通知する)`'
-      - key: record_read
-        value: '`("record_read", record_read, プロンプト `unexpected-record-read` を `message`・`log_path` で描画し、additionalContext で通知する)`'
-      - key: discard_read
-        value: '`("discard_read", discard_read, 出力しない)`'
-      - key: work_rules
-        value: '`("work_rules", work_rules, 出力しない)`'
-      - key: sweep_read
-        value: '`("sweep_read", sweep_read, 出力しない)`'
-      - key: search_guide
-        value: '`("search_guide", search_guide, プロンプト `unexpected-search-guide` を `message`・`log_path` で描画し、additionalContext で通知する)`'
-      - key: start_server
-        value: '`("start_server", start_server, 出力しない)`'
-      - key: fill_config
-        value: '`("fill_config", fill_config, 出力しない)`'
+    summary: run.py の引数の名前（`Component` の値）から登録を取得する
+    value: '`{spec.component.value: spec for spec in HOOK_SPECS}`'
 lead: フックの名前と、その処理の関数の対応表を定め、フックを追加・削除するときに参照する。
+test_files:
+  - tests/unit/rule_inject/hooks/test_init.py
+data_models:
+  - name: HookSpec
+    title: フックの登録
+    container: hooks/__init__.py
+    usecase: 共通
+    role: DTO
+    summary: フック 1 つの出した元・処理・想定外の例外の通知方法（`@dataclass(frozen=True, slots=True, kw_only=True)`）
+    properties:
+      - name: component
+        type: Component
+        description: ログの `component` の値。値が run.py の引数の名前になる
+      - name: handle
+        type: HookHandler
+        description: フックの処理
+      - name: on_unexpected
+        type: UnexpectedNotifier
+        description: 想定外の例外の通知方法
+functions:
+  - name: find_hook
+    title: フックの登録の取得
+    container: hooks/__init__.py
+    usecase: 共通
+    summary: run.py の引数の名前からフックの登録を返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: run.py の引数のフックの名前
+    returns:
+      type: HookSpec | None
+      description: フックの登録。登録の無い名前は None
+    process: 1. `HOOKS.get(name)` を返却する
+    unit_tests:
+      - name: test_find_hook
+        case: 正常
+        summary: 名前からフックの登録を返却する
+        condition: '`rule_guide`'
+        mock: なし
+        expected: '`component` が `Component.RULE_GUIDE`・`handle` が `guide_rules`'
+      - name: test_find_hook_when_unknown
+        case: 正常
+        summary: 登録の無い名前
+        condition: '`unknown`'
+        mock: なし
+        expected: None
+      - name: test_find_hook_matches_hooks_json
+        case: 正常
+        summary: '`hooks.json` のコマンドとフックの登録が一致する'
+        condition: プラグインの直下の `hooks/hooks.json` を読み込み、全ての `command` の末尾の引数を集める
+        mock: なし
+        expected: 引数の集合が `HOOKS` のキーの集合と同じで、`Component` の全ての値が `HOOKS` のキーにある
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `HookSpec`・`HOOK_SPECS` | フック 登録・HOOKS・Component | `HOOKS`（`tuple[Component, HookHandler, UnexpectedNotifier]` の辞書。名前の文字列と `Component` を 2 回記載する） | 既存を広げる（名前を `Component` の値から作り、要素に名前を付けた登録にする）。`Component` はフックの処理がログに記載する値として `shared/logger.py` に残し、`HOOKS` との一致は `test_find_hook_matches_hooks_json` で確認する |
+    | `find_hook` | フック 取得 | run.py の `HOOKS[argv[0]]` | 別に新規作成する（登録の無い名前を None で返却し、run.py と単体テストの両方が使用する） |

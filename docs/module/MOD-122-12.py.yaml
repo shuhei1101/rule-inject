@@ -8,7 +8,7 @@ constants:
     title: 新しいエントリのキーの並び
     container: features/index/edit/service.py
     summary: 新規作成するエントリにキーを書き込む順。ここに無いキーは引き渡された順で後ろに配置する
-    value: '`("rule", "paths", "exclude", "tools", "args", "on", "read_by", "read_tool", "enabled", "name")`'
+    value: '`ENTRY_KEYS`（`features/index/types.py`。`("rule", "paths", "exclude", "tools", "args", "on", "read_by", "read_tool", "enabled", "name")`）'
 functions:
   - name: write_entry
     title: エントリの書き込み

@@ -33,9 +33,9 @@ classes:
     container: features/migrate/types.py
     usecase: 端末をセットアップする
     role: 例外
-    summary: 設定ファイルの `version` がツールのバージョンより新しいことを表す
+    summary: 設定ファイルの `version` がツールのバージョンより新しいことを表す。`path` は設定ファイルの場所、`reason` は `設定 {settings_version} はツール {tool_version} より新しい`
     kind: クラス
-    inherits: Exception
+    inherits: RuleInjectError
     properties:
       - name: settings_version
         type: str

@@ -15,15 +15,7 @@ constants:
     container: server/prompts.py
     summary: 部品の本文と `when` を描画・評価する jinja2 の `Environment`。設定は外部ライブラリ『jinja2』の `Environment` の行のとおり
     value: '`Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=True, trim_blocks=True, lstrip_blocks=True)`'
-classes:
-  - name: PromptLoadError
-    title: プロンプトファイルの読み込みの失敗
-    container: server/prompts.py
-    usecase: MCPサーバーを常駐させる
-    role: 例外
-    summary: インターフェース定義「サーバーの起動」の `PromptLoadError`。`path`（プロンプトファイルの場所）と `reason`（読めない理由）を持つ
-    kind: クラス
-    inherits: Exception
+classes: []
 functions:
   - name: load_prompt
     title: プロンプトの読み込み
@@ -53,7 +45,7 @@ functions:
       type: str
       description: 描画した文（末尾の改行を除く）
     process: |-
-      1. `path = clone / PROMPTS_DIR / f"{prompt_id}.yaml"` を UTF-8 で読み、ruamel.yaml の `YAML(typ="safe")` で読み込む。`OSError`・`YAMLError` は `PromptLoadError(path, 理由)` にして送出する
+      1. `path = clone / PROMPTS_DIR / f"{prompt_id}.yaml"` を UTF-8 で読み、ruamel.yaml の `YAML(typ="safe")` で読み込む。`OSError`・`YAMLError` は `PromptLoadError(str(path), 理由)`（`shared/errors.py`。以降の `PromptLoadError` も同じ）にして送出する
       2. 最上位が `lang`（文字列）と `parts`（配列）を持つ辞書でなければ `PromptLoadError` を送出する
       3. `vars` の全ての名前を `None` にした辞書に `values` を重ねて変数の値にする（指定されなかった変数は `None`）
       4. `parts` を並び順に確認し、部品が辞書でないか `texts[]` の要素が `text`（文字列）を持つ辞書でなければ `PromptLoadError` を送出する。`when` があれば `ENVIRONMENT.compile_expression(when, undefined_to_none=False)` を変数の値で評価し、`bool()` が偽の部品を飛ばす

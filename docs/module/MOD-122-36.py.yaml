@@ -76,7 +76,7 @@ functions:
       description: '`respond(ReloadSettingsResult, "json")`'
     process: |-
       1. `_read_settings(project_dir, env)` で設定を読み込む
-      2. `Settings` の `indexes`・`state_dir`・`record_retention_days`・`log_retention_days`・`dev_docs_url` と `_read_config_path(env)` を返却する
+      2. `GLOBAL_KEY_SPECS` のうち `reported` が真のキー（`indexes`・`state_dir`・`record_retention_days`・`log_retention_days`・`dev_docs_url`）の `Settings` の値（`Path` は文字列、タプルは文字列のリストにする）と `_read_config_path(env)` を返却する
     exceptions:
       - name: ToolError
         condition: 設定ファイルが読み込めない、または `project_dir` が絶対パスでない
@@ -95,6 +95,12 @@ functions:
         mock: なし
         expected: '`ToolError` に設定ファイルの場所'
         exception: 設定ファイルが読み込めない、または `project_dir` が絶対パスでない
+      - name: test_reload_settings_when_key_specs
+        case: 正常
+        summary: 応答の項目が global のキーの定義と一致する
+        condition: '`ReloadSettingsResult` の項目'
+        mock: なし
+        expected: '`success`・`output`・`config_path` を除いた項目が、`GLOBAL_KEY_SPECS` の `reported` が真のキーの `name` と同じ集合'
   - name: restart_server
     title: サーバーの再起動
     container: server/admin_tools.py

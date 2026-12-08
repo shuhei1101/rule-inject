@@ -32,6 +32,33 @@ enums:
       - value: disabled
         title: 無効
         description: '`enabled: false` のため照合に使用しない'
+  - name: EntryValueKind
+    title: エントリの値の種類
+    container: features/index/types.py
+    usecase: 共通
+    summary: エントリのキーの値の書式（Literal）。フックの読み取りとエントリの書き込みの書式を決める
+    values:
+      - value: text
+        title: 文字列
+        description: '`rule`・`name`'
+      - value: patterns
+        title: パターンのリスト
+        description: '`paths`・`exclude`・`tools`'
+      - value: operations
+        title: 操作の種別のリスト
+        description: '`on`'
+      - value: args
+        title: 引数の条件
+        description: キー → パターンのリストのブロックのマップ。`args`
+      - value: read_by
+        title: 既読にする呼び出し
+        description: '`READ_BY_KEYS` を持つマップのブロックのリスト。`read_by`'
+      - value: read_tool
+        title: 参照するツール
+        description: '`READ_TOOL_KEYS` を持つ文字列のブロックのマップ。`read_tool`'
+      - value: flag
+        title: 真偽の文字列
+        description: '`true`・`false` の文字列。`enabled`'
 constants:
   - name: DEFAULT_ON
     title: 既定の止める操作
@@ -43,6 +70,61 @@ constants:
     container: features/index/types.py
     summary: '`args` のキーを、ドットの道筋と条件の木の `field` に分ける正規表現。ヒットしないキーは全体をドットの道筋として読み込む'
     value: '`re.compile(r"^(?P<path>[^\[\]]+)\[(?P<field>[^\[\]]+)\]$")`'
+  - name: ENTRY_KEY_SPECS
+    title: エントリのキーの定義
+    container: features/index/types.py
+    summary: 索引のエントリに許可するキーと値の種類・必須か。並びは新規のエントリにキーを書き込む順。フックの読み取り（`parse_index`）・エントリの書き込み（`to_yaml_value`・`ENTRY_KEY_ORDER`）はこの定義を参照し、索引のスキーマの `entry` の `properties` は単体テストでこの定義と突き合わせる
+    entries:
+      - key: rule
+        value: '`EntryKeySpec(name="rule", kind="text", required=True)`'
+      - key: paths
+        value: '`EntryKeySpec(name="paths", kind="patterns")`'
+      - key: exclude
+        value: '`EntryKeySpec(name="exclude", kind="patterns")`'
+      - key: tools
+        value: '`EntryKeySpec(name="tools", kind="patterns")`'
+      - key: args
+        value: '`EntryKeySpec(name="args", kind="args")`'
+      - key: on
+        value: '`EntryKeySpec(name="on", kind="operations")`'
+      - key: read_by
+        value: '`EntryKeySpec(name="read_by", kind="read_by")`'
+      - key: read_tool
+        value: '`EntryKeySpec(name="read_tool", kind="read_tool")`'
+      - key: enabled
+        value: '`EntryKeySpec(name="enabled", kind="flag")`'
+      - key: name
+        value: '`EntryKeySpec(name="name", kind="text")`'
+  - name: ENTRY_KEYS
+    title: エントリのキーの並び
+    container: features/index/types.py
+    summary: '`ENTRY_KEY_SPECS` の `name` を並びの順に並べたもの'
+    value: '`tuple(spec.name for spec in ENTRY_KEY_SPECS)`'
+  - name: LIST_ENTRY_KEYS
+    title: 値が文字列のリストのキー
+    container: features/index/types.py
+    summary: '`ENTRY_KEY_SPECS` のうち値の種類が `patterns`・`operations` のキー（`paths`・`exclude`・`tools`・`on`）'
+    value: '`tuple(spec.name for spec in ENTRY_KEY_SPECS if spec.kind in ("patterns", "operations"))`'
+  - name: READ_BY_KEYS
+    title: read_by の要素のキー
+    container: features/index/types.py
+    summary: '`read_by` の要素に許可するキー（`tools` は必須）'
+    value: '`("tools", "args")`'
+  - name: READ_TOOL_KEYS
+    title: read_tool のキー
+    container: features/index/types.py
+    summary: '`read_tool` に許可するキーと書き込む順（`tool` は必須）'
+    value: '`("tool", "args", "optional_args")`'
+  - name: READ_TOOL_JSON_KEYS
+    title: read_tool の JSON のキー
+    container: features/index/types.py
+    summary: '`read_tool` のうち値が JSON のオブジェクトの文字列のキー'
+    value: '`("args", "optional_args")`'
+  - name: MCP_TOOL_PREFIX
+    title: MCP のツールの頭
+    container: features/index/types.py
+    summary: MCP のツールの完全名の頭。`read_tool.tool` の確認と、フックのツールの表の MCP のツールの判定に使用する
+    value: '`"mcp__"`'
 data_models:
   - name: IndexEntry
     title: 索引のエントリ
@@ -160,7 +242,7 @@ data_models:
         type: int
         description: 索引の `rules` の中の位置（0 始まり）
       - name: raw
-        type: Mapping[str, Any]
+        type: RawEntry
         description: '`parse_index` が読み込んだエントリのキーと値（記載されたまま）'
       - name: rev
         type: str
@@ -203,4 +285,94 @@ data_models:
       - name: optional_args
         type: Mapping[str, Any]
         description: '`optional_args` を同じく読み込んだオブジェクト。案内にだけ使用し、既読の照合には使用しない。記載しないときは空の辞書'
+  - name: EntryKeySpec
+    title: エントリのキーの定義
+    container: features/index/types.py
+    usecase: 共通
+    role: DTO
+    summary: エントリのキー 1 つの名前・値の種類・必須か（`@dataclass(frozen=True, slots=True, kw_only=True)`）
+    properties:
+      - name: name
+        type: str
+        description: キーの名前
+      - name: kind
+        type: EntryValueKind
+        description: 値の種類
+      - name: required
+        type: bool
+        default: 'False'
+        description: 記載しないとエントリを誤りにするか
+  - name: RawEntry
+    title: 読み込んだエントリ
+    container: features/index/types.py
+    usecase: 共通
+    role: DTO
+    summary: '`parse_index` が読み込んだエントリのキーと値（記載されたまま。`TypedDict`、`total=False`）。キーは `ENTRY_KEYS` と同じ'
+    properties:
+      - name: rule
+        type: Required[str]
+        description: 記載されたままのルールの場所
+      - name: paths
+        type: list[str]
+        description: 照合するパスのパターン
+      - name: exclude
+        type: list[str]
+        description: 除外するパスのパターン
+      - name: tools
+        type: list[str]
+        description: 照合するツール名のパターン
+      - name: args
+        type: dict[str, list[str]]
+        description: 引数のキー → パターンのリスト
+      - name: on
+        type: list[str]
+        description: 止める操作の種別（`OPERATIONS` の値だけを読み込む）
+      - name: read_by
+        type: list[RawReadBy]
+        description: 既読にする呼び出し
+      - name: read_tool
+        type: RawReadTool
+        description: 参照するツール
+      - name: enabled
+        type: Literal["true", "false"]
+        description: 記載されたままの有効か
+      - name: name
+        type: str
+        description: エントリの名前
+  - name: RawReadBy
+    title: 読み込んだ read_by の要素
+    container: features/index/types.py
+    usecase: ルールを読んだことが記録される
+    role: DTO
+    summary: '`read_by` の要素のキーと値（`TypedDict`、`total=False`）。キーは `READ_BY_KEYS` と同じ'
+    properties:
+      - name: tools
+        type: Required[list[str]]
+        description: 既読にするツール名のパターン
+      - name: args
+        type: dict[str, list[str]]
+        description: 既読にする引数のキー → パターンのリスト
+  - name: RawReadTool
+    title: 読み込んだ read_tool
+    container: features/index/types.py
+    usecase: 未読のルールの案内を受ける
+    role: DTO
+    summary: '`read_tool` のキーと値（`TypedDict`、`total=False`。JSON は文字列のまま）。キーは `READ_TOOL_KEYS` と同じ'
+    properties:
+      - name: tool
+        type: Required[str]
+        description: MCP のツールの完全名
+      - name: args
+        type: str
+        description: 既読の判定に使用する引数の JSON の文字列
+      - name: optional_args
+        type: str
+        description: 案内に「省略可」として記載する引数の JSON の文字列
 lead: 索引のエントリ・照合の条件と結果・操作の種別・エントリの状態の型を定め、索引の読み込みや照合を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `EntryKeySpec`・`ENTRY_KEY_SPECS`・`ENTRY_KEYS` ほかのキーの定数 | エントリ キー 定義・ENTRY_KEYS・ENTRY_KEY_ORDER | `_yaml.py` の `ENTRY_KEYS`・`LIST_ENTRY_KEYS`・`READ_BY_KEYS`・`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`・`MCP_TOOL_PREFIX`、`edit/_yaml.py` の `FLOW_LIST_KEYS`・`READ_TOOL_KEY_ORDER`・`READ_TOOL_JSON_KEYS`、`edit/service.py` の `ENTRY_KEY_ORDER`、`rule_guide.py` の `MCP_TOOL_PREFIX`、`check/index.schema.yaml` の `entry` | 既存を広げる（`types.py` の 1 か所へ移し、既存の定数はこの定義から作るか削除する）。スキーマは jsonschema を読み込むサーバーだけが使用し、フックは標準ライブラリだけで動くため、スキーマを原本にせず単体テストで突き合わせる。`EntryKey` は `check/scan.py` の型エイリアスと名前が重なるため `EntryKeySpec` にする |
+    | `RawEntry`・`RawReadBy`・`RawReadTool` | エントリ TypedDict・raw・Value | `_yaml.py` の型エイリアス `Value`、`EntryOutcome.raw` の `Mapping[str, Any]` | 既存を広げる（キーごとに型を付けた `TypedDict` に置き換える） |
+    | `EntryValueKind` | 値の種類・書式 | `edit/_yaml.py` の `to_yaml_value` のキーごとの分岐 | 別に新規作成する（読み取りと書き込みの両方が参照する値の種類で、同じ役割の既存が無い） |
