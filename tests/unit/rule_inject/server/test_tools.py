@@ -268,7 +268,7 @@ def test_list_rules_when_every_entry_key(
         '          path: ["*.md"]\n'
         "    read_tool:\n"
         "      tool: mcp__docs__search_docs\n"
-        "      args: '{\"q\": \"a\"}'\n"
+        '      args: \'{"q": "a"}\'\n'
         "    enabled: true\n"
         "    name: a\n"
     )
