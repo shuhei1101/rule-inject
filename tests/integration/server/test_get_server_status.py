@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -67,6 +68,8 @@ def test_normal_when_not_git_clone(tmp_path: Path) -> None:
     clone = tmp_path / "clone"
     clone.mkdir()
     (clone / "version.ini").write_text("v9.9.9\n", encoding="utf-8")
+    # サーバーの組み立てはクローンのプロンプトファイルから instructions を読み込む
+    shutil.copytree(REPO_ROOT / "content" / "prompts", clone / "content" / "prompts")
     server = build_server({}, control=ServerControl(port=8783), clone=clone)
     # 実行
     result = asyncio.run(server.call_tool("get_server_status", {}))

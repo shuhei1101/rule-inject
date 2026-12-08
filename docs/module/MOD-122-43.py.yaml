@@ -82,6 +82,12 @@ functions:
         condition: '`name: python-core-naming` のエントリと `name` を記載しないエントリの索引'
         mock: なし
         expected: 1 つ目の `name` が `"python-core-naming"`、2 つ目の `name` が `None`
+      - name: test_list_rules_when_every_entry_key
+        case: 正常
+        summary: キーの定義の全てのキーを応答に記載する
+        condition: '`ENTRY_KEY_SPECS` の全てのキーを持ち `enabled: true` の有効なエントリ 1 つの索引'
+        mock: なし
+        expected: '`RuleEntry` の項目から `index`・`position`・`rev` を除いたものが `ENTRY_KEYS` から `enabled` を除いたものと同じ集合で、`read_by`・`read_tool` が記載した値のまま'
   - name: search_rules
     title: ルールの検索
     container: server/tools.py

@@ -456,6 +456,15 @@ files:
     related:
       - to: src/rule_inject/hooks/discard_read.py
         type: tests
+  - path: unit/rule_inject/hooks/test_init.py
+    name: フックの登録の単体テスト
+    description: フックの登録の取得と hooks.json との一致を確認する単体テストで、フックを追加・削除したときに実行する。
+    tags:
+      - topic:フック
+      - tool:pytest
+    related:
+      - to: src/rule_inject/hooks/__init__.py
+        type: tests
   - path: unit/rule_inject/hooks/test_record_read.py
     name: 既読の記録の単体テスト
     description: 既読の記録の振る舞いを確認する単体テストで、既読の記録を修正したときに実行する。
@@ -505,6 +514,15 @@ files:
       - tool:pytest
     related:
       - to: src/rule_inject/hooks/start_server.py
+        type: tests
+  - path: unit/rule_inject/hooks/test_tools.py
+    name: フックが扱うツールの表の単体テスト
+    description: ツールの扱いの取得と hooks.json の matcher との一致を確認する単体テストで、フックが扱うツールを追加・修正したときに実行する。
+    tags:
+      - topic:フック
+      - tool:pytest
+    related:
+      - to: src/rule_inject/hooks/_tools.py
         type: tests
   - path: unit/rule_inject/hooks/test_sweep_read.py
     name: 既読の記録の掃除の単体テスト

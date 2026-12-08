@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from rule_inject.shared.errors import RuleInjectError
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MigrationResult:
@@ -22,11 +24,11 @@ class MigrationResult:
     env: dict[str, str]
 
 
-class SettingsNewerError(Exception):
-    """設定ファイルの `version` がツールのバージョンより新しい。"""
+class SettingsNewerError(RuleInjectError):
+    """設定ファイルの `version` がツールのバージョンより新しい。`path` は設定ファイルの場所。"""
 
-    def __init__(self, *, settings_version: str, tool_version: str) -> None:
-        """比べた 2 つのバージョンから文面を作る。"""
-        super().__init__(f"設定 {settings_version} はツール {tool_version} より新しい")
+    def __init__(self, *, path: str, settings_version: str, tool_version: str) -> None:
+        """設定ファイルの場所と比べた 2 つのバージョンから文面を作る。"""
+        super().__init__(path, f"設定 {settings_version} はツール {tool_version} より新しい")
         self.settings_version = settings_version
         self.tool_version = tool_version

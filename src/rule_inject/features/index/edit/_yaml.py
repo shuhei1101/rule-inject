@@ -9,21 +9,18 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
+from rule_inject.features.index.types import LIST_ENTRY_KEYS, READ_TOOL_JSON_KEYS, READ_TOOL_KEYS
+
 # 1 行のフロー形式のリストを折り返さない行の長さ
 YAML_WIDTH = 4096
 MAPPING_INDENT = 2
 SEQUENCE_INDENT = 4
 # `  - rule:` の字下げ
 SEQUENCE_OFFSET = 2
-# 値が文字列のリストで、1 行のフロー形式で記載するキー
-FLOW_LIST_KEYS = ("paths", "exclude", "tools", "on")
 ARGS_KEY = "args"
 READ_BY_KEY = "read_by"
 READ_BY_TOOLS_KEY = "tools"
 READ_TOOL_KEY = "read_tool"
-# `read_tool` のマップのキーの並び（`args`・`optional_args` は JSON の文字列）
-READ_TOOL_KEY_ORDER = ("tool", "args", "optional_args")
-READ_TOOL_JSON_KEYS = ("args", "optional_args")
 
 
 def round_trip_yaml(
@@ -73,8 +70,8 @@ def _read_by_item(value: Any) -> Any:
 def _read_tool(value: Mapping[str, Any]) -> CommentedMap:
     """`read_tool` のマップを `tool`・`args`・`optional_args` の順にし、JSON の文字列を単一引用符で記載する。"""
     mapping = CommentedMap()
-    ordered = [key for key in READ_TOOL_KEY_ORDER if key in value]
-    ordered.extend(key for key in value if key not in READ_TOOL_KEY_ORDER)
+    ordered = [key for key in READ_TOOL_KEYS if key in value]
+    ordered.extend(key for key in value if key not in READ_TOOL_KEYS)
     for key in ordered:
         inner = value[key]
         # JSON は二重引用符を含むため、単一引用符で囲んだ 1 行の文字列にする
@@ -86,7 +83,7 @@ def _read_tool(value: Mapping[str, Any]) -> CommentedMap:
 def to_yaml_value(key: str, value: Any) -> Any:
     """ツールの引数の `entry` の値を、キーごとの書式を指定した round-trip の値にする。型の合わない値はそのまま返却する。"""
     # 文字列のリストは 1 行のフロー形式、`args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ
-    if key in FLOW_LIST_KEYS and isinstance(value, list):
+    if key in LIST_ENTRY_KEYS and isinstance(value, list):
         return _flow_list(value)
     if key == ARGS_KEY and isinstance(value, Mapping):
         return _arguments(value)

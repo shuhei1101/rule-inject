@@ -157,7 +157,7 @@ def test_main_when_prompt_unreadable(
 
     def _build_server(*args: Any, **kwargs: Any) -> Any:
         """プロンプトファイルが読めない組み立てを再現する。"""
-        raise PromptLoadError(prompt, "ファイルがありません")
+        raise PromptLoadError(str(prompt), "ファイルがありません")
 
     monkeypatch.setattr(entry, "build_server", _build_server)
     # 実行・検証

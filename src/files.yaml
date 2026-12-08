@@ -264,6 +264,15 @@ files:
         type: implements
       - to: IF-122-14
         type: implements
+  - path: rule_inject/hooks/_tools.py
+    name: フックが扱うツールの表
+    description: フックが扱う Claude Code のツールごとの操作の種別・対象のパスの取り出し方・既読にする読み方・検索の結果の取り出し方と、ツールの入力・結果の型を定め、フックが扱うツールを追加・修正するときに参照する。
+    tags:
+      - topic:フック
+      - tool:claude-code
+    related:
+      - to: MOD-243-2
+        type: implements
   - path: rule_inject/hooks/search_guide.py
     name: 検索結果の案内
     description: 検索の結果に出たファイルにヒットする未読・未案内のルールを、結果の後（PostToolUse）に案内し、検索結果の案内を修正するときに参照する。
@@ -505,6 +514,14 @@ files:
       - topic:設定ファイル
     related:
       - to: MOD-122-49
+        type: implements
+  - path: rule_inject/shared/settings_keys.py
+    name: 設定ファイルのキーの定義
+    description: 設定ファイルの global と projects の要素に許可するキーと値の種類・既定値を定め、設定ファイルのキーを追加・修正するときに参照する。
+    tags:
+      - topic:設定ファイル
+    related:
+      - to: MOD-243-1
         type: implements
   - path: rule_inject/shared/variables.py
     name: 索引の変数参照の展開

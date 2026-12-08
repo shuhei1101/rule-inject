@@ -66,7 +66,7 @@ def test_load_prompt_when_missing(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(PromptLoadError, match="読めない") as raised:
         load_prompt(tmp_path, "a/missing")
-    assert raised.value.path == tmp_path / "content" / "prompts" / "a" / "missing.yaml"
+    assert raised.value.path == str(tmp_path / "content" / "prompts" / "a" / "missing.yaml")
 
 
 def test_load_prompt_when_invalid_yaml(tmp_path: Path) -> None:
@@ -78,7 +78,7 @@ def test_load_prompt_when_invalid_yaml(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(PromptLoadError, match="読めない") as raised:
         load_prompt(tmp_path, "a/broken")
-    assert raised.value.path == path
+    assert raised.value.path == str(path)
 
 
 def test_load_prompt_when_no_lang_text(tmp_path: Path) -> None:

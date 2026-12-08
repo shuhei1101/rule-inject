@@ -17,7 +17,7 @@ functions:
         type: dict[str, Any]
         required: true
         passing: positional
-        description: PostToolUse の入力
+        description: PostToolUse の入力。`HookPayload` として受ける（型は `HookHandler` に合わせて `dict[str, Any]`）
       - name: env
         type: Mapping[str, str]
         required: true
@@ -29,15 +29,15 @@ functions:
     process: |-
       1. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込み、`build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログの場所)` を additionalContext にして返却する（記録しない）。以降の索引は `load_indexes(settings.indexes, env)`、記録フォルダは `settings.state_dir`、ログのフォルダは `settings.log_dir`
       2. 既読にする場所を決める。`load_indexes` の `failures`（URL のためにスキップしたエントリを含む）は通知せず、ログにも書き込まない
-         - Read の場合、`tool_response.file` の `startLine` が 1 で `numLines` が `totalLines` と同じときだけ（3 つとも bool でない整数のときだけ）、`file_path` のうち `rule_locations` にあるもの
-         - Bash の場合、`extract_read_paths(FULL_READ_COMMANDS)` のうち `rule_locations` にあるもの
-         - `mcp__` で始まるツールで、`extract_documents(tool_response)` が 1 件以上返却する場合、`scope` が `DocumentScope.FULL` で `path` が `http://`・`https://` で始まらない文書の `path` を `resolve_location(path, cwd)` で解いたうち `rule_locations` にあるもの（`read_by` は照合しない）
-         - `mcp__` で始まるツールで、文書が 0 件の場合、`match_read_by(entries, tool_name, tool_input)`
-         - `mcp__` で始まるツールは、上の 2 つのどちらの場合も、`match_read_tool(entries, tool_name, tool_input)` の場所を後ろに加える（文書の `scope` と `read_by` によらない）
+         - `find_tool(tool_name)`（`_tools.py`）の `read_method` が `ReadMethod.READ`（Read）の場合、`tool_response`（`ReadResponse`）の `file` の `startLine` が 1 で `numLines` が `totalLines` と同じときだけ（3 つとも bool でない整数のときだけ）、`FilePathInput` の `file_path` のうち `rule_locations` にあるもの
+         - `read_method` が `ReadMethod.BASH`（Bash）の場合、`BashInput` の `command` の `extract_read_paths(FULL_READ_COMMANDS)` のうち `rule_locations` にあるもの
+         - `read_method` が `ReadMethod.MCP` のツール（`mcp__` で始まるツール）で、`extract_documents(tool_response)` が 1 件以上返却する場合、`scope` が `DocumentScope.FULL` で `path` が `http://`・`https://` で始まらない文書の `path` を `resolve_location(path, cwd)` で解いたうち `rule_locations` にあるもの（`read_by` は照合しない）
+         - `read_method` が `ReadMethod.MCP` のツール（`mcp__` で始まるツール）で、文書が 0 件の場合、`match_read_by(entries, tool_name, tool_input)`
+         - `read_method` が `ReadMethod.MCP` のツール（`mcp__` で始まるツール）は、上の 2 つのどちらの場合も、`match_read_tool(entries, tool_name, tool_input)` の場所を後ろに加える（文書の `scope` と `read_by` によらない）
       3. 場所の重なりを除き、`hash_locations` で本文のハッシュを付ける。読み込めずハッシュを取れない場所は記録しない（通知しない。ログにも書き込まない）
       4. 行が無ければ None を返却する
       5. `append_record` で既読の記録へ追記する。RecordWriteError はログ（`write_record`）と、`RECORD_WRITE_FAILURE`（`build_failure_notice` の `summary_values` の `locations` に場所を `, ` でつないだ文字列）を冒頭にした additionalContext にして返却する（履歴へは記載しない）
-      6. `append_history(state_dir, session_id, locations, method=..., tool=tool_name)` で、記録した行の場所を既読の履歴へ書き込む。method は Read が `ReadMethod.READ`、Bash が `ReadMethod.BASH`、MCP のツールが `ReadMethod.MCP`
+      6. `append_history(state_dir, session_id, locations, method=..., tool=tool_name)` で、記録した行の場所を既読の履歴へ書き込む。method は `find_tool(tool_name).read_method`
       7. HistoryWriteError はログ（`write_history`）と、`HISTORY_WRITE_FAILURE`（`locations` は 5 と同じ）を冒頭にして場所と理由を記載した additionalContext にして返却する（既読の記録はそのまま残す）
     unit_tests:
       - name: test_record_read_when_read_tool

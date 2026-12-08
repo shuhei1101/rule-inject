@@ -1,12 +1,11 @@
 """索引の型（操作の種別・エントリ・照合の結果・読み込みの結果）。"""
 
-from __future__ import annotations
-
+# Required・NotRequired を TypedDict が判別できるよう、注釈を文字列にしない
 import dataclasses
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from typing import Any, Literal, Required, TypedDict, get_args
 
 from rule_inject.shared.errors import IndexReadError
 
@@ -19,6 +18,81 @@ type EntryStatus = Literal["effective", "skipped", "disabled"]
 
 # 索引が `default_on` を記載しないときの止める操作
 DEFAULT_ON: tuple[Operation, ...] = OPERATIONS
+# エントリのキーの値の書式。フックの読み取りとエントリの書き込みの書式を決める
+type EntryValueKind = Literal[
+    "text", "patterns", "operations", "args", "read_by", "read_tool", "flag"
+]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EntryKeySpec:
+    """エントリのキー 1 つの名前・値の種類・必須か。"""
+
+    name: str
+    kind: EntryValueKind
+    # 記載しないとエントリを誤りにするか
+    required: bool = False
+
+
+# エントリに許可するキー。並びは新規のエントリにキーを書き込む順
+ENTRY_KEY_SPECS: tuple[EntryKeySpec, ...] = (
+    EntryKeySpec(name="rule", kind="text", required=True),
+    EntryKeySpec(name="paths", kind="patterns"),
+    EntryKeySpec(name="exclude", kind="patterns"),
+    EntryKeySpec(name="tools", kind="patterns"),
+    EntryKeySpec(name="args", kind="args"),
+    EntryKeySpec(name="on", kind="operations"),
+    EntryKeySpec(name="read_by", kind="read_by"),
+    EntryKeySpec(name="read_tool", kind="read_tool"),
+    EntryKeySpec(name="enabled", kind="flag"),
+    EntryKeySpec(name="name", kind="text"),
+)
+ENTRY_KEYS: tuple[str, ...] = tuple(spec.name for spec in ENTRY_KEY_SPECS)
+# 値が文字列のリストのキー
+LIST_ENTRY_KEYS: tuple[str, ...] = tuple(
+    spec.name for spec in ENTRY_KEY_SPECS if spec.kind in ("patterns", "operations")
+)
+# `read_by` の要素に許可するキー（`tools` は必須）
+READ_BY_KEYS = ("tools", "args")
+# `read_tool` に許可するキーと書き込む順（`tool` は必須）
+READ_TOOL_KEYS = ("tool", "args", "optional_args")
+# `read_tool` のうち値が JSON のオブジェクトの文字列のキー
+READ_TOOL_JSON_KEYS = ("args", "optional_args")
+# MCP のツールの完全名の頭
+MCP_TOOL_PREFIX = "mcp__"
+
+
+class RawReadBy(TypedDict, total=False):
+    """`read_by` の要素のキーと値。"""
+
+    tools: Required[list[str]]
+    args: dict[str, list[str]]
+
+
+class RawReadTool(TypedDict, total=False):
+    """`read_tool` のキーと値（JSON は文字列のまま）。"""
+
+    tool: Required[str]
+    args: str
+    optional_args: str
+
+
+class RawEntry(TypedDict, total=False):
+    """`parse_index` が読み込んだエントリのキーと値（記載されたまま）。"""
+
+    rule: Required[str]
+    paths: list[str]
+    exclude: list[str]
+    tools: list[str]
+    args: dict[str, list[str]]
+    # `OPERATIONS` の値だけを読み込む
+    on: list[str]
+    read_by: list[RawReadBy]
+    read_tool: RawReadTool
+    enabled: Literal["true", "false"]
+    name: str
+
+
 # `args` のキーを、ドットの道筋と条件の木の `field` に分ける正規表現。該当しないキーは全体をドットの道筋として読む
 TREE_KEY_PATTERN = re.compile(r"^(?P<path>[^\[\]]+)\[(?P<field>[^\[\]]+)\]$")
 
@@ -124,7 +198,7 @@ class EntryOutcome:
     # 索引の `rules` の中の位置（0 始まり）
     position: int
     # `parse_index` が読んだエントリのキーと値（記載されたまま）
-    raw: Mapping[str, Any]
+    raw: RawEntry
     # `entry_rev(raw)`
     rev: str
     status: EntryStatus

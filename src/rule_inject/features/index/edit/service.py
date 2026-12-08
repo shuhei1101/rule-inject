@@ -19,23 +19,13 @@ from ruamel.yaml.util import load_yaml_guess_indent
 from rule_inject.features.index import entry_revs
 from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
 from rule_inject.features.index.edit.types import CheckChange, EditResult, IndexLocks
+from rule_inject.features.index.types import ENTRY_KEYS
 from rule_inject.shared.errors import IndexEditError, describe
 
 RULES_KEY = "rules"
 COMMENT_MARK = "#"
 # 新規作成するエントリにキーを記載する順（ここに無いキーは引き渡された順で後ろに配置する）
-ENTRY_KEY_ORDER = (
-    "rule",
-    "paths",
-    "exclude",
-    "tools",
-    "args",
-    "on",
-    "read_by",
-    "read_tool",
-    "enabled",
-    "name",
-)
+ENTRY_KEY_ORDER = ENTRY_KEYS
 # 改行
 LF = "\n"
 CRLF = "\r\n"

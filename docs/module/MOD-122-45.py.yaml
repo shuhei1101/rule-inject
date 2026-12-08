@@ -18,13 +18,13 @@ functions:
         passing: positional
         description: 設定ファイルの中身
     returns:
-      type: dict[str, dict[str, str | list[str]] | list[dict[str, str | list[str]]]]
+      type: ParsedSettings
       description: '`version`（文字列）と `global`（キー → 文字列か文字列のリスト）と `projects`（そのマップのリスト）。記載されていないキーは持たない。整数の値も文字列のまま返却する'
     process: |-
       1. コメント（`#` から行末。引用符の中を除く）と空行を落とす（`yaml_lines` の行の読み取り）
       2. 最上位のキーは `version`（文字列）・`global`・`projects` だけを許す
-      3. `global` は続く行に深い桁でキーを並べたブロックのマップだけを読み込む。キーは `indexes`（フローかブロックのリスト）と `state_dir`・`log_dir`・`record_retention_days`・`log_retention_days`・`dev_docs_url`・`server_service`（文字列）だけを許す。`server_port` は `/rule-inject:global-setup` での移し替えを案内する ValueError にする
-      4. `projects` は空のフローのリスト `[]` か、続く行に深い桁で `- ` で始まるマップを並べたブロックのリストだけを読み込む。各マップのキーは `match`（文字列）と `indexes`（フローかブロックのリスト）だけを許す
+      3. `global` は続く行に深い桁でキーを並べたブロックのマップだけを読み込む。キーは `GLOBAL_KEY_SPECS`（`settings_keys.py`。`is_list` が真のキーはリスト、偽のキーは文字列）の `indexes`（フローかブロックのリスト）と `state_dir`・`log_dir`・`record_retention_days`・`log_retention_days`・`dev_docs_url`・`server_service`（文字列）だけを許す。`REMOVED_GLOBAL_KEYS` のキー（`server_port`）は `/rule-inject:global-setup` での移し替えを案内する ValueError にする
+      4. `projects` は空のフローのリスト `[]` か、続く行に深い桁で `- ` で始まるマップを並べたブロックのリストだけを読み込む。各マップのキーは `PROJECT_KEY_SPECS` の `match`（文字列）と `indexes`（フローかブロックのリスト）だけを許す
       5. 文字列は引用符あり・なしを読み込む。リストは空の `[]` を許す
       6. 許さないキー・形式（フローのマップ・キーの重複を含む）は行番号つきの ValueError にする
     exceptions:
@@ -84,4 +84,10 @@ functions:
         mock: なし
         expected: 行番号と `global-setup` を含む ValueError
         exception: 許さないキー・形式がある
+      - name: test_parse_settings_when_every_key
+        case: 正常
+        summary: キーの定義の全てのキーを読み込み、型と一致する
+        condition: '`GLOBAL_KEY_SPECS`・`PROJECT_KEY_SPECS` の全てのキーを `is_list` どおりの形式で記載した設定ファイル'
+        mock: なし
+        expected: 全てのキーを読み込め、`GlobalTable`・`ProjectTable` の `__annotations__` のキーがそれぞれの定義の `name` と同じ集合
 lead: 設定ファイルの YAML からフックが使用するキーだけを読み取る関数を定め、設定ファイルの書式の読み取りを修正するときに参照する。

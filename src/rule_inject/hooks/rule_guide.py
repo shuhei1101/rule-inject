@@ -7,7 +7,7 @@ import os
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from rule_inject.features.command import READ_COMMANDS, extract_read_paths
 from rule_inject.features.guidance import (
@@ -27,7 +27,7 @@ from rule_inject.features.index import (
     merge_matched,
     rule_locations,
 )
-from rule_inject.features.index.types import IndexEntry, MatchedRule, Operation
+from rule_inject.features.index.types import IndexEntry, MatchedRule
 from rule_inject.features.record import (
     append_guided,
     current_read_locations,
@@ -36,55 +36,52 @@ from rule_inject.features.record import (
     read_record,
 )
 from rule_inject.hooks._runner import settings_failure_notice
+from rule_inject.hooks._tools import (
+    BashInput,
+    FilePathInput,
+    GrepInput,
+    NotebookEditInput,
+    TargetSource,
+    find_tool,
+)
 from rule_inject.shared.errors import RecordReadError, RecordWriteError, SettingsReadError
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.paths import resolve_location
 from rule_inject.shared.settings import load_settings
 
-MCP_TOOL_PREFIX = "mcp__"
-# ツール名から操作の種別への対応
-TOOL_OPERATIONS: dict[str, Operation] = {
-    "Read": "read",
-    "Grep": "read",
-    "Bash": "read",
-    "Edit": "write",
-    "Write": "write",
-    "NotebookEdit": "write",
-}
-# ツールの入力のうち、操作の対象のパスを持つキー
-PATH_KEYS = {
-    "Read": "file_path",
-    "Edit": "file_path",
-    "Write": "file_path",
-    "NotebookEdit": "notebook_path",
-}
 NOTICE_SEPARATOR = "\n\n"
 
 
-def _target_paths(payload: Mapping[str, Any], tool_name: str) -> list[str]:
+def _target_paths(payload: Mapping[str, Any], target: TargetSource) -> list[str]:
     """ツールの入力から、照合する操作の対象の絶対パスを取り出す。"""
-    tool_input = payload["tool_input"]
     cwd = Path(payload["cwd"])
     # Bash は読むコマンドの引数から取り出す
-    if tool_name == "Bash":
-        return extract_read_paths(tool_input.get("command", ""), cwd, READ_COMMANDS)
+    if target == "command":
+        bash_input = cast(BashInput, payload["tool_input"])
+        return extract_read_paths(bash_input.get("command", ""), cwd, READ_COMMANDS)
     # Grep は、ファイルを指すときだけ照合する（フォルダは中のどのファイルを読むかが決まらない）
-    if tool_name == "Grep":
-        target = resolve_location(tool_input.get("path", ""), cwd) if tool_input.get("path") else ""
-        return [target] if target and os.path.isfile(target) else []
-    raw = tool_input.get(PATH_KEYS[tool_name])
+    if target == "grep_path":
+        grep_path = cast(GrepInput, payload["tool_input"]).get("path")
+        resolved = resolve_location(grep_path, cwd) if grep_path else ""
+        return [resolved] if resolved and os.path.isfile(resolved) else []
+    if target == "notebook_path":
+        raw = cast(NotebookEditInput, payload["tool_input"]).get("notebook_path")
+    else:
+        raw = cast(FilePathInput, payload["tool_input"]).get("file_path")
     return [resolve_location(raw, cwd)] if raw else []
 
 
 def _match(payload: Mapping[str, Any], entries: Sequence[IndexEntry]) -> list[MatchedRule]:
     """操作の対象のパスかツール名に該当するルールを、ルールごとに 1 件へまとめて返却する。"""
     tool_name = payload["tool_name"]
-    if tool_name.startswith(MCP_TOOL_PREFIX):
-        return match_tool(entries, tool_name, payload["tool_input"])
-    if tool_name not in TOOL_OPERATIONS:
+    spec = find_tool(tool_name)
+    # 扱いが無いか操作の種別を持たないツールは照合しない
+    if spec is None or spec.operation is None:
         return []
-    operation = TOOL_OPERATIONS[tool_name]
-    targets = _target_paths(payload, tool_name)
+    if spec.operation == "mcp":
+        return match_tool(entries, tool_name, payload["tool_input"])
+    operation = spec.operation
+    targets = _target_paths(payload, spec.target) if spec.target else []
     matches: list[MatchedRule] = []
     for path in targets:
         matches.extend(match_path(entries, path, operation))

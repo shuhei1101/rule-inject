@@ -364,3 +364,16 @@ def test_check_entry_when_hook_error(tmp_path: Path, validator: Any) -> None:
     # 検証
     assert [problem.kind for problem in problems] == ["hook_error"]
     assert problems[0].location == "$"
+
+
+def test_load_validator_when_entry_keys(validator: Any) -> None:
+    """同梱の Schema のエントリのキーがキーの定義と一致する（正常系）。"""
+    from rule_inject.features.index.types import ENTRY_KEYS, READ_BY_KEYS, READ_TOOL_KEYS
+
+    # 準備
+    entry = validator.schema["$defs"]["entry"]
+    # 検証
+    assert set(entry["properties"]) == set(ENTRY_KEYS)
+    assert entry["required"] == ["rule"]
+    assert set(entry["properties"]["read_by"]["items"]["properties"]) == set(READ_BY_KEYS)
+    assert set(entry["properties"]["read_tool"]["properties"]) == set(READ_TOOL_KEYS)

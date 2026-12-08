@@ -4,16 +4,6 @@ title: "プラグイン / 共通 / settings.py"
 test_files:
   - tests/unit/rule_inject/shared/test_settings.py
 constants:
-  - name: DEFAULT_RECORD_RETENTION_DAYS
-    title: 既読の記録の保持日数の既定
-    container: shared/settings.py
-    summary: 設定ファイルに `global.record_retention_days` が無いときの既読の記録の保持日数
-    value: '`30`'
-  - name: DEFAULT_LOG_RETENTION_DAYS
-    title: ログの保持日数の既定
-    container: shared/settings.py
-    summary: 設定ファイルに `global.log_retention_days` が無いときのログの保持日数
-    value: '`3`'
   - name: CONFIG_ENV
     title: 設定ファイルの環境変数
     container: shared/settings.py
@@ -44,11 +34,6 @@ constants:
     container: shared/settings.py
     summary: 'MCP サーバーのポートを指す環境変数の名前'
     value: '`"RULE_INJECT_PORT"`'
-  - name: DEFAULT_DEV_DOCS_URL
-    title: project-indexの接続先の既定
-    container: shared/settings.py
-    summary: 設定ファイルに `global.dev_docs_url` が無いときの project-index の接続先
-    value: '`"http://127.0.0.1:8786/mcp"`'
   - name: DEV_DOCS_URL_SCHEMES
     title: project-indexの接続先に許すスキーム
     container: shared/settings.py
@@ -64,11 +49,6 @@ constants:
     container: shared/settings.py
     summary: 設定ファイルのバックアップを配置するフォルダの、設定フォルダからのパス
     value: '`rule-inject/bk`'
-  - name: DEFAULT_SERVER_SERVICE
-    title: サーバーのサービス名の既定
-    container: shared/settings.py
-    summary: 設定ファイルに `global.server_service` が無いときのサービス名
-    value: '`"rule-inject"`'
   - name: SERVICE_NAME_PATTERN
     title: サービス名の記載方法
     container: shared/settings.py
@@ -107,14 +87,14 @@ functions:
          - `global.record_retention_days`・`global.log_retention_days` は 10 進の整数として読み込み、1 以上でなければ誤り
          - `global.dev_docs_url` は `DEV_DOCS_URL_SCHEMES` のどれかで始まらなければ誤り
          - `global.server_service` は `SERVICE_NAME_PATTERN` に全体がヒットしなければ誤り
-         - `projects` の要素が `match` を持たなければ誤り
+         - `projects` の要素が `PROJECT_KEY_SPECS` の `required` が真のキー（`match`）を持たなければ誤り
       4. `CLAUDE_PROJECT_DIR` があれば、`_matches_project(match, CLAUDE_PROJECT_DIR)` が真の `projects` の要素を並びの順に集める（無ければどの要素も適用しない）
       5. 索引の並びを作る
          - `global.indexes` があればその値（`~` を展開）を並べる。無ければ `{XDG_CONFIG_HOME か ~/.config}/{USER_INDEX_DEFAULT}` がファイルとしてあるときだけ並べる
          - 続けて、ヒットした要素の `indexes` の値を要素の順に `resolve_location(値, CLAUDE_PROJECT_DIR)` で解いて並べる
          - ヒットした要素のどれも `indexes` を持たなければ、`{CLAUDE_PROJECT_DIR}/{PROJECT_INDEX_DEFAULT}` がファイルとしてあるときだけ並べる（`CLAUDE_PROJECT_DIR` が無ければ並べない）
          - ヒットした要素とプロジェクトの既定の配置場所から並べた索引を `project_indexes` にも入れる
-      6. `state_dir` は `STATE_DIR_ENV` があれば `default_state_dir(env)`、無ければ `global` の値（`~` を展開）か `default_state_dir(env)`。`log_dir` は `global` の値（`~` を展開）か `default_log_dir(env)`。保持日数は `global` の値か、無ければ `DEFAULT_RECORD_RETENTION_DAYS`・`DEFAULT_LOG_RETENTION_DAYS`。ポートは `PORT_ENV` が空でなければその値（1024〜65535 の整数でなければ誤り）、無ければ `DEFAULT_SERVER_PORT`。project-index の接続先は `global` の値か、無ければ `DEFAULT_DEV_DOCS_URL`。サービス名は `global` の値か、無ければ `DEFAULT_SERVER_SERVICE`
+      6. `state_dir` は `STATE_DIR_ENV` があれば `default_state_dir(env)`、無ければ `global` の値（`~` を展開）か `default_state_dir(env)`。`log_dir` は `global` の値（`~` を展開）か `default_log_dir(env)`。保持日数は `global` の値か、無ければ `GLOBAL_KEY_SPECS` のそのキーの `default`。ポートは `PORT_ENV` が空でなければその値（1024〜65535 の整数でなければ誤り）、無ければ `DEFAULT_SERVER_PORT`。project-index の接続先・サービス名は `global` の値か、無ければ `GLOBAL_KEY_SPECS` のそのキーの `default`
       7. `Settings` を返却する
     exceptions:
       - name: SettingsReadError
@@ -275,6 +255,12 @@ functions:
         mock: なし
         expected: SettingsReadError（reason に `global.server_service` と値）
         exception: 3 の値の誤り
+      - name: test_load_settings_when_key_specs
+        case: 正常
+        summary: global のキーの定義と Settings が一致する
+        condition: 空の設定ファイル
+        mock: なし
+        expected: '`GLOBAL_KEY_SPECS` の全ての `name` が `Settings` のフィールドにあり、`default` を持つキーの `Settings` の値が `default` と同じ'
   - name: _matches_project
     title: プロジェクトの適用方法
     container: shared/settings.py

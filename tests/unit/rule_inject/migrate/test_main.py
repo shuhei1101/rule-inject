@@ -50,7 +50,9 @@ def test_main_when_newer(
     # 準備
     def _raise(_path: object) -> MigrationResult:
         """設定が新しい誤りを送出する。"""
-        raise SettingsNewerError(settings_version="99.0.0", tool_version="1.2.3")
+        raise SettingsNewerError(
+            path="/c/settings.yaml", settings_version="99.0.0", tool_version="1.2.3"
+        )
 
     monkeypatch.setattr(sys, "argv", ["migrate", "--plan"])
     monkeypatch.setattr(entry, "plan_migration", _raise)

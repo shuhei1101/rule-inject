@@ -52,7 +52,9 @@ def _steps(path: Path, data: CommentedMap) -> tuple[tuple[str, ...], tuple[str, 
     tool_version = _tool_version()
     # 設定のほうが新しければ、手順を求めずに止める
     if version is not None and _version_key(path, str(version)) > _version_key(path, tool_version):
-        raise SettingsNewerError(settings_version=str(version), tool_version=tool_version)
+        raise SettingsNewerError(
+            path=str(path), settings_version=str(version), tool_version=tool_version
+        )
     migrations = tuple(step.DESCRIPTION for step in MIGRATIONS if step.applies(data))
     # 手順の有無によらず、古いバージョンは更新する
     if str(version) != tool_version:

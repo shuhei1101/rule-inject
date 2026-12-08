@@ -36,7 +36,7 @@ functions:
     process: |-
       1. ファイルが無ければ `source_version` が `None`、`steps` が空の結果を返却する
       2. `ruamel.yaml` で読み取り、最上位の `version` を取り出す（`_load`）
-      3. `version` が `_tool_version` より新しければ `SettingsNewerError` を送出する
+      3. `version` が `_tool_version` より新しければ `SettingsNewerError`（`path` は設定ファイルの場所）を送出する
       4. `MIGRATIONS` の順に、`applies(data)` が真の手順の `DESCRIPTION` を並べる
       5. 4 の並びを `migrations` にし、`version` が `_tool_version` と違えば、`version` を更新する手順を末尾に加えた並びを `steps` にして返却する
     exceptions:

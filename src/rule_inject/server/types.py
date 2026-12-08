@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_serializer
 
-from rule_inject.features.index.types import Operation
+from rule_inject.features.index.types import Operation, RawReadBy, RawReadTool
 from rule_inject.features.record.types import ReadMethod, ReadState
 
 # 読むツールの `format`
@@ -29,9 +29,9 @@ class RuleEntry(BaseModel):
     tools: list[str]
     args: dict[str, list[str]]
     on: list[Operation]
-    read_by: list[dict[str, Any]]
+    read_by: list[RawReadBy]
     # 索引に書き込んだままの `read_tool`。記載しないエントリは None
-    read_tool: dict[str, Any] | None = None
+    read_tool: RawReadTool | None = None
     # 索引に書き込んだままの `name`。記載しないエントリは None
     name: str | None = None
 

@@ -240,3 +240,47 @@ def test_editable_index_when_not_read(
     with pytest.raises(ToolError) as raised:
         _editable_index(str(other), settings)
     assert str(index) in str(raised.value)
+
+
+def test_list_rules_when_every_entry_key(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    indexes_env: Callable[..., dict[str, str]],
+) -> None:
+    """キーの定義の全てのキーを応答に記載する（正常系）。"""
+    from rule_inject.features.index.types import ENTRY_KEYS
+    from rule_inject.server.tools import list_rules
+    from rule_inject.server.types import RuleEntry
+
+    # 準備
+    index = make_index(
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        '    paths: ["**/*.py"]\n'
+        '    exclude: ["**/tests/**"]\n'
+        '    tools: ["mcp__docs__*"]\n'
+        "    args:\n"
+        "      kind: [rule]\n"
+        "    on: [read, write]\n"
+        "    read_by:\n"
+        "      - tools: [mcp__docs__get_doc]\n"
+        "        args:\n"
+        '          path: ["*.md"]\n'
+        "    read_tool:\n"
+        "      tool: mcp__docs__search_docs\n"
+        '      args: \'{"q": "a"}\'\n'
+        "    enabled: true\n"
+        "    name: a\n"
+    )
+    env = indexes_env(index)
+    # 実行
+    result = list_rules(
+        project_dir=str(project_dir), limit=100, cursor=None, format="json", env=env
+    )
+    # 検証
+    entry = result.structured_content["entries"][0]
+    assert set(RuleEntry.model_fields) - {"index", "position", "rev"} == set(ENTRY_KEYS) - {
+        "enabled"
+    }
+    assert entry["read_by"] == [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}]
+    assert entry["read_tool"] == {"tool": "mcp__docs__search_docs", "args": '{"q": "a"}'}
