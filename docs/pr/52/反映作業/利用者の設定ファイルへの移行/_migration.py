@@ -6,7 +6,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 # 既にある settings.yaml は、プラグインの設定ファイルの読み取りで読む（リポジトリの直下の src）
 REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -153,7 +153,7 @@ def read_existing_global() -> dict[str, str | list[str]]:
     # parse_settings は global をマップで返す。型の絞り込みのために確かめる
     if not isinstance(table, dict):
         raise MigrationError(f"{CONFIG_PATH} の global がマップではありません")
-    return table
+    return cast(dict[str, str | list[str]], table)
 
 
 def missing_values(values: dict[str, str], table: dict[str, str | list[str]]) -> list[str]:
