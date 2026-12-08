@@ -45,7 +45,7 @@ docs:
     status: todo
   - page: docs/module/MOD-122-14.py.yaml
     new: false
-    change: 照合の関数が受ける tool_input をツールごとの入力の型にし、JSON を辿る関数の Any を JSON の値の型にする
+    change: 照合の関数が受ける tool_input を hooks/_tools.py で型を付けたツールの入力の型にし、entry_rev と JSON を辿る関数の Any を JSON の値の型にする
     status: todo
   - page: docs/module/MOD-122-15.py.yaml
     new: false
@@ -74,6 +74,38 @@ docs:
   - page: docs/module/MOD-122-5.py.yaml
     new: false
     change: data_models に残る Any を型の付いた値にする
+    status: todo
+  - page: docs/module/MOD-122-6.py.yaml
+    new: false
+    change: 索引の YAML から読み込むエントリの Any を、理由のコメントを付けて残すか型の付いた値にする
+    status: todo
+  - page: docs/module/MOD-122-37.py.yaml
+    new: false
+    change: search_rules の arguments・write_index_entry の entry の Any を型の付いた値にする
+    status: todo
+  - page: docs/module/MOD-122-38.py.yaml
+    new: false
+    change: 引数・戻り値の Any を型の付いた値にする
+    status: todo
+  - page: docs/module/MOD-122-35.py.yaml
+    new: false
+    change: 応答を組み立てる関数の引数の Any を JSON の値の型にする
+    status: todo
+  - page: docs/module/MOD-122-41.py.yaml
+    new: false
+    change: project-index の応答の Any を、理由のコメントを付けて残すか型の付いた値にする
+    status: todo
+  - page: docs/module/MOD-122-4.py.yaml
+    new: false
+    change: 引数・戻り値の Any を型の付いた値にする
+    status: todo
+  - page: docs/module/MOD-122-2.py.yaml
+    new: false
+    change: MCP のツールの結果を辿る関数の Any を JSON の値の型にする
+    status: todo
+  - page: docs/module/MOD-122-16.py.yaml
+    new: false
+    change: 設定ファイルの値の Any を、理由のコメントを付けて残すか型の付いた値にする
     status: todo
 use_cases:
   - kind: single
