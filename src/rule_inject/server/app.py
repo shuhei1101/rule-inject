@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations
-from pydantic import Field
+from pydantic import Field, WithJsonSchema
 
 from rule_inject.features.index.check import check_change, load_validator
 from rule_inject.features.index.edit import IndexLocks
@@ -29,6 +29,8 @@ DEV_DOCS_TIMEOUT = 207
 LIST_LIMIT_FIELD = Field(ge=1, le=tools.MAX_LIST_LIMIT)
 CURSOR_FIELD = Field(pattern=tools.CURSOR_PATTERN)
 POSITION_FIELD = Field(ge=0)
+# JSON のオブジェクトの引数の入力スキーマ。JsonValue の $defs を公開せず、任意のキーを持つオブジェクトのまま公開する
+JSON_OBJECT_SCHEMA = WithJsonSchema({"type": "object", "additionalProperties": True})
 
 
 def _session_environment(
@@ -86,7 +88,9 @@ def build_server(
         path: str | None = None,
         operation: Literal["read", "write"] | None = None,
         tool_name: str | None = None,
-        arguments: JsonObject | None = None,
+        arguments: Annotated[
+            Annotated[JsonObject, JSON_OBJECT_SCHEMA] | None, Field(title="Arguments")
+        ] = None,
         format: ResponseFormat = "markdown",
         session_env: dict[str, str] | None = None,
     ) -> CallToolResult:
@@ -121,7 +125,7 @@ def build_server(
     def write_index_entry(
         project_dir: str,
         index: str,
-        entry: JsonObject,
+        entry: Annotated[JsonObject, JSON_OBJECT_SCHEMA, Field(title="Entry")],
         position: Annotated[int | None, POSITION_FIELD] = None,
         expected_rev: str | None = None,
         remove_keys: list[str] | None = None,

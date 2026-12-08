@@ -121,7 +121,7 @@ docs:
     updated_at: '2026-12-08T11:07:27.645391+00:00'
   - page: docs/module/MOD-122-37.py.yaml
     new: false
-    change: 設計書に記載した要素に Any が無いため変更なし。登録する関数の arguments・entry は実装で dict[str, JsonValue] に置き換える
+    change: search_rules の arguments と write_index_entry の entry の公開する入力の Schema を、JSON_OBJECT_SCHEMA で任意のキーを持つオブジェクトに固定する
     status: done
     updated_by: planner
     updated_at: '2026-12-08T11:07:27.645391+00:00'
@@ -173,6 +173,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-08T11:07:27.645391+00:00'
+  - page: docs/dev-command/CMD-183-1.yaml
+    change: 依存の追加・更新・削除と取り込み後の追従の uv のコマンドを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:50:48.976918+00:00'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-122-16.yaml
