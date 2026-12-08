@@ -58,31 +58,6 @@ data_models:
       - name: result
         type: ResultSource | None
         description: 検索結果の案内で結果を取り出す方法。None のツールは案内しない
-  - name: HookPayload
-    title: フックの入力
-    container: hooks/_tools.py
-    usecase: 共通
-    role: DTO
-    summary: PreToolUse・PostToolUse のフックが標準入力で受ける JSON（`TypedDict`。`tool_response` は PostToolUse だけ）
-    properties:
-      - name: session_id
-        type: str
-        description: 呼び出し元のセッションの識別子
-      - name: cwd
-        type: str
-        description: セッションの作業フォルダ
-      - name: hook_event_name
-        type: str
-        description: フックの種類
-      - name: tool_name
-        type: str
-        description: 呼ばれた・呼ばれるツールの名前
-      - name: tool_input
-        type: dict[str, JsonValue]
-        description: ツールの入力。組み込みのツールは下の入力の型で受け、MCP のツールは引数のまま照合する
-      - name: tool_response
-        type: NotRequired[JsonValue]
-        description: ツールの結果。組み込みのツールは下の結果の型で受け、MCP のツールは文字列・辞書・リストのまま扱う
   - name: FilePathInput
     title: ファイルのパスの入力
     container: hooks/_tools.py
@@ -172,6 +147,45 @@ data_models:
       - name: stdout
         type: str
         description: 標準出力
+  - name: ToolHookPayload
+    title: ツールのフックの入力の共通部分
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: PreToolUse・PostToolUse の入力に共通のキー（`TypedDict`。`HookPayloadBase` を継承する）
+    inherits: HookPayloadBase
+    properties:
+      - name: tool_name
+        type: str
+        description: 呼ばれた・呼ばれるツールの名前
+      - name: tool_input
+        type: dict[str, JsonValue]
+        description: ツールの入力。組み込みのツールは下の入力の型で受け、MCP のツールは引数のまま照合する
+  - name: PreToolUsePayload
+    title: PreToolUse の入力
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: PreToolUse のフックが標準入力で受ける JSON（`TypedDict`。`ToolHookPayload` を継承する。`guide_rules`・`fill_config` が `cast` で受ける）
+    inherits: ToolHookPayload
+    properties:
+      - name: hook_event_name
+        type: Literal["PreToolUse"]
+        description: フックの種類
+  - name: PostToolUsePayload
+    title: PostToolUse の入力
+    container: hooks/_tools.py
+    usecase: 共通
+    role: DTO
+    summary: PostToolUse のフックが標準入力で受ける JSON（`TypedDict`。`ToolHookPayload` を継承する。`record_read`・`search_guide` が `cast` で受ける）
+    inherits: ToolHookPayload
+    properties:
+      - name: hook_event_name
+        type: Literal["PostToolUse"]
+        description: フックの種類
+      - name: tool_response
+        type: JsonValue
+        description: ツールの結果。組み込みのツールは下の結果の型で受け、MCP のツールは文字列・辞書・リストのまま扱う
 constants:
   - name: TOOLS
     title: ツールの扱いの表
@@ -248,4 +262,4 @@ notes:
     | --- | --- | --- | --- |
     | `ToolSpec`・`TOOLS`・`MCP_TOOL`・`find_tool` | ツール 操作の種別・tool_name・TOOL_OPERATIONS | `rule_guide.py` の `TOOL_OPERATIONS`・`PATH_KEYS`・`MCP_TOOL_PREFIX`、`search_guide.py` の `SEARCH_TOOLS`・`BASH_TOOL`、`record_read.py` のツール名の分岐 | 既存を広げる（3 か所の表を 1 つへ移し、既存の定数は削除する） |
     | `TargetSource`・`ResultSource` | 対象のパス・検索の結果 | `rule_guide._target_paths`・`search_guide._result_lines` のツール名の分岐 | 既存を広げる（分岐の条件をツール名から表の値に置き換える） |
-    | `HookPayload` ほかの入力・結果の `TypedDict` | tool_input・tool_response・TypedDict | 無し（`dict[str, Any]` のまま扱っている） | 別に新規作成する（同じ役割の既存が無い） |
+    | `ToolHookPayload`・`PreToolUsePayload`・`PostToolUsePayload` ほかの入力・結果の `TypedDict` | tool_input・tool_response・TypedDict | 無し（`dict[str, Any]` のまま扱っている） | 別に新規作成する（同じ役割の既存が無い） |

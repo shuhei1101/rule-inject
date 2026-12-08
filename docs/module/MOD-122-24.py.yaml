@@ -206,31 +206,101 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `HookSpecificOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。各フックの戻り値の型にする） |
-    | `SessionPayload` | session_id・source・SessionStart・入力 | `_tools.py` の `HookPayload` | 別に新規作成する（`HookPayload` はツールのフックの入力で `tool_name`・`tool_input` を必須に持ち、セッションのフックの入力は持たないため） |
+    | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
+    | `HookPayloadBase`・`SessionStartPayload`・`PreCompactPayload` | session_id・source・trigger・SessionStart・PreCompact・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
 data_models:
-  - name: HookSpecificOutput
-    title: フックの種類ごとの出力
+  - name: HookPayloadBase
+    title: フックの入力の共通部分
     container: hooks/_runner.py
     usecase: 共通
     role: DTO
-    summary: 標準出力の JSON の `hookSpecificOutput`（`TypedDict`、`total=False`）
+    summary: 全ての出来事の入力に共通のキー（`TypedDict`。`hook_event_name` は出来事ごとの型が `Literal` で持つ）
+    properties:
+      - name: session_id
+        type: str
+        description: 呼び出し元のセッションの識別子
+      - name: cwd
+        type: str
+        description: セッションの作業フォルダ
+  - name: SessionStartPayload
+    title: SessionStart の入力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: SessionStart のフックが標準入力で受ける JSON（`TypedDict`。`HookPayloadBase` を継承する。`work_rules`・`sweep_read`・`start_server` が `cast` で受ける）
+    inherits: HookPayloadBase
+    properties:
+      - name: hook_event_name
+        type: Literal["SessionStart"]
+        description: フックの種類
+      - name: source
+        type: Literal["startup", "resume", "clear", "compact"]
+        description: セッションを始めたきっかけ
+  - name: PreCompactPayload
+    title: PreCompact の入力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: PreCompact のフックが標準入力で受ける JSON（`TypedDict`。`HookPayloadBase` を継承する。`discard_read` が `cast` で受ける）
+    inherits: HookPayloadBase
+    properties:
+      - name: hook_event_name
+        type: Literal["PreCompact"]
+        description: フックの種類
+      - name: trigger
+        type: Literal["manual", "auto"]
+        description: 圧縮を始めたきっかけ
+      - name: custom_instructions
+        type: str
+        description: 手動の圧縮で利用者が指定した指示
+  - name: PreToolUseOutput
+    title: PreToolUse の出力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: PreToolUse の `hookSpecificOutput`（`TypedDict`、`total=False`。`guide_rules`・`fill_config` が返却する）
     properties:
       - name: hookEventName
-        type: Required[Literal["PreToolUse", "PostToolUse", "SessionStart"]]
+        type: Required[Literal["PreToolUse"]]
         description: 出力するフックの種類
       - name: additionalContext
         type: str
         description: 文脈に追加する文
       - name: permissionDecision
         type: Literal["allow", "deny"]
-        description: PreToolUse だけ。ツールの呼び出しを許可するか止めるか
+        description: ツールの呼び出しを許可するか止めるか
       - name: permissionDecisionReason
         type: str
-        description: PreToolUse だけ。`permissionDecision` の理由
+        description: '`permissionDecision` の理由'
       - name: updatedInput
         type: JsonObject
-        description: PreToolUse だけ。書き換えたツールの入力
+        description: 書き換えたツールの入力
+  - name: PostToolUseOutput
+    title: PostToolUse の出力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: PostToolUse の `hookSpecificOutput`（`TypedDict`。`record_read`・`search_guide` が返却する）
+    properties:
+      - name: hookEventName
+        type: Literal["PostToolUse"]
+        description: 出力するフックの種類
+      - name: additionalContext
+        type: str
+        description: 文脈に追加する文
+  - name: SessionStartOutput
+    title: SessionStart の出力
+    container: hooks/_runner.py
+    usecase: 共通
+    role: DTO
+    summary: SessionStart の `hookSpecificOutput`（`TypedDict`。`work_rules`・`start_server` が返却する）
+    properties:
+      - name: hookEventName
+        type: Literal["SessionStart"]
+        description: 出力するフックの種類
+      - name: additionalContext
+        type: str
+        description: 文脈に追加する文
   - name: HookOutput
     title: フックの出力
     container: hooks/_runner.py
@@ -239,24 +309,5 @@ data_models:
     summary: フックが標準出力へ出す JSON（`TypedDict`）
     properties:
       - name: hookSpecificOutput
-        type: HookSpecificOutput
-        description: フックの種類ごとの出力
-  - name: SessionPayload
-    title: セッションのフックの入力
-    container: hooks/_runner.py
-    usecase: 共通
-    role: DTO
-    summary: SessionStart・PreCompact のフックが標準入力で受ける JSON（`TypedDict`。`work_rules`・`sweep_read`・`start_server`・`discard_read` が `cast` で受ける）
-    properties:
-      - name: session_id
-        type: str
-        description: 呼び出し元のセッションの識別子
-      - name: cwd
-        type: str
-        description: セッションの作業フォルダ
-      - name: hook_event_name
-        type: str
-        description: フックの種類
-      - name: source
-        type: NotRequired[str]
-        description: SessionStart だけ。セッションを始めたきっかけ（`compact` など）
+        type: PreToolUseOutput | PostToolUseOutput | SessionStartOutput
+        description: 出来事ごとの出力
