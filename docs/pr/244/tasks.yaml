@@ -50,8 +50,11 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T09:37:58.427097+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: skipped
     note: フックのツールの入力・結果のデータモデル（IF-122-14・16・19）、設定ファイルのキーの定義の原本（CFG-122-1 と schema の新設の要否）、エントリ・設定のキーの説明の参照先（IF-122-2・7・12・24）
+    reason: フックの入力（tool_input・tool_response のツールごとのキー）は IF-122-14・16・19 の request に定義済みで、索引・設定ファイルのキーと MCP のツールの入出力・案内と既読の挙動は変わらないため、既存のインターフェース定義のままで要件を満たす。キーの定義・ツールの表・フックの登録の持ち方はモジュール構成設計で決める
+    updated_by: planner
+    updated_at: '2026-12-08T09:40:11.229696+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを追加しない
