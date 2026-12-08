@@ -1,0 +1,23 @@
+scope_out:
+  - item: 型のルール（python-core-type-hint・python-architecture-typescript-style）が rule-inject の索引に無く案内されない件
+    reason: 起点 Issue の本文のとおり knowledge 側の Issue（shuhei1101/knowledge#634）で対処するため、このリポジトリでは対応しない
+    plan: none
+  - item: 索引のエントリと設定ファイルのキーを 1 か所の定義から追加できるようにし、突き合わせをテストする
+    reason: 起点 Issue が「この Issue ではコードを修正しない」と定めているため、改善の Issue を起票して対応する
+    plan: '#239'
+  - item: Claude Code のツールごとの扱いとフックの登録を 1 か所の表にまとめ、hooks.json と突き合わせる
+    reason: 起点 Issue が「この Issue ではコードを修正しない」と定めているため、改善の Issue を起票して対応する
+    plan: '#240'
+  - item: Any を lint と型検査で止める設定を入れ、フックの入出力とツールの応答から段階的に型を付ける
+    reason: 起点 Issue が「この Issue ではコードを修正しない」と定めているため、改善の Issue を起票して対応する
+    plan: '#241'
+  - item: 例外を RuleInjectError の単一の階層にそろえ、同じ名前の PromptLoadError を 1 つにする
+    reason: 起点 Issue が「この Issue ではコードを修正しない」と定めているため、改善の Issue を起票して対応する
+    plan: '#242'
+docs:
+  - page: docs/pr/238/点検結果.mark.md
+    new: true
+    change: 観点ごとの所見と、起票した改善の Issue との対応をまとめる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:16:54.460400+00:00'
