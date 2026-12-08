@@ -1,0 +1,64 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: run_only
+    detail: 流れは変わらないが、ツールごとの扱いを 1 つの表へ寄せる変更が、案内する操作と対象のファイルの判定を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: run_only
+    detail: 流れは変わらないが、検索の結果の取り出し方を表へ寄せる変更が、結果に出たファイルの案内を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: run_only
+    detail: 流れは変わらないが、既読にする読み方を表へ寄せる変更と索引のエントリの型の変更が、既読の記録を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: 止められてから参照して再試行する流れは変わらないが、案内と既読の記録の両方の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-13.yaml
+    impact: run_only
+    detail: 流れは変わらないが、設定ファイルのキーと既定値の持ち方の変更が、設定の読み込みを壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-9.yaml
+    impact: run_only
+    detail: 受け取るエントリの項目は変わらないが、エントリの型の変更が一覧の応答を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: 書き込んだ索引の内容は変わらないが、キーの並びと書式を定義から作る変更が書き込みを壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: run_only
+    detail: 違反の判定は変わらないが、キーの定義の変更がエントリの検査を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-2.yaml
+    impact: run_only
+    detail: 受け取る値は変わらないが、設定のキーの定義から応答を作る変更が再読込の応答を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-4.yaml
+    impact: run_only
+    detail: 流れは変わらないが、プロンプトファイルの読み込みの失敗の例外を 1 つにする変更が、起動の失敗の扱いを壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-18.yaml
+    impact: run_only
+    detail: 流れは変わらないが、設定ファイルがツールより新しいときの例外の継承先の変更が、設定の移し替えの失敗の扱いを壊しうる
+    depends_on: []
+scope_out:
+  - item: Any を lint と型検査で止める設定と、フックの入出力・ツールの応答以外の箇所の段階的な型付け
+    reason: 要望はキーの定義・ツールの表の一元化と例外の階層で、lint と型検査の設定は別の要望。重なるエントリとツールの入出力の型はこの作業 PR で付ける
+    plan: '#241'
+  - item: '`server/clone.py` の `UpdateFailedError`・`server/control.py` の `RestartInProgressError` を `RuleInjectError` の下へ移す'
+    reason: MCP の `ToolError` を継承してツールのエラーとして返却するための例外で、#242 が対象外と定める
+    plan: none
+docs: []
