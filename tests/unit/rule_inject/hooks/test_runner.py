@@ -9,41 +9,52 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from rule_inject.hooks._runner import log_settings_failure, run_hook
+from rule_inject.hooks._runner import HookOutput, log_settings_failure, run_hook
 from rule_inject.shared.errors import PromptLoadError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component
 
-OUTPUT = {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "案内"}}
+OUTPUT: HookOutput = {
+    "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "案内"}
+}
 
 
-def _handle_output(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, Any]:
+def _handle_output(payload: JsonObject, env: Mapping[str, str]) -> HookOutput:
     """出力する JSON を返却する処理。"""
     return OUTPUT
 
 
-def _handle_none(payload: dict[str, Any], env: Mapping[str, str]) -> None:
+def _handle_none(payload: JsonObject, env: Mapping[str, str]) -> None:
     """出すものが無い処理。"""
     return
 
 
-def _handle_error(payload: dict[str, Any], env: Mapping[str, str]) -> None:
+def _handle_error(payload: JsonObject, env: Mapping[str, str]) -> None:
     """想定外の例外を送出する処理。"""
-    raise RuntimeError("boom")
+    msg = "boom"
+    raise RuntimeError(msg)
 
 
-def _handle_prompt_error(payload: dict[str, Any], env: Mapping[str, str]) -> None:
+def _handle_prompt_error(payload: JsonObject, env: Mapping[str, str]) -> None:
     """プロンプトファイルを読めない処理。"""
-    raise PromptLoadError("/p/a.yaml", "FileNotFoundError: 無い")
+    msg = "/p/a.yaml"
+    raise PromptLoadError(msg, "FileNotFoundError: 無い")
 
 
-def _notice_prompt_error(message: str, log_path: Path) -> dict[str, Any]:
+def _notice_prompt_error(message: str, log_path: Path) -> HookOutput:
     """通知のプロンプトファイルを読めない通知方法。"""
-    raise PromptLoadError("/p/unexpected.yaml", "FileNotFoundError: 無い")
+    msg = "/p/unexpected.yaml"
+    raise PromptLoadError(msg, "FileNotFoundError: 無い")
 
 
-def _notice_of_unexpected(message: str, log_path: Path) -> dict[str, Any]:
+def _notice_of_unexpected(message: str, log_path: Path) -> HookOutput:
     """想定外の例外の文面とログの場所を記載した通知を作る。"""
-    return {"hookSpecificOutput": {"additionalContext": f"{message} / {log_path}"}}
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "additionalContext": f"{message} / {log_path}",
+        }
+    }
 
 
 def test_run_hook(hook_env: dict[str, str], session_id: str) -> None:
@@ -150,7 +161,7 @@ def test_run_hook_when_prompt_unreadable(
     stdout = io.StringIO()
     notified: list[str] = []
 
-    def notice(message: str, log_path: Path) -> dict[str, Any]:
+    def notice(message: str, log_path: Path) -> HookOutput:
         notified.append(message)
         return _notice_of_unexpected(message, log_path)
 

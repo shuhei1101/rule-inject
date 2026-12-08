@@ -61,9 +61,11 @@ def read_json(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        raise MigrationError(f"{path} を読めません: {error}") from error
+        msg = f"{path} を読めません: {error}"
+        raise MigrationError(msg) from error
     if not isinstance(data, dict):
-        raise MigrationError(f"{path} の最上位がオブジェクトではありません")
+        msg = f"{path} の最上位がオブジェクトではありません"
+        raise MigrationError(msg)
     return data
 
 
@@ -93,12 +95,12 @@ def collect_values(targets: list[Target]) -> dict[str, str]:
         for key in old_env_keys(target.data):
             # global に対応するキーの無い環境変数は移せない
             if key == UNSUPPORTED_ENV or key not in ENV_TO_KEY:
-                raise MigrationError(
-                    f"{target.path} の {key} は settings.yaml の global に移せません"
-                )
+                msg = f"{target.path} の {key} は settings.yaml の global に移せません"
+                raise MigrationError(msg)
             value = str(env[key])
             if key in values and values[key] != value:
-                raise MigrationError(f"{key} の値がファイルの間で食い違っています")
+                msg = f"{key} の値がファイルの間で食い違っています"
+                raise MigrationError(msg)
             values[key] = value
     return values
 
@@ -127,7 +129,8 @@ def render_settings(values: dict[str, str]) -> str:
         elif key in INTEGER_KEYS:
             # 保持日数は 1 以上の整数として書く（settings.yaml は 1 未満を誤りとして拒む）
             if not value.strip().isdigit() or int(value) < MIN_RETENTION_DAYS:
-                raise MigrationError(f"{env_key} の値 {value} が 1 以上の整数ではありません")
+                msg = f"{env_key} の値 {value} が 1 以上の整数ではありません"
+                raise MigrationError(msg)
             lines.append(f"  {key}: {int(value)}")
         else:
             lines.append(f"  {key}: {_quote(value)}")
@@ -148,12 +151,14 @@ def read_existing_global() -> dict[str, str | list[str]]:
     try:
         settings = parse_settings(CONFIG_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        raise MigrationError(f"{CONFIG_PATH} を読めません: {error}") from error
+        msg = f"{CONFIG_PATH} を読めません: {error}"
+        raise MigrationError(msg) from error
     table = settings.get("global", {})
     # parse_settings は global をマップで返す。型の絞り込みのために確かめる
     if not isinstance(table, dict):
-        raise MigrationError(f"{CONFIG_PATH} の global がマップではありません")
-    return cast(dict[str, str | list[str]], table)
+        msg = f"{CONFIG_PATH} の global がマップではありません"
+        raise MigrationError(msg)
+    return cast("dict[str, str | list[str]]", table)
 
 
 def missing_values(values: dict[str, str], table: dict[str, str | list[str]]) -> list[str]:

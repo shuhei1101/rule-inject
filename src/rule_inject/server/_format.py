@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import cast
 
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel
 
 from rule_inject.server.types import ResponseFormat
+from rule_inject.shared.json_types import JsonObject, JsonValue
 
 # 応答の text の字数の上限
 MAX_RESPONSE_CHARS = 40_000
@@ -27,7 +28,7 @@ NESTED_TABLE_KEYS = (
 )
 
 
-def _cell(value: Any) -> str:
+def _cell(value: JsonValue) -> str:
     """表のセルの文字列にする。リスト・マップは JSON の 1 行にし、表を崩す文字は置き換える。"""
     if value is None:
         return ""
@@ -35,7 +36,7 @@ def _cell(value: Any) -> str:
     return text.replace("|", "\\|").replace("\n", "<br>")
 
 
-def _table(rows: Sequence[Mapping[str, Any]], skip: Sequence[str] = ()) -> list[str]:
+def _table(rows: Sequence[Mapping[str, JsonValue]], skip: Sequence[str] = ()) -> list[str]:
     """マップのリストを、キーを列にした Markdown の表の行にする。"""
     columns: list[str] = []
     for row in rows:
@@ -50,34 +51,37 @@ def _table(rows: Sequence[Mapping[str, Any]], skip: Sequence[str] = ()) -> list[
     return lines
 
 
-def _is_row_list(value: Any) -> bool:
-    """マップのリスト（表にする値）か。"""
-    return (
-        isinstance(value, list) and bool(value) and all(isinstance(item, Mapping) for item in value)
-    )
+def _row_list(items: list[JsonValue]) -> list[JsonObject] | None:
+    """マップのリスト（表にする値）なら、そのマップの並びを返却する。そうでなければ None。"""
+    rows = [item for item in items if isinstance(item, dict)]
+    return rows if items and len(rows) == len(items) else None
 
 
-def _list_section(name: str, items: list[Any]) -> list[str]:
+def _list_section(name: str, items: list[JsonValue]) -> list[str]:
     """リストの項目を、見出しと表（文字列のリストは箇条書き、空のリストは「なし」）にする。"""
     lines = ["", f"## {name}", ""]
     if not items:
         return [*lines, EMPTY_LIST_TEXT]
-    if not _is_row_list(items):
+    rows = _row_list(items)
+    if rows is None:
         return [*lines, *(f"- {_cell(item)}" for item in items)]
     # 行の中のマップのリストは、親の行ごとに別の表にする
-    nested = [key for key in NESTED_TABLE_KEYS if any(key in item for item in items)]
-    lines.extend(_table(items, skip=nested))
-    for number, item in enumerate(items):
+    nested = [key for key in NESTED_TABLE_KEYS if any(key in row for row in rows)]
+    lines.extend(_table(rows, skip=nested))
+    for number, row in enumerate(rows):
         for key in nested:
-            if key in item:
+            if key in row:
                 lines.extend(["", f"### {name}[{number}].{key}", ""])
-                lines.extend(_table(item[key]) if item[key] else [EMPTY_LIST_TEXT])
+                value = row[key]
+                nested_rows = _row_list(value) if isinstance(value, list) else None
+                lines.extend(_table(nested_rows) if nested_rows else [EMPTY_LIST_TEXT])
     return lines
 
 
 def render_markdown(result: BaseModel) -> str:
     """応答のモデルの各項目を Markdown にする。"""
-    data = result.model_dump(mode="json")
+    # mode="json" の直列化は JSON の値だけを返却する
+    data = cast("JsonObject", result.model_dump(mode="json"))
     lines = [str(data[OUTPUT_KEY])]
     sections: list[str] = []
     for key, value in data.items():

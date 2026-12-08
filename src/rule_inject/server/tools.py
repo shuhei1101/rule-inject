@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
@@ -38,6 +38,7 @@ from rule_inject.server.types import (
     WriteEntryResult,
 )
 from rule_inject.shared.errors import IndexEditError, IndexReadError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.settings import CONFIG_ENV, PROJECT_DIR_ENV, Settings, load_settings
 
 # `list_rules` の `limit` の既定と上限
@@ -50,11 +51,13 @@ CURSOR_PATTERN = r"^[0-9]+$"
 def _project_settings(project_dir: str, env: Mapping[str, str]) -> Settings:
     """`project_dir` を `CLAUDE_PROJECT_DIR` として、フックと同じ規則で設定を読む。呼び出しのたびに再読込する。"""
     if not os.path.isabs(project_dir):
-        raise ToolError(f"project_dir は絶対パスで指定してください: {project_dir}")
+        msg = f"project_dir は絶対パスで指定してください: {project_dir}"
+        raise ToolError(msg)
     try:
         return load_settings({**env, PROJECT_DIR_ENV: project_dir})
     except SettingsReadError as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
 
 
 def _config_path(env: Mapping[str, str]) -> str | None:
@@ -69,7 +72,8 @@ def _editable_index(index: str, settings: Settings) -> str:
     readable = {os.path.realpath(path) for path in settings.indexes}
     if resolved not in readable:
         locations = "、".join(settings.indexes) or "なし"
-        raise ToolError(f"{index} は設定ファイルで読む索引でない。読む索引: {locations}")
+        msg = f"{index} は設定ファイルで読む索引でない。読む索引: {locations}"
+        raise ToolError(msg)
     return resolved
 
 
@@ -197,7 +201,7 @@ def search_rules(
     path: str | None = None,
     operation: Literal["read", "write"] | None = None,
     tool_name: str | None = None,
-    arguments: dict[str, Any] | None = None,
+    arguments: JsonObject | None = None,
     format: ResponseFormat = "markdown",
     env: Mapping[str, str],
 ) -> CallToolResult:
@@ -244,7 +248,7 @@ def search_rules(
 
 
 def _write_arguments_error(
-    entry: Mapping[str, Any],
+    entry: Mapping[str, object],
     position: int | None,
     expected_rev: str | None,
     remove_keys: list[str] | None,
@@ -264,7 +268,7 @@ def write_index_entry(
     *,
     project_dir: str,
     index: str,
-    entry: dict[str, Any],
+    entry: JsonObject,
     position: Annotated[int | None, Field(ge=0)] = None,
     expected_rev: str | None = None,
     remove_keys: list[str] | None = None,
@@ -291,7 +295,8 @@ def write_index_entry(
             check_change=check_change,
         )
     except IndexEditError as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
     action = "書き込まずに確認しました" if dry_run else "書き込みました"
     result = WriteEntryResult(
         success=True,
@@ -323,7 +328,8 @@ def delete_index_entry(
             index_path, position=position, expected_rev=expected_rev, dry_run=dry_run, locks=locks
         )
     except IndexEditError as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
     action = "削除せずに確認しました" if dry_run else "削除しました"
     result = DeleteEntryResult(
         success=True,

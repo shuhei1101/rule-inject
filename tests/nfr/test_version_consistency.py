@@ -31,7 +31,8 @@ def _read_versions(root: Path) -> dict[str, str]:
     lock_versions = [p["version"] for p in uv_lock["package"] if p["name"] == PACKAGE_NAME]
     # 自分自身の行が 1 件でなければ、バージョンを決められない
     if len(lock_versions) != 1:
-        raise ValueError(f"{UV_LOCK} の {PACKAGE_NAME} が {len(lock_versions)} 件あります")
+        msg = f"{UV_LOCK} の {PACKAGE_NAME} が {len(lock_versions)} 件あります"
+        raise ValueError(msg)
     return {
         VERSION_INI: version_ini,
         PYPROJECT: pyproject["project"]["version"],
@@ -64,11 +65,13 @@ def _check_version_consistency(root: Path) -> None:
     # 値が 2 種類以上あれば食い違い
     if len(set(comparable.values())) > 1:
         listed = ", ".join(f"{name}={value}" for name, value in versions.items())
-        raise VersionMismatchError(f"バージョンが食い違っています: {listed}")
+        msg = f"バージョンが食い違っています: {listed}"
+        raise VersionMismatchError(msg)
     manifests = _find_manifests_with_version(root)
     # version を持つマニフェストがあれば、そのファイルを挙げる
     if manifests:
-        raise VersionMismatchError(f"version を持つマニフェストがあります: {', '.join(manifests)}")
+        msg = f"version を持つマニフェストがあります: {', '.join(manifests)}"
+        raise VersionMismatchError(msg)
 
 
 def _write_version_files(

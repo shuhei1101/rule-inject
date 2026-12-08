@@ -85,7 +85,8 @@ def request(
             last = error
         if retry and attempt + 1 < RETRIES:
             time.sleep(RETRY_INTERVAL_SEC)
-    raise RuntimeError(f"{method} {path}: {last}")
+    msg = f"{method} {path}: {last}"
+    raise RuntimeError(msg)
 
 
 def source_row(view: dict[str, Any]) -> dict[str, Any] | None:

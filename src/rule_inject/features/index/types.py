@@ -5,9 +5,10 @@ import dataclasses
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Required, TypedDict, get_args
+from typing import Literal, Required, TypedDict, get_args
 
 from rule_inject.shared.errors import IndexReadError
+from rule_inject.shared.json_types import JsonValue
 
 # エントリの `on`・`default_on` と呼ばれた操作の種別
 type Operation = Literal["read", "write", "mcp"]
@@ -145,9 +146,9 @@ class ReadTool:
     # MCP のツールの完全名（`mcp__` で始まる）
     tool: str
     # 既読の判定に使用する引数。`args` の JSON の文字列を読んだオブジェクト（キーの順を保つ）
-    args: Mapping[str, Any]
+    args: Mapping[str, JsonValue]
     # 案内に「省略可」として記載し、既読の判定には使用しない引数
-    optional_args: Mapping[str, Any]
+    optional_args: Mapping[str, JsonValue]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

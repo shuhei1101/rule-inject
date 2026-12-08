@@ -80,7 +80,8 @@ def test_guard_when_raises() -> None:
 
     def tool() -> None:
         """ToolError を送出する。"""
-        raise ToolError("失敗")
+        msg = "失敗"
+        raise ToolError(msg)
 
     # 実行・検証
     with pytest.raises(ToolError, match="失敗"):
@@ -354,7 +355,8 @@ def test_track_when_raises() -> None:
 
     async def app(scope: Any, receive: Any, send: Any) -> None:
         """RuntimeError を送出する。"""
-        raise RuntimeError("失敗")
+        msg = "失敗"
+        raise RuntimeError(msg)
 
     async def send(message: MutableMapping[str, Any]) -> None:
         """何もしない。"""

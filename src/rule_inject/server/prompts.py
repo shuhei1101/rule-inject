@@ -1,8 +1,8 @@
 """クローンのプロンプトファイルを id で読み込み、注入する言語の本文を描画する。"""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 from jinja2 import Environment, StrictUndefined, TemplateError
 from ruamel.yaml import YAML
@@ -27,8 +27,8 @@ def load_prompt(clone: Path, prompt_id: str, *, values: Mapping[str, object] | N
     path = clone / PROMPTS_DIR / f"{prompt_id}.yaml"
     # ファイルを読み、YAML として読み込む
     try:
-        # YAML の読み込み結果は型が決まらないため Any で受け、直後の isinstance で絞る
-        document: Any = YAML(typ="safe").load(path.read_text(encoding="utf-8"))
+        # YAML の読み込み結果は型が決まらないため object で受け、直後の isinstance で絞る
+        document: object = YAML(typ="safe").load(path.read_text(encoding="utf-8"))
     except (OSError, YAMLError) as exc:
         raise PromptLoadError(str(path), f"読めない: {exc}") from exc
     # 最上位が lang（文字列）と parts（配列）を持つ辞書か
@@ -40,7 +40,8 @@ def load_prompt(clone: Path, prompt_id: str, *, values: Mapping[str, object] | N
         raise PromptLoadError(str(path), "最上位に lang（文字列）と parts（配列）がありません")
     lang: str = document["lang"]
     # 指定されなかった変数は None にする（vars の名前だけを埋め、vars に無い変数は未定義のまま）
-    variables: dict[str, object] = dict.fromkeys(document.get("vars") or {})
+    declared_names = cast("Iterable[object]", document.get("vars") or {})
+    variables: dict[str, object] = {str(name): None for name in declared_names}
     variables.update(values or {})
     rendered: list[str] = []
     for part in document["parts"]:

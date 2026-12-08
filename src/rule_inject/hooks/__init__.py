@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Literal
 
-from rule_inject.hooks._runner import HookHandler, UnexpectedNotifier
+from rule_inject.hooks._runner import HookHandler, HookOutput, UnexpectedNotifier, run_hook
 from rule_inject.hooks.discard_read import discard_read
 from rule_inject.hooks.fill_config import fill_config
 from rule_inject.hooks.record_read import record_read
@@ -18,14 +18,20 @@ from rule_inject.hooks.work_rules import work_rules
 from rule_inject.shared.logger import Component
 from rule_inject.shared.prompts import load_hook_prompt
 
+__all__ = ["HOOKS", "HOOK_SPECS", "HookSpec", "find_hook", "run_hook"]
 
-def _notice_of(event: str, prompt: str) -> UnexpectedNotifier:
+
+def _notice_of(event: Literal["PreToolUse", "PostToolUse"], prompt: str) -> UnexpectedNotifier:
     """想定外の例外を、プロンプト `prompt` の文面の additionalContext で通知する関数を作る。"""
 
-    def _notify(message: str, log_path: Path) -> dict[str, Any]:
+    def _notify(message: str, log_path: Path) -> HookOutput:
         """何が動かなかったかと、ログの場所を通知する。"""
         text = load_hook_prompt(prompt, {"message": message, "log_path": log_path})
-        return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
+        if event == "PreToolUse":
+            return {
+                "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text}
+            }
+        return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}
 
     return _notify
 

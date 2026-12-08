@@ -5,12 +5,14 @@ from __future__ import annotations
 import importlib
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
+from rule_inject.hooks._runner import HookOutput, PreToolUseOutput
 from rule_inject.hooks.fill_config import DECISION_REASON, fill_config
 from rule_inject.shared.errors import PromptLoadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.prompts import load_hook_prompt
 
 TOOL_PREFIX = "mcp__plugin_rule-inject_rule-inject__"
@@ -30,6 +32,19 @@ VARIABLE_INDEX = (
 MISSING_INDEX = 'rules:\n  - rule: "!{MISSING}/a.md"\n    paths:\n      - "**/*.py"\n'
 # 別のプロジェクトの直下の索引
 OTHER_PROJECT_INDEX = 'rules:\n  - rule: "!{OTHER_ROOT}/a.md"\n    paths:\n      - "**/*.py"\n'
+
+
+def _pre_tool_use(result: HookOutput | None) -> PreToolUseOutput:
+    """PreToolUse の出力の `hookSpecificOutput` を取り出す。"""
+    assert result is not None
+    return cast("PreToolUseOutput", result["hookSpecificOutput"])
+
+
+def _session_env(result: HookOutput | None) -> JsonObject:
+    """書き換えた入力の `session_env` を取り出す。"""
+    session_env = _pre_tool_use(result)["updatedInput"]["session_env"]
+    assert isinstance(session_env, dict)
+    return session_env
 
 
 def test_fill_config(
@@ -54,7 +69,7 @@ def test_fill_config(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["hookEventName"] == "PreToolUse"
     assert output["permissionDecision"] == "allow"
     assert output["permissionDecisionReason"] == load_hook_prompt(DECISION_REASON)
@@ -78,7 +93,7 @@ def test_fill_config_when_env_absent(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    assert result["hookSpecificOutput"]["updatedInput"]["session_env"] == {
+    assert _session_env(result) == {
         "XDG_CONFIG_HOME": str(tmp_path / "xdg_config"),
     }
 
@@ -139,7 +154,7 @@ def test_fill_config_when_index_has_variable(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    session_env = result["hookSpecificOutput"]["updatedInput"]["session_env"]
+    session_env = _session_env(result)
     assert session_env["RULE_ROOT"] == "/rules"
     assert "OFF_ROOT" not in session_env
     assert "OTHER" not in session_env
@@ -158,7 +173,7 @@ def test_fill_config_when_variable_unset(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    assert "MISSING" not in result["hookSpecificOutput"]["updatedInput"]["session_env"]
+    assert "MISSING" not in _session_env(result)
 
 
 def test_fill_config_when_settings_unreadable(
@@ -173,9 +188,9 @@ def test_fill_config_when_settings_unreadable(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "allow"
-    assert output["updatedInput"]["session_env"]["RULE_INJECT_CONFIG"] == env["RULE_INJECT_CONFIG"]
+    assert _session_env(result)["RULE_INJECT_CONFIG"] == env["RULE_INJECT_CONFIG"]
 
 
 def test_fill_config_when_project_dir_differs(
@@ -204,7 +219,7 @@ def test_fill_config_when_project_dir_differs(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    assert result["hookSpecificOutput"]["updatedInput"]["session_env"]["OTHER_ROOT"] == "/other"
+    assert _session_env(result)["OTHER_ROOT"] == "/other"
 
 
 def test_fill_config_when_prompt_unreadable(
@@ -220,7 +235,8 @@ def test_fill_config_when_prompt_unreadable(
     payload = hook_payload("PreToolUse", tool_name=SEARCH_RULES, tool_input={"path": "/p/a.py"})
 
     def unreadable(name: str, values: object = None) -> str:
-        raise PromptLoadError(f"/p/{name}.yaml", "FileNotFoundError: 無い")
+        msg = f"/p/{name}.yaml"
+        raise PromptLoadError(msg, "FileNotFoundError: 無い")
 
     # `rule_inject.hooks` が同じ名前の関数を公開するため、モジュールは import_module で取る
     fill_config_module = importlib.import_module("rule_inject.hooks.fill_config")
@@ -229,7 +245,7 @@ def test_fill_config_when_prompt_unreadable(
     result = fill_config(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "allow"
     assert "session_env" in output["updatedInput"]
     assert "permissionDecisionReason" not in output

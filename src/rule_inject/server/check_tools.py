@@ -6,7 +6,7 @@ import asyncio
 import base64
 import json
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal
+from typing import Literal
 
 from jsonschema.protocols import Validator
 from mcp.server.mcpserver.exceptions import ToolError
@@ -29,11 +29,17 @@ from rule_inject.server.tools import _config_path, _project_settings
 from rule_inject.server.types import (
     CheckIndexesResult,
     IndexReport,
+    MissingRuleReport,
     ResponseFormat,
+    SkippedEntryReport,
     TagCheckReport,
+    UnmatchedPathReport,
     UnmatchedScanReport,
+    UnusedTagPatternReport,
+    ViolationReport,
 )
 from rule_inject.shared.errors import IndexReadError
+from rule_inject.shared.json_types import JsonValue
 
 # `paths` の該当しないエントリの検出を、続きから辿るための `cursor` の中身のキー
 CURSOR_KEYS = (
@@ -68,47 +74,67 @@ def _cursor_error(reason: str) -> ToolError:
     )
 
 
-def _is_entry_key(value: Any) -> bool:
-    """確認するエントリの索引・位置・バージョンの組か。"""
-    return (
-        isinstance(value, list)
-        and len(value) == len(("index", "position", "rev"))
-        and isinstance(value[0], str)
-        and isinstance(value[1], int)
-        and not isinstance(value[1], bool)
-        and isinstance(value[2], str)
-    )
+def _entry_key(value: JsonValue) -> tuple[str, int, str] | None:
+    """確認するエントリの索引・位置・バージョンの組を返却する。組でなければ None。"""
+    if not isinstance(value, list) or len(value) != len(("index", "position", "rev")):
+        return None
+    index, position, rev = value
+    # 位置は bool でない整数
+    if (
+        isinstance(index, str)
+        and isinstance(position, int)
+        and not isinstance(position, bool)
+        and isinstance(rev, str)
+    ):
+        return index, position, rev
+    return None
 
 
 def _decode_scan_cursor(cursor: str, project_dir: str, include_global: bool) -> ScanCursor:
     """`_encode_scan_cursor` の文字列を続きの位置に戻し、呼び出しの `project_dir`・`include_global` と合うかを確認する。"""
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
-        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        payload: JsonValue = json.loads(
+            base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        )
     except ValueError as exc:
-        raise _cursor_error("読めない文字列") from exc
+        msg = "読めない文字列"
+        raise _cursor_error(msg) from exc
     # 項目の型を確認する
+    if not isinstance(payload, dict) or any(key not in payload for key in CURSOR_KEYS):
+        msg = "項目が足りないか型が違う"
+        raise _cursor_error(msg)
+    last_file = payload["last_file"]
+    scanned_files = payload["scanned_files"]
+    raw_unmatched = payload["unmatched"]
+    fingerprint = payload["fingerprint"]
+    unmatched = (
+        [_entry_key(key) for key in raw_unmatched] if isinstance(raw_unmatched, list) else None
+    )
     if (
-        not isinstance(payload, dict)
-        or any(key not in payload for key in CURSOR_KEYS)
-        or not isinstance(payload["project_dir"], str)
+        not isinstance(payload["project_dir"], str)
         or not isinstance(payload["include_global"], bool)
-        or not isinstance(payload["last_file"], str)
-        or not isinstance(payload["scanned_files"], int)
-        or isinstance(payload["scanned_files"], bool)
-        or not isinstance(payload["unmatched"], list)
-        or not all(_is_entry_key(key) for key in payload["unmatched"])
-        or not isinstance(payload["fingerprint"], str)
+        or not isinstance(last_file, str)
+        or not isinstance(scanned_files, int)
+        or isinstance(scanned_files, bool)
+        or unmatched is None
+        or not isinstance(fingerprint, str)
     ):
-        raise _cursor_error("項目が足りないか型が違う")
+        msg = "項目が足りないか型が違う"
+        raise _cursor_error(msg)
+    entry_keys = [key for key in unmatched if key is not None]
+    if len(entry_keys) != len(unmatched):
+        msg = "項目が足りないか型が違う"
+        raise _cursor_error(msg)
     # 前の呼び出しと違う引数では続きから辿れない
     if payload["project_dir"] != project_dir or payload["include_global"] != include_global:
-        raise _cursor_error("project_dir か include_global が前の呼び出しと違う")
+        msg = "project_dir か include_global が前の呼び出しと違う"
+        raise _cursor_error(msg)
     return ScanCursor(
-        last_file=payload["last_file"],
-        scanned_files=payload["scanned_files"],
-        unmatched=tuple((key[0], key[1], key[2]) for key in payload["unmatched"]),
-        fingerprint=payload["fingerprint"],
+        last_file=last_file,
+        scanned_files=scanned_files,
+        unmatched=tuple(entry_keys),
+        fingerprint=fingerprint,
     )
 
 
@@ -122,17 +148,20 @@ def _report(index: str, origin: Literal["global", "project"], check: IndexCheck)
             (problem.reason for problem in problems if problem.kind == "hook_error"), None
         ),
         violations=[
-            {"location": problem.location, "reason": problem.reason}
+            ViolationReport(location=problem.location, reason=problem.reason)
             for problem in problems
             if problem.kind == "violation"
         ],
+        # エントリの問題は位置を持つ（`position` が int かはモデルの検証で確認する）
         missing_rules=[
-            {"position": problem.position, "rule": problem.reason}
+            MissingRuleReport.model_validate({"position": problem.position, "rule": problem.reason})
             for problem in problems
             if problem.kind == "missing_rule"
         ],
         skipped_entries=[
-            {"position": problem.position, "reason": problem.reason}
+            SkippedEntryReport.model_validate(
+                {"position": problem.position, "reason": problem.reason}
+            )
             for problem in problems
             if problem.kind == "skipped_entry"
         ],
@@ -141,24 +170,26 @@ def _report(index: str, origin: Literal["global", "project"], check: IndexCheck)
     )
 
 
-def _unmatched_paths(problems: tuple[IndexProblem, ...]) -> list[dict[str, Any]]:
+def _unmatched_paths(problems: tuple[IndexProblem, ...]) -> list[UnmatchedPathReport]:
     """`unmatched_path` の問題を、位置・バージョン・解いたルールの場所の一覧にする。"""
     return [
-        {"position": problem.position, "rev": problem.rev, "rule": problem.reason}
+        UnmatchedPathReport.model_validate(
+            {"position": problem.position, "rev": problem.rev, "rule": problem.reason}
+        )
         for problem in problems
     ]
 
 
-def _unused_tag_entries(patterns: Sequence[TagPattern]) -> list[dict[str, Any]]:
+def _unused_tag_entries(patterns: Sequence[TagPattern]) -> list[UnusedTagPatternReport]:
     """使用されていないタグのパターンを、位置・バージョン・場所・キー・記載したままのパターンの一覧にする。"""
     return [
-        {
-            "position": pattern.position,
-            "rev": pattern.rev,
-            "location": pattern.location,
-            "key": pattern.key,
-            "pattern": pattern.pattern.source,
-        }
+        UnusedTagPatternReport(
+            position=pattern.position,
+            rev=pattern.rev,
+            location=pattern.location,
+            key=pattern.key,
+            pattern=pattern.pattern.source,
+        )
         for pattern in patterns
     ]
 

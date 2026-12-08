@@ -70,7 +70,8 @@ def find_clone(start: Path) -> Path:
     for folder in (start, *start.parents):
         if (folder / VERSION_FILE).is_file():
             return folder
-    raise FileNotFoundError(f"{VERSION_FILE} を持つフォルダが {start} の上にありません")
+    msg = f"{VERSION_FILE} を持つフォルダが {start} の上にありません"
+    raise FileNotFoundError(msg)
 
 
 def read_version(clone: Path) -> str | None:
@@ -111,11 +112,11 @@ def run_command(
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
-        raise UpdateFailedError(
-            f"{command} が上限の {timeout} 秒を過ぎたため打ち切りました"
-        ) from exc
+        msg = f"{command} が上限の {timeout} 秒を過ぎたため打ち切りました"
+        raise UpdateFailedError(msg) from exc
     except FileNotFoundError as exc:
-        raise UpdateFailedError(f"{command} のコマンドが見つかりません") from exc
+        msg = f"{command} のコマンドが見つかりません"
+        raise UpdateFailedError(msg) from exc
     return CommandResult(
         returncode=completed.returncode, stdout=completed.stdout, stderr=completed.stderr
     )
@@ -127,7 +128,8 @@ def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
     status = _git(clone, run, "status", "--porcelain", "--untracked-files=no")
     if status.strip():
         changed = ", ".join(line[3:] for line in status.splitlines() if line.strip())
-        raise UpdateFailedError(f"commit していない変更があるため更新しません: {changed}")
+        msg = f"commit していない変更があるため更新しません: {changed}"
+        raise UpdateFailedError(msg)
     # 上流のブランチが設定されていなければ、取り込む先が無い
     upstream = run(
         ["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
@@ -135,7 +137,8 @@ def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
         timeout=GIT_TIMEOUT,
     )
     if upstream.returncode != 0:
-        raise UpdateFailedError(f"{clone} のブランチに上流のブランチが設定されていません")
+        msg = f"{clone} のブランチに上流のブランチが設定されていません"
+        raise UpdateFailedError(msg)
     _git(clone, run, "fetch")
     before = _git(clone, run, "rev-parse", "HEAD").strip()
     remote = _git(clone, run, "rev-parse", "@{u}").strip()
@@ -144,9 +147,8 @@ def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
         return PullOutcome(before=before, after=before, pulled=False)
     # HEAD が上流の祖先でない: 分かれているため fast-forward できない
     if not _is_ancestor(clone, run, before, remote):
-        raise UpdateFailedError(
-            f"クローン（{before}）と上流（{remote}）が分かれていて fast-forward できません"
-        )
+        msg = f"クローン（{before}）と上流（{remote}）が分かれていて fast-forward できません"
+        raise UpdateFailedError(msg)
     _git(clone, run, "merge", "--ff-only", "@{u}")
     after = _git(clone, run, "rev-parse", "HEAD").strip()
     return PullOutcome(before=before, after=after, pulled=True)
@@ -156,7 +158,8 @@ def sync_dependencies(clone: Path, env: Mapping[str, str], *, run: RunCommand) -
     """クローンで `uv sync --extra server` を実行する。"""
     uv = env.get(UV_ENV) or shutil.which("uv")
     if uv is None:
-        raise UpdateFailedError("uv が見つからないため、依存を再インストールできません")
+        msg = "uv が見つからないため、依存を再インストールできません"
+        raise UpdateFailedError(msg)
     args = [uv, "sync", "--extra", "server"]
     result = run(args, cwd=clone, timeout=UV_SYNC_TIMEOUT, env=env)
     if result.returncode != 0:
@@ -174,9 +177,8 @@ def plan_migrations(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> 
     try:
         migrations = json.loads(result.stdout)["migrations"]
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        raise UpdateFailedError(
-            f"{' '.join(args)} の出力に migrations がありません: {result.stdout.strip()}"
-        ) from exc
+        msg = f"{' '.join(args)} の出力に migrations がありません: {result.stdout.strip()}"
+        raise UpdateFailedError(msg) from exc
     return [str(step) for step in migrations]
 
 

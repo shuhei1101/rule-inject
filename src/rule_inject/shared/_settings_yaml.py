@@ -77,7 +77,7 @@ def _read_global(
         value, position = read_value(lines, key_line, position + 1, key, key_rest, map_indent)
         _check_value_type(key, value, key_line, GLOBAL_LIST_KEYS, "global ")
         values[key] = value
-    return cast(GlobalTable, values), position
+    return cast("GlobalTable", values), position
 
 
 def _read_project(lines: list[Line], position: int) -> tuple[ProjectTable, int]:
@@ -100,7 +100,7 @@ def _read_project(lines: list[Line], position: int) -> tuple[ProjectTable, int]:
         project[key] = value
         # 次の行が同じ桁のキーなら、同じ要素の続き
         if position >= len(lines) or lines[position].indent != key_indent:
-            return cast(ProjectTable, project), position
+            return cast("ProjectTable", project), position
         current = lines[position]
 
 

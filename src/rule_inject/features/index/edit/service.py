@@ -9,7 +9,6 @@ import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -21,6 +20,7 @@ from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
 from rule_inject.features.index.edit.types import CheckChange, EditResult, IndexLocks
 from rule_inject.features.index.types import ENTRY_KEYS
 from rule_inject.shared.errors import IndexEditError, describe
+from rule_inject.shared.json_types import JsonValue
 
 RULES_KEY = "rules"
 COMMENT_MARK = "#"
@@ -171,7 +171,7 @@ def _insert_position(target: CommentedMap, key: str) -> int:
     return positions[-1] + 1 if positions else 0
 
 
-def _new_entry(entry: Mapping[str, Any]) -> CommentedMap:
+def _new_entry(entry: Mapping[str, JsonValue]) -> CommentedMap:
     """新規作成するエントリを、キーの並びと値の書式を決めて作る。"""
     mapping = CommentedMap()
     ordered = [key for key in ENTRY_KEY_ORDER if key in entry]
@@ -228,7 +228,7 @@ def _check_layout(
 
 def write_entry(
     index_path: str,
-    entry: Mapping[str, Any],
+    entry: Mapping[str, JsonValue],
     *,
     position: int | None,
     expected_rev: str | None,

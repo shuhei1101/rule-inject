@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import cast
 
 from rule_inject.features.record import delete_guided, delete_record, is_valid_session_id
-from rule_inject.hooks._runner import log_settings_failure
+from rule_inject.hooks._runner import PreCompactPayload, log_settings_failure
 from rule_inject.shared.errors import RecordDeleteError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, write_log
 from rule_inject.shared.settings import load_settings
 
 
-def discard_read(payload: dict[str, Any], env: Mapping[str, str]) -> None:
+def discard_read(payload: JsonObject, env: Mapping[str, str]) -> None:
     """そのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する（削除できなくても圧縮は止めない）。"""
-    session_id = payload.get("session_id")
+    session_id = cast("PreCompactPayload", payload).get("session_id")
     # 形式に合わない session_id では何も削除しない
     if not is_valid_session_id(session_id):
         return

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from typing import Any
+from typing import cast
 
 from rule_inject.features.index import read_index
+from rule_inject.hooks._runner import HookOutput, PreToolUseOutput
+from rule_inject.hooks._tools import PreToolUsePayload
 from rule_inject.shared.errors import IndexReadError, PromptLoadError, SettingsReadError
+from rule_inject.shared.json_types import JsonObject, JsonValue
 from rule_inject.shared.logger import Component, LogOperation, write_log
 from rule_inject.shared.paths import default_log_dir
 from rule_inject.shared.prompts import load_hook_prompt
@@ -61,22 +64,24 @@ def _index_variable_names(env: Mapping[str, str], project_dir: object) -> tuple[
     return tuple(dict.fromkeys(names))
 
 
-def fill_config(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, Any] | None:
+def fill_config(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:
     """対象のツールの入力にセッションの設定を `session_env` として上書きで入れ、許可する PreToolUse の出力を作る。"""
-    tool_name = payload.get("tool_name", "")
+    hook_input = cast("PreToolUsePayload", payload)
+    tool_name = hook_input.get("tool_name", "")
     # 対象外のツールには何も出さない
     if not tool_name.startswith(TOOL_PREFIX) or tool_name[len(TOOL_PREFIX) :] not in TARGET_TOOLS:
         return None
+    # 入力の JSON のまま受け、オブジェクトかを確認する
     tool_input = payload.get("tool_input")
     # 入力がオブジェクトでなければ書き換えない
     if not isinstance(tool_input, dict):
         return None
-    session_env = {key: env[key] for key in SESSION_ENV_KEYS if key in env}
+    session_env: dict[str, JsonValue] = {key: env[key] for key in SESSION_ENV_KEYS if key in env}
     # 索引の変数参照の名前のうち、セッションにあるものだけを入れる
     for name in _index_variable_names(env, tool_input.get("project_dir")):
         if name in env:
             session_env[name] = env[name]
-    output: dict[str, Any] = {
+    output: PreToolUseOutput = {
         "hookEventName": "PreToolUse",
         "permissionDecision": "allow",
         "updatedInput": {**tool_input, SESSION_ENV_ARG: session_env},
@@ -85,7 +90,7 @@ def fill_config(payload: dict[str, Any], env: Mapping[str, str]) -> dict[str, An
     try:
         output["permissionDecisionReason"] = load_hook_prompt(DECISION_REASON)
     except PromptLoadError as exc:
-        _log_prompt_failure(exc, env, payload.get("session_id"))
+        _log_prompt_failure(exc, env, hook_input.get("session_id"))
     return {"hookSpecificOutput": output}
 
 

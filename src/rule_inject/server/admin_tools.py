@@ -124,7 +124,8 @@ async def update_server(
             await asyncio.to_thread(sync_dependencies, clone, env, run=run)
             migrations = await asyncio.to_thread(plan_migrations, clone, env, run=run)
         except UpdateFailedError as exc:
-            raise UpdateFailedError(f"{exc}（取り込んだ commit: {outcome.after}）") from exc
+            msg = f"{exc}（取り込んだ commit: {outcome.after}）"
+            raise UpdateFailedError(msg) from exc
         # 移し替えが要る: 再起動せず、手順と global-setup を案内する
         if migrations:
             return _update_result(
@@ -162,14 +163,16 @@ def _update_result(
 def _read_settings(project_dir: str | None, env: Mapping[str, str]) -> Settings:
     """フックと同じ規則で設定を読む。project_dir があればそのプロジェクトとして読む。"""
     if project_dir is not None and not os.path.isabs(project_dir):
-        raise ToolError(f"project_dir は絶対パスで指定してください: {project_dir}")
+        msg = f"project_dir は絶対パスで指定してください: {project_dir}"
+        raise ToolError(msg)
     values = {key: value for key, value in env.items() if key != PROJECT_DIR_ENV}
     if project_dir is not None:
         values[PROJECT_DIR_ENV] = project_dir
     try:
         return load_settings(values)
     except SettingsReadError as exc:
-        raise ToolError(f"{exc.path}: {exc.reason}") from exc
+        msg = f"{exc.path}: {exc.reason}"
+        raise ToolError(msg) from exc
 
 
 def _read_config_path(env: Mapping[str, str]) -> str | None:

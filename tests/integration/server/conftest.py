@@ -11,7 +11,7 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Coroutine, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -65,7 +65,7 @@ class RunningServer:
                 await session.initialize()
                 return await session.call_tool(name, arguments)
 
-        return asyncio.run(asyncio.wait_for(_call(), CALL_TIMEOUT_SEC))
+        return _run_with_timeout(_call())
 
     def tool_names(self) -> list[str]:
         """ツールの一覧の名前を返却する。"""
@@ -79,7 +79,7 @@ class RunningServer:
                 await session.initialize()
                 return [tool.name for tool in (await session.list_tools()).tools]
 
-        return asyncio.run(asyncio.wait_for(_list(), CALL_TIMEOUT_SEC))
+        return _run_with_timeout(_list())
 
     def instructions(self) -> str | None:
         """接続時の initialize の応答の instructions を返却する。"""
@@ -92,7 +92,18 @@ class RunningServer:
             ):
                 return (await session.initialize()).instructions
 
-        return asyncio.run(asyncio.wait_for(_initialize(), CALL_TIMEOUT_SEC))
+        return _run_with_timeout(_initialize())
+
+
+def _run_with_timeout[T](coroutine: Coroutine[object, object, T]) -> T:
+    """コルーチンを CALL_TIMEOUT_SEC の上限を掛けて実行する。"""
+
+    async def _bounded() -> T:
+        """上限を掛けて待つ。"""
+        async with asyncio.timeout(CALL_TIMEOUT_SEC):
+            return await coroutine
+
+    return asyncio.run(_bounded())
 
 
 def listening_addresses(port: int) -> set[str]:

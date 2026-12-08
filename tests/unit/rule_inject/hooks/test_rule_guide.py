@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
-from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY
+from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY, HookOutput, PreToolUseOutput
 from rule_inject.hooks.rule_guide import guide_rules
 from rule_inject.shared.prompts import load_hook_prompt
 
@@ -32,6 +32,12 @@ def guide_env(
     return _env
 
 
+def _pre_tool_use(result: HookOutput | None) -> PreToolUseOutput:
+    """PreToolUse の出力の `hookSpecificOutput` を取り出す。"""
+    assert result is not None
+    return cast("PreToolUseOutput", result["hookSpecificOutput"])
+
+
 def test_handle_when_blocked(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
@@ -50,7 +56,7 @@ def test_handle_when_blocked(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert "Read で参照してください" in output["permissionDecisionReason"]
@@ -98,7 +104,7 @@ def test_handle_when_not_blocking(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     assert RULE in output["additionalContext"]
 
@@ -119,7 +125,7 @@ def test_handle_when_bash(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
 
@@ -165,7 +171,7 @@ def test_handle_when_index_unreadable(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     assert str(missing) in output["additionalContext"]
     assert str(broken) in output["additionalContext"]
@@ -194,7 +200,7 @@ def test_handle_when_record_unreadable(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     assert str(record_file) in output["additionalContext"]
     assert read_daily_log()[0]["operation"] == "read_record"
@@ -251,7 +257,7 @@ def test_handle_when_guided_recorded(
     guide_rules(read_payload, env)
     # 検証
     assert blocked is not None
-    assert blocked["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert _pre_tool_use(blocked)["permissionDecision"] == "deny"
     assert not guided_after_write
     assert read_lines(guided_file) == [RULE]
 
@@ -280,7 +286,7 @@ def test_handle_when_guided_unwritable(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     assert RULE in output["additionalContext"]
     assert str(state_dir / f"{session_id}.guided.txt") in output["additionalContext"]
@@ -312,7 +318,7 @@ def test_handle_when_mcp_args(
     passed = guide_rules(unmatched, env)
     # 検証
     assert blocked is not None
-    assert blocked["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert _pre_tool_use(blocked)["permissionDecision"] == "deny"
     assert passed is None
 
 
@@ -339,7 +345,7 @@ def test_handle_when_rule_changed(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "deny"
     assert str(rule) in output["permissionDecisionReason"]
 
@@ -363,7 +369,7 @@ def test_handle_when_settings_unreadable(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     context = output["additionalContext"]
     assert load_hook_prompt(SETTINGS_FAILURE_SUMMARY) in context
@@ -399,7 +405,7 @@ def test_handle_when_read_tool(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "deny"
     lines = output["permissionDecisionReason"].splitlines()
     assert lines[lines.index(f"- {RULE}") + 1] == (
@@ -438,7 +444,7 @@ def test_handle_when_read_tools_merged(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    reason = result["hookSpecificOutput"]["permissionDecisionReason"]
+    reason = _pre_tool_use(result)["permissionDecisionReason"]
     lines = reason.splitlines()
     assert lines.count(f"- {RULE}") == 1
     start = lines.index(f"- {RULE}")
@@ -470,7 +476,7 @@ def test_handle_when_read_tool_invalid(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     assert "索引を読めませんでした" in output["additionalContext"]
     assert read_daily_log()[0]["operation"] == "read_index"
@@ -516,7 +522,7 @@ def test_handle_when_reading_rules_matching_each_other(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert "permissionDecision" not in output
     assert f"- {rule_b}" in output["additionalContext"]
     assert f"- {rule_a}" not in output["additionalContext"]
@@ -550,7 +556,7 @@ def test_handle_when_reading_rule_and_other_file(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "deny"
     assert f"- {rule_r}" in output["permissionDecisionReason"]
     assert f"- {rule_a}" not in output["permissionDecisionReason"]
@@ -593,6 +599,6 @@ def test_handle_when_writing_rule_itself(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    output = result["hookSpecificOutput"]
+    output = _pre_tool_use(result)
     assert output["permissionDecision"] == "deny"
     assert str(rule) in output["permissionDecisionReason"]

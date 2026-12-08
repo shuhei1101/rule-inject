@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import cast
 
 from rule_inject.features.document.types import ResultDocument
+from rule_inject.shared.json_types import JsonValue
 
 # `<document>` の開きタグ（属性の部分を取る）か閉じタグ
 TAG_PATTERN = re.compile(r"<document\b([^>]*)>|</document>")
@@ -42,22 +43,23 @@ def _documents_in_text(text: str) -> list[ResultDocument]:
     return found
 
 
-def _collect(value: Any, found: list[ResultDocument]) -> None:
+def _collect(value: object, found: list[ResultDocument]) -> None:
     """値を深さ優先でたどり、見つけた文書を found へ追加する。"""
     if isinstance(value, Mapping):
         # 文字列の path と scope を両方持つオブジェクトは文書にし、続けて全ての値をたどる
-        path = value.get("path")
-        scope = value.get("scope")
+        mapping = cast("Mapping[object, object]", value)
+        path = mapping.get("path")
+        scope = mapping.get("scope")
         if isinstance(path, str) and isinstance(scope, str):
             found.append(ResultDocument(path=path, scope=scope))
-        for child in value.values():
+        for child in mapping.values():
             _collect(child, found)
     elif isinstance(value, list | tuple):
-        for child in value:
+        for child in cast("Sequence[object]", value):
             _collect(child, found)
     elif isinstance(value, str):
         try:
-            parsed = json.loads(value)
+            parsed: JsonValue = json.loads(value)
         except ValueError:
             # JSON として読めない文字列は、テキストとして探す
             found.extend(_documents_in_text(value))

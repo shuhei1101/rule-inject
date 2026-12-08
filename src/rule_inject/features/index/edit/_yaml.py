@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
 from rule_inject.features.index.types import LIST_ENTRY_KEYS, READ_TOOL_JSON_KEYS, READ_TOOL_KEYS
+from rule_inject.shared.json_types import JsonValue
 
 # 1 行のフロー形式のリストを折り返さない行の長さ
 YAML_WIDTH = 4096
@@ -37,14 +37,14 @@ def round_trip_yaml(
     return yaml
 
 
-def _flow_list(values: Sequence[Any]) -> CommentedSeq:
+def _flow_list(values: Sequence[JsonValue]) -> CommentedSeq:
     """1 行のフロー形式のリストにする。"""
     seq = CommentedSeq(values)
     seq.fa.set_flow_style()
     return seq
 
 
-def _arguments(value: Mapping[str, Any]) -> CommentedMap:
+def _arguments(value: Mapping[str, JsonValue]) -> CommentedMap:
     """引数の条件を、キーごとのリストを 1 行のフロー形式にしたブロックのマップにする。"""
     mapping = CommentedMap()
     for key, patterns in value.items():
@@ -52,22 +52,22 @@ def _arguments(value: Mapping[str, Any]) -> CommentedMap:
     return mapping
 
 
-def _read_by_item(value: Any) -> Any:
+def _read_by_item(value: JsonValue) -> object:
     """`read_by` の要素のマップに、`tools` と `args` の書式を照合する。"""
-    if not isinstance(value, Mapping):
+    if not isinstance(value, dict):
         return value
     item = CommentedMap()
     for key, inner in value.items():
         if key == READ_BY_TOOLS_KEY and isinstance(inner, list):
             item[key] = _flow_list(inner)
-        elif key == ARGS_KEY and isinstance(inner, Mapping):
+        elif key == ARGS_KEY and isinstance(inner, dict):
             item[key] = _arguments(inner)
         else:
             item[key] = inner
     return item
 
 
-def _read_tool(value: Mapping[str, Any]) -> CommentedMap:
+def _read_tool(value: Mapping[str, JsonValue]) -> CommentedMap:
     """`read_tool` のマップを `tool`・`args`・`optional_args` の順にし、JSON の文字列を単一引用符で記載する。"""
     mapping = CommentedMap()
     ordered = [key for key in READ_TOOL_KEYS if key in value]
@@ -80,15 +80,15 @@ def _read_tool(value: Mapping[str, Any]) -> CommentedMap:
     return mapping
 
 
-def to_yaml_value(key: str, value: Any) -> Any:
+def to_yaml_value(key: str, value: JsonValue) -> object:
     """ツールの引数の `entry` の値を、キーごとの書式を指定した round-trip の値にする。型の合わない値はそのまま返却する。"""
     # 文字列のリストは 1 行のフロー形式、`args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ
     if key in LIST_ENTRY_KEYS and isinstance(value, list):
         return _flow_list(value)
-    if key == ARGS_KEY and isinstance(value, Mapping):
+    if key == ARGS_KEY and isinstance(value, dict):
         return _arguments(value)
     if key == READ_BY_KEY and isinstance(value, list):
         return CommentedSeq(_read_by_item(item) for item in value)
-    if key == READ_TOOL_KEY and isinstance(value, Mapping):
+    if key == READ_TOOL_KEY and isinstance(value, dict):
         return _read_tool(value)
     return value

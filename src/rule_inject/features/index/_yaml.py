@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import cast
 
 from rule_inject.features.index.types import (
     ENTRY_KEYS,
@@ -83,7 +83,7 @@ def _read_read_by_item(lines: list[Line], position: int) -> tuple[RawReadBy, int
     # `- ` の後ろのキーの桁に、続くキーがそろう
     key_indent = first.indent + len(LIST_ITEM_MARK) + len(after_mark) - len(content)
     current = Line(number=first.number, indent=key_indent, text=content)
-    item: dict[str, Any] = {}
+    item: dict[str, object] = {}
     while True:
         key, rest = split_key(current)
         if key not in READ_BY_KEYS:
@@ -104,7 +104,7 @@ def _read_read_by_item(lines: list[Line], position: int) -> tuple[RawReadBy, int
         current = lines[position]
     if READ_BY_TOOLS_KEY not in item:
         raise yaml_error(first.number, "read_by の要素に tools がありません")
-    return cast(RawReadBy, item), position
+    return cast("RawReadBy", item), position
 
 
 def _read_read_by(
@@ -173,10 +173,10 @@ def _read_read_tool(
         position += 1
     if READ_TOOL_TOOL_KEY not in item:
         raise yaml_error(line.number, "read_tool に tool がありません")
-    return cast(RawReadTool, item), position
+    return cast("RawReadTool", item), position
 
 
-def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Any], int]:
+def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, object], int]:
     """`- ` で始まるエントリ 1 つを読み、次に読む行の位置を返却する。"""
     first = lines[position]
     after_mark = first.text[len(LIST_ITEM_MARK) :]
@@ -184,7 +184,7 @@ def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Any], int]:
     # `- ` の後ろのキーの桁に、続くキーがそろう
     key_indent = first.indent + len(LIST_ITEM_MARK) + len(after_mark) - len(content)
     current = Line(number=first.number, indent=key_indent, text=content)
-    entry: dict[str, Any] = {}
+    entry: dict[str, object] = {}
     while True:
         key, rest = split_key(current)
         if key not in ENTRY_KEYS:
@@ -214,7 +214,7 @@ def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, Any], int]:
         current = lines[position]
 
 
-def _validate_entry(entry: dict[str, Any], number: int) -> RawEntry:
+def _validate_entry(entry: dict[str, object], number: int) -> RawEntry:
     """エントリの `rule` の有無と各キーの値の形式を確認する。"""
     if "rule" not in entry:
         raise yaml_error(number, "エントリに rule がありません")
@@ -225,8 +225,8 @@ def _validate_entry(entry: dict[str, Any], number: int) -> RawEntry:
             raise yaml_error(number, f"{key} はリストで記載してください")
     operations = entry.get("on")
     if isinstance(operations, list):
-        _parse_operations([str(item) for item in operations], number)
-    return cast(RawEntry, entry)
+        _parse_operations([str(item) for item in cast("list[object]", operations)], number)
+    return cast("RawEntry", entry)
 
 
 def parse_index(text: str) -> tuple[tuple[Operation, ...] | None, list[RawEntry]]:
