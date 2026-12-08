@@ -26,3 +26,9 @@
 | ツールの応答のエントリ | `_rule_entry` はエントリの `TypedDict` を受け、`RuleEntry.read_by`・`read_tool` をエントリの型に合わせたモデルにする | `list_rules` の応答の JSON は変えない |
 | 設定の再読込の応答 | `ReloadSettingsResult` の項目と `admin_tools.py` の詰め替えを、設定のキーの定義から作る | `reload_settings` の応答の JSON は変えない |
 | 例外 | `server/prompts.py` の `PromptLoadError` を削除し、`shared/errors.py` の `PromptLoadError` を送出・捕捉する | 描画の処理はフックと MCP サーバーで 2 つのまま |
+
+## 設計書の確定コミット
+
+| 工程 | 範囲 | 補足 |
+| --- | --- | --- |
+| モジュール構成設計 | `88db8d0..06f3c02` | - |
