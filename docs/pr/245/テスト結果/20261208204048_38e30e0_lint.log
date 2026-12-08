@@ -1,0 +1,30 @@
+$ (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP '#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*reportExplicitAny[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$' -- '*.py' || rc=1; uv run lint-imports || rc=1; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; (cd docs/guide && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
+All checks passed!
+570 files already formatted
+0 errors, 0 warnings, 0 notes
+All checks passed!
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 72 files, 228 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+ずれ 0 件
+ずれ 0 件
+exit=0
