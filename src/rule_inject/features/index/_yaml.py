@@ -55,7 +55,9 @@ def _read_args(
     """`args`・`exclude_args` の続く行に並ぶ `キー: リスト` のブロックのマップを読み、次に読む行の位置を返却する。"""
     # 同じ行に値がある（フローのマップなど）形式は読まない
     if rest.strip():
-        raise yaml_error(line.number, f"{key} は続く行に `キー:` とパターンのリストを並べてください")
+        raise yaml_error(
+            line.number, f"{key} は続く行に `キー:` とパターンのリストを並べてください"
+        )
     if next_position >= len(lines) or lines[next_position].indent <= key_indent:
         raise yaml_error(line.number, f"{key} の値がありません")
     # 続く行の最初のキーの桁に、残りのキーがそろう

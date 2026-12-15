@@ -368,6 +368,23 @@ def _argument_values(
     return values
 
 
+def _group_exclusion_values(
+    group_key: str, children: JsonValue, field: str
+) -> list[JsonValue] | None:
+    """条件の木の束 1 つ（`and`・`or`）が検索する文書の `field` の値を返却する。`field` で絞らない束は None。"""
+    # 配列でない束は木として読めない
+    if not isinstance(children, list):
+        return None
+    child_values = [_tree_exclusion_values(child, field) for child in children]
+    constrained = [values for values in child_values if values is not None]
+    # `or` は絞らない枝が 1 つでもあれば、その枝の文書も検索するため絞らない。`and` は絞る子が 1 つも無ければ絞らない
+    if (group_key == "or" and len(constrained) < len(child_values)) or (
+        group_key == "and" and not constrained
+    ):
+        return None
+    return [value for values in constrained for value in values]
+
+
 def _tree_exclusion_values(node: JsonValue, field: str) -> list[JsonValue] | None:
     """条件の木が検索する文書の `field` の値を返却する。`field` で絞らない木は None。"""
     if not isinstance(node, dict):
@@ -383,24 +400,11 @@ def _tree_exclusion_values(node: JsonValue, field: str) -> list[JsonValue] | Non
             )
         else:
             parts.append(None)
-    for group_key in TREE_GROUP_KEYS:
-        if group_key not in node:
-            continue
-        children = node[group_key]
-        # 配列でない束は木として読めない
-        if not isinstance(children, list):
-            parts.append(None)
-            continue
-        child_values = [_tree_exclusion_values(child, field) for child in children]
-        constrained = [values for values in child_values if values is not None]
-        # `or` は絞らない枝が 1 つでもあれば、その枝の文書も検索するため絞らない
-        if group_key == "or" and len(constrained) < len(child_values):
-            parts.append(None)
-        # `and` は絞る子が 1 つも無ければ絞らない
-        elif group_key == "and" and not constrained:
-            parts.append(None)
-        else:
-            parts.append([value for values in constrained for value in values])
+    parts.extend(
+        _group_exclusion_values(group_key, node[group_key], field)
+        for group_key in TREE_GROUP_KEYS
+        if group_key in node
+    )
     # `not` の中の値は検索しない文書の値のため取らない
     if "not" in node:
         parts.append(None)
