@@ -12,6 +12,5 @@ notes:
     | PreToolUse | ツールの引数への設定の記入 | `mcp__plugin_rule-inject_rule-inject__.*` |
     | PostToolUse | 既読の記録 | `Read\|Bash\|mcp__.*` |
     | PostToolUse | 検索結果の案内 | `Grep\|Glob\|Bash` |
-    | PreCompact | 既読の記録の破棄 | なし |
     | SessionStart | 圧縮の後の通知・既読の記録の掃除・サーバーの起動の補助（この順に並べる） | なし |
   Python のバージョン: フックは利用者の `python3` で動くため、`rule_inject` のコードは Python 3.12 より新しい構文・標準ライブラリを使用しない。`pyproject.toml` の `requires-python` は `>=3.12`

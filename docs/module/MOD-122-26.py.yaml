@@ -8,7 +8,7 @@ functions:
     title: 既読の記録の処理
     container: hooks/record_read.py
     usecase: ルールを読んだことが記録される
-    summary: Read か Bash で全体を読み込んだルールの場所と、MCP のツールの結果に載った全文のルールの文書の場所（書式に従う文書が無ければ `read_by` にヒットしたルールの場所）と `read_tool` に一致したルールの場所を、本文のハッシュと一緒に既読にして既読の履歴へ書き込み、書き込めなければ理由を返却する
+    summary: Read か Bash で全体を読み込んだルールの場所と、MCP のツールの結果に載った全文のルールの文書の場所（書式に従う文書が無ければ `read_by` にヒットしたルールの場所）と `read_tool` に一致したルールの場所（結果に返却済みの文書があれば `read_by` と `read_tool` で選んだ場所を除いて通知する）を、本文のハッシュと一緒に既読にして既読の履歴へ書き込み、書き込めなければ理由を返却する
     kind: フック
     scope: public
     inherits: HookHandler
@@ -25,7 +25,7 @@ functions:
         description: 環境変数
     returns:
       type: HookOutput | None
-      description: 既読の記録か既読の履歴に書き込めなかったときだけ additionalContext
+      description: 既読の記録か既読の履歴に書き込めなかったときと、返却済みの文書のため既読にしなかった場所があるときだけ additionalContext
     process: |-
       1. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込み、`build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログの場所)` を additionalContext にして返却する（記録しない）。以降の索引は `load_indexes(settings.indexes, env)`、記録フォルダは `settings.state_dir`、ログのフォルダは `settings.log_dir`
       2. 既読にする場所を決める。`load_indexes` の `failures`（URL のためにスキップしたエントリを含む）は通知せず、ログにも書き込まない
@@ -34,11 +34,14 @@ functions:
          - `read_method` が `ReadMethod.MCP` のツール（`mcp__` で始まるツール）で、`extract_documents(tool_response)` が 1 件以上返却する場合、`scope` が `DocumentScope.FULL` で `path` が `http://`・`https://` で始まらない文書の `path` を `resolve_location(path, cwd)` で解いたうち `rule_locations` にあるもの（`read_by` は照合しない）
          - `read_method` が `ReadMethod.MCP` のツール（`mcp__` で始まるツール）で、文書が 0 件の場合、`match_read_by(entries, tool_name, tool_input)`
          - `read_method` が `ReadMethod.MCP` のツール（`mcp__` で始まるツール）は、上の 2 つのどちらの場合も、`match_read_tool(entries, tool_name, tool_input)` の場所を後ろに加える（文書の `scope` と `read_by` によらない）
+         - `read_method` が `ReadMethod.MCP` のツールで、`has_returned_document(tool_response)` が真の場合、`match_read_by` と `match_read_tool` で選んだ場所のうち全文の文書の場所に無いものを既読にする場所から除き、既読にしなかった場所として残す
       3. 場所の重なりを除き、`hash_locations` で本文のハッシュを付ける。読み込めずハッシュを取れない場所は記録しない（通知しない。ログにも書き込まない）
-      4. 行が無ければ None を返却する
-      5. `append_record` で既読の記録へ追記する。RecordWriteError はログ（`write_record`）と、`RECORD_WRITE_FAILURE`（`build_failure_notice` の `summary_values` の `locations` に場所を `, ` でつないだ文字列）を冒頭にした additionalContext にして返却する（履歴へは記載しない）
+      4. 行が無ければ 8 へ進む
+      5. `append_record` で既読の記録へ追記する。RecordWriteError はログ（`write_record`）と、`RECORD_WRITE_FAILURE`（`build_failure_notice` の `summary_values` の `locations` に場所を `, ` でつないだ文字列）を冒頭にした通知を作り、8 へ進む（履歴へは記載しない）
       6. `append_history(state_dir, session_id, locations, method=..., tool=tool_name)` で、記録した行の場所を既読の履歴へ書き込む。method は `find_tool(tool_name).read_method`
-      7. HistoryWriteError はログ（`write_history`）と、`HISTORY_WRITE_FAILURE`（`locations` は 5 と同じ）を冒頭にして場所と理由を記載した additionalContext にして返却する（既読の記録はそのまま残す）
+      7. HistoryWriteError はログ（`write_history`）と、`HISTORY_WRITE_FAILURE`（`locations` は 5 と同じ）を冒頭にして場所と理由を記載した通知を作る（既読の記録はそのまま残す）
+      8. 既読にしなかった場所があれば、`load_hook_prompt(RETURNED_NOT_RECORDED, {"locations": 場所を `, ` でつないだ文字列})` の通知を作る
+      9. 5・7 の通知、8 の通知の順に空行でつないで additionalContext にして返却する。通知が無ければ None を返却する
     unit_tests:
       - name: test_record_read_when_read_tool
         case: 正常
@@ -142,6 +145,30 @@ functions:
         condition: 'ルール A・B のエントリ。B は `read_tool` に一致する。`tool_response` が A と B の `scope="full"` の文書'
         mock: なし
         expected: 記録ファイルに A・B の 2 行（B は 1 行だけ）
+      - name: test_record_read_when_read_tool_result_returned
+        case: 正常
+        summary: 結果が返却済みなら `read_tool` に一致しても記録せずに通知する
+        condition: '`test_record_read_when_read_tool_call` と同じエントリと `tool_input`。`tool_response` が、`- id: python` の行と空行と `（この会話で返却済み）` だけを属性を持たない `<document>` で包んだ文字列'
+        mock: なし
+        expected: 記録ファイルも履歴ファイルも無い。additionalContext が `RETURNED_NOT_RECORDED` に A の場所を入れた文だけ
+      - name: test_record_read_when_read_by_result_returned
+        case: 正常
+        summary: 結果が返却済みなら `read_by` にヒットしても記録せずに通知する
+        condition: '`test_record_read_when_mcp_tool` と同じエントリと呼び出し。`tool_response` が上と同じ返却済みの文書'
+        mock: なし
+        expected: 記録ファイルも履歴ファイルも無い。additionalContext にそのエントリの場所
+      - name: test_record_read_when_full_and_returned_documents
+        case: 正常
+        summary: 返却済みの文書があっても全文の文書は記録する
+        condition: ルール A・B のエントリ。B は `read_tool` に一致する。`tool_response` が A の `scope="full"` の文書と上と同じ返却済みの文書
+        mock: なし
+        expected: 記録ファイルに A の 1 行だけ。additionalContext が `RETURNED_NOT_RECORDED` に B の場所だけを入れた文
+      - name: test_record_read_when_unwritable_and_returned
+        case: 正常
+        summary: 書き込めない通知と既読にしなかった通知を並べて返却する
+        condition: '`test_record_read_when_full_and_returned_documents` と同じ呼び出しで、記録フォルダを書き込み権限なし（`chmod 555`）'
+        mock: なし
+        expected: additionalContext が `RECORD_WRITE_FAILURE` に A の場所を入れた通知で始まり、空行の後に `RETURNED_NOT_RECORDED` に B の場所を入れた文が続く
 lead: ツールの呼び出しの後に参照したルールの場所を既読として記録するフックの処理を定め、既読の記録を修正するときに参照する。
 constants:
   - name: RECORD_WRITE_FAILURE
@@ -154,3 +181,13 @@ constants:
     container: hooks/record_read.py
     summary: 既読の履歴に書き込めなかったときに `build_failure_notice` へ引き渡す 1 文のプロンプトの名前（変数 `locations`）
     value: '`"history-write-failure"`'
+  - name: RETURNED_NOT_RECORDED
+    title: 返却済みのため既読にしなかった通知
+    container: hooks/record_read.py
+    summary: 結果に返却済みの文書があり既読にしなかったルールの場所と、同じツールを本文を返却させる指定で呼び直すことを伝える文面のプロンプトの名前（変数 `locations`）。文面として指すときは `load_hook_prompt` で描画した本文を指す
+    value: '`"returned-not-recorded"`'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RETURNED_NOT_RECORDED`（返却済みのため既読にしなかった通知） | 返却済み・既読にしない・通知 | `RECORD_WRITE_FAILURE`・`HISTORY_WRITE_FAILURE`（`build_failure_notice` の冒頭） | 別に新規作成する（書き込みの失敗でなく、理由とログの場所を持たないため `build_failure_notice` を使用しない） |

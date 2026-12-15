@@ -16,12 +16,9 @@ catalogs:
       - name: PostToolUse
         kind: フック
         purpose: ツールの呼び出しの後に、参照した場所を既読として記録する
-      - name: PreCompact
-        kind: フック
-        purpose: 圧縮の前に既読の記録を削除する
       - name: SessionStart
         kind: フック
-        purpose: セッションの開始時に圧縮の後の削除できずに残った記録を通知し、保持期間を過ぎた既読の記録を削除する
+        purpose: セッションの開始時に圧縮の後の既読の記録を削除し、保持期間を過ぎた既読の記録を削除する
   - name: プラグインのファイル
     version: 2.1.284
     entries:

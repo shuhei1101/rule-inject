@@ -30,7 +30,6 @@ function_types:
     implementations:
       - target: guide_rules
       - target: record_read
-      - target: discard_read
       - target: work_rules
       - target: sweep_read
 functions:
@@ -207,7 +206,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
-    | `HookPayloadBase`・`SessionStartPayload`・`PreCompactPayload` | session_id・source・trigger・SessionStart・PreCompact・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
+    | `HookPayloadBase`・`SessionStartPayload` | session_id・source・SessionStart・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
 data_models:
   - name: HookPayloadBase
     title: フックの入力の共通部分
@@ -236,23 +235,6 @@ data_models:
       - name: source
         type: Literal["startup", "resume", "clear", "compact"]
         description: セッションを始めたきっかけ
-  - name: PreCompactPayload
-    title: PreCompact の入力
-    container: hooks/_runner.py
-    usecase: 共通
-    role: DTO
-    summary: PreCompact のフックが標準入力で受ける JSON（`TypedDict`。`HookPayloadBase` を継承する。`discard_read` が `cast` で受ける）
-    inherits: HookPayloadBase
-    properties:
-      - name: hook_event_name
-        type: Literal["PreCompact"]
-        description: フックの種類
-      - name: trigger
-        type: Literal["manual", "auto"]
-        description: 圧縮を始めたきっかけ
-      - name: custom_instructions
-        type: str
-        description: 手動の圧縮で利用者が指定した指示
   - name: PreToolUseOutput
     title: PreToolUse の出力
     container: hooks/_runner.py
