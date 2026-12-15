@@ -6,19 +6,23 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-16.yaml
-    impact: changed
-    detail: '案内の ツール: の行のとおりに呼び直すと、圧縮の後でも本文が返る（案 A のとき）'
+    impact: run_only
+    detail: '案内の ツール: の行は変えない（案 A のとき）が、既読の判定と破棄の時期の変更が壊しうる'
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-17.yaml
-    impact: following
-    detail: '検索結果の案内の ツール: の行もルール案内と同じ組み立てに追随する（案 A のとき）'
-    depends_on:
-      - docs/scenario/SC-122-16.yaml
+    impact: none
+    detail: '検索結果の案内の ツール: の行は変えない（案 A のとき）'
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-23.yaml
     impact: run_only
     detail: 止められたルールを参照してから再試行して通る流れは変わらないが、既読の判定と案内の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-11.yaml
+    impact: changed
+    detail: 既読の記録を圧縮の前でなく圧縮の完了の後に破棄し、圧縮が進む間に既読にした記録も未読に戻す（案 A のとき）
     depends_on: []
 docs:
   - page: docs/guide/MCPの結果の書式.md
@@ -39,8 +43,8 @@ docs:
     status: todo
 scope_out:
   - item: 自動の圧縮が続くセッションで、圧縮のたびに既読の記録が破棄されて止まり続ける事象
-    reason: 要望は読み直しで本文が返却されない点で、破棄の動きそのものは別の Issue が扱う
+    reason: 圧縮のたびに再び案内する件数を抑える設計と、全文でない結果を記録しない理由の伝え方は要望に含まれない。破棄の時期のずれ（#246 の 2）はこの作業 PR で修正する
     plan: '#246'
   - item: project-index が圧縮の後に返却済みの記録を削除する処理の修正
-    reason: project-index のリポジトリの変更。原因を特定して project-index の不具合ならそちらへ起票する（要望の原因の特定はこの作業 PR で行う）
-    plan: to_file
+    reason: 原因の調査で、project-index の削除は圧縮のたびに有効だったと分かった（要件の `## 原因の調査`）。修正するものが無い
+    plan: none

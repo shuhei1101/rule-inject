@@ -7,36 +7,67 @@ scenarios:
       - name: Mock
         description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、利用者の設定のフック・プラグインを読み込ませない
       - name: 既読のセッション
-        description: ルールの本文を Read で読み、既読の記録に場所が載ったセッション
+        description: ルールの本文を Read で参照し、既読の記録に場所が載ったセッション
         notes: 以降の実行はこのセッションを `--resume {session_id}` で続ける
       - name: 案内済みの記録
         description: 同じセッションで別のルールを止めずに案内され、案内済みの記録に場所が載っている
-        notes: 読む操作を必須にしないエントリにヒットするファイルを Read で読ませる
+        notes: 参照する操作を必須にしないエントリにヒットするファイルを Read で参照させる
       - name: 圧縮
         description: '`claude -p "/compact" --resume {session_id}` で手動の圧縮を発生させる'
-        notes: '`-p` の `--resume` でも同じ session_id に `PreCompact`（`trigger: manual`）が走る（2026-09-29、Claude Code 2.1.284 で確認）'
+        notes: '圧縮の後に同じ session_id で `SessionStart`（`source: compact`）が走る'
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code
-        participant C as PreCompact フック
+        participant S as SessionStart フック
         participant ST as 既読の記録
         participant GD as 案内済みの記録
 
-        CC->>C: 圧縮の前に呼ぶ（session_id・trigger）
-        C->>ST: そのセッションの既読の記録を捨てる
-        C->>GD: そのセッションの案内済みの記録を捨てる
         CC->>CC: 会話を圧縮する
+        CC->>S: 圧縮の後に呼ぶ（session_id・source: compact）
+        S->>ST: そのセッションの既読の記録を捨てる
+        S->>GD: そのセッションの案内済みの記録を捨てる
       ```
 
       <!-- /map -->
     expected:
       - そのセッションの既読の記録が空になっている
       - そのセッションの案内済みの記録が空になっている
-      - そのセッションの既読の履歴に、圧縮の前に本文を読んだルールの場所の行が残っている
+      - そのセッションの既読の履歴に、圧縮の前に本文を参照したルールの場所の行が残っている
     test: test_normal
+  - name: 正常シナリオ（圧縮が進む間に参照したルール）
+    setup:
+      - name: Mock
+        description: なし。正常シナリオと同じ
+      - name: 既読のセッション
+        description: ルールの本文を Read で参照し、既読の記録に場所が載ったセッション
+        notes: 以降の実行はこのセッションを `--resume {session_id}` で続ける
+      - name: 圧縮が進む間の既読
+        description: PreCompact のフックが走った後、圧縮の完了の前に別のルールの本文を参照した状態
+        notes: 圧縮の前に、テストが PreCompact で走るフック（`--settings` で与える）からその別のルールの既読の記録を追加する
+      - name: 圧縮
+        description: '`claude -p "/compact" --resume {session_id}` で手動の圧縮を発生させる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant S as SessionStart フック
+        participant ST as 既読の記録
+
+        CC->>CC: PreCompact の後も既読の記録が追加される
+        CC->>CC: 会話を圧縮する
+        CC->>S: 圧縮の後に呼ぶ（session_id・source: compact）
+        S->>ST: 圧縮が進む間に追加した記録を含めて捨てる
+      ```
+
+      <!-- /map -->
+    expected:
+      - そのセッションの既読の記録が空になっている（圧縮が進む間に追加した場所も残っていない）
+    test: test_normal_when_read_during_compaction
 lead: 会話の圧縮のときにフックがセッションの既読の記録を破棄し、圧縮後に再度案内する流れを示し、既読の記録の破棄を変えるときに参照する。
 primary_actor: Claude Code のセッション
 trigger: 会話の圧縮（手動の `/compact` か自動）

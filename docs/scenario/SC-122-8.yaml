@@ -298,6 +298,40 @@ scenarios:
       - そのセッションの既読の履歴に、読み方が `mcp` でツール名 `mcp__docs__search_docs` と 3 つのルールの場所をそれぞれ持つ行がある
       - 4 つ目のルールの場所は、そのセッションの既読の記録にも既読の履歴にも載っていない
     test: test_normal_when_read_rules_by_one_guided_call
+  - name: 正常シナリオ（案内されたツールと引数の結果が返却済み）
+    setup:
+      - name: Mock
+        description: 案内されたツールと引数で読むシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}` と、テストが用意する stdio の MCP サーバー）
+        notes: ツール `search_docs` は、ルールの本文の代わりに `（この会話で返却済み）` だけを、`path`・`scope` の属性を持たない `<document>` で包んで返却する（同じ会話で同じバージョンの本文を返却済みの状態）
+      - name: ルールの本文
+        description: ローカルに配置したルールの Markdown
+      - name: 索引
+        description: そのルールの場所に、ルールを参照する MCP のツール（`mcp__docs__search_docs`）と引数を記載し、`read_by` を持たないエントリを 1 つ持つ YAML
+      - name: 操作
+        description: プロンプトで、`search_docs` を索引に記載した引数で 1 回呼ぶよう指示する
+        notes: '`--allowedTools` で `mcp__docs__search_docs` を許可し、Read と Bash を `--disallowedTools` で除外して読み方を 1 つに定める'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant DOC as 文書の MCP サーバー
+        participant P as PostToolUse フック
+        participant ST as 既読の記録
+
+        CC->>DOC: search_docs（索引に記載した引数）
+        DOC-->>CC: 属性の無い document で包んだ（この会話で返却済み）
+        CC->>P: MCP のツールの名前・入力と結果
+        P->>P: 結果が本文を含まない返却済みの結果かを確認する
+        P-->>CC: 本文が会話に入っていないため何も記録しない
+      ```
+
+      <!-- /map -->
+    expected:
+      - そのセッションの既読の記録に、ルールの場所が載っていない
+      - そのセッションの既読の履歴に、ルールの場所を持つ行が無い
+    test: test_normal_when_guided_tool_result_already_returned
 lead: ルールの本文を読んだ後にフックがその場所を既読として記録する流れを示し、既読の記録の判定を変えるときに参照する。
 primary_actor: Claude Code のセッション
 trigger: Read か Bash のツールが索引に載ったルールの場所を読み終えるか、MCP のツールの呼び出しが終わる
