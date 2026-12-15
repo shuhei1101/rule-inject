@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
 
 
 @pytest.fixture
@@ -197,3 +200,28 @@ def test_normal_when_entry_has_name(
     entries = result.structured_content["entries"]
     assert entries[0]["name"] == "python-core-naming"
     assert entries[1]["name"] is None
+
+
+def test_normal_when_entry_has_exclude_args(
+    tmp_path: Path,
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """`exclude_args` を記載したエントリは索引に記載したままの値を、記載しないエントリは空のマップを返却する（正常系）。"""
+    # 準備
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {tmp_path}/rules/a.md\n"
+        "    exclude_args:\n"
+        '      source: ["workspace-*"]\n'
+        f"  - rule: {tmp_path}/rules/b.md\n",
+        "project/rules.yaml",
+    )
+    server = running_server(index)
+    # 実行
+    result = server.call("list_rules", project_dir=str(project_dir), format="json")
+    # 検証
+    entries = result.structured_content["entries"]
+    assert entries[0]["exclude_args"] == {"source": ["workspace-*"]}
+    assert entries[1]["exclude_args"] == {}

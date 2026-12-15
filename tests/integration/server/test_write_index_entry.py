@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult
 
 from rule_inject.features.index import load_indexes
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
+
 
 LONG_GLOB = "**/" + "x" * 80 + "/*.py"
 UNREAD_REV = "000000000000"
@@ -509,3 +513,42 @@ def test_normal_when_entry_name_written(
     loaded = load_indexes([str(index)], {})
     assert loaded.failures == ()
     assert loaded.entries[0] == before_entry
+
+
+def test_normal_when_exclude_args_written(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
+) -> None:
+    """位置で指したエントリに `exclude_args` を記載し、フックの読み取りで除外の条件として読める（正常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    head = f'rules:\n  - rule: {rule}\n    tools: ["mcp__*__write_docs"]\n'
+    tail = "    on: [mcp]\n"
+    index = make_index(head + tail)
+    server = running_server(index)
+    expected_rev = list_revs(server)[0]
+    before_entry = load_indexes([str(index)], {}).entries[0]
+    # 実行
+    server.call(
+        "write_index_entry",
+        project_dir=str(project_dir),
+        index=str(index),
+        position=0,
+        expected_rev=expected_rev,
+        entry={"exclude_args": {"source": ["workspace-*"]}},
+    )
+    # 検証
+    assert index.read_text(encoding="utf-8") == (
+        head + "    exclude_args:\n      source: [workspace-*]\n" + tail
+    )
+    loaded = load_indexes([str(index)], {})
+    assert loaded.failures == ()
+    entry = loaded.entries[0]
+    assert [
+        (condition.key, [pattern.source for pattern in condition.patterns])
+        for condition in entry.exclude_args
+    ] == [("source", ["workspace-*"])]
+    assert entry.tools == before_entry.tools
+    assert entry.on == before_entry.on

@@ -165,6 +165,39 @@ scenarios:
       - セッションの記録（transcript）の検索のツールの結果の設定ファイルの場所が、セッションの設定ファイルの場所
       - 同じ結果にエントリのルールの場所が載り、止めると載っている
     test: test_normal_when_session_config_filled_by_hook
+  - name: 正常シナリオ（MCPのツールの引数が除外の条件に該当する）
+    setup:
+      - name: Mock
+        description: ファイルのパスで検索するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: ファイルのパスで検索するシナリオと同じ
+      - name: 索引
+        description: '`tools` にツール名の glob、除外の条件（`exclude_args`）に引数の値のパターンを持つエントリを 1 つ持つ YAML'
+        notes: '例: `tools: ["mcp__*__write_docs"]`・`exclude_args: {source: ["workspace-*"]}`'
+      - name: 引数
+        description: プロジェクトの直下・エントリにヒットするツール名で、2 回呼ぶ。1 回目は除外のパターンにヒットする引数、2 回目はヒットしない引数を指定する
+        notes: '例: `{"source": "workspace-1"}` と `{"source": "docs"}`'
+    flow: |-
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 検索（プロジェクトの直下・ツール名・除外のパターンにヒットする引数）
+        SV->>CF: プロジェクトに該当する索引を取得する
+        CF-->>SV: 索引の場所
+        SV->>IDX: 索引を読み、ツール名と引数に該当するエントリを検索する
+        IDX-->>SV: 該当するエントリが無い（除外の条件にヒットしたエントリは適用しない）
+        SV-->>CL: 空の結果
+        CL->>SV: 検索（プロジェクトの直下・ツール名・除外のパターンにヒットしない引数）
+        SV->>IDX: 索引を読み、ツール名と引数に該当するエントリを検索する
+        IDX-->>SV: エントリ
+        SV-->>CL: ルールの場所と止めるか
+    expected:
+      - 1 回目の応答のヒットするルールが空
+      - 2 回目の応答に、エントリのルールの場所と、MCP のツールの操作を止めるかが載っている
+    test: test_normal_when_tool_args_excluded
 lead: Claude Code が MCP サーバーの検索のツールで操作にヒットするルールと止めるかを受け取る流れを示し、ルールの検索を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:

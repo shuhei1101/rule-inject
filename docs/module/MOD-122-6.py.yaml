@@ -19,16 +19,16 @@ functions:
         description: 索引のファイルの中身
     returns:
       type: tuple[tuple[Operation, ...] | None, list[RawEntry]]
-      description: '`default_on`（無ければ None）と、`rules` の各エントリのキーと値（`args` はキー → パターンのリスト、`read_by` は `tools`・`args` を持つマップのリスト、`read_tool` は `tool` と任意の `args`・`optional_args`（JSON の文字列のまま）を持つマップ）'
+      description: '`default_on`（無ければ None）と、`rules` の各エントリのキーと値（`args`・`exclude_args` はキー → パターンのリスト、`read_by` は `tools`・`args` を持つマップのリスト、`read_tool` は `tool` と任意の `args`・`optional_args`（JSON の文字列のまま）を持つマップ）'
     process: |-
       1. コメント（`#` から行末。引用符の中を除く）と空行を落とす
       2. 最上位のキーは `default_on` と `rules` だけを許す
-      3. `rules` の各要素（`- ` で始まるマップ）のキーは `ENTRY_KEYS`（`types.py`。`rule` / `paths` / `exclude` / `tools` / `args` / `on` / `read_by` / `read_tool` / `enabled` / `name`）だけを許す。値がリストのキー（`LIST_ENTRY_KEYS`）・`read_by` の要素のキー（`READ_BY_KEYS`）・`read_tool` のキー（`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`）・`read_tool.tool` の頭（`MCP_TOOL_PREFIX`）も `types.py` の定数を参照し、このファイルに持たない
+      3. `rules` の各要素（`- ` で始まるマップ）のキーは `ENTRY_KEYS`（`types.py`。`rule` / `paths` / `exclude` / `tools` / `args` / `exclude_args` / `on` / `read_by` / `read_tool` / `enabled` / `name`）だけを許す。値がリストのキー（`LIST_ENTRY_KEYS`）・値がブロックのマップのキー（`ARG_CONDITION_KEYS`）・`read_by` の要素のキー（`READ_BY_KEYS`）・`read_tool` のキー（`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`）・`read_tool.tool` の頭（`MCP_TOOL_PREFIX`）も `types.py` の定数を参照し、このファイルに持たない
       4. 値は文字列（引用符あり・なし）、フローのリスト（`[a, b]`）、ブロックのリスト（`- a`）だけを読み込む
-      5. `args` は続く行に、エントリのキーより深い桁で `キー: リスト`（フローかブロックのリスト）を並べたブロックのマップだけを読み込む。キーは空白を含まない文字列（ドットを含んでよい）
+      5. `args`・`exclude_args` は続く行に、エントリのキーより深い桁で `キー: リスト`（フローかブロックのリスト）を並べたブロックのマップだけを読み込む。キーは空白を含まない文字列（ドットを含んでよい）
       6. `read_by` は続く行に、エントリのキーより深い桁で `- ` で始まるマップを並べたブロックのリストだけを読み込む。各マップのキーは `tools`（必須。フローかブロックのリスト）と `args`（任意。エントリの `args` と同じブロックのマップを、そのキーより深い桁で）だけを許す
       7. `read_tool` は続く行に、エントリのキーより深い桁でキーを並べたブロックのマップだけを読み込む。キーは `tool`（必須。`mcp__` で始まる文字列）と `args`・`optional_args`（任意。文字列）だけを許す。`args`・`optional_args` は `json.loads` で読み込めて JSON のオブジェクトになる文字列だけを許し、文字列のまま返却する
-      8. 許さないキー・形式（`args` のフローのマップ・空の `args`・`args` のキーの重複・空の `read_by`・`tools` の無い `read_by` の要素・`tool` の無い `read_tool`・`mcp__` で始まらない `tool`・`read_tool` の同じ行の値・JSON として解釈できないかオブジェクトでない `read_tool.args`・`read_tool.optional_args` を含む）・`rule` の無いエントリ・`on` の外の値・空の文字列の `name`・`enabled` の `true` / `false` 以外の値（リストを含む。引用符の有無はほかのキーと同じく区別しない）は行番号つきの ValueError にする。`enabled` の値は文字列 `true` / `false` のまま返却する
+      8. 許さないキー・形式（`args`・`exclude_args` のフローのマップ・空の `args`・`exclude_args`・`args`・`exclude_args` のキーの重複・空の `read_by`・`tools` の無い `read_by` の要素・`tool` の無い `read_tool`・`mcp__` で始まらない `tool`・`read_tool` の同じ行の値・JSON として解釈できないかオブジェクトでない `read_tool.args`・`read_tool.optional_args` を含む）・`rule` の無いエントリ・`on` の外の値・空の文字列の `name`・`enabled` の `true` / `false` 以外の値（リストを含む。引用符の有無はほかのキーと同じく区別しない）は行番号つきの ValueError にする。`enabled` の値は文字列 `true` / `false` のまま返却する
     exceptions:
       - name: ValueError
         condition: 許さないキー・形式・値がある
@@ -138,4 +138,17 @@ functions:
         condition: '`ENTRY_KEY_SPECS` の全てのキーを値の種類どおりに記載した 1 エントリ（`read_by` の要素は `READ_BY_KEYS`、`read_tool` は `READ_TOOL_KEYS` を全て持つ）'
         mock: なし
         expected: 読み込んだエントリのキーが `ENTRY_KEYS` と同じ並びで、`RawEntry` の `__annotations__` のキーと同じ集合。`RawEntry.__required_keys__` が `required` が真のキーと同じ。`read_by` の要素のキーが `RawReadBy`、`read_tool` のキーが `RawReadTool` の `__annotations__` のキーと同じ
+      - name: test_parse_index_when_exclude_args
+        case: 正常
+        summary: '`exclude_args` のブロックのマップを読み込む'
+        condition: '`exclude_args:` の下に `source: ["workspace-*"]`（フロー）と `filter[tags]:` + `- draft`（ブロック）を記載したエントリ'
+        mock: なし
+        expected: '`exclude_args` が `{"source": ["workspace-*"], "filter[tags]": ["draft"]}`'
+      - name: test_parse_index_when_exclude_args_invalid
+        case: 異常
+        summary: '`exclude_args` の書式の誤りを拒む'
+        condition: '`exclude_args: {source: [a]}`・値の無い `exclude_args:`・キーが重複した `exclude_args` のエントリ（3 通りをパラメータ化）'
+        mock: なし
+        expected: 行番号つきの ValueError
+        exception: 許さないキー・形式・値がある
 lead: 索引の YAML からフックが使用するキーだけを読み取る関数を定め、索引の書式の読み取りを修正するときに参照する。

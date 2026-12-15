@@ -102,7 +102,7 @@ data_models:
     container: features/index/check/types.py
     usecase: 索引をチェックする
     role: DTO
-    summary: 有効なエントリの `args`・`read_by[].args` の、タグに適用するパターン 1 つとその場所。使用されているタグにヒットしないものは、索引を読み込めなくする問題ではなくキーとパターンも返却するため、`IndexProblem` にしないでこの型のまま返却する
+    summary: 有効なエントリの `args`・`exclude_args`・`read_by[].args` の、タグに適用するパターン 1 つとその場所。使用されているタグにヒットしないものは、索引を読み込めなくする問題ではなくキーとパターンも返却するため、`IndexProblem` にしないでこの型のまま返却する
     properties:
       - name: index
         type: str
@@ -115,7 +115,7 @@ data_models:
         description: エントリのバージョン（`entry_rev`）
       - name: location
         type: str
-        description: パターンを記載した条件の場所。`args` か `read_by[{要素の位置}].args`
+        description: パターンを記載した条件の場所。`args`・`exclude_args` か `read_by[{要素の位置}].args`
       - name: key
         type: str
         description: パターンを記載したキー（`ArgCondition.key`。例 `filter[tags]`）

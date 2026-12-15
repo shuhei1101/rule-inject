@@ -39,6 +39,7 @@ def _entry(position: int, rule: str = "/r/a.md", paths: list[str] | None = None)
         exclude=[],
         tools=[],
         args={},
+        exclude_args={},
         on=["write"],
         read_by=[],
     )

@@ -49,7 +49,7 @@
 | `output` | 文字列 | 索引の数と各一覧の件数の 1 行 |
 | `config_path` | 文字列 / `null` | 読んだ設定ファイルの場所。設定ファイルを読まなかったとき（`RULE_INJECT_CONFIG` が無く、既定のパスにファイルも無いとき）は `null` |
 | `indexes` | 文字列のリスト | 読む索引の場所。フックが読む順 |
-| `entries[]` | オブジェクトのリスト | 有効なエントリ。`index`・`position`・`rev`・`rule`・`paths`・`exclude`・`tools`・`args`・`on`・`read_by`・`read_tool`・`name`（記載が無いエントリは `null`） |
+| `entries[]` | オブジェクトのリスト | 有効なエントリ。`index`・`position`・`rev`・`rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`name`（記載が無いエントリは `null`。`exclude_args` は空のマップ） |
 | `unreadable_indexes[]` | オブジェクトのリスト | 読めない索引の `index` と `reason` |
 | `skipped_entries[]` | オブジェクトのリスト | 読み飛ばしたエントリの `index`・`position`・`rev`・`rule`・`reason` |
 | `disabled_entries[]` | オブジェクトのリスト | `enabled: false` のエントリの `index`・`position`・`rev`・`rule` |
@@ -74,7 +74,7 @@
 | `path` | 文字列 | - | ツールの呼び出しで検索する | 操作の対象のファイルの絶対パス。まだ無いパスも受ける。`tool_name` とどちらか 1 つだけ |
 | `operation` | `read` / `write` | - | なし | パスへの操作の種別。`path` を指定するときは必須。`read` は Read・Grep・Bash の読み取り、`write` は Edit・Write・NotebookEdit |
 | `tool_name` | 文字列 | - | パスで検索する | MCP のツールの完全名。`mcp__` で始まる。`path` とどちらか 1 つだけ。`mcp` として照合する |
-| `arguments` | オブジェクト | - | 引数を持たない呼び出しとして照合する | MCP のツールの引数。`tool_name` を指定するときだけ使用し、エントリの `args` と照合する |
+| `arguments` | オブジェクト | - | 引数を持たない呼び出しとして照合する | MCP のツールの引数。`tool_name` を指定するときだけ使用し、エントリの `args`・`exclude_args` と照合する |
 
 次の指定方法は `isError: true` になる。
 
@@ -133,7 +133,7 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 | `indexes[].missing_rules[]` | オブジェクトのリスト | ルールの場所にファイルが無いエントリの `position` と、解いた `rule` |
 | `indexes[].skipped_entries[]` | オブジェクトのリスト | フックが読み飛ばすエントリの `position` と `reason` |
 | `indexes[].unmatched_paths[]` | オブジェクトのリスト | `paths` がプロジェクトのどのファイルにもヒットしないエントリの `position`・`rev`・解いた `rule`。`origin` が `global` の索引は `include_global` が `true` のときだけ記載する |
-| `indexes[].unused_tag_patterns[]` | オブジェクトのリスト | 使用中のどのタグにもヒットしないタグのパターンの `position`・`rev`・`location`（`args` か `read_by[1].args`）・`key`（`filter[tags]`）・`pattern`（索引に記載したまま）。`global` と `project` のどちらの索引も記載する |
+| `indexes[].unused_tag_patterns[]` | オブジェクトのリスト | 使用中のどのタグにもヒットしないタグのパターンの `position`・`rev`・`location`（`args`・`exclude_args` か `read_by[1].args`）・`key`（`filter[tags]`）・`pattern`（索引に記載したまま）。`global` と `project` のどちらの索引も記載する |
 | `tag_check.state` | `checked` / `skipped` / `no_patterns` | タグのパターンの確認の結果。`checked` は project-index のタグに照らした、`skipped` は project-index に届かない、または読める文書が 0 件で飛ばした、`no_patterns` は確認するパターンが無く project-index に問い合わせなかった。`checked` 以外のときはどの索引の `unused_tag_patterns` も空 |
 | `tag_check.reason` | 文字列 / `null` | 飛ばした理由。`skipped` のとき、接続先と、接続できない・待ち時間の上限を超えた・エラーを返却した・読める文書が 0 件だったのどれかを含む。それ以外は `null` |
 
@@ -148,7 +148,7 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 - 1 回の呼び出しで辿る時間は 30 秒まで。超えたら辿るのをやめ、`unmatched_scan.completed` を `false` にして、どの索引の `unmatched_paths` も返却せず、`unmatched_scan.next_cursor` を返却する
 - `next_cursor` を `cursor` に指定して再度呼び出すと、続きから辿る。`project_dir`・`include_global` は前の呼び出しと同じ値で指定する。確認するエントリが前の呼び出しの後に変わっていたときは、`cursor` を使用せず最初のファイルから再度辿る
 - `hook_error`・`violations`・`missing_rules`・`skipped_entries` の確認は、`cursor` によらず毎回全て行う
-- `unused_tag_patterns` で確認するのは、有効なエントリ（`unmatched_paths` と同じ除外）の `args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターン。ドットの道筋のキー（`filter.tags`）は確認しない
+- `unused_tag_patterns` で確認するのは、有効なエントリ（`unmatched_paths` と同じ除外）の `args`・`exclude_args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターン。ドットの道筋のキー（`filter.tags`）は確認しない
 - パターンは、フックと同じ照合（glob・正規表現）で、project-index が返却したタグそのものか、NFKC と `casefold` で正規化したタグのどちらかにヒットすれば使用中とする
 - 確認するパターンが 1 つ以上あるときだけ、1 回の呼び出しにつき 1 回、設定ファイルの `global.dev_docs_url` の project-index の `search_docs` を `source: "*"`・`group_by: "tags"`・`cwd: project_dir` で呼び、使用中のタグを取得する。索引ごとには再度問い合わせない
 - project-index への問い合わせは、`paths` のヒットしないエントリを確認するファイルの走査と並べて行う。応答を待つ時間は問い合わせを始めてから 207 秒までで、1 回の呼び出しは長くて 212 秒かかる
@@ -167,7 +167,7 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 | 引数 | 型 | 必須 | 既定値 | 内容 |
 | --- | --- | --- | --- | --- |
 | `index` | 文字列 | ✅ | - | 書き込む索引の場所。絶対パスか `~` で始まるパス。設定ファイルで読む索引に限る |
-| `entry` | オブジェクト | ✅ | - | 書き込むキーと値。キーは `rule`・`paths`・`exclude`・`tools`・`args`・`on`・`read_by`・`read_tool`・`enabled`・`name`。`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る） |
+| `entry` | オブジェクト | ✅ | - | 書き込むキーと値。キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name`。`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る） |
 | `position` | 整数 | - | `rules` の末尾に新規作成する | 書き換えるエントリの位置。0 以上 |
 | `expected_rev` | 文字列 | - | なし | 書き換える前のエントリのバージョン。`position` を指定するときは必須 |
 | `remove_keys` | 文字列のリスト | - | キーを削除しない | エントリから削除するキー。`position` を指定するときだけ使用し、`entry` と同じキーは指定できない |
@@ -193,7 +193,7 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 - 書き込みは、索引を読む → バージョンを比べる → 変更を適用する前と後をチェックする → 同じフォルダの一時ファイルに書き込んで置き換える、の順。書き込まなかったときは索引のファイルを変えない
 - チェックは `check_indexes` と同じ内容で、書き込んだ後にフックが読めないか、書き込む前に無かった問題が出るときだけ断る。もとからある問題では断らない
 - 対象のエントリの外の行（コメント・引用符・字下げ・キーの並び・改行）は変えない。字下げと改行は索引に合わせる
-- 新しく記載する文字列のリストは 1 行のフロー形式、`args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ（`tool`・`args`・`optional_args` の順。`args`・`optional_args` は単一引用符の文字列）、`name` は 1 行の文字列で記載する
+- 新しく記載する文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ（`tool`・`args`・`optional_args` の順。`args`・`optional_args` は単一引用符の文字列）、`name` は 1 行の文字列で記載する
 - 同じ索引への書き込みは、サーバーの中で 1 つずつ行う
 - 記載した内容は、再起動せずに次のツールの呼び出しとフックの呼び出しから有効になる
 

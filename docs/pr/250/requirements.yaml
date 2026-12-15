@@ -1,0 +1,69 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: changed
+    detail: ツールの引数の値が除外の条件にヒットした操作では、そのエントリのルールを案内しない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-12.yaml
+    impact: changed
+    detail: ルールの検索でも、除外の条件にヒットしたツールの呼び出しにはそのエントリを返却しない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: changed
+    detail: 索引のエントリの作成・編集で、除外の条件を書き込める
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-20.yaml
+    impact: run_only
+    detail: 既存の「Schemaに違反する」シナリオが除外の条件の書式の誤りも扱うため記述は変わらないが、スキーマの変更で壊れうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: run_only
+    detail: 既存の「Schemaに違反する」シナリオが除外の条件の書式の誤りも扱うため記述は変わらないが、スキーマの変更で壊れうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-9.yaml
+    impact: changed
+    detail: 有効なルールの一覧に、エントリの除外の条件も表示する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: run_only
+    detail: 検索結果の案内はパスで照合するため記述は変わらないが、エントリの照合の変更で壊れうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: ルールを参照してから再試行する流れは変わらないが、案内の判定の変更で壊れうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-25.yaml
+    impact: run_only
+    detail: エントリを修正して案内を確認する流れは変わらないが、照合の変更で壊れうる
+    depends_on: []
+docs:
+  - page: docs/guide/索引の書式.md
+    new: false
+    change: エントリの除外の条件のキーと書式・照合の仕方を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:43:24.594984+00:00'
+  - page: docs/guide/MCPツール.md
+    new: false
+    change: list_rules の entries[] と write_index_entry の entry のキーに除外の条件のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:43:24.594984+00:00'
+  - page: docs/guide/コアコンセプト-ルールの案内.md
+    new: false
+    change: ツールの引数の値でエントリを除外できることを、案内が出る条件に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:43:24.594984+00:00'
+scope_out:
+  - item: AI Monitor・knowledge の索引（rules.global.yaml・rules.yaml）のエントリへの除外の条件の適用と、小さい修正にもヒットするエントリの on の見直し
+    reason: 索引を持つほかのリポジトリの変更で、この PR で追加する除外の条件のキーを前提にする
+    plan: shuhei1101/ai-monitor#3989

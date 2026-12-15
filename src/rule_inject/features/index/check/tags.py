@@ -37,7 +37,7 @@ def _condition_patterns(
 
 
 def tag_patterns(contents: Sequence[IndexContent]) -> tuple[TagPattern, ...]:
-    """索引の有効なエントリの `args` と `read_by[].args` から、タグに照合するパターンを集める。"""
+    """索引の有効なエントリの `args`・`exclude_args` と `read_by[].args` から、タグに照合するパターンを集める。"""
     patterns: list[TagPattern] = []
     for content in contents:
         for outcome in content.outcomes:
@@ -47,6 +47,11 @@ def tag_patterns(contents: Sequence[IndexContent]) -> tuple[TagPattern, ...]:
             entry = outcome.entry
             patterns.extend(
                 _condition_patterns(content.path, outcome.position, outcome.rev, "args", entry.args)
+            )
+            patterns.extend(
+                _condition_patterns(
+                    content.path, outcome.position, outcome.rev, "exclude_args", entry.exclude_args
+                )
             )
             for number, condition in enumerate(entry.read_by):
                 patterns.extend(

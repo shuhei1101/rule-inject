@@ -66,7 +66,7 @@ functions:
       description: '`CommentedSeq`・`CommentedMap` か、受けたままの値'
     process: |-
       1. 文字列のリストは 1 行のフロー形式（`fa.set_flow_style()`）の `CommentedSeq` にする（`LIST_ENTRY_KEYS` のキー。`paths`・`exclude`・`tools`・`on`）
-      2. `args` のマップはブロックの `CommentedMap` にし、各値を手順 1 のフロー形式にする
+      2. `args`・`exclude_args` のマップ（`ARG_CONDITION_KEYS` のキー）はブロックの `CommentedMap` にし、各値を手順 1 のフロー形式にする
       3. `read_by` のリストはブロックの `CommentedSeq` にし、各要素のマップに手順 1・2 を適用する
       4. `read_tool` のマップはブロックの `CommentedMap` にし、`READ_TOOL_KEYS` の順（`tool`・`args`・`optional_args`）に並べ、`READ_TOOL_JSON_KEYS`（`args`・`optional_args`）の文字列は単一引用符の文字列（`SingleQuotedScalarString`）にする
       5. それ以外（`rule` の文字列・`enabled` の真偽値・型の合わない値）はそのまま返却する。型の合わない値は書き込みのチェックが JSON Schema の違反として断る

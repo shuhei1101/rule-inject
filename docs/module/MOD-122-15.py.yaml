@@ -49,7 +49,7 @@ enums:
         description: '`on`'
       - value: args
         title: 引数の条件
-        description: キー → パターンのリストのブロックのマップ。`args`
+        description: キー → パターンのリストのブロックのマップ。`args`・`exclude_args`
       - value: read_by
         title: 既読にする呼び出し
         description: '`READ_BY_KEYS` を持つマップのブロックのリスト。`read_by`'
@@ -68,7 +68,7 @@ constants:
   - name: TREE_KEY_PATTERN
     title: 条件の木のキーの記載方法
     container: features/index/types.py
-    summary: '`args` のキーを、ドットの道筋と条件の木の `field` に分ける正規表現。ヒットしないキーは全体をドットの道筋として読み込む'
+    summary: '`args`・`exclude_args` のキーを、ドットの道筋と条件の木の `field` に分ける正規表現。ヒットしないキーは全体をドットの道筋として読み込む'
     value: '`re.compile(r"^(?P<path>[^\[\]]+)\[(?P<field>[^\[\]]+)\]$")`'
   - name: ENTRY_KEY_SPECS
     title: エントリのキーの定義
@@ -85,6 +85,8 @@ constants:
         value: '`EntryKeySpec(name="tools", kind="patterns")`'
       - key: args
         value: '`EntryKeySpec(name="args", kind="args")`'
+      - key: exclude_args
+        value: '`EntryKeySpec(name="exclude_args", kind="args")`'
       - key: on
         value: '`EntryKeySpec(name="on", kind="operations")`'
       - key: read_by
@@ -125,6 +127,11 @@ constants:
     container: features/index/types.py
     summary: MCP のツールの完全名の頭。`read_tool.tool` の確認と、フックのツールの表の MCP のツールの判定に使用する
     value: '`"mcp__"`'
+  - name: ARG_CONDITION_KEYS
+    title: 引数の条件のキー
+    container: features/index/types.py
+    summary: '`ENTRY_KEY_SPECS` のうち値の種類が `args` のキー（`args`・`exclude_args`）。フックの読み取り（`parse_index`）とエントリの書き込み（`to_yaml_value`）が、値をブロックのマップとして扱うキーの判定に使用する'
+    value: '`tuple(spec.name for spec in ENTRY_KEY_SPECS if spec.kind == "args")`'
 data_models:
   - name: IndexEntry
     title: 索引のエントリ
@@ -148,7 +155,10 @@ data_models:
       - name: args
         type: tuple[ArgCondition, ...]
         description: MCP のツールの引数の条件。全てがヒットするときだけエントリを適用する（空なら引数では絞らない）
-      - name: 'on'
+      - name: exclude_args
+        type: tuple[ArgCondition, ...]
+        description: MCP のツールの引数の除外の条件。どれか 1 つでヒットすればエントリを適用しない（空なら引数では除外しない）
+      - name: on
         type: frozenset[Operation]
         description: 止める操作
       - name: read_by
@@ -204,7 +214,7 @@ data_models:
     container: features/index/types.py
     usecase: 共通
     role: DTO
-    summary: エントリの `args` の 1 キーと、その値に適用するパターン。索引を読み込むときにキーを `TREE_KEY_PATTERN` で道筋と `field` に分けておき、照合のたびに再分割しない
+    summary: エントリの `args`・`exclude_args` の 1 キーと、その値に適用するパターン。索引を読み込むときにキーを `TREE_KEY_PATTERN` で道筋と `field` に分けておき、照合のたびに再分割しない
     properties:
       - name: key
         type: str
@@ -324,6 +334,9 @@ data_models:
       - name: args
         type: dict[str, list[str]]
         description: 引数のキー → パターンのリスト
+      - name: exclude_args
+        type: dict[str, list[str]]
+        description: 除外する引数のキー → パターンのリスト
       - name: on
         type: list[str]
         description: 止める操作の種別（`OPERATIONS` の値だけを読み込む）
@@ -376,3 +389,5 @@ notes:
     | `EntryKeySpec`・`ENTRY_KEY_SPECS`・`ENTRY_KEYS` ほかのキーの定数 | エントリ キー 定義・ENTRY_KEYS・ENTRY_KEY_ORDER | `_yaml.py` の `ENTRY_KEYS`・`LIST_ENTRY_KEYS`・`READ_BY_KEYS`・`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`・`MCP_TOOL_PREFIX`、`edit/_yaml.py` の `FLOW_LIST_KEYS`・`READ_TOOL_KEY_ORDER`・`READ_TOOL_JSON_KEYS`、`edit/service.py` の `ENTRY_KEY_ORDER`、`rule_guide.py` の `MCP_TOOL_PREFIX`、`check/index.schema.yaml` の `entry` | 既存を広げる（`types.py` の 1 か所へ移し、既存の定数はこの定義から作るか削除する）。スキーマは jsonschema を読み込むサーバーだけが使用し、フックは標準ライブラリだけで動くため、スキーマを原本にせず単体テストで突き合わせる。`EntryKey` は `check/scan.py` の型エイリアスと名前が重なるため `EntryKeySpec` にする |
     | `RawEntry`・`RawReadBy`・`RawReadTool` | エントリ TypedDict・raw・Value | `_yaml.py` の型エイリアス `Value`、`EntryOutcome.raw` の `Mapping[str, Any]` | 既存を広げる（キーごとに型を付けた `TypedDict` に置き換える） |
     | `EntryValueKind` | 値の種類・書式 | `edit/_yaml.py` の `to_yaml_value` のキーごとの分岐 | 別に新規作成する（読み取りと書き込みの両方が参照する値の種類で、同じ役割の既存が無い） |
+    | `ARG_CONDITION_KEYS` | 引数 条件 キー・ARGS_KEY | `_yaml.py`・`edit/_yaml.py` の `ARGS_KEY` | 既存を広げる（`ENTRY_KEY_SPECS` の値の種類が `args` のキーから作り、エントリのキーの判定の `ARGS_KEY` を置き換える。`read_by` の要素のキーの判定は `READ_BY_KEYS` の `args` のため `ARGS_KEY` のまま） |
+    | `IndexEntry.exclude_args`・`RawEntry.exclude_args` の型 | 除外 引数・ArgCondition | `ArgCondition`・`RawEntry.args` の型 | 既存を使用する（キーの記法と値のたどり方が `args` と同じため、同じ型にする） |

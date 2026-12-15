@@ -96,6 +96,7 @@ def _build_entry(raw: RawEntry, location: str, fallback_on: frozenset[Operation]
         exclude=_compile_patterns(raw.get("exclude", ())),
         tools=_compile_patterns(raw.get("tools", ())),
         args=_compile_arg_conditions(raw.get("args", {})),
+        exclude_args=_compile_arg_conditions(raw.get("exclude_args", {})),
         on=(
             frozenset(operation for operation in OPERATIONS if operation in raw["on"])
             if "on" in raw
@@ -367,6 +368,102 @@ def _argument_values(
     return values
 
 
+def _group_exclusion_values(
+    group_key: str, children: JsonValue, field: str
+) -> list[JsonValue] | None:
+    """条件の木の束 1 つ（`and`・`or`）が検索する文書の `field` の値を返却する。`field` で絞らない束は None。"""
+    # 配列でない束は木として読めない
+    if not isinstance(children, list):
+        return None
+    child_values = [_tree_exclusion_values(child, field) for child in children]
+    constrained = [values for values in child_values if values is not None]
+    # `or` は絞らない枝が 1 つでもあれば、その枝の文書も検索するため絞らない。`and` は絞る子が 1 つも無ければ絞らない
+    if (group_key == "or" and len(constrained) < len(child_values)) or (
+        group_key == "and" and not constrained
+    ):
+        return None
+    return [value for values in constrained for value in values]
+
+
+def _tree_exclusion_values(node: JsonValue, field: str) -> list[JsonValue] | None:
+    """条件の木が検索する文書の `field` の値を返却する。`field` で絞らない木は None。"""
+    if not isinstance(node, dict):
+        return None
+    # ノードのキーごとの結果（None はそのキーが `field` で絞らない）
+    parts: list[list[JsonValue] | None] = []
+    # 条件は、`field` が一致し、否定の `op` でなく、`values` を持つときだけ値を取る
+    if "field" in node:
+        if node["field"] == field and node.get("op") not in NEGATED_OPS and "values" in node:
+            condition_values = node["values"]
+            parts.append(
+                condition_values if isinstance(condition_values, list) else [condition_values]
+            )
+        else:
+            parts.append(None)
+    parts.extend(
+        _group_exclusion_values(group_key, node[group_key], field)
+        for group_key in TREE_GROUP_KEYS
+        if group_key in node
+    )
+    # `not` の中の値は検索しない文書の値のため取らない
+    if "not" in node:
+        parts.append(None)
+    # キーごとの結果は `and` と同じく、絞るものの値をつなぐ
+    constrained_parts = [values for values in parts if values is not None]
+    if not constrained_parts:
+        return None
+    return [value for values in constrained_parts for value in values]
+
+
+def _exclusion_values(
+    tool_input: Mapping[str, JsonValue], path: str, field: str | None
+) -> list[str] | None:
+    """引数から除外の照合に使用する値を取り出す。たどれない値が 1 つでもあれば None。"""
+    nodes: list[JsonValue] = [dict(tool_input)]
+    # 先頭から順にたどる。途中の配列は要素ごとにたどり、キーの無い値・オブジェクトでない値があれば判定しない
+    for part in path.split(ARG_KEY_SEPARATOR):
+        traced: list[JsonValue] = []
+        for node in _expand_arrays(nodes):
+            if not isinstance(node, dict) or part not in node:
+                return None
+            traced.append(node[part])
+        nodes = traced
+    # `field` があれば、たどり着いた値（配列は要素ごと）を条件の木の値に置き換える。絞らない木があれば判定しない
+    if field is not None:
+        tree_values: list[JsonValue] = []
+        for node in _expand_arrays(nodes):
+            found = _tree_exclusion_values(node, field)
+            if found is None:
+                return None
+            tree_values.extend(found)
+        nodes = tree_values
+    values: list[str] = []
+    for node in _expand_arrays(nodes):
+        # オブジェクトと配列の中の配列は照合できないため判定しない
+        if isinstance(node, dict | list):
+            return None
+        # 文字列はそのまま、文字列以外のスカラーは JSON の表記にする
+        values.append(node if isinstance(node, str) else json.dumps(node))
+    return values
+
+
+def _excluded_by_args(
+    conditions: Sequence[ArgCondition], tool_input: Mapping[str, JsonValue]
+) -> bool:
+    """引数が除外の条件のどれか 1 つに該当するか。該当は、値が 1 つ以上あり、全ての値がパターンのどれかに該当すること。"""
+    for condition in conditions:
+        values = _exclusion_values(tool_input, condition.path, condition.field)
+        # たどれない値があるか値が無いキーでは除外しない
+        if not values:
+            continue
+        if all(
+            any(match_arg_pattern(pattern, value) for pattern in condition.patterns)
+            for value in values
+        ):
+            return True
+    return False
+
+
 def match_arg_pattern(pattern: MatchPattern, value: str) -> bool:
     """引数の値 1 つにパターンを照合する（正規表現は部分一致、glob は `fnmatch.fnmatchcase`）。"""
     return _match_pattern(pattern, value, glob_match=_fnmatch_glob)
@@ -410,6 +507,7 @@ def match_tool(
             _match_pattern(pattern, tool_name, glob_match=_fnmatch_glob) for pattern in entry.tools
         )
         and _match_args(entry.args, tool_input)
+        and not _excluded_by_args(entry.exclude_args, tool_input)
     ]
     return _merge(matched, "mcp")
 

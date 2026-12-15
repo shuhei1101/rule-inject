@@ -673,6 +673,173 @@ def test_normal_when_mcp_filter_tree_negated(
     assert completed.returncode == 0
 
 
+MCP_EXCLUDE_ENTRY = {
+    "rule": RULE,
+    "tools": ["mcp__*__write_docs"],
+    "exclude_args": {"source": ["workspace-*"]},
+}
+
+
+def test_normal_when_mcp_args_excluded(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`tools` に該当しても、`exclude_args` のパターンに引数の値が該当する MCP のツールの呼び出しでは案内しない（正常系）。"""
+    # 準備
+    index = write_index(MCP_EXCLUDE_ENTRY)
+    payload = hook_payload(
+        "PreToolUse", tool_name="mcp__docs__write_docs", tool_input={"source": "workspace-1"}
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_normal_when_mcp_args_partly_excluded(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`exclude_args` のキーの値が配列で、除外のパターンに該当しない要素を 1 つでも含む呼び出しは止める（正常系）。"""
+    # 準備
+    index = write_index(MCP_EXCLUDE_ENTRY)
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="mcp__docs__write_docs",
+        tool_input={"source": ["knowledge", "workspace-1"]},
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_exclude_args_key_absent(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`exclude_args` のキーを引数に持たない呼び出しは除外せずに止める（正常系）。"""
+    # 準備
+    index = write_index(MCP_EXCLUDE_ENTRY)
+    payload = hook_payload(
+        "PreToolUse", tool_name="mcp__docs__write_docs", tool_input={"id": "doc-1"}
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+@pytest.mark.parametrize(
+    "tool_input",
+    [
+        pytest.param({"docs": [{"source": "workspace-1"}, {"id": "x"}]}, id="element_without_key"),
+        pytest.param({"docs": [{"source": {"name": "workspace-1"}}]}, id="object_value"),
+        pytest.param({"docs": []}, id="no_values"),
+    ],
+)
+def test_normal_when_exclude_args_untraceable(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+    tool_input: dict[str, object],
+) -> None:
+    """`exclude_args` のキーの道筋をたどれない値を含む呼び出しは除外せずに止める（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "tools": ["mcp__*__write_docs"],
+            "exclude_args": {"docs.source": ["workspace-*"]},
+        }
+    )
+    payload = hook_payload("PreToolUse", tool_name="mcp__docs__write_docs", tool_input=tool_input)
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_exclude_args_tree_or_other_field(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`exclude_args` の `{道筋}[{field}]` のキーで、条件の木の `or` に `field` の違う枝を持つ呼び出しは除外せずに止める（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "tools": ["mcp__*__search_docs"],
+            "exclude_args": {"filter[tags]": ["workspace"]},
+        }
+    )
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={
+            "filter": {
+                "or": [
+                    {"field": "tags", "op": "eq", "values": ["workspace"]},
+                    {"field": "kind", "op": "eq", "values": ["rule"]},
+                ]
+            }
+        },
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_exclude_args_regex(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`re:` で始まる `exclude_args` のパターンを正規表現の部分一致で照合し、該当する呼び出しでは案内せず、該当しない呼び出しは止める（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "tools": ["mcp__*__write_docs"],
+            "exclude_args": {"source": ["re:^workspace-"]},
+        }
+    )
+    excluded = hook_payload(
+        "PreToolUse", tool_name="mcp__docs__write_docs", tool_input={"source": "workspace-1"}
+    )
+    unmatched = hook_payload(
+        "PreToolUse", tool_name="mcp__docs__write_docs", tool_input={"source": "my-workspace-1"}
+    )
+    # 実行
+    excluded_completed = run_hook("rule_guide", excluded, index=index)
+    unmatched_completed = run_hook("rule_guide", unmatched, index=index)
+    # 検証
+    assert excluded_completed.stdout == ""
+    output = json.loads(unmatched_completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert excluded_completed.returncode == 0
+    assert unmatched_completed.returncode == 0
+
+
 def test_normal_when_regex_path(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],

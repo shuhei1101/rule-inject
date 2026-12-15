@@ -26,7 +26,13 @@ from rule_inject.features.index.service import (
     _match_args,
     _match_pattern,
 )
-from rule_inject.features.index.types import MatchedRule, MatchPattern, ReadTool
+from rule_inject.features.index.types import (
+    ArgCondition,
+    IndexEntry,
+    MatchedRule,
+    MatchPattern,
+    ReadTool,
+)
 from rule_inject.shared.errors import IndexReadError
 from rule_inject.shared.json_types import JsonObject, JsonValue
 
@@ -391,6 +397,57 @@ def test_match_tool_when_args_partly_unmatched(make_entry: Callable[..., Any]) -
     result = match_tool(entries, "mcp__docs__search_docs", {"tags": ["python"]})
     # 検証
     assert result == []
+
+
+def test_match_tool_when_exclude_args_match(make_entry: Callable[..., IndexEntry]) -> None:
+    """引数が除外の条件にヒットすれば適用しない（正常系）。"""
+    # 準備
+    entries = [
+        make_entry(
+            "/r/design.md",
+            tools=["mcp__*__write_docs"],
+            exclude_args={"source": ["workspace-*"]},
+        ),
+    ]
+    # 実行
+    result = match_tool(entries, "mcp__docs__write_docs", {"source": "workspace-1"})
+    # 検証
+    assert result == []
+
+
+def test_match_tool_when_exclude_args_partly_unmatched(
+    make_entry: Callable[..., IndexEntry],
+) -> None:
+    """除外の条件にヒットしない要素を含む配列は除外しない（正常系）。"""
+    # 準備
+    entries = [
+        make_entry(
+            "/r/design.md",
+            tools=["mcp__*__write_docs"],
+            exclude_args={"source": ["workspace-*"]},
+        ),
+    ]
+    tool_input: JsonObject = {"source": ["knowledge", "workspace-1"]}
+    # 実行
+    result = match_tool(entries, "mcp__docs__write_docs", tool_input)
+    # 検証
+    assert result == [MatchedRule(location="/r/design.md", blocking=True)]
+
+
+def test_match_tool_when_exclude_args_key_absent(make_entry: Callable[..., IndexEntry]) -> None:
+    """除外の条件のキーが引数に無ければ除外しない（正常系）。"""
+    # 準備
+    entries = [
+        make_entry(
+            "/r/design.md",
+            tools=["mcp__*__write_docs"],
+            exclude_args={"source": ["workspace-*"]},
+        ),
+    ]
+    # 実行
+    result = match_tool(entries, "mcp__docs__write_docs", {"id": "doc-1"})
+    # 検証
+    assert result == [MatchedRule(location="/r/design.md", blocking=True)]
 
 
 def test_match_tool_when_regex_tool(make_entry: Callable[..., Any]) -> None:
@@ -1117,3 +1174,287 @@ def test_tree_values_when_not_tree(node: Any) -> None:
     result = _tree_values(node, "tags")
     # 検証
     assert result == []
+
+
+def test_read_index_text_when_exclude_args() -> None:
+    """除外の条件を ArgCondition にして読み込み、読み込めない正規表現のエントリはスキップする（正常系）。"""
+    from rule_inject.features.index import read_index_text
+
+    # 準備
+    text = (
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        "    exclude_args:\n"
+        '      source: ["re:^workspace-"]\n'
+        "  - rule: /r/b.md\n"
+        "    exclude_args:\n"
+        '      source: ["re:["]\n'
+    )
+    # 実行
+    content = read_index_text("/p/index.yaml", text, {})
+    # 検証
+    assert [outcome.status for outcome in content.outcomes] == ["effective", "skipped"]
+    entry = content.outcomes[0].entry
+    assert entry is not None
+    assert [(c.key, c.path, c.field) for c in entry.exclude_args] == [("source", "source", None)]
+    assert entry.exclude_args[0].patterns[0].regex == re.compile("^workspace-")
+    assert "re:[" in (content.outcomes[1].reason or "")
+
+
+def test_excluded_by_args_when_empty() -> None:
+    """条件が空なら除外しない（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 実行
+    result = _excluded_by_args([], {"source": "workspace-1"})
+    # 検証
+    assert result is False
+
+
+def test_excluded_by_args_when_all_elements_match(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
+    """配列の全ての要素がヒットすれば除外する（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions({"source": ["workspace-*"]})
+    tool_input: JsonObject = {"source": ["workspace-1", "workspace-2"]}
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is True
+
+
+def test_excluded_by_args_when_some_element_unmatched(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
+    """ヒットしない要素を含む配列は除外しない（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions({"source": ["workspace-*"]})
+    tool_input: JsonObject = {"source": ["workspace-1", "knowledge"]}
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is False
+
+
+def test_excluded_by_args_when_any_condition_matches(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
+    """条件のどれか 1 つで除外する（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions({"source": ["workspace-*"], "id": ["tmp-*"]})
+    tool_input: JsonObject = {"source": "knowledge", "id": "tmp-1"}
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is True
+
+
+@pytest.mark.parametrize(
+    ("args", "tool_input"),
+    [
+        pytest.param({"source": ["workspace-*"]}, {}, id="key_absent"),
+        pytest.param({"source": ["workspace-*"]}, {"source": {"name": "workspace-1"}}, id="object"),
+        pytest.param(
+            {"filter[tags]": ["python"]},
+            {"filter": {"not": {"field": "tags", "op": "in", "values": ["python"]}}},
+            id="negated_only",
+        ),
+    ],
+)
+def test_excluded_by_args_when_no_values(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+    args: dict[str, list[str]],
+    tool_input: JsonObject,
+) -> None:
+    """値が無いキー・オブジェクトの値・否定の中だけの値では除外しない（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions(args)
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is False
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        pytest.param(["python"], True, id="all_match"),
+        pytest.param(["python", "go"], False, id="some_unmatched"),
+    ],
+)
+def test_excluded_by_args_when_tree_values(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+    values: list[JsonValue],
+    expected: bool,
+) -> None:
+    """条件の木の values は全ての要素がヒットすれば除外する（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions({"filter[tags]": ["python"]})
+    tool_input: JsonObject = {"filter": {"field": "tags", "op": "in", "values": values}}
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is expected
+
+
+def test_excluded_by_args_when_element_without_key(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
+    """配列の要素の一部にキーが無ければ除外しない（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions({"docs.source": ["mindstella-*"]})
+    tool_input: JsonObject = {"docs": [{"source": "mindstella-1"}, {"id": "x"}]}
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is False
+
+
+def test_excluded_by_args_when_tree_or_other_field(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
+    """条件の木の or に別の field の枝があれば除外しない（正常系）。"""
+    from rule_inject.features.index.service import _excluded_by_args
+
+    # 準備
+    conditions = index_conditions({"filter[tags]": ["draft"]})
+    tool_input: JsonObject = {
+        "filter": {
+            "or": [
+                {"field": "tags", "values": ["draft"]},
+                {"field": "kind", "values": ["rule"]},
+            ]
+        }
+    }
+    # 実行
+    result = _excluded_by_args(conditions, tool_input)
+    # 検証
+    assert result is False
+
+
+def test_exclusion_values_when_values() -> None:
+    """全ての要素をたどれれば値を返却する（正常系）。"""
+    from rule_inject.features.index.service import _exclusion_values
+
+    # 準備
+    tool_input: JsonObject = {"docs": [{"source": "a"}, {"source": 1}]}
+    # 実行
+    result = _exclusion_values(tool_input, "docs.source", None)
+    # 検証
+    assert result == ["a", "1"]
+
+
+@pytest.mark.parametrize(
+    "tool_input",
+    [
+        pytest.param({}, id="key_absent"),
+        pytest.param({"docs": [{"source": "a"}, {"id": "x"}]}, id="element_without_key"),
+        pytest.param({"docs": ["a"]}, id="element_not_object"),
+        pytest.param({"docs": {"source": {"name": "a"}}}, id="object_value"),
+        pytest.param({"docs": {"source": [["a"]]}}, id="nested_array"),
+    ],
+)
+def test_exclusion_values_when_untraceable(tool_input: JsonObject) -> None:
+    """たどれない値があれば None を返却する（正常系）。"""
+    from rule_inject.features.index.service import _exclusion_values
+
+    # 実行
+    result = _exclusion_values(tool_input, "docs.source", None)
+    # 検証
+    assert result is None
+
+
+@pytest.mark.parametrize(
+    ("tool_input", "expected"),
+    [
+        pytest.param(
+            {"filter": {"field": "tags", "op": "in", "values": ["a", "b"]}},
+            ["a", "b"],
+            id="constrained",
+        ),
+        pytest.param({"filter": {"field": "kind", "values": ["rule"]}}, None, id="other_field"),
+    ],
+)
+def test_exclusion_values_when_tree(tool_input: JsonObject, expected: list[str] | None) -> None:
+    """条件の木の値を取り出し、木が field で絞らなければ None を返却する（正常系）。"""
+    from rule_inject.features.index.service import _exclusion_values
+
+    # 実行
+    result = _exclusion_values(tool_input, "filter", "tags")
+    # 検証
+    assert result == expected
+
+
+def test_tree_exclusion_values_when_and() -> None:
+    """and の中の field の違う子は無視する（正常系）。"""
+    from rule_inject.features.index.service import _tree_exclusion_values
+
+    # 準備
+    node: JsonValue = {
+        "and": [
+            {"field": "tags", "values": ["draft"]},
+            {"field": "kind", "values": ["rule"]},
+            {"not": {"field": "tags", "values": ["x"]}},
+        ]
+    }
+    # 実行
+    result = _tree_exclusion_values(node, "tags")
+    # 検証
+    assert result == ["draft"]
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        pytest.param(
+            {"or": [{"field": "tags", "values": ["a"]}, {"field": "tags", "values": ["b"]}]},
+            ["a", "b"],
+            id="all_branches",
+        ),
+        pytest.param(
+            {"or": [{"field": "tags", "values": ["a"]}, {"field": "kind", "values": ["rule"]}]},
+            None,
+            id="other_field_branch",
+        ),
+    ],
+)
+def test_tree_exclusion_values_when_or(node: JsonValue, expected: list[JsonValue] | None) -> None:
+    """or は全ての枝が field で絞るときだけ値を返却する（正常系）。"""
+    from rule_inject.features.index.service import _tree_exclusion_values
+
+    # 実行
+    result = _tree_exclusion_values(node, "tags")
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "node",
+    [
+        pytest.param({"not": {"field": "tags", "values": ["a"]}}, id="not"),
+        pytest.param({"field": "tags", "op": "ne", "values": ["a"]}, id="negated_op"),
+        pytest.param("tags", id="string"),
+        pytest.param({"and": []}, id="empty_and"),
+    ],
+)
+def test_tree_exclusion_values_when_unconstrained(node: JsonValue) -> None:
+    """field で絞らない木は None を返却する（正常系）。"""
+    from rule_inject.features.index.service import _tree_exclusion_values
+
+    # 実行
+    result = _tree_exclusion_values(node, "tags")
+    # 検証
+    assert result is None

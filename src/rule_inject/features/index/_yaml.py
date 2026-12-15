@@ -6,6 +6,7 @@ import json
 from typing import cast
 
 from rule_inject.features.index.types import (
+    ARG_CONDITION_KEYS,
     ENTRY_KEYS,
     LIST_ENTRY_KEYS,
     MCP_TOOL_PREFIX,
@@ -49,14 +50,16 @@ def _parse_operations(values: list[str], number: int) -> tuple[Operation, ...]:
 
 
 def _read_args(
-    lines: list[Line], line: Line, next_position: int, rest: str, key_indent: int
+    lines: list[Line], line: Line, next_position: int, key: str, rest: str, key_indent: int
 ) -> tuple[dict[str, list[str]], int]:
-    """`args` の続く行に並ぶ `キー: リスト` のブロックのマップを読み、次に読む行の位置を返却する。"""
+    """`args`・`exclude_args` の続く行に並ぶ `キー: リスト` のブロックのマップを読み、次に読む行の位置を返却する。"""
     # 同じ行に値がある（フローのマップなど）形式は読まない
     if rest.strip():
-        raise yaml_error(line.number, "args は続く行に `キー:` とパターンのリストを並べてください")
+        raise yaml_error(
+            line.number, f"{key} は続く行に `キー:` とパターンのリストを並べてください"
+        )
     if next_position >= len(lines) or lines[next_position].indent <= key_indent:
-        raise yaml_error(line.number, "args の値がありません")
+        raise yaml_error(line.number, f"{key} の値がありません")
     # 続く行の最初のキーの桁に、残りのキーがそろう
     arg_indent = lines[next_position].indent
     args: dict[str, list[str]] = {}
@@ -64,13 +67,13 @@ def _read_args(
     while position < len(lines) and lines[position].indent > key_indent:
         arg_line = lines[position]
         if arg_line.indent != arg_indent:
-            raise yaml_error(arg_line.number, "args のキーは同じ桁に統一してください")
+            raise yaml_error(arg_line.number, f"{key} のキーは同じ桁に統一してください")
         arg_key, arg_rest = split_key(arg_line)
         if arg_key in args:
-            raise yaml_error(arg_line.number, f"args のキーが重複しています: {arg_key}")
+            raise yaml_error(arg_line.number, f"{key} のキーが重複しています: {arg_key}")
         value, position = read_value(lines, arg_line, position + 1, arg_key, arg_rest, arg_indent)
         if not isinstance(value, list):
-            raise yaml_error(arg_line.number, f"args の {arg_key} はリストで記載してください")
+            raise yaml_error(arg_line.number, f"{key} の {arg_key} はリストで記載してください")
         args[arg_key] = value
     return args, position
 
@@ -92,7 +95,7 @@ def _read_read_by_item(lines: list[Line], position: int) -> tuple[RawReadBy, int
             raise yaml_error(current.number, f"read_by の要素のキーが重複しています: {key}")
         # args はエントリの args と同じブロックのマップ、tools はリスト
         if key == ARGS_KEY:
-            item[key], position = _read_args(lines, current, position + 1, rest, key_indent)
+            item[key], position = _read_args(lines, current, position + 1, key, rest, key_indent)
         else:
             value, position = read_value(lines, current, position + 1, key, rest, key_indent)
             if not isinstance(value, list):
@@ -191,9 +194,9 @@ def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, object], in
             raise yaml_error(current.number, f"許さないキーです: {key}")
         if key in entry:
             raise yaml_error(current.number, f"キーが重複しています: {key}")
-        # args はキーごとのパターンのリストを並べたマップ、read_by は要素のリスト、read_tool は文字列のマップ、それ以外は文字列かリスト
-        if key == ARGS_KEY:
-            entry[key], position = _read_args(lines, current, position + 1, rest, key_indent)
+        # args・exclude_args はキーごとのパターンのリストを並べたマップ、read_by は要素のリスト、read_tool は文字列のマップ、それ以外は文字列かリスト
+        if key in ARG_CONDITION_KEYS:
+            entry[key], position = _read_args(lines, current, position + 1, key, rest, key_indent)
         elif key == READ_BY_KEY:
             entry[key], position = _read_read_by(lines, current, position + 1, rest, key_indent)
         elif key == READ_TOOL_KEY:

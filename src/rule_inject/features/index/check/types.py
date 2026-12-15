@@ -67,7 +67,7 @@ class UnmatchedScan:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TagPattern:
-    """有効なエントリの `args`・`read_by[].args` の、タグに照合するパターン 1 つとその場所。"""
+    """有効なエントリの `args`・`exclude_args`・`read_by[].args` の、タグに照合するパターン 1 つとその場所。"""
 
     # 索引の場所
     index: str
@@ -75,7 +75,7 @@ class TagPattern:
     position: int
     # エントリのバージョン（`entry_rev`）
     rev: str
-    # パターンを記載した条件の場所。`args` か `read_by[{要素の位置}].args`
+    # パターンを記載した条件の場所。`args`・`exclude_args` か `read_by[{要素の位置}].args`
     location: str
     # パターンを記載したキー（`ArgCondition.key`。例 `filter[tags]`）
     key: str

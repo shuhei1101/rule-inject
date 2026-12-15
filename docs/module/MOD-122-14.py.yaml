@@ -215,7 +215,8 @@ functions:
     process: |-
       1. `tools` のどれかにヒットするエントリを選ぶ（glob は `fnmatch.fnmatchcase`、正規表現は部分一致。`_match_pattern`）
       2. `args` を持つエントリは、`_match_args(entry.args, tool_input)` が True のときだけ残す
-      3. `match_path` と同じ規則でルールごとにまとめる
+      3. `exclude_args` を持つエントリは、`_excluded_by_args(entry.exclude_args, tool_input)` が True なら除く
+      4. `match_path` と同じ規則でルールごとにまとめる
     unit_tests:
       - name: test_match_tool
         case: 正常
@@ -245,6 +246,24 @@ functions:
         case: 正常
         summary: ツール名の正規表現に部分一致で適用する
         condition: '`tools: ["re:__create_"]`、`mcp__github__create_issue`'
+        mock: なし
+        expected: 1 件
+      - name: test_match_tool_when_exclude_args_match
+        case: 正常
+        summary: 引数が除外の条件にヒットすれば適用しない
+        condition: '`tools: ["mcp__*__write_docs"]`・`exclude_args` に `source: ["workspace-*"]` のエントリ、`mcp__docs__write_docs` と `{"source": "workspace-1"}`'
+        mock: なし
+        expected: 空
+      - name: test_match_tool_when_exclude_args_partly_unmatched
+        case: 正常
+        summary: 除外の条件にヒットしない要素を含む配列は除外しない
+        condition: '同じエントリ、`tool_input` は `{"source": ["knowledge", "workspace-1"]}`'
+        mock: なし
+        expected: 1 件
+      - name: test_match_tool_when_exclude_args_key_absent
+        case: 正常
+        summary: 除外の条件のキーが引数に無ければ除外しない
+        condition: '同じエントリ、`tool_input` は `{"id": "doc-1"}`'
         mock: なし
         expected: 1 件
   - name: merge_matched
@@ -695,7 +714,7 @@ functions:
       3. `enabled` が `false` のエントリは、展開・解決・コンパイルをせずに `disabled` にする
       4. `rule` を `expand_variables(rule, env)` で展開する。未設定の名前が残ったエントリは `skipped`（reason は `rule {記載された rule} の変数参照を展開できない: {名前を「、」で並べたもの}`）
       5. 展開した `rule` が `URL_SCHEMES` のどれかで始まるエントリは `skipped`（reason は `rule {展開した rule} は URL のため Read で読めない`）
-      6. `paths`・`exclude`・`tools`・`args`・`read_by` の `tools`・`args` の各パターンを `_compile_pattern` で `MatchPattern` にし、`read_tool` を `ReadTool`（`args`・`optional_args` は `json.loads` で読み込んだ辞書）にする。コンパイルできないパターンを持つエントリは `skipped`（reason は `パターン {記載されたパターン} の正規表現を読めない: {re.error の理由}`）
+      6. `paths`・`exclude`・`tools`・`args`・`exclude_args`・`read_by` の `tools`・`args` の各パターンを `_compile_pattern` で `MatchPattern` にし、`read_tool` を `ReadTool`（`args`・`optional_args` は `json.loads` で読み込んだ辞書）にする。コンパイルできないパターンを持つエントリは `skipped`（reason は `パターン {記載されたパターン} の正規表現を読めない: {re.error の理由}`）
       7. 残りは、展開した `rule` を索引ファイルのフォルダから解き、`on` が無ければ索引の `default_on`（無ければ `DEFAULT_ON`）で埋めた `IndexEntry` を持つ `effective` にする
     exceptions:
       - name: IndexReadError
@@ -790,6 +809,12 @@ functions:
         condition: '`args` に `filter[tags]`・`filter.kind`・`a[b]c` のキーを持つエントリと、`read_by[0].args` に `filter[tags]` を持つエントリ'
         mock: なし
         expected: '`ArgCondition` の `key`・`path`・`field` が、`filter[tags]`・`filter`・`tags`、`filter.kind`・`filter.kind`・`None`、`a[b]c`・`a[b]c`・`None`。`read_by` の条件も同じく分ける'
+      - name: test_read_index_text_when_exclude_args
+        case: 正常
+        summary: 除外の条件を `ArgCondition` にして読み込み、読み込めない正規表現のエントリはスキップする
+        condition: '`exclude_args` に `source: ["re:^workspace-"]` を持つエントリと、`exclude_args` に `source: ["re:["]` を持つエントリ'
+        mock: なし
+        expected: 1 つ目は `effective` で `exclude_args` が `ArgCondition` 1 件（`regex` がコンパイル済み）、2 つ目は `skipped`（reason に `re:[`）
   - name: entry_revs
     title: 内容のエントリのバージョン
     container: features/index/service.py
@@ -966,4 +991,209 @@ functions:
         condition: '`written` が `["b"]` で `actual` が `["a", "b", "c"]`、`written` が `[["b"]]` で `actual` が `[["a", "b"]]`、`written` が `["b", "d"]` で `actual` が `["a", "b", "c"]`、`written` が `[]` で `actual` が `["a"]`、`written` が `[]` で `actual` が `"a"`（パラメータ化）'
         mock: なし
         expected: 1・2・4 つ目は True、3・5 つ目は False
+  - name: _excluded_by_args
+    title: 除外の条件の照合
+    container: features/index/service.py
+    usecase: 共通
+    summary: 引数が除外の条件のどれか 1 つにヒットするかを返却する（`match_tool` が使用する）
+    kind: 関数
+    scope: internal
+    args:
+      - name: conditions
+        type: Sequence[ArgCondition]
+        required: true
+        passing: positional
+        description: 除外の条件
+      - name: tool_input
+        type: Mapping[str, JsonValue]
+        required: true
+        passing: positional
+        description: MCP のツールの引数
+    returns:
+      type: bool
+      description: どれかの条件で除外するとき True（条件が空なら False）
+    process: |-
+      1. `ArgCondition` ごとに `_exclusion_values(tool_input, path, field)` で値を取る。None か空の条件では除外しない
+      2. 全ての値が `patterns` のどれかに `match_arg_pattern` でヒットする条件が 1 つでもあれば True にする
+    unit_tests:
+      - name: test_excluded_by_args_when_empty
+        case: 正常
+        summary: 条件が空なら除外しない
+        condition: '`conditions` が空、`tool_input` が `{"source": "workspace-1"}`'
+        mock: なし
+        expected: 'False'
+      - name: test_excluded_by_args_when_all_elements_match
+        case: 正常
+        summary: 配列の全ての要素がヒットすれば除外する
+        condition: '`source` で `workspace-*` を除外する条件と、`{"source": ["workspace-1", "workspace-2"]}`'
+        mock: なし
+        expected: 'True'
+      - name: test_excluded_by_args_when_some_element_unmatched
+        case: 正常
+        summary: ヒットしない要素を含む配列は除外しない
+        condition: '同じ条件と、`{"source": ["workspace-1", "knowledge"]}`'
+        mock: なし
+        expected: 'False'
+      - name: test_excluded_by_args_when_any_condition_matches
+        case: 正常
+        summary: 条件のどれか 1 つで除外する
+        condition: '`source` で `workspace-*` を除外する条件と `id` で `tmp-*` を除外する条件、`{"source": "knowledge", "id": "tmp-1"}`'
+        mock: なし
+        expected: 'True'
+      - name: test_excluded_by_args_when_no_values
+        case: 正常
+        summary: 値が無いキー・オブジェクトの値・否定の中だけの値では除外しない
+        condition: '`source` で `workspace-*` を除外する条件と `{}`・`{"source": {"name": "workspace-1"}}`、`filter[tags]` で `python` を除外する条件と `{"filter": {"not": {"field": "tags", "op": "in", "values": ["python"]}}}`（3 通りをパラメータ化）'
+        mock: なし
+        expected: 'False'
+      - name: test_excluded_by_args_when_tree_values
+        case: 正常
+        summary: 条件の木の `values` は全ての要素がヒットすれば除外する
+        condition: '`filter[tags]` で `python` を除外する条件と、`values` が `["python"]` の条件の木・`["python", "go"]` の条件の木（2 通りをパラメータ化）'
+        mock: なし
+        expected: 前者は True、後者は False
+      - name: test_excluded_by_args_when_element_without_key
+        case: 正常
+        summary: 配列の要素の一部にキーが無ければ除外しない
+        condition: '`docs.source` で `mindstella-*` を除外する条件と、`{"docs": [{"source": "mindstella-1"}, {"id": "x"}]}`'
+        mock: なし
+        expected: 'False'
+      - name: test_excluded_by_args_when_tree_or_other_field
+        case: 正常
+        summary: 条件の木の `or` に別の `field` の枝があれば除外しない
+        condition: '`filter[tags]` で `draft` を除外する条件と、`{"filter": {"or": [{"field": "tags", "values": ["draft"]}, {"field": "kind", "values": ["rule"]}]}}`'
+        mock: なし
+        expected: 'False'
+  - name: _exclusion_values
+    title: 除外の照合の値の取り出し
+    container: features/index/service.py
+    usecase: 共通
+    summary: 引数から除外の照合に使用する値を取り出す。たどれない値があれば None を返却する（`_excluded_by_args` が使用する）
+    kind: 関数
+    scope: internal
+    args:
+      - name: tool_input
+        type: Mapping[str, JsonValue]
+        required: true
+        passing: positional
+        description: MCP のツールの引数
+      - name: path
+        type: str
+        required: true
+        passing: positional
+        description: ドットの道筋
+      - name: field
+        type: str | None
+        required: true
+        passing: positional
+        description: 条件の木の `field`。道筋だけのキーは None
+    returns:
+      type: list[str] | None
+      description: 照合する値。たどれない値が 1 つでもあれば None
+    process: |-
+      1. 道筋をドットで分け、先頭から順にたどる。たどる途中の値が配列なら要素ごとにたどる。キーの無い値・オブジェクトでない値が 1 つでもあれば None を返却する
+      2. `field` があれば、たどり着いた値（配列なら要素ごと）を `_tree_exclusion_values(値, field)` で条件の木の値に置き換える。1 つでも None なら None を返却する
+      3. 値が配列なら要素ごとに取り出す。オブジェクトか配列の中の配列が 1 つでもあれば None を返却する
+      4. 文字列はそのまま、文字列以外のスカラー（数・真偽・`null`）は `_argument_values` と同じく `json.dumps` の表記にする
+    unit_tests:
+      - name: test_exclusion_values_when_values
+        case: 正常
+        summary: 全ての要素をたどれれば値を返却する
+        condition: '`{"docs": [{"source": "a"}, {"source": 1}]}` と道筋 `docs.source`'
+        mock: なし
+        expected: '`["a", "1"]`'
+      - name: test_exclusion_values_when_untraceable
+        case: 正常
+        summary: たどれない値があれば None を返却する
+        condition: '道筋 `docs.source` で `{}`・`{"docs": [{"source": "a"}, {"id": "x"}]}`・`{"docs": ["a"]}`・`{"docs": {"source": {"name": "a"}}}`・`{"docs": {"source": [["a"]]}}`（5 通りをパラメータ化）'
+        mock: なし
+        expected: None
+      - name: test_exclusion_values_when_tree
+        case: 正常
+        summary: 条件の木の値を取り出し、木が `field` で絞らなければ None を返却する
+        condition: '道筋 `filter`・`field` が `tags` で、`{"filter": {"field": "tags", "op": "in", "values": ["a", "b"]}}`・`{"filter": {"field": "kind", "values": ["rule"]}}`（2 通りをパラメータ化）'
+        mock: なし
+        expected: 前者は `["a", "b"]`、後者は None
+  - name: _tree_exclusion_values
+    title: 除外の照合の条件の木の値
+    container: features/index/service.py
+    usecase: 共通
+    summary: 条件の木が検索する文書の `field` の値を返却する。`field` で絞らない木は None を返却する（`_exclusion_values` が使用する）
+    kind: 関数
+    scope: internal
+    args:
+      - name: node
+        type: JsonValue
+        required: true
+        passing: positional
+        description: 条件の木のノード
+      - name: field
+        type: str
+        required: true
+        passing: positional
+        description: 照合する条件の `field`
+    returns:
+      type: list[JsonValue] | None
+      description: 木が絞る `field` の値（文字列にするのは呼び出し元）。`field` で絞らなければ None
+    process: |-
+      1. `node` がオブジェクトでなければ None を返却する
+      2. `field` キーの値が引数の `field` と一致し、`op` が `NEGATED_OPS` に入らず、`values` キーを持つ条件は、`values`（配列は要素を、それ以外はその値を 1 つ）を返却する。ほかの条件（`field` の違う条件・否定の `op`・`values` の無い条件）は None を返却する
+      3. `and`・`or` は `_group_exclusion_values` で値を求める
+      4. `not` は None。`and`・`or`・`not` を複数持つノードは、キーごとの結果を `and` と同じくつなぐ
+    unit_tests:
+      - name: test_tree_exclusion_values_when_and
+        case: 正常
+        summary: '`and` の中の `field` の違う子は無視する'
+        condition: '`field` が `tags` で、`{"and": [{"field": "tags", "values": ["draft"]}, {"field": "kind", "values": ["rule"]}, {"not": {"field": "tags", "values": ["x"]}}]}`'
+        mock: なし
+        expected: '`["draft"]`'
+      - name: test_tree_exclusion_values_when_or
+        case: 正常
+        summary: '`or` は全ての枝が `field` で絞るときだけ値を返却する'
+        condition: '`field` が `tags` で、`{"or": [{"field": "tags", "values": ["a"]}, {"field": "tags", "values": ["b"]}]}`・`{"or": [{"field": "tags", "values": ["a"]}, {"field": "kind", "values": ["rule"]}]}`（2 通りをパラメータ化）'
+        mock: なし
+        expected: 前者は `["a", "b"]`、後者は None
+      - name: test_tree_exclusion_values_when_unconstrained
+        case: 正常
+        summary: '`field` で絞らない木は None を返却する'
+        condition: '`field` が `tags` で、`{"not": {"field": "tags", "values": ["a"]}}`・`{"field": "tags", "op": "ne", "values": ["a"]}`・`"tags"`・`{"and": []}`（4 通りをパラメータ化）'
+        mock: なし
+        expected: None
+  - name: _group_exclusion_values
+    title: 除外の照合の束の値
+    container: features/index/service.py
+    usecase: 共通
+    summary: 条件の木の束 1 つ（`and`・`or`）が検索する文書の `field` の値を返却する。`field` で絞らない束は None を返却する（`_tree_exclusion_values` が使用する）
+    kind: 関数
+    scope: internal
+    args:
+      - name: group_key
+        type: str
+        required: true
+        passing: positional
+        description: 束のキー（`and`・`or`）
+      - name: children
+        type: JsonValue
+        required: true
+        passing: positional
+        description: 束の値
+      - name: field
+        type: str
+        required: true
+        passing: positional
+        description: 照合する条件の `field`
+    returns:
+      type: list[JsonValue] | None
+      description: 束が絞る `field` の値。`field` で絞らなければ None
+    process: |-
+      1. `children` が配列でなければ None を返却する
+      2. 子ごとに `_tree_exclusion_values(子, field)` を呼ぶ
+      3. `or` で None の子が 1 つでもあるとき、`and` で全ての子が None のときは None を返却する
+      4. None でない子の値をつないで返却する
 lead: 索引の読み込みと、操作の対象やツールの呼び出しとエントリの照合、エントリのバージョンの関数を定め、ルールの照合を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_excluded_by_args` | 引数 照合 除外・_match_args・exclude | `_match_args`（引数の条件の照合）、`entry_matches_path` の `exclude`（パスの除外） | 別に新規作成する（`_match_args` は配列の要素のどれか 1 つで該当とし、除外は全ての要素で判定するため向きが逆で、`_match_args` に配列の扱いを切り替える引数を追加すると分岐用の引数が増えるため。値の取り出しは `_argument_values`、照合は `match_arg_pattern` を使用する） |
+    | `_exclusion_values`・`_tree_exclusion_values`・`_group_exclusion_values` | 引数 値 取り出し・_argument_values・_tree_values | `_argument_values`・`_tree_values`（照合する値の取り出し） | 別に新規作成する（既存はたどれない値・`field` の違う枝を捨てて残りを返却し、`args` の照合はそれで正しい。除外では捨てたかを返却する必要があり、既存の戻り値を変えると `_match_args`・`match_read_by` も変わるため、別の関数にする。`_group_exclusion_values` は、`_tree_exclusion_values` の複雑さを ruff の `C901` の上限の内に収めるため、束 1 つの処理を分けたもの） |

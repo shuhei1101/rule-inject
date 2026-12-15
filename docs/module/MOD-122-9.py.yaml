@@ -19,7 +19,7 @@ functions:
     title: タグのパターンの収集
     container: features/index/check/tags.py
     usecase: 索引をチェックする
-    summary: 索引の有効なエントリの `args` と `read_by[].args` から、`field` が `TAG_FIELD` の条件のパターンを集める
+    summary: 索引の有効なエントリの `args`・`exclude_args` と `read_by[].args` から、`field` が `TAG_FIELD` の条件のパターンを集める
     kind: 関数
     scope: public
     args:
@@ -30,11 +30,12 @@ functions:
         description: 確認する索引の読み取り結果（フックが読み込めた `global` と `project` の全ての索引）
     returns:
       type: tuple[TagPattern, ...]
-      description: 索引の順・エントリの位置の順・`args` の後に `read_by` の要素の順・記載した順のパターン
+      description: 索引の順・エントリの位置の順・`args`・`exclude_args` の後に `read_by` の要素の順・記載した順のパターン
     process: |-
       1. 状態が `effective` のエントリだけを確認する（`enabled: false`・スキップするエントリは確認しない）
       2. `entry.args` の `ArgCondition` で `field` が `TAG_FIELD` のもののパターンを、場所 `args` で並べる。ドットの道筋のキー（`field` が `None`）は確認しない
-      3. `entry.read_by` の要素ごとに、同じく場所 `read_by[{要素の位置}].args` で並べる
+      3. `entry.exclude_args` も同じく、場所 `exclude_args` で並べる
+      4. `entry.read_by` の要素ごとに、同じく場所 `read_by[{要素の位置}].args` で並べる
     unit_tests:
       - name: test_tag_patterns
         case: 正常
@@ -48,6 +49,12 @@ functions:
         condition: '`enabled: false` のエントリと、変数参照を解けずスキップするエントリが `filter[tags]` を持つ'
         mock: なし
         expected: 空
+      - name: test_tag_patterns_when_exclude_args
+        case: 正常
+        summary: 除外の条件の tags のパターンも場所つきで集める
+        condition: '`args: {"filter[tags]": ["a"]}` と `exclude_args: {"filter[tags]": ["b"]}` のエントリ'
+        mock: なし
+        expected: '`a`（場所 `args`）、`b`（場所 `exclude_args`）の順の 2 件'
   - name: unused_tag_patterns
     title: 使用されていないタグのパターンの検出
     container: features/index/check/tags.py

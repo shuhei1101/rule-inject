@@ -33,6 +33,7 @@ def test_load_validator() -> None:
                 "exclude": ["**/tests/**"],
                 "tools": ["mcp__*__create_*"],
                 "args": {"kind": ["rule"]},
+                "exclude_args": {"source": ["workspace-*"]},
                 "on": ["read", "write"],
                 "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}],
                 "read_tool": {
