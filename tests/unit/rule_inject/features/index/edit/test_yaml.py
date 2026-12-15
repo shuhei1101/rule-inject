@@ -104,6 +104,7 @@ def test_to_yaml_value_when_every_entry_key() -> None:
         "exclude": ["**/tests/**"],
         "tools": ["mcp__docs__*"],
         "args": {"kind": ["rule"]},
+        "exclude_args": {"source": ["workspace-*"]},
         "on": ["read", "write"],
         "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}],
         "read_tool": {

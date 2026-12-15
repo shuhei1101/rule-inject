@@ -324,6 +324,8 @@ rules:
     tools: ["mcp__docs__*"]
     args:
       kind: [rule]
+    exclude_args:
+      source: ["workspace-*"]
     on: [read, write]
     read_by:
       - tools: [mcp__docs__get_doc]
