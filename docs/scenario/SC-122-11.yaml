@@ -14,7 +14,7 @@ scenarios:
         notes: 参照する操作を必須にしないエントリにヒットするファイルを Read で参照させる
       - name: 圧縮
         description: '`claude -p "/compact" --resume {session_id}` で手動の圧縮を発生させる'
-        notes: '圧縮の後に同じ session_id で `SessionStart`（`source: compact`）が走る'
+        notes: '`-p` の `--resume` でも、同じ session_id に `PreCompact`（`trigger: manual`）の後で `SessionStart`（`source: compact`）が走る（2026-12-15、Claude Code 2.1.347 で確認）'
     flow: |-
       <!-- map -->
 
@@ -46,7 +46,7 @@ scenarios:
         notes: 以降の実行はこのセッションを `--resume {session_id}` で続ける
       - name: 圧縮が進む間の既読
         description: PreCompact のフックが走った後、圧縮の完了の前に別のルールの本文を参照した状態
-        notes: 圧縮の前に、テストが PreCompact で走るフック（`--settings` で与える）からその別のルールの既読の記録を追加する
+        notes: 圧縮の前に、テストが PreCompact で走るフック（`--settings` で与える）からその別のルールの既読の記録を追加する。テストのフックは `discard_read` の timeout（1 秒）より長く待ってから記録を追加し、テストのフックの `timeout` はそれより長くする（同じイベントのフックは並列に走るため、待たないと修正の前でも追加した記録が破棄されて通る）
       - name: 圧縮
         description: '`claude -p "/compact" --resume {session_id}` で手動の圧縮を発生させる'
     flow: |-
