@@ -28,22 +28,42 @@ docs:
   - page: docs/guide/MCPの結果の書式.md
     new: false
     change: '`## 既読にならない結果` に、本文を含まない返却済みの結果は `read_tool`・`read_by` に一致しても既読にならないことを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
   - page: docs/guide/索引の書式.md
     new: false
     change: '`### read_tool` の既読にする条件に、本文を返却しない結果を除くことを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
   - page: docs/guide/コアコンセプト-ルールの案内.md
     new: false
     change: 既読の記録の説明で、`read_tool` に一致する呼び出しを既読にする条件に本文を返却したことを加え、記録を捨てる時期を `PreCompact` から圧縮の後の `SessionStart` に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
   - page: docs/config/CFG-122-1.yaml
     new: false
     change: '`rules[].read_tool` の説明の既読にする条件を、本文を返却した呼び出しに修正する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
   - page: docs/guide/セットアップ.md
     change: プラグインのフックの数と種類から `PreCompact` を除く
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/設定ファイル.md
+    change: 案内済みの記録と既読の履歴の削除の時期を、圧縮の前から圧縮の後に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/MCPツール.md
+    change: '`delete_read_records` の削除が同じになるフックの削除を、圧縮の前から圧縮の後に修正する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
 scope_out:
   - item: 自動の圧縮が続くセッションで、圧縮のたびに既読の記録が破棄されて止まり続ける事象
     reason: 圧縮のたびに再び案内する件数を抑える設計と、全文でない結果を記録しない理由の伝え方は要望に含まれない。破棄の時期のずれ（#246 の 2）はこの作業 PR で修正する
