@@ -39,6 +39,18 @@
 
 ## テスト結果
 
-なし（テスト作成・実装で記入する）
+### 単体
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/unit/rule_inject/features/index/check/test_tags.py](https://github.com/shuhei1101/rule-inject/blob/ca96612d112a5334265c74a77a473a6f805043db/tests/unit/rule_inject/features/index/check/test_tags.py) | 全実行 | 変更 | ✅ | 5 テスト pass（除外の条件のタグのパターンを追加）<br>`テスト結果/20261215205723_ca96612_単体テスト.log` |
+| [tests/unit/rule_inject/features/index/check/test_service.py](https://github.com/shuhei1101/rule-inject/blob/ca96612d112a5334265c74a77a473a6f805043db/tests/unit/rule_inject/features/index/check/test_service.py) | 全実行 | 変更 | ✅ | 19 テスト pass（`test_load_validator` の索引に `exclude_args` を追加）<br>`テスト結果/20261215205723_ca96612_単体テスト.log` |
+| [tests/unit/rule_inject/features/index/edit/test_yaml.py](https://github.com/shuhei1101/rule-inject/blob/ca96612d112a5334265c74a77a473a6f805043db/tests/unit/rule_inject/features/index/edit/test_yaml.py) | 全実行 | 変更 | ✅ | 4 テスト pass<br>`テスト結果/20261215205723_ca96612_単体テスト.log` |
+| [tests/unit/rule_inject/server/test_tools.py](https://github.com/shuhei1101/rule-inject/blob/ca96612d112a5334265c74a77a473a6f805043db/tests/unit/rule_inject/server/test_tools.py) | 全実行 | 変更 | ✅ | 15 テスト pass（`test_list_rules_when_every_entry_key` の索引と確認に `exclude_args` を追加）<br>`テスト結果/20261215205723_ca96612_単体テスト.log` |
+| [tests/unit/rule_inject/server/test_format.py](https://github.com/shuhei1101/rule-inject/blob/ca96612d112a5334265c74a77a473a6f805043db/tests/unit/rule_inject/server/test_format.py) | 全実行 | 変更 | ✅ | 4 テスト pass<br>`テスト結果/20261215205723_ca96612_単体テスト.log` |
+| `tests/unit/` の残り | 全実行 | 実行のみ | ✅ | 全体で 681 テスト pass<br>`テスト結果/20261215205723_ca96612_単体テスト.log` |
+
+`test_to_yaml_value_when_every_entry_key` のデータと、`test_format.py` の `RuleEntry` のデータに `exclude_args` を追加した（設計書 MOD-122-11 の条件が `ENTRY_KEYS` の全てのキーを書き出すことと、MOD-122-44 の `RuleEntry.exclude_args` が必須の項目のため）。
+
 
 ドキュメント修正（公開ドキュメント `docs/guide/` の 3 ページ）には、規約『V字モデル』の対応表で関係する単体・結合テストが無い（テストの対象にならない利用者向けの説明のため）。
