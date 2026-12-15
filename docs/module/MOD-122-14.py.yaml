@@ -1138,9 +1138,8 @@ functions:
     process: |-
       1. `node` がオブジェクトでなければ None を返却する
       2. `field` キーの値が引数の `field` と一致し、`op` が `NEGATED_OPS` に入らず、`values` キーを持つ条件は、`values`（配列は要素を、それ以外はその値を 1 つ）を返却する。ほかの条件（`field` の違う条件・否定の `op`・`values` の無い条件）は None を返却する
-      3. `and` は子ごとに呼び、None でない子の値をつなぐ。全ての子が None なら None
-      4. `or` は子ごとに呼び、None の子が 1 つでもあれば None、無ければ子の値をつなぐ
-      5. `not` は None。`and`・`or` の値が配列でなければ None。`and`・`or`・`not` を複数持つノードは、キーごとの結果を `and` と同じくつなぐ
+      3. `and`・`or` は `_group_exclusion_values` で値を求める
+      4. `not` は None。`and`・`or`・`not` を複数持つノードは、キーごとの結果を `and` と同じくつなぐ
     unit_tests:
       - name: test_tree_exclusion_values_when_and
         case: 正常
@@ -1160,10 +1159,41 @@ functions:
         condition: '`field` が `tags` で、`{"not": {"field": "tags", "values": ["a"]}}`・`{"field": "tags", "op": "ne", "values": ["a"]}`・`"tags"`・`{"and": []}`（4 通りをパラメータ化）'
         mock: なし
         expected: None
+  - name: _group_exclusion_values
+    title: 除外の照合の束の値
+    container: features/index/service.py
+    usecase: 共通
+    summary: 条件の木の束 1 つ（`and`・`or`）が検索する文書の `field` の値を返却する。`field` で絞らない束は None を返却する（`_tree_exclusion_values` が使用する）
+    kind: 関数
+    scope: internal
+    args:
+      - name: group_key
+        type: str
+        required: true
+        passing: positional
+        description: 束のキー（`and`・`or`）
+      - name: children
+        type: JsonValue
+        required: true
+        passing: positional
+        description: 束の値
+      - name: field
+        type: str
+        required: true
+        passing: positional
+        description: 照合する条件の `field`
+    returns:
+      type: list[JsonValue] | None
+      description: 束が絞る `field` の値。`field` で絞らなければ None
+    process: |-
+      1. `children` が配列でなければ None を返却する
+      2. 子ごとに `_tree_exclusion_values(子, field)` を呼ぶ
+      3. `or` で None の子が 1 つでもあるとき、`and` で全ての子が None のときは None を返却する
+      4. None でない子の値をつないで返却する
 lead: 索引の読み込みと、操作の対象やツールの呼び出しとエントリの照合、エントリのバージョンの関数を定め、ルールの照合を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_excluded_by_args` | 引数 照合 除外・_match_args・exclude | `_match_args`（引数の条件の照合）、`entry_matches_path` の `exclude`（パスの除外） | 別に新規作成する（`_match_args` は配列の要素のどれか 1 つで該当とし、除外は全ての要素で判定するため向きが逆で、`_match_args` に配列の扱いを切り替える引数を追加すると分岐用の引数が増えるため。値の取り出しは `_argument_values`、照合は `match_arg_pattern` を使用する） |
-    | `_exclusion_values`・`_tree_exclusion_values` | 引数 値 取り出し・_argument_values・_tree_values | `_argument_values`・`_tree_values`（照合する値の取り出し） | 別に新規作成する（既存はたどれない値・`field` の違う枝を捨てて残りを返却し、`args` の照合はそれで正しい。除外では捨てたかを返却する必要があり、既存の戻り値を変えると `_match_args`・`match_read_by` も変わるため、別の関数にする） |
+    | `_exclusion_values`・`_tree_exclusion_values`・`_group_exclusion_values` | 引数 値 取り出し・_argument_values・_tree_values | `_argument_values`・`_tree_values`（照合する値の取り出し） | 別に新規作成する（既存はたどれない値・`field` の違う枝を捨てて残りを返却し、`args` の照合はそれで正しい。除外では捨てたかを返却する必要があり、既存の戻り値を変えると `_match_args`・`match_read_by` も変わるため、別の関数にする。`_group_exclusion_values` は、`_tree_exclusion_values` の複雑さを ruff の `C901` の上限の内に収めるため、束 1 つの処理を分けたもの） |
