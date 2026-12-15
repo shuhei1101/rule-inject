@@ -673,6 +673,73 @@ def test_normal_when_mcp_filter_tree_negated(
     assert completed.returncode == 0
 
 
+MCP_EXCLUDE_ENTRY = {
+    "rule": RULE,
+    "tools": ["mcp__*__write_docs"],
+    "exclude_args": {"source": ["workspace-*"]},
+}
+
+
+def test_normal_when_mcp_args_excluded(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+) -> None:
+    """`tools` に該当しても、`exclude_args` のパターンに引数の値が該当する MCP のツールの呼び出しでは案内しない（正常系）。"""
+    # 準備
+    index = write_index(MCP_EXCLUDE_ENTRY)
+    payload = hook_payload(
+        "PreToolUse", tool_name="mcp__docs__write_docs", tool_input={"source": "workspace-1"}
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_normal_when_mcp_args_partly_excluded(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+) -> None:
+    """`exclude_args` のキーの値が配列で、除外のパターンに該当しない要素を 1 つでも含む呼び出しは止める（正常系）。"""
+    # 準備
+    index = write_index(MCP_EXCLUDE_ENTRY)
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="mcp__docs__write_docs",
+        tool_input={"source": ["knowledge", "workspace-1"]},
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_exclude_args_key_absent(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+) -> None:
+    """`exclude_args` のキーを引数に持たない呼び出しは除外せずに止める（正常系）。"""
+    # 準備
+    index = write_index(MCP_EXCLUDE_ENTRY)
+    payload = hook_payload(
+        "PreToolUse", tool_name="mcp__docs__write_docs", tool_input={"id": "doc-1"}
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index)
+    # 検証
+    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
 def test_normal_when_regex_path(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],

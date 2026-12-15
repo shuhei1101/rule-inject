@@ -80,6 +80,45 @@ def test_normal_when_searched_by_tool(
     assert content["operation"] == "mcp"
 
 
+def test_normal_when_tool_args_excluded(
+    tmp_path: Path,
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., Any],
+) -> None:
+    """ツール名に該当しても、引数が `exclude_args` に該当するエントリは返却しない（正常系）。"""
+    # 準備
+    index = make_index(
+        f"rules:\n"
+        f"  - rule: {tmp_path}/rules/docs.md\n"
+        f'    tools: ["mcp__*__write_docs"]\n'
+        f"    exclude_args:\n"
+        f'      source: ["workspace-*"]\n'
+        f"    on: [mcp]\n"
+    )
+    server = running_server(index)
+    # 実行
+    excluded = server.call(
+        "search_rules",
+        project_dir=str(project_dir),
+        tool_name="mcp__docs__write_docs",
+        arguments={"source": "workspace-1"},
+        format="json",
+    )
+    matched = server.call(
+        "search_rules",
+        project_dir=str(project_dir),
+        tool_name="mcp__docs__write_docs",
+        arguments={"source": "docs"},
+        format="json",
+    )
+    # 検証
+    assert excluded.structured_content["matched"] == []
+    content = matched.structured_content
+    assert [match["rule"] for match in content["matched"]] == [f"{tmp_path}/rules/docs.md"]
+    assert content["matched"][0]["blocking"] is True
+
+
 def test_normal_when_no_rule_matched(
     tmp_path: Path,
     project_dir: Path,

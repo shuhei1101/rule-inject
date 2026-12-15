@@ -409,6 +409,40 @@ def test_normal_when_tag_pattern_unused(
     ]
 
 
+def test_normal_when_exclude_args_tag_unused(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    start_fake_dev_docs: Callable[..., Any],
+    running_server: Callable[..., Any],
+) -> None:
+    """`exclude_args` のタグのパターンも、project-index の使用されているタグに照らして返却する（正常系）。"""
+    # 準備
+    fake = start_fake_dev_docs(
+        {
+            "total_count": 3,
+            "groups": [{"value": "Python", "count": 2}, {"value": "mcp", "count": 1}],
+        }
+    )
+    rule = make_index("# a\n", "rules/a.md")
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {rule}\n"
+        '    tools: ["*search_docs"]\n'
+        "    exclude_args:\n"
+        '      filter[tags]: ["pyhton", "python"]\n',
+        "project.yaml",
+    )
+    server = running_server(index, dev_docs_url=fake.url)
+    # 実行
+    result = server.call("check_indexes", project_dir=str(project_dir), format="json")
+    # 検証
+    unused = result.structured_content["indexes"][0]["unused_tag_patterns"]
+    assert [
+        (entry["position"], entry["location"], entry["key"], entry["pattern"]) for entry in unused
+    ] == [(0, "exclude_args", "filter[tags]", "pyhton")]
+    assert all(entry["rev"] for entry in unused)
+
+
 def test_normal_when_dev_docs_unreachable(
     tmp_path: Path,
     project_dir: Path,
