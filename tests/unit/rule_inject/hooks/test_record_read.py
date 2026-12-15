@@ -567,3 +567,150 @@ def test_record_read_when_read_tool_call_and_document(
         f"{rule_a}\t{HASH_TEST}",
         f"{rule_b}\t{HASH_TEST}",
     ]
+
+
+# 本文の代わりに返却済みのマーカーだけを持つ文書の結果
+RETURNED_RESPONSE = "<document>\n- id: python\n\n（この会話で返却済み）\n</document>"
+
+
+def test_record_read_when_read_tool_result_returned(
+    tmp_path: Path,
+    settings_env: Callable[..., dict[str, str]],
+    make_index: Callable[..., Path],
+    rule_file: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """結果が返却済みなら `read_tool` に一致しても記録せずに通知する（正常系）。"""
+    # 準備
+    rule_a = rule_file("a.md", "test")
+    index = make_index(f"rules:\n  - rule: {rule_a}\n" + READ_TOOL_ENTRY)
+    env = settings_env(indexes=[str(index)])
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={"filter": {"field": "id", "op": "eq", "values": ["python"]}},
+        cwd=tmp_path,
+        tool_response=RETURNED_RESPONSE,
+    )
+    # 実行
+    result = record_read(payload, env)
+    # 検証
+    assert result is not None
+    assert result["hookSpecificOutput"]["additionalContext"] == load_hook_prompt(
+        "returned-not-recorded", {"locations": str(rule_a)}
+    )
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+
+
+def test_record_read_when_read_by_result_returned(
+    settings_env: Callable[..., dict[str, str]],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    rule_file: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """結果が返却済みなら `read_by` にヒットしても記録せずに通知する（正常系）。"""
+    # 準備
+    rule = rule_file("python.md", "test")
+    index = make_index(index_text(str(rule), read_by=[{"tools": ["mcp__docs__get_doc"]}]))
+    env = settings_env(indexes=[str(index)])
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__get_doc",
+        tool_input={"id": "a"},
+        tool_response=RETURNED_RESPONSE,
+    )
+    # 実行
+    result = record_read(payload, env)
+    # 検証
+    assert result is not None
+    assert str(rule) in result["hookSpecificOutput"]["additionalContext"]
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+
+
+def test_record_read_when_full_and_returned_documents(
+    tmp_path: Path,
+    settings_env: Callable[..., dict[str, str]],
+    make_index: Callable[..., Path],
+    rule_file: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+    state_dir: Path,
+    session_id: str,
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """返却済みの文書があっても全文の文書は記録する（正常系）。"""
+    # 準備
+    rule_a = rule_file("a.md", "test")
+    rule_b = rule_file("b.md", "test")
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {rule_a}\n"
+        '    paths:\n      - "**/*.py"\n'
+        f"  - rule: {rule_b}\n" + READ_TOOL_ENTRY
+    )
+    env = settings_env(indexes=[str(index)])
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={"filter": {"field": "id", "op": "eq", "values": ["python"]}},
+        cwd=tmp_path,
+        tool_response=(
+            '<document path="rules/a.md" scope="full">本文 A</document>\n' + RETURNED_RESPONSE
+        ),
+    )
+    # 実行
+    result = record_read(payload, env)
+    # 検証
+    assert result is not None
+    assert result["hookSpecificOutput"]["additionalContext"] == load_hook_prompt(
+        "returned-not-recorded", {"locations": str(rule_b)}
+    )
+    assert read_lines(state_dir / f"{session_id}.txt") == [f"{rule_a}\t{HASH_TEST}"]
+
+
+def test_record_read_when_unwritable_and_returned(
+    tmp_path: Path,
+    settings_env: Callable[..., dict[str, str]],
+    make_index: Callable[..., Path],
+    rule_file: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, Any]],
+    state_dir: Path,
+    unwritable: Callable[[Path, int], Path],
+) -> None:
+    """書き込めない通知と既読にしなかった通知を並べて返却する（正常系）。"""
+    # 準備
+    rule_a = rule_file("a.md", "test")
+    rule_b = rule_file("b.md", "test")
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {rule_a}\n"
+        '    paths:\n      - "**/*.py"\n'
+        f"  - rule: {rule_b}\n" + READ_TOOL_ENTRY
+    )
+    env = settings_env(indexes=[str(index)])
+    state_dir.mkdir()
+    unwritable(state_dir, 0o555)
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={"filter": {"field": "id", "op": "eq", "values": ["python"]}},
+        cwd=tmp_path,
+        tool_response=(
+            '<document path="rules/a.md" scope="full">本文 A</document>\n' + RETURNED_RESPONSE
+        ),
+    )
+    # 実行
+    result = record_read(payload, env)
+    # 検証
+    assert result is not None
+    context = result["hookSpecificOutput"]["additionalContext"]
+    assert context.startswith(load_hook_prompt("record-write-failure", {"locations": str(rule_a)}))
+    assert context.endswith(
+        "\n\n" + load_hook_prompt("returned-not-recorded", {"locations": str(rule_b)})
+    )
