@@ -195,11 +195,6 @@ def delete_guided(state_dir: Path, session_id: str) -> None:
     _delete_file(_record_path(state_dir, session_id, GUIDED_SUFFIX))
 
 
-def record_exists(state_dir: Path, session_id: str) -> bool:
-    """そのセッションの記録ファイルがあるかを返却する。"""
-    return _record_path(state_dir, session_id).is_file()
-
-
 def _swept_session_id(name: str) -> str | None:
     """掃除の対象の記録ファイルの名前から session_id を取り出し、対象の名前でなければ None を返却する。"""
     # 案内済みの末尾を先に除外する（`.guided.txt` も `.txt` で終わるため）

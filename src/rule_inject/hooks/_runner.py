@@ -36,16 +36,6 @@ class SessionStartPayload(HookPayloadBase):
     source: Literal["startup", "resume", "clear", "compact"]
 
 
-class PreCompactPayload(HookPayloadBase):
-    """PreCompact のフックが標準入力で受ける JSON。"""
-
-    hook_event_name: Literal["PreCompact"]
-    # 圧縮を始めたきっかけ
-    trigger: Literal["manual", "auto"]
-    # 手動の圧縮で利用者が指定した指示
-    custom_instructions: str
-
-
 class PreToolUseOutput(TypedDict, total=False):
     """PreToolUse の `hookSpecificOutput`。"""
 

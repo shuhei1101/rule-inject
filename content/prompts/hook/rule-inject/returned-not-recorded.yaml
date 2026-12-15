@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v8.2.0/schemas/prompt.schema.yaml
+id: hook/rule-inject/returned-not-recorded
+name: 返却済みのため既読にしなかった通知
+description: MCP のツールの結果に本文が無い返却済みの文書があり、ルールを既読にしなかったことと、本文を返却させる指定で呼び直すことを伝える
+kind: hook
+lang: ja
+tags:
+  - topic:フック
+  - topic:プロンプト
+vars:
+  locations:
+    type: string
+    required: true
+    description: 既読にしなかったルールの場所を `, ` でつないだ文字列
+    example: '/home/user/rules/python.md'
+parts:
+  - id: body
+    texts:
+      - lang: ja
+        text: |-
+          結果に本文が無いため、次のルールを既読にしませんでした（{{ locations }}）。同じツールを、本文を返却させる指定で呼び直してください。

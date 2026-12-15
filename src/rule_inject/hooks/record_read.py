@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import cast
 
 from rule_inject.features.command import FULL_READ_COMMANDS, extract_read_paths
-from rule_inject.features.document import DocumentScope, extract_documents
+from rule_inject.features.document import DocumentScope, extract_documents, has_returned_document
 from rule_inject.features.guidance import build_failure_notice
 from rule_inject.features.index import (
     load_indexes,
@@ -41,12 +41,15 @@ from rule_inject.shared.errors import (
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.paths import resolve_location
-from rule_inject.shared.settings import load_settings
+from rule_inject.shared.prompts import load_hook_prompt
+from rule_inject.shared.settings import Settings, load_settings
 
 URL_SCHEMES = ("http://", "https://")
 # 既読の記録・既読の履歴に書き込めなかったときに `build_failure_notice` へ引き渡す 1 文のプロンプトの名前（変数 `locations`）
 RECORD_WRITE_FAILURE = "record-write-failure"
 HISTORY_WRITE_FAILURE = "history-write-failure"
+# 結果に返却済みの文書があり既読にしなかったルールの場所を伝える文面のプロンプトの名前（変数 `locations`）
+RETURNED_NOT_RECORDED = "returned-not-recorded"
 
 
 def _is_whole_file(tool_response: object) -> bool:
@@ -92,8 +95,8 @@ def _document_paths(payload: PostToolUsePayload) -> list[str] | None:
 
 def _locations_and_method(
     payload: PostToolUsePayload, entries: tuple[IndexEntry, ...]
-) -> tuple[list[str], ReadMethod] | None:
-    """既読にする場所と読み方を決める。MCP のツールは結果の全文の文書（無ければ `read_by` に該当するエントリ）と `read_tool` に一致するエントリのルールの場所。それ以外は索引に載ったルールのパスだけ。既読にしないツールは None。"""
+) -> tuple[list[str], list[str], ReadMethod] | None:
+    """既読にする場所・既読にしなかった場所・読み方を決める。MCP のツールは結果の全文の文書（無ければ `read_by` に該当するエントリ）と `read_tool` に一致するエントリのルールの場所。それ以外は索引に載ったルールのパスだけ。既読にしないツールは None。"""
     tool_name = payload["tool_name"]
     spec = find_tool(tool_name)
     if spec is None or spec.read_method is None:
@@ -104,26 +107,41 @@ def _locations_and_method(
         tool_input = payload.get("tool_input") or {}
         paths = _document_paths(payload)
         # 書式に従う文書が無い結果は、`read_by` に該当する呼び出しで判断する
-        if paths is None:
-            found = match_read_by(entries, tool_name, tool_input)
-        else:
-            found = [path for path in paths if path in listed]
+        full = [] if paths is None else [path for path in paths if path in listed]
+        matched = match_read_by(entries, tool_name, tool_input) if paths is None else []
         # `read_tool` に一致する呼び出しは、文書の範囲と `read_by` によらず後ろに加える
-        found.extend(match_read_tool(entries, tool_name, tool_input))
-        return list(dict.fromkeys(found)), method
+        matched.extend(match_read_tool(entries, tool_name, tool_input))
+        skipped: list[str] = []
+        # 結果に返却済みの文書があるか
+        if has_returned_document(payload.get("tool_response")):
+            # ある: 呼び出しで選んだ場所は、全文の文書に無ければ本文が届いていないため既読にしない
+            skipped = [path for path in dict.fromkeys(matched) if path not in full]
+            matched = [path for path in matched if path in full]
+        return list(dict.fromkeys([*full, *matched])), skipped, method
     # Read・Bash: 索引に載ったルールの場所と同じパスだけ
     locations = [path for path in dict.fromkeys(_read_paths(payload, method)) if path in listed]
-    return locations, method
+    return locations, [], method
 
 
-def _failure_context(
+def _failure_notice(
     summary: str, locations: list[str], error: RuleInjectError, log_path: Path
-) -> HookOutput:
-    """書き込めなかった場所と理由を記載した additionalContext を作る。"""
-    notice = build_failure_notice(
+) -> str:
+    """書き込めなかった場所と理由を記載した通知を作る。"""
+    return build_failure_notice(
         summary, [error], log_path, summary_values={"locations": ", ".join(locations)}
     )
-    return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": notice}}
+
+
+def _context(notices: list[str]) -> HookOutput | None:
+    """通知を空行でつないだ additionalContext にする。通知が無ければ None を返却する。"""
+    if not notices:
+        return None
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PostToolUse",
+            "additionalContext": "\n\n".join(notices),
+        }
+    }
 
 
 def record_read(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:
@@ -142,11 +160,22 @@ def record_read(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | Non
     decided = _locations_and_method(hook_input, load_indexes(settings.indexes, env).entries)
     if decided is None:
         return None
-    locations, method = decided
+    locations, skipped, method = decided
+    notices = _write_read(settings, session_id, tool_name, locations, method)
+    # 返却済みのため既読にしなかった場所は、書き込みの通知の後ろに並べる
+    if skipped:
+        notices.append(load_hook_prompt(RETURNED_NOT_RECORDED, {"locations": ", ".join(skipped)}))
+    return _context(notices)
+
+
+def _write_read(
+    settings: Settings, session_id: str, tool_name: str, locations: list[str], method: ReadMethod
+) -> list[str]:
+    """場所を既読の記録と既読の履歴へ書き込み、書き込めなかったときの通知を返却する。"""
     # 本文のハッシュを取れない場所は既読にしない
     read_entries = hash_locations(locations)
     if not read_entries:
-        return None
+        return []
     locations = [entry.location for entry in read_entries]
     folder = settings.state_dir
     log_folder = settings.log_dir
@@ -161,12 +190,14 @@ def record_read(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | Non
             session_id=session_id,
             path=exc.path,
         )
-        return _failure_context(
-            RECORD_WRITE_FAILURE,
-            locations,
-            exc,
-            log_file_path(log_folder, datetime.now(UTC).date()),
-        )
+        return [
+            _failure_notice(
+                RECORD_WRITE_FAILURE,
+                locations,
+                exc,
+                log_file_path(log_folder, datetime.now(UTC).date()),
+            )
+        ]
     try:
         append_history(folder, session_id, locations, method=method, tool=tool_name)
     except HistoryWriteError as exc:
@@ -179,10 +210,12 @@ def record_read(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | Non
             session_id=session_id,
             path=exc.path,
         )
-        return _failure_context(
-            HISTORY_WRITE_FAILURE,
-            locations,
-            exc,
-            log_file_path(log_folder, datetime.now(UTC).date()),
-        )
-    return None
+        return [
+            _failure_notice(
+                HISTORY_WRITE_FAILURE,
+                locations,
+                exc,
+                log_file_path(log_folder, datetime.now(UTC).date()),
+            )
+        ]
+    return []
