@@ -16,22 +16,19 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-20.yaml
-    impact: following
-    detail: 索引のチェックで、除外の条件の書式の誤りを違反として返却する
-    depends_on:
-      - docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: 既存の「Schemaに違反する」シナリオが除外の条件の書式の誤りも扱うため記述は変わらないが、スキーマの変更で壊れうる
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-26.yaml
-    impact: following
-    detail: 書き込みの検査で、除外の条件の書式の誤りを違反として返却する
-    depends_on:
-      - docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: 既存の「Schemaに違反する」シナリオが除外の条件の書式の誤りも扱うため記述は変わらないが、スキーマの変更で壊れうる
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-9.yaml
-    impact: following
+    impact: changed
     detail: 有効なルールの一覧に、エントリの除外の条件も表示する
-    depends_on:
-      - docs/scenario/SC-122-19.yaml
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-17.yaml
     impact: run_only
