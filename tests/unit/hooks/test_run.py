@@ -55,10 +55,13 @@ def test_main(
     hook_env: dict[str, str],
     hook_payload: Callable[..., dict[str, Any]],
     write_record: Callable[[Sequence[str]], Path],
+    state_dir: Path,
+    unwritable: Callable[[Path, int], Path],
 ) -> None:
     """子プロセスとして動かして終了コード 0 を返却する（正常系）。"""
     # 準備
     write_record(["/r/a.md"])
+    unwritable(state_dir, 0o555)
     payload = hook_payload("SessionStart", source="compact")
     # 実行
     completed = subprocess.run(
