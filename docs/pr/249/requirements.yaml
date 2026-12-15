@@ -64,6 +64,26 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/interface/IF-122-9.py.yaml
+    change: 制約の「フックの圧縮の前の削除」を「圧縮の後」に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+  - page: docs/scenario/SC-122-14.yaml
+    change: success_guarantee の「圧縮の前と同じく」を「圧縮の後」に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+  - page: docs/er/ER-122-2.yaml
+    change: 既読の記録と案内済みの記録の deletion の時期を「圧縮の後」に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+  - page: docs/scenario/index.yaml
+    change: SC-122-11 の行の概要の時期を「圧縮の後」に修正する（README.md も同じ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
 scope_out:
   - item: 自動の圧縮が続くセッションで、圧縮のたびに既読の記録が破棄されて止まり続ける事象
     reason: 圧縮のたびに再び案内する件数を抑える設計と、全文でない結果を記録しない理由の伝え方は要望に含まれない。破棄の時期のずれ（#246 の 2）はこの作業 PR で修正する
