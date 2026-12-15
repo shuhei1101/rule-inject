@@ -685,6 +685,108 @@ flows:
       - '既読の履歴に、`method: mcp`・`tool: mcp__docs__search_docs` で `location` が `python`・`typescript` のルールの場所の行が 1 行ずつあり、`go` の行が無い'
       - 標準出力が空
     test: test_normal_when_read_tool_array_contained
+  - name: 正常系（参照するツールの結果が返却済み）
+    summary: '`read_tool` に一致しても、結果に返却済みの文書があれば記録せず、既読にしなかったことを記載する'
+    setup:
+      - name: Mock
+        description: なし（フックを子プロセスとして起動し、標準入力へ JSON を指定する）
+      - name: 索引
+        description: 正常系（参照するツールと引数で読む）と同じエントリを 1 つ持つ
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: '`tool_input` は正常系（参照するツールと引数で読む）と同じ。`tool_response` は、`- id: python` などの `- ` で始まるメタデータの行と空行と `（この会話で返却済み）` だけを、属性を持たない `<document>` で包んだ文字列を `result` に持つ JSON の文字列'
+        notes: project-index の `search_docs` が同じ会話で同じバージョンの本文を返却済みのときの形式
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant IDX as 索引
+
+        CC->>P: 標準入力（MCP のツール名・引数・結果）
+        P->>P: 結果から文書を取り出す（返却済みの文書がある）
+        P->>IDX: read_tool に一致するエントリを選ぶ
+        P->>P: 返却済みのため一致したエントリを記録しない
+        P-->>CC: additionalContext（既読にしなかった場所と理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルが作られていない
+      - 既読の履歴ファイルが作られていない
+      - '`additionalContext` にルールの場所と、結果に本文が無いため既読にしなかったことが載っている'
+      - 終了コードが `0`
+    test: test_normal_when_read_tool_result_already_returned
+  - name: 正常系（read_byの結果が返却済み）
+    summary: '`read_by` に該当しても、結果に返却済みの文書があれば記録しない'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 正常系（MCPのツールで読む）と同じエントリを 1 つ持つ
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: '`tool_name`・`tool_input` は正常系（MCPのツールで読む）と同じ。`tool_response` は正常系（参照するツールの結果が返却済み）と同じ返却済みの文書'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant IDX as 索引
+
+        CC->>P: 標準入力（MCP のツール名・引数・結果）
+        P->>P: 結果から文書を取り出す（返却済みの文書がある）
+        P->>IDX: read_by に該当するエントリを選ぶ
+        P->>P: 返却済みのため該当したエントリを記録しない
+        P-->>CC: additionalContext（既読にしなかった場所と理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルが作られていない
+      - 既読の履歴ファイルが作られていない
+      - '`additionalContext` にルールの場所が載っている'
+      - 終了コードが `0`
+    test: test_normal_when_read_by_result_already_returned
+  - name: 正常系（本文のある文書と返却済みの文書が混ざる）
+    summary: 結果に返却済みの文書があっても、`scope` が `full` の文書の場所は記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 2 つのルールの場所を持つエントリを 1 つずつ持ち、2 つ目には正常系（参照するツールと引数で読む）と同じ `read_tool` を記載する
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: '`tool_input` は 2 つ目の `read_tool` に一致する引数。`tool_response` は 1 つ目のルールを `<document path="{1 つ目の場所}" scope="full">` で包んだ本文と、正常系（参照するツールの結果が返却済み）と同じ返却済みの文書'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant ST as 記録ファイル
+
+        CC->>P: 標準入力（MCP のツール名・引数・結果）
+        P->>P: scope が full の文書の場所を選ぶ
+        P->>P: 返却済みの文書があるため read_tool の一致では記録しない
+        P->>ST: 1 つ目のルールの場所とハッシュを追記する
+        P-->>CC: additionalContext（2 つ目のルールを既読にしなかったこと）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルに 1 つ目のルールの場所の行だけがある
+      - '`additionalContext` に 2 つ目のルールの場所が載っている'
+      - 終了コードが `0`
+    test: test_normal_when_full_and_returned_documents_mixed
 lead: Read・Bash・MCP のツールで全体を読んだルールの場所を本文のハッシュと一緒に既読として記録するフックを定め、既読の判定を修正するときに参照する。
 idempotent: true
 side_effects: そのセッションの既読の記録ファイルへルールの場所と本文のハッシュを 1 行ずつ追記し、既読の履歴ファイルへ同じ場所の行を 1 行ずつ追記する
@@ -783,16 +885,19 @@ constraints:
     constraint: '`read_tool` の `tool` がツールの完全名と同じで、`args`（JSON のオブジェクト）に記載した全てのキーが `tool_input` の最上位にあり、値が JSON の値として該当するときに一致とする。オブジェクトは同じキーの集合を持ち（キーの順は問わない）キーごとの値が該当し、配列は `args` の配列の要素が全て `tool_input` の配列のどれかの要素に該当する（順と、`tool_input` の配列の余分な要素は問わない。入れ子の配列も同じ）ときに該当する。文字列・数値・真偽値・`null` は等しいときに該当し、真偽値と数値は区別する。`tool_input` が `args` に無いキーを持っていても一致とする。`args` を持たない `read_tool` は、ツールの完全名が同じなら一致とする。`optional_args` は照合に使用しない（省いても、違う値でも一致とする）'
     notes: 'パターンでなく値で比べる（`*`・`re:` も文字どおりの値）。Claude Code が既定値の引数を加えて呼んでも既読にするため、`tool_input` の余分なキーは問わない。案内された複数のルールを 1 回の呼び出しで参照してもそれぞれを既読にするため、配列は要素を含むかで比べる（`values: ["a", "b"]` の呼び出しは `values: ["b"]` の `args` に一致する）'
   - item: 文面の原本
-    constraint: '`additionalContext` の文面（既読にできなかった通知・既読の履歴に書き込めなかった通知・設定ファイルが読めない通知・想定外の例外の通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
+    constraint: '`additionalContext` の文面（既読にできなかった通知・既読の履歴に書き込めなかった通知・返却済みの文書のため既読にしなかった通知・設定ファイルが読めない通知・想定外の例外の通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
+  - item: 返却済みの文書
+    constraint: 結果の中の全ての文字列の値から取り出した、閉じタグ `</document>` までそろった `<document>`（属性の有無を問わない）のうち、`- ` で始まる行と空行を除いた中身が `（この会話で返却済み）` だけのもの。結果に返却済みの文書が 1 つでもあるときは、`read_by` と `read_tool` の一致では記録せず、一致したルールの場所を `additionalContext` に記載する。`scope` が `full` の文書の場所は記録する
+    notes: 書式の原本はガイド『MCPの結果の書式』の `## 既読にならない結果`。返却済みの文書がどのルールに該当するかは結果から決められないため、呼び出しの一致で選んだルールをまとめて記録しない。圧縮の後は既読の記録と project-index の返却済みの記録が同じ時期に削除されるため（[圧縮の後の通知](id:IF-122-15)）、本文のある文書と返却済みの文書が混ざるのは、どちらかの削除が失敗したときだけ
 identifier: record_read
 response:
   - name: '`hookSpecificOutput.hookEventName`'
     type: Literal['PostToolUse']
     description: フックの種類
-    notes: 既読の記録か既読の履歴に書き込めなかったときだけ出力する
+    notes: 既読の記録か既読の履歴に書き込めなかったときと、返却済みの文書のため既読にしなかったルールがあるときだけ出力する
   - name: '`hookSpecificOutput.additionalContext`'
     type: str
-    description: 既読にできなかったルールの場所と理由、または既読にはしたが既読の履歴に書き込めなかったルールの場所と理由
+    description: 既読にできなかったルールの場所と理由、既読にはしたが既読の履歴に書き込めなかったルールの場所と理由、または結果に本文が無いため既読にしなかったルールの場所
     constraints: 10,000 字以内
 notes:
   対象外のツール: 組み込みの Grep は matcher に含めない。一致した行だけを返却し、ルールの本文全体を読んだことにならないため、既読にはしない（案内はルール案内が行う）。Bash の `grep` も同じ理由で、既読にするのは全体を出す読むコマンド（`cat` / `bat` / `less` / `more`）だけにする
@@ -802,6 +907,6 @@ notes:
     | Read | 索引に載ったルールの場所と同じパス（解決後の絶対パス）だけ。全体を読んだときだけ記録する（制約「Read の全体の判定」） |
     | Bash | 索引に載ったルールの場所と同じパス（解決後の絶対パス）だけ |
     | MCP のツール（結果に書式に従う文書が 1 つでもある） | `scope` が `full` の文書の場所のうち、索引に載ったルールの場所と同じものだけ（制約「MCP の結果の文書」） |
-    | MCP のツール（結果に書式に従う文書が無い） | `read_by` のどれか 1 つの要素の `tools` にツールの完全名が該当し、その要素の `args` に記載した全てのキーの値が該当するエントリのルールの場所だけ |
-    | MCP のツール（上の 2 行に加えて） | `read_tool` に一致する呼び出し（制約「参照するツールの一致」）のエントリのルールの場所。結果の文書の有無・`scope`・`read_by` によらず記録する |
+    | MCP のツール（結果に書式に従う文書が無い） | `read_by` のどれか 1 つの要素の `tools` にツールの完全名が該当し、その要素の `args` に記載した全てのキーの値が該当するエントリのルールの場所だけ。結果に返却済みの文書があるときは記録しない |
+    | MCP のツール（上の 2 行に加えて） | `read_tool` に一致する呼び出し（制約「参照するツールの一致」）のエントリのルールの場所。結果の文書の有無・`scope`・`read_by` によらず記録する。結果に返却済みの文書があるときは記録しない（制約「返却済みの文書」） |
 test_file: tests/integration/plugin/test_record_read.py

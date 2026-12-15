@@ -6,10 +6,12 @@ entry:
   value: '`SessionStart` フック（timeout 1 秒）'
 flows:
   - name: 正常系
-    summary: 圧縮の後でなければ何も出力しない
+    summary: 圧縮の後でなければ、記録を削除せず何も出力しない
     setup:
       - name: Mock
         description: なし（フックを子プロセスとして起動し、標準入力へ JSON を指定する）
+      - name: 既読の記録
+        description: そのセッションの記録ファイルと案内済みの記録ファイルを配置する
       - name: 入力
         description: '`hook_event_name: SessionStart`、`source: startup`'
     flow: |-
@@ -26,19 +28,23 @@ flows:
 
       <!-- /map -->
     expected:
+      - 記録ファイルと案内済みの記録ファイルが残っている
       - 標準出力が空
       - 終了コードが `0`
     test: test_normal
-  - name: 正常系（圧縮の後に記録が残っている）
-    summary: 圧縮の後に記録ファイルが残っていれば、削除できなかったことを通知する
+  - name: 正常系（圧縮の後に記録を破棄する）
+    summary: 圧縮の後に、そのセッションの既読の記録ファイルと案内済みの記録ファイルだけを削除する
     setup:
       - name: Mock
         description: なし
       - name: 既読の記録
-        description: そのセッションの記録ファイルを配置する
-        notes: 圧縮の前に削除できなかった状態を作る
+        description: 対象のセッションと別のセッションの記録ファイルを 1 つずつ配置する
+      - name: 案内済みの記録
+        description: 対象のセッションと別のセッションの `{session_id}.guided.txt` を 1 つずつ配置する
+      - name: 既読の履歴
+        description: 対象のセッションの `{session_id}.history.jsonl` を 1 行の中身で配置する
       - name: 入力
-        description: '`source: compact`'
+        description: '`session_id` は対象のセッション、`source: compact`'
     flow: |-
       <!-- map -->
 
@@ -49,17 +55,21 @@ flows:
         participant ST as 記録ファイル
 
         CC->>S: 標準入力（SessionStart・source: compact）
-        S->>ST: 有無を確認する（残っている）
-        S-->>CC: additionalContext（削除できなかったこと）<br>終了コード 0
+        S->>ST: そのセッションの既読の記録ファイルを削除する
+        S->>ST: そのセッションの案内済みの記録ファイルを削除する
+        S-->>CC: 出力なし<br>終了コード 0
       ```
 
       <!-- /map -->
     expected:
-      - '`additionalContext` に記録を削除できなかったことと記録ファイル・ログの場所が載っている'
-      - '`additionalContext` に空で作ってから記載する決まりが載っていない'
+      - 対象のセッションの記録ファイルが無い
+      - 対象のセッションの案内済みの記録ファイルが無い
+      - 対象のセッションの既読の履歴ファイルが中身ごと残っている
+      - 別のセッションの記録ファイルと案内済みの記録ファイルが残っている
+      - 標準出力が空
       - 終了コードが `0`
-    test: test_normal_when_record_left_after_compact
-  - name: 正常系（圧縮の後に記録が残っていない）
+    test: test_normal_when_compact
+  - name: 正常系（圧縮の後に記録が無い）
     summary: 圧縮の後でも、記録ファイルが無ければ何も出力しない
     setup:
       - name: Mock
@@ -75,10 +85,9 @@ flows:
       sequenceDiagram
         participant CC as Claude Code
         participant S as 圧縮の後の通知
-        participant ST as 記録ファイル
 
         CC->>S: 標準入力（SessionStart・source: compact）
-        S->>ST: 有無を確認する（無い）
+        S->>S: 削除するファイルが無い
         S-->>CC: 出力なし<br>終了コード 0
       ```
 
@@ -87,15 +96,51 @@ flows:
       - 標準出力が空
       - 終了コードが `0`
     test: test_normal_when_no_record_after_compact
+  - name: 異常系（圧縮の後に記録を削除できない・通知する）
+    summary: 圧縮の後に記録ファイルを削除できないとき、削除できなかったことを通知する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 既読の記録
+        description: 対象のセッションの記録ファイルを配置し、フォルダを書き込み権限なし（`chmod 555`）にする
+      - name: ログのフォルダ
+        description: 設定ファイルの `global.log_dir` を書き込み権限の無い空のフォルダ（`chmod 555`）にする
+      - name: 入力
+        description: '`source: compact`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant S as 圧縮の後の通知
+        participant ST as 記録ファイル
+
+        CC->>S: 標準入力（SessionStart・source: compact）
+        S->>ST: 削除する（削除できない）
+        S->>S: ログに書き込めないため標準エラー出力へ出す
+        S-->>CC: additionalContext（削除できなかったこと）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`additionalContext` に記録を削除できなかったことと記録ファイル・ログの場所が載っている'
+      - '`additionalContext` に空で作ってから記載する決まりが載っていない'
+      - '標準エラー出力に `operation: delete_record` の 1 行がある'
+      - 記録ファイルが残っている
+      - 終了コードが `0`
+    test: test_error_when_record_undeletable
   - name: 異常系（設定ファイルが読めない・理由を記載する）
-    summary: 圧縮の後に設定ファイルが読めないとき、理由を通知する
+    summary: 圧縮の後に設定ファイルが読めないとき、何も削除せずに理由を通知する
     setup:
       - name: Mock
         description: なし
       - name: 設定ファイル
         description: '`RULE_INJECT_CONFIG` が実在しないパスを指す'
+      - name: 既読の記録
+        description: '`XDG_STATE_HOME` の既定の記録フォルダに、そのセッションの記録ファイルを配置する'
       - name: ログ
-        description: '`XDG_STATE_HOME` は空の一時フォルダを指す'
+        description: '`XDG_STATE_HOME` は一時フォルダを指す'
       - name: 入力
         description: '`hook_event_name: SessionStart`、`source: compact`'
     flow: |-
@@ -118,18 +163,19 @@ flows:
     expected:
       - '`additionalContext` に設定ファイルの場所と理由が載っている'
       - '`additionalContext` に空で作ってから記載する決まりが載っていない'
+      - 既定の記録フォルダの記録ファイルが残っている
       - '既定のログのフォルダのログに `operation: read_settings` の行が 1 行ある'
       - 終了コードが `0`
     test: test_error_when_settings_unreadable
   - name: 異常系（プロンプトファイルが読めない・出力しない）
-    summary: 圧縮の後に記録が残っていても、通知のプロンプトファイルが読めないときは何も出力せず、ログへ記録する
+    summary: 圧縮の後に記録を削除できず、通知のプロンプトファイルも読めないときは何も出力せず、ログへ記録する
     setup:
       - name: Mock
         description: なし（プラグインを一時のフォルダへコピーし、コピーのフックを子プロセスとして起動する）
       - name: プロンプトファイル
-        description: コピーの記録が残っている通知のプロンプトファイルを削除する
+        description: コピーの記録を削除できなかった通知のプロンプトファイルを削除する
       - name: 既読の記録
-        description: そのセッションの記録ファイルを配置する
+        description: そのセッションの記録ファイルを配置し、フォルダを書き込み権限なし（`chmod 555`）にする
       - name: 入力
         description: '`source: compact`'
     flow: |-
@@ -144,39 +190,42 @@ flows:
         participant LOG as ログ
 
         CC->>S: 標準入力（SessionStart・source: compact）
-        S->>ST: 有無を確認する（残っている）
+        S->>ST: 削除する（削除できない）
         S->>PF: 読む（無い）
-        S->>LOG: read_prompt を追記する
+        S->>LOG: delete_record と read_prompt を追記する
         S-->>CC: 出力なし<br>終了コード 0
       ```
 
       <!-- /map -->
     expected:
       - 標準出力が空
-      - 'ログに `operation: read_prompt` の行が 1 行あり、`path` が削除したプロンプトファイル'
+      - 'ログに `operation: delete_record` の行と `operation: read_prompt` の行（`path` が削除したプロンプトファイル）がある'
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable
-lead: 圧縮の後に始まったセッションへ、削除できずに残った既読の記録と設定ファイルが読めない理由を通知するフックの入出力を定め、圧縮の後の通知を修正するときに参照する。
+lead: 圧縮の後に始まったセッションの既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの入出力を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 idempotent: true
-side_effects: なし（既読の記録ファイルの有無を確認するだけ）
+side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイル（`{session_id}.txt`）と案内済みの記録ファイル（`{session_id}.guided.txt`）を削除する。片方を削除できなくてももう片方は削除する。既読の履歴ファイル（`{session_id}.history.jsonl`）は削除しない'
 response:
   - name: '`hookSpecificOutput.hookEventName`'
     type: Literal['SessionStart']
     description: フックの種類
   - name: '`hookSpecificOutput.additionalContext`'
     type: str
-    description: '`source: compact` で記録ファイルが残っているときは、「圧縮の前に既読の記録を削除できず、読んだことになっているルールが案内されないこと」と記録ファイル・ログの場所。`source: compact` で設定ファイルが読めないときは、設定ファイルの場所と理由'
+    description: '`source: compact` で記録ファイルを削除できなかったときは、「圧縮の後に既読の記録を削除できず、読んだことになっているルールが案内されないこと」と記録ファイル・ログの場所。`source: compact` で設定ファイルが読めないときは、設定ファイルの場所と理由'
     constraints: 10,000 字以内
     notes: 通知が無いときは、標準出力に何も出さない。新しいファイルの作り方の決まりは MCP サーバーの instructions（[サーバーの起動](id:IF-122-6)）で届ける
 exceptions:
   - name: なし（正常終了）
     condition: 終了コード 0 で終える
+  - name: OSError（記録を削除できない）
+    condition: '`source: compact` で、記録ファイルはあるが削除できない（権限など）'
+    notes: フックの中で捕まえ、ログへ `delete_record` を書き込み、`additionalContext` へ削除できなかったことを記載して終了コード 0 で終える。削除と通知を同じ処理で行うため、並列に走るほかのフックの順番に左右されない
   - name: Exception（想定外の例外）
-    condition: 記録ファイルの有無を確認するだけのため通常は起きない
+    condition: 上のどれにも該当しない例外
     notes: 最上位で捕まえ、ログへ `unexpected` を書き込んで終了コード 0 で終える
   - name: OSError / 書式の誤り（設定ファイルが読めない）
     condition: '`source: compact` で、`RULE_INJECT_CONFIG` が指すファイルが無い、または設定ファイル（指していなければ既定のパス）が読めない・書式に合わない・知らないキーか許す値の外の値を持つ'
-    notes: フックの中で捕まえ、削除できずに残った記録を確認せず、設定ファイルの場所と理由を記載し、既定のログのフォルダへ `read_settings` を書き込んで終了コード 0 で終える
+    notes: フックの中で捕まえ、既定値で動かさず何も削除せず、設定ファイルの場所と理由を記載し、既定のログのフォルダへ `read_settings` を書き込んで終了コード 0 で終える
   - name: PromptLoadError（プロンプトファイルが読めない）
     condition: '`source: compact` で出力する文面のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い・本文の変数を描画できない'
     notes: フックの中で捕まえ、何も出力せず、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
@@ -203,5 +252,5 @@ request:
     type: Literal['startup', 'resume', 'clear', 'compact']
     required: true
     description: セッションが始まったきっかけ
-    notes: '`compact` のときだけ、削除できずに残った既読の記録ファイルが無いかを確認する'
+    notes: '`compact` のときだけ、そのセッションの既読の記録と案内済みの記録を削除する。圧縮が進む間（PreCompact から圧縮の完了まで）に既読にした記録も含めて削除し、project-index の返却済みの記録の削除と同じ時期にする'
 test_file: tests/integration/plugin/test_work_rules.py

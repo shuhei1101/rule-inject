@@ -31,15 +31,18 @@ docs:
     status: todo
   - page: docs/guide/索引の書式.md
     new: false
-    change: '`### read_tool` の既読にする条件に、本文を返却しない結果を除くことを追加する。案 A なら `ツール:` の行に加わる引数を記載する'
+    change: '`### read_tool` の既読にする条件に、本文を返却しない結果を除くことを追加する'
     status: todo
   - page: docs/guide/コアコンセプト-ルールの案内.md
     new: false
-    change: 既読の記録の説明で、`read_tool` に一致する呼び出しを既読にする条件に本文を返却したことを加え、圧縮の後の読み直しで本文が返ることを記載する
+    change: 既読の記録の説明で、`read_tool` に一致する呼び出しを既読にする条件に本文を返却したことを加え、記録を捨てる時期を `PreCompact` から圧縮の後の `SessionStart` に修正する
     status: todo
   - page: docs/config/CFG-122-1.yaml
     new: false
     change: '`rules[].read_tool` の説明の既読にする条件を、本文を返却した呼び出しに修正する'
+    status: todo
+  - page: docs/guide/セットアップ.md
+    change: プラグインのフックの数と種類から `PreCompact` を除く
     status: todo
 scope_out:
   - item: 自動の圧縮が続くセッションで、圧縮のたびに既読の記録が破棄されて止まり続ける事象
