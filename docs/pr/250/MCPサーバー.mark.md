@@ -56,5 +56,16 @@
 
 結合テストの層は TL-2 の 1 つで、表は [プラグイン.mark.md](./プラグイン.mark.md) の `### 結合テストの実行範囲` に MCP サーバーの変更したファイルも含めて記載した。
 
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/integration/server/test_search_rules.py](https://github.com/shuhei1101/rule-inject/blob/7b671b7987c58108704f1b9b07a6301b0db00181/tests/integration/server/test_search_rules.py) | 全実行 | 変更 | ✅ | 7 テスト pass（`test_normal_when_tool_args_excluded` を追加）<br>`テスト結果/20261215212247_7b671b7_結合テスト.log` |
+| [tests/integration/server/test_list_rules.py](https://github.com/shuhei1101/rule-inject/blob/7b671b7987c58108704f1b9b07a6301b0db00181/tests/integration/server/test_list_rules.py) | 全実行 | 変更 | ✅ | 8 テスト pass（`test_normal_when_entry_has_exclude_args` を追加）<br>`テスト結果/20261215212247_7b671b7_結合テスト.log` |
+| [tests/integration/server/test_check_indexes.py](https://github.com/shuhei1101/rule-inject/blob/7b671b7987c58108704f1b9b07a6301b0db00181/tests/integration/server/test_check_indexes.py) | 全実行 | 変更 | ✅ | 18 テスト pass（`test_normal_when_exclude_args_tag_unused` を追加）<br>`テスト結果/20261215212247_7b671b7_結合テスト.log` |
+| [tests/integration/server/test_write_index_entry.py](https://github.com/shuhei1101/rule-inject/blob/7b671b7987c58108704f1b9b07a6301b0db00181/tests/integration/server/test_write_index_entry.py) | 全実行 | 変更 | ✅ | 17 テスト pass（`test_normal_when_exclude_args_written` を追加）<br>`テスト結果/20261215212247_7b671b7_結合テスト.log` |
+| [tests/integration/server/test_delete_index_entry.py](https://github.com/shuhei1101/rule-inject/blob/7b671b7987c58108704f1b9b07a6301b0db00181/tests/integration/server/test_delete_index_entry.py) | 全実行 | 実行のみ | ✅ | 11 テスト pass（索引の書き込みの回帰確認）<br>`テスト結果/20261215212247_7b671b7_結合テスト.log` |
+| [tests/integration/server/test_validate_entry.py](https://github.com/shuhei1101/rule-inject/blob/7b671b7987c58108704f1b9b07a6301b0db00181/tests/integration/server/test_validate_entry.py) | 全実行 | 実行のみ | ✅ | 10 テスト pass（`index_text` と索引の検査の回帰確認）<br>`テスト結果/20261215212247_7b671b7_結合テスト.log` |
+
 
 ドキュメント修正（公開ドキュメント `docs/guide/` の 3 ページ）には、規約『V字モデル』の対応表で関係する単体・結合テストが無い（テストの対象にならない利用者向けの説明のため）。
