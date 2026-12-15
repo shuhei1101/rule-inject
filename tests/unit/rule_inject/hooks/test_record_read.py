@@ -11,6 +11,7 @@ import pytest
 
 from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY
 from rule_inject.hooks.record_read import record_read
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.prompts import load_hook_prompt
 
 # 本文が `test` のルールの本文のハッシュ
@@ -578,7 +579,7 @@ def test_record_read_when_read_tool_result_returned(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -598,7 +599,7 @@ def test_record_read_when_read_tool_result_returned(
     result = record_read(payload, env)
     # 検証
     assert result is not None
-    assert result["hookSpecificOutput"]["additionalContext"] == load_hook_prompt(
+    assert result["hookSpecificOutput"].get("additionalContext", "") == load_hook_prompt(
         "returned-not-recorded", {"locations": str(rule_a)}
     )
     assert not (state_dir / f"{session_id}.txt").exists()
@@ -610,7 +611,7 @@ def test_record_read_when_read_by_result_returned(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -629,7 +630,7 @@ def test_record_read_when_read_by_result_returned(
     result = record_read(payload, env)
     # 検証
     assert result is not None
-    assert str(rule) in result["hookSpecificOutput"]["additionalContext"]
+    assert str(rule) in result["hookSpecificOutput"].get("additionalContext", "")
     assert not (state_dir / f"{session_id}.txt").exists()
     assert not (state_dir / f"{session_id}.history.jsonl").exists()
 
@@ -639,7 +640,7 @@ def test_record_read_when_full_and_returned_documents(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
@@ -668,7 +669,7 @@ def test_record_read_when_full_and_returned_documents(
     result = record_read(payload, env)
     # 検証
     assert result is not None
-    assert result["hookSpecificOutput"]["additionalContext"] == load_hook_prompt(
+    assert result["hookSpecificOutput"].get("additionalContext", "") == load_hook_prompt(
         "returned-not-recorded", {"locations": str(rule_b)}
     )
     assert read_lines(state_dir / f"{session_id}.txt") == [f"{rule_a}\t{HASH_TEST}"]
@@ -679,7 +680,7 @@ def test_record_read_when_unwritable_and_returned(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     unwritable: Callable[[Path, int], Path],
 ) -> None:
@@ -709,7 +710,7 @@ def test_record_read_when_unwritable_and_returned(
     result = record_read(payload, env)
     # 検証
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert context.startswith(load_hook_prompt("record-write-failure", {"locations": str(rule_a)}))
     assert context.endswith(
         "\n\n" + load_hook_prompt("returned-not-recorded", {"locations": str(rule_b)})

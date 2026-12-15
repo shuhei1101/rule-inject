@@ -5,16 +5,16 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY
 from rule_inject.hooks.work_rules import work_rules
+from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.prompts import load_hook_prompt
 
 
 def test_work_rules(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     write_record: Callable[[Sequence[str]], Path],
     write_guided: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -33,12 +33,12 @@ def test_work_rules(
 
 def test_work_rules_when_undeletable_after_compact(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     log_folder: Path,
     write_record: Callable[[Sequence[str]], Path],
     unwritable: Callable[[Path, int], Path],
-    read_logs_in: Callable[[Path], list[dict[str, Any]]],
+    read_logs_in: Callable[[Path], list[JsonObject]],
 ) -> None:
     """圧縮の後に削除できなかった記録を通知する（正常系）。"""
     # 準備
@@ -52,7 +52,7 @@ def test_work_rules_when_undeletable_after_compact(
     output = result["hookSpecificOutput"]
     assert output["hookEventName"] == "SessionStart"
     log_file = log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log"
-    assert output["additionalContext"] == load_hook_prompt(
+    assert output.get("additionalContext", "") == load_hook_prompt(
         "compact-leftover", {"record": str(record_file), "log": str(log_file)}
     )
     assert record_file.exists()
@@ -63,7 +63,7 @@ def test_work_rules_when_undeletable_after_compact(
 
 def test_work_rules_when_no_record_after_compact(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """圧縮の後でも記録が無ければ何も返却しない（正常系）。"""
     # 準備
@@ -76,11 +76,11 @@ def test_work_rules_when_no_record_after_compact(
 
 def test_work_rules_when_settings_unreadable_after_compact(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     xdg_state_home: Path,
     session_id: str,
     default_log_folder: Path,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonObject]],
 ) -> None:
     """圧縮の後に設定ファイルが読み込めなければ理由を通知する（正常系）。"""
     # 準備
@@ -93,7 +93,7 @@ def test_work_rules_when_settings_unreadable_after_compact(
     result = work_rules(payload, env)
     # 検証
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert context.startswith(load_hook_prompt(SETTINGS_FAILURE_SUMMARY))
     assert env["RULE_INJECT_CONFIG"] in context
     assert str(default_log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
@@ -105,7 +105,7 @@ def test_work_rules_when_settings_unreadable_after_compact(
 
 def test_work_rules_when_settings_unreadable_at_startup(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     default_log_folder: Path,
 ) -> None:
     """圧縮の後でなければ設定ファイルを読み込まない（正常系）。"""
@@ -121,7 +121,7 @@ def test_work_rules_when_settings_unreadable_at_startup(
 
 def test_work_rules_when_compact(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     write_record: Callable[[Sequence[str]], Path],
@@ -151,7 +151,7 @@ def test_work_rules_when_compact(
 
 def test_work_rules_when_session_id_invalid(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
 ) -> None:
     """session_id が形式に合わなければ何も削除しない（正常系）。"""
