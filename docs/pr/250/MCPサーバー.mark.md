@@ -1,0 +1,33 @@
+# MCP サーバー
+
+## 現状
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| ドキュメント | [docs/scenario/SC-122-12.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/scenario/SC-122-12.yaml) | 操作に該当するルールを検索する | 除外の条件にヒットした呼び出しの流れを追加する |
+| ドキュメント | [docs/scenario/SC-122-19.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/scenario/SC-122-19.yaml) | 索引のエントリを編集する | 除外の条件を書き込む流れを追加する |
+| ドキュメント | [docs/interface/IF-122-8.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/interface/IF-122-8.py.yaml) | ルールの検索 | ヒットする条件に除外の条件を追加する |
+| ドキュメント | [docs/interface/IF-122-2.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/interface/IF-122-2.py.yaml) | エントリの書き込み | 書き込めるキーに除外の条件を追加する |
+| ドキュメント | [docs/interface/IF-122-11.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/interface/IF-122-11.py.yaml) | 索引のチェック | 除外の条件の書式の違反を追加する |
+| ドキュメント | [docs/interface/IF-122-24.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/interface/IF-122-24.py.yaml) | 索引のエントリの検査 | `write_index_entry` と同じ判定に追従する |
+| ドキュメント | [docs/interface/IF-122-7.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/interface/IF-122-7.py.yaml) | ルールの一覧 | `entries[]` に除外の条件を追加する |
+| ドキュメント | [docs/module/MOD-122-8.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/module/MOD-122-8.py.yaml) | MCP サーバー / 索引のチェック / service.py | スキーマのチェックに追従する |
+| ドキュメント | [docs/module/MOD-122-12.py.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/docs/module/MOD-122-12.py.yaml) | MCP サーバー / エントリの編集 / service.py | 書き込むキーに追従する |
+| 実装 | [src/rule_inject/features/index/check/index.schema.yaml](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/src/rule_inject/features/index/check/index.schema.yaml) | 索引の JSON Schema | 除外の条件のキーを追加する |
+| 実装 | [src/rule_inject/features/index/edit/service.py](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/src/rule_inject/features/index/edit/service.py) | エントリの書き込み・削除 | `ENTRY_KEY_SPECS` から書き込むキーが決定する |
+| 実装 | [src/rule_inject/server/](https://github.com/shuhei1101/rule-inject/tree/e0622edac4e5fa1c3ad95386d21ad820ca09b019/src/rule_inject/server) | ツールの本体と応答の型 | `list_rules`・`search_rules` の応答のエントリに追従する |
+| テスト | [tests/unit/rule_inject/features/index/check/test_service.py](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/tests/unit/rule_inject/features/index/check/test_service.py) | スキーマのチェックの単体テスト | 除外の条件の違反のケースを追加する |
+| テスト | [tests/integration/server/test_write_index_entry.py](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/tests/integration/server/test_write_index_entry.py) | `write_index_entry` の結合テスト | 除外の条件を書き込むケースを追加する |
+| テスト | [tests/integration/server/test_check_indexes.py](https://github.com/shuhei1101/rule-inject/blob/e0622edac4e5fa1c3ad95386d21ad820ca09b019/tests/integration/server/test_check_indexes.py) | `check_indexes` の結合テスト | 除外の条件の違反を返却するケースを追加する |
+
+## 変更方針
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| スキーマ | 除外の条件のキーを `args` と同じ型でスキーマに追加する | - |
+| エントリの書き込み | `write_index_entry` の `entry` で除外の条件のキーを書き込める | `ENTRY_KEY_SPECS` に追加すれば書き込みに反映される |
+| 一覧・検索 | `list_rules` の `entries[]` に除外の条件を追加し、`search_rules` はプラグインと同じ照合で除外する | - |
+
+## テスト結果
+
+なし（テスト作成・実装で記入する）
