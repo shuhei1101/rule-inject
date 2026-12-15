@@ -28,6 +28,8 @@ class RuleEntry(BaseModel):
     exclude: list[str]
     tools: list[str]
     args: dict[str, list[str]]
+    # 索引に書き込んだままの `exclude_args`。記載しないエントリは空の辞書
+    exclude_args: dict[str, list[str]]
     on: list[Operation]
     read_by: list[RawReadBy]
     # 索引に書き込んだままの `read_tool`。記載しないエントリは None

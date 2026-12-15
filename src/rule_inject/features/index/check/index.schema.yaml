@@ -70,6 +70,10 @@ $defs:
         $ref: '#/$defs/arguments'
         title: 照合する引数
         description: '`tools` に該当した MCP のツールの引数に照合するパターン（引数のキー → パターンのリスト）。'
+      exclude_args:
+        $ref: '#/$defs/arguments'
+        title: 除外する引数
+        description: '`tools`・`args` に該当しても、引数のキーのどれか 1 つの全ての値がこのパターンに該当する呼び出しには照合しない（引数のキー → パターンのリスト）。'
       'on':
         $ref: '#/$defs/operations'
         title: 止める操作

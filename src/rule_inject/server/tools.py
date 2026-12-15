@@ -114,6 +114,7 @@ def _rule_entry(content: IndexContent, outcome: EntryOutcome, entry: IndexEntry)
         exclude=list(raw.get("exclude", [])),
         tools=list(raw.get("tools", [])),
         args=dict(raw.get("args", {})),
+        exclude_args=dict(raw.get("exclude_args", {})),
         on=[operation for operation in OPERATIONS if operation in entry.on],
         read_by=list(raw.get("read_by", [])),
         read_tool=raw.get("read_tool"),

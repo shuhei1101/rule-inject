@@ -42,6 +42,7 @@ ENTRY_KEY_SPECS: tuple[EntryKeySpec, ...] = (
     EntryKeySpec(name="exclude", kind="patterns"),
     EntryKeySpec(name="tools", kind="patterns"),
     EntryKeySpec(name="args", kind="args"),
+    EntryKeySpec(name="exclude_args", kind="args"),
     EntryKeySpec(name="on", kind="operations"),
     EntryKeySpec(name="read_by", kind="read_by"),
     EntryKeySpec(name="read_tool", kind="read_tool"),
@@ -52,6 +53,10 @@ ENTRY_KEYS: tuple[str, ...] = tuple(spec.name for spec in ENTRY_KEY_SPECS)
 # 値が文字列のリストのキー
 LIST_ENTRY_KEYS: tuple[str, ...] = tuple(
     spec.name for spec in ENTRY_KEY_SPECS if spec.kind in ("patterns", "operations")
+)
+# 値が引数の条件（キー → パターンのリストのブロックのマップ）のキー
+ARG_CONDITION_KEYS: tuple[str, ...] = tuple(
+    spec.name for spec in ENTRY_KEY_SPECS if spec.kind == "args"
 )
 # `read_by` の要素に許可するキー（`tools` は必須）
 READ_BY_KEYS = ("tools", "args")
@@ -86,6 +91,7 @@ class RawEntry(TypedDict, total=False):
     exclude: list[str]
     tools: list[str]
     args: dict[str, list[str]]
+    exclude_args: dict[str, list[str]]
     # `OPERATIONS` の値だけを読み込む
     on: list[str]
     read_by: list[RawReadBy]
@@ -94,7 +100,7 @@ class RawEntry(TypedDict, total=False):
     name: str
 
 
-# `args` のキーを、ドットの道筋と条件の木の `field` に分ける正規表現。該当しないキーは全体をドットの道筋として読む
+# `args`・`exclude_args` のキーを、ドットの道筋と条件の木の `field` に分ける正規表現。該当しないキーは全体をドットの道筋として読む
 TREE_KEY_PATTERN = re.compile(r"^(?P<path>[^\[\]]+)\[(?P<field>[^\[\]]+)\]$")
 
 
@@ -110,7 +116,7 @@ class MatchPattern:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ArgCondition:
-    """エントリの `args` の 1 キーと、その値に照合するパターン。"""
+    """エントリの `args`・`exclude_args` の 1 キーと、その値に照合するパターン。"""
 
     # 引数のキー。オブジェクトの子はドットで結ぶ（例 `filter.kind`・`filter[tags]`）
     key: str
@@ -165,6 +171,8 @@ class IndexEntry:
     tools: tuple[MatchPattern, ...]
     # MCP のツールの引数の条件。全てが該当するときだけエントリを照合する（空なら引数では絞らない）
     args: tuple[ArgCondition, ...]
+    # MCP のツールの引数の除外の条件。どれか 1 つに該当すればエントリを照合しない（空なら引数では除外しない）
+    exclude_args: tuple[ArgCondition, ...]
     # 止める操作
     on: frozenset[Operation]
     # そのルールを既読にする MCP のツールの呼び出しの条件。どれか 1 つに該当すれば既読にする（空なら MCP のツールでは既読にしない）

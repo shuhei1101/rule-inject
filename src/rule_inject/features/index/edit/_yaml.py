@@ -8,7 +8,12 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
-from rule_inject.features.index.types import LIST_ENTRY_KEYS, READ_TOOL_JSON_KEYS, READ_TOOL_KEYS
+from rule_inject.features.index.types import (
+    ARG_CONDITION_KEYS,
+    LIST_ENTRY_KEYS,
+    READ_TOOL_JSON_KEYS,
+    READ_TOOL_KEYS,
+)
 from rule_inject.shared.json_types import JsonValue
 
 # 1 行のフロー形式のリストを折り返さない行の長さ
@@ -82,10 +87,10 @@ def _read_tool(value: Mapping[str, JsonValue]) -> CommentedMap:
 
 def to_yaml_value(key: str, value: JsonValue) -> object:
     """ツールの引数の `entry` の値を、キーごとの書式を指定した round-trip の値にする。型の合わない値はそのまま返却する。"""
-    # 文字列のリストは 1 行のフロー形式、`args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ
+    # 文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ
     if key in LIST_ENTRY_KEYS and isinstance(value, list):
         return _flow_list(value)
-    if key == ARGS_KEY and isinstance(value, dict):
+    if key in ARG_CONDITION_KEYS and isinstance(value, dict):
         return _arguments(value)
     if key == READ_BY_KEY and isinstance(value, list):
         return CommentedSeq(_read_by_item(item) for item in value)
