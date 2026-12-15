@@ -12,7 +12,7 @@
 
 | 引数 | 型 | 必須 | 既定値 | 内容 |
 | --- | --- | --- | --- | --- |
-| `project_dir` | 文字列 | ✅ | - | プロジェクトの直下。絶対パス |
+| `project_dir` | 文字列 | ✓ | - | プロジェクトの直下。絶対パス |
 | `format` | `markdown` / `json` | - | `markdown` | 応答の形式。`json` は structuredContent と text に同じ JSON を入れる。`markdown` は同じ項目を Markdown の表で text に入れる |
 
 `format` は編集のツールと `delete_read_records` と管理のツールにはない。
@@ -166,8 +166,8 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 
 | 引数 | 型 | 必須 | 既定値 | 内容 |
 | --- | --- | --- | --- | --- |
-| `index` | 文字列 | ✅ | - | 書き込む索引の場所。絶対パスか `~` で始まるパス。設定ファイルで読む索引に限る |
-| `entry` | オブジェクト | ✅ | - | 書き込むキーと値。キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name`。`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る） |
+| `index` | 文字列 | ✓ | - | 書き込む索引の場所。絶対パスか `~` で始まるパス。設定ファイルで読む索引に限る |
+| `entry` | オブジェクト | ✓ | - | 書き込むキーと値。キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name`。`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る） |
 | `position` | 整数 | - | `rules` の末尾に新規作成する | 書き換えるエントリの位置。0 以上 |
 | `expected_rev` | 文字列 | - | なし | 書き換える前のエントリのバージョン。`position` を指定するときは必須 |
 | `remove_keys` | 文字列のリスト | - | キーを削除しない | エントリから削除するキー。`position` を指定するときだけ使用し、`entry` と同じキーは指定できない |
@@ -221,9 +221,9 @@ Claude Code の許可の設定で削除だけを止められるように、書�
 
 | 引数 | 型 | 必須 | 既定値 | 内容 |
 | --- | --- | --- | --- | --- |
-| `index` | 文字列 | ✅ | - | エントリを削除する索引の場所。`write_index_entry` の `index` と同じ |
-| `position` | 整数 | ✅ | - | 削除するエントリの位置。0 以上 |
-| `expected_rev` | 文字列 | ✅ | - | 削除するエントリのバージョン |
+| `index` | 文字列 | ✓ | - | エントリを削除する索引の場所。`write_index_entry` の `index` と同じ |
+| `position` | 整数 | ✓ | - | 削除するエントリの位置。0 以上 |
+| `expected_rev` | 文字列 | ✓ | - | 削除するエントリのバージョン |
 | `dry_run` | 真偽値 | - | `false` | 書き込まずに差分だけを返却するか |
 
 <!-- table: {"kind": "data"} -->
@@ -298,7 +298,7 @@ Claude Code の許可の設定で削除だけを止められるように、書�
 
 | 引数 | 型 | 必須 | 既定値 | 内容 |
 | --- | --- | --- | --- | --- |
-| `session_id` | 文字列 | ✅ | - | 既読の記録を削除するセッションの識別子。`get_read_records` の `session_id` と同じ |
+| `session_id` | 文字列 | ✓ | - | 既読の記録を削除するセッションの識別子。`get_read_records` の `session_id` と同じ |
 
 <!-- table: {"kind": "data"} -->
 
