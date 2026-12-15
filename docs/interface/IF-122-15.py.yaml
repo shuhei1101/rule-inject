@@ -202,6 +202,34 @@ flows:
       - 'ログに `operation: delete_record` の行と `operation: read_prompt` の行（`path` が削除したプロンプトファイル）がある'
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable
+  - name: 異常系（session_idの形式が違う・削除しない）
+    summary: 圧縮の後でも、`session_id` が形式に合わないときは何も削除しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 既読の記録
+        description: 記録フォルダの 1 つ上のフォルダに `x.txt` と `x.guided.txt` を配置する
+      - name: 入力
+        description: '`session_id: ../x`、`source: compact`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant S as 圧縮の後の通知
+
+        CC->>S: 標準入力（SessionStart・source: compact）
+        S->>S: session_id の形式を確認する（合わない）
+        S-->>CC: 出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録フォルダの 1 つ上のフォルダの `x.txt` と `x.guided.txt` が残っている
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_error_when_session_id_invalid
 lead: 圧縮の後に始まったセッションの既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの入出力を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 idempotent: true
 side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイル（`{session_id}.txt`）と案内済みの記録ファイル（`{session_id}.guided.txt`）を削除する。片方を削除できなくてももう片方は削除する。既読の履歴ファイル（`{session_id}.history.jsonl`）は削除しない'
@@ -240,7 +268,7 @@ constraints:
   - item: 設定ファイル
     constraint: '`source: compact` のときだけ、ルール案内の制約「設定ファイル」と同じく読む。使用するキーは `global.state_dir`・`global.log_dir`'
   - item: 文面の原本
-    constraint: '`additionalContext` の文面（記録が残っている通知・設定ファイルが読めない通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
+    constraint: '`additionalContext` の文面（記録を削除できなかった通知・設定ファイルが読めない通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。記録を削除できなかった通知は、今の記録が残っている通知の文面を「圧縮の後に既読の記録を削除できなかった」ことを伝える文面に変える。設定ファイルが読めない通知の描画した文面はプロンプトファイルへ移す前と同じ'
 identifier: work_rules
 request:
   - name: '`session_id`'
@@ -248,6 +276,7 @@ request:
     required: true
     description: 始まったセッションの識別子
     constraints: 1〜128 文字の英数字 / `_` / `-`
+    notes: 形式に合わない値のときは何も削除しない
   - name: '`source`'
     type: Literal['startup', 'resume', 'clear', 'compact']
     required: true
