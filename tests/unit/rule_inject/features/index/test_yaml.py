@@ -102,6 +102,55 @@ def test_parse_index_when_args_flow_map() -> None:
         parse_index(text)
 
 
+def test_parse_index_when_exclude_args() -> None:
+    """`exclude_args` のブロックのマップを読み込む（正常系）。"""
+    # 準備
+    text = (
+        "rules:\n"
+        "  - rule: ./a.md\n"
+        "    exclude_args:\n"
+        '      source: ["workspace-*"]\n'
+        "      filter[tags]:\n"
+        "        - draft\n"
+    )
+    # 実行
+    _, entries = parse_index(text)
+    # 検証
+    assert entries == [
+        {
+            "rule": "./a.md",
+            "exclude_args": {"source": ["workspace-*"], "filter[tags]": ["draft"]},
+        },
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param(
+            "rules:\n  - rule: ./a.md\n    exclude_args: {source: [a]}\n",
+            "3行目: exclude_args は続く行に",
+            id="flow_map",
+        ),
+        pytest.param(
+            "rules:\n  - rule: ./a.md\n    exclude_args:\n",
+            "3行目: exclude_args の値がありません",
+            id="empty",
+        ),
+        pytest.param(
+            "rules:\n  - rule: ./a.md\n    exclude_args:\n      source: [a]\n      source: [b]\n",
+            "5行目: exclude_args のキーが重複しています",
+            id="duplicated_key",
+        ),
+    ],
+)
+def test_parse_index_when_exclude_args_invalid(text: str, message: str) -> None:
+    """`exclude_args` の書式の誤りを拒む（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ValueError, match=message):
+        parse_index(text)
+
+
 def test_parse_index_when_read_by() -> None:
     """`read_by` のマップのリストを読む（正常系）。"""
     # 準備

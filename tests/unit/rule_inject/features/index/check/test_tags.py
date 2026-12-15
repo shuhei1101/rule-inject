@@ -62,6 +62,26 @@ def test_tag_patterns(index_text: Callable[..., str]) -> None:
     assert {p.rev for p in result} == {content.outcomes[0].rev}
 
 
+def test_tag_patterns_when_exclude_args(index_text: Callable[..., str]) -> None:
+    """除外の条件の tags のパターンも場所つきで集める（正常系）。"""
+    from rule_inject.features.index.check.tags import tag_patterns
+
+    # 準備
+    text = index_text(
+        "/r/a.md",
+        args={"filter[tags]": ["a"]},
+        exclude_args={"filter[tags]": ["b"]},
+    )
+    content = read_index_text(INDEX_PATH, text, {})
+    # 実行
+    result = tag_patterns([content])
+    # 検証
+    assert [(p.location, p.key, p.pattern.source) for p in result] == [
+        ("args", "filter[tags]", "a"),
+        ("exclude_args", "filter[tags]", "b"),
+    ]
+
+
 def test_tag_patterns_when_not_effective() -> None:
     """有効でないエントリは集めない（正常系）。"""
     from rule_inject.features.index.check.tags import tag_patterns

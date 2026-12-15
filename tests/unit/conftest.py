@@ -187,6 +187,7 @@ def index_text() -> Callable[..., str]:
         exclude: Sequence[str] = (),
         tools: Sequence[str] = (),
         args: Mapping[str, Sequence[str]] | None = None,
+        exclude_args: Mapping[str, Sequence[str]] | None = None,
         on: Sequence[str] | None = None,
         default_on: Sequence[str] | None = None,
         read_by: Sequence[Mapping[str, Any]] = (),
@@ -202,12 +203,13 @@ def index_text() -> Callable[..., str]:
             if values:
                 lines.append(f"    {key}:")
                 lines.extend(f'      - "{value}"' for value in values)
-        # 引数の条件は、キーごとにパターンのリストを並べたブロックのマップで記載する
-        if args:
-            lines.append("    args:")
-            for arg_key, patterns in args.items():
-                lines.append(f"      {arg_key}:")
-                lines.extend(f'        - "{pattern}"' for pattern in patterns)
+        # 引数の条件と除外の条件は、キーごとにパターンのリストを並べたブロックのマップで記載する
+        for key, conditions in (("args", args), ("exclude_args", exclude_args)):
+            if conditions:
+                lines.append(f"    {key}:")
+                for arg_key, patterns in conditions.items():
+                    lines.append(f"      {arg_key}:")
+                    lines.extend(f'        - "{pattern}"' for pattern in patterns)
         if on is not None:
             lines.append(f"    on: [{', '.join(on)}]")
         # 既読にする呼び出しは、`tools` のリストと任意の `args` のマップを持つ要素のブロックのリストで記載する
@@ -237,6 +239,7 @@ def make_entry() -> Callable[..., Any]:
         exclude: Sequence[str] = (),
         tools: Sequence[str] = (),
         args: Mapping[str, Sequence[str]] | None = None,
+        exclude_args: Mapping[str, Sequence[str]] | None = None,
         on: Sequence[Operation] = ("read", "write", "mcp"),
         read_by: Sequence[Mapping[str, Any]] = (),
         read_tool: Any = None,
@@ -269,6 +272,7 @@ def make_entry() -> Callable[..., Any]:
             exclude=tuple(_pattern(source) for source in exclude),
             tools=tuple(_pattern(source) for source in tools),
             args=_arg_conditions(args),
+            exclude_args=_arg_conditions(exclude_args),
             on=frozenset(on),
             read_by=tuple(
                 ReadByCondition(

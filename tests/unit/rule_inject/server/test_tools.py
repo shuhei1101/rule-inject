@@ -261,6 +261,8 @@ def test_list_rules_when_every_entry_key(
         '    tools: ["mcp__docs__*"]\n'
         "    args:\n"
         "      kind: [rule]\n"
+        "    exclude_args:\n"
+        '      source: ["workspace-*"]\n'
         "    on: [read, write]\n"
         "    read_by:\n"
         "      - tools: [mcp__docs__get_doc]\n"
@@ -282,5 +284,6 @@ def test_list_rules_when_every_entry_key(
     assert set(RuleEntry.model_fields) - {"index", "position", "rev"} == set(ENTRY_KEYS) - {
         "enabled"
     }
+    assert entry["exclude_args"] == {"source": ["workspace-*"]}
     assert entry["read_by"] == [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}]
     assert entry["read_tool"] == {"tool": "mcp__docs__search_docs", "args": '{"q": "a"}'}
