@@ -5,9 +5,13 @@ from __future__ import annotations
 import socket
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import FakeDevDocs, RunningServer
+
 
 # 位置 0 は `src/app.py` に該当し、位置 1・2・3 はどのファイルにも該当せず、位置 4 は無効
 FIVE_ENTRIES = (
@@ -412,8 +416,8 @@ def test_normal_when_tag_pattern_unused(
 def test_normal_when_exclude_args_tag_unused(
     project_dir: Path,
     make_index: Callable[..., Path],
-    start_fake_dev_docs: Callable[..., Any],
-    running_server: Callable[..., Any],
+    start_fake_dev_docs: Callable[..., FakeDevDocs],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`exclude_args` のタグのパターンも、project-index の使用されているタグに照らして返却する（正常系）。"""
     # 準備

@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult
 
 from rule_inject.features.index import load_indexes
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
+
 
 LONG_GLOB = "**/" + "x" * 80 + "/*.py"
 UNREAD_REV = "000000000000"
@@ -514,8 +518,8 @@ def test_normal_when_entry_name_written(
 def test_normal_when_exclude_args_written(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """位置で指したエントリに `exclude_args` を記載し、フックの読み取りで除外の条件として読める（正常系）。"""
     # 準備
@@ -537,7 +541,7 @@ def test_normal_when_exclude_args_written(
     )
     # 検証
     assert index.read_text(encoding="utf-8") == (
-        head + '    exclude_args:\n      source: ["workspace-*"]\n' + tail
+        head + "    exclude_args:\n      source: [workspace-*]\n" + tail
     )
     loaded = load_indexes([str(index)], {})
     assert loaded.failures == ()

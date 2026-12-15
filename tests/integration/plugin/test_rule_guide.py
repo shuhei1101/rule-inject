@@ -683,7 +683,7 @@ MCP_EXCLUDE_ENTRY = {
 def test_normal_when_mcp_args_excluded(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`tools` に該当しても、`exclude_args` のパターンに引数の値が該当する MCP のツールの呼び出しでは案内しない（正常系）。"""
     # 準備
@@ -701,7 +701,7 @@ def test_normal_when_mcp_args_excluded(
 def test_normal_when_mcp_args_partly_excluded(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`exclude_args` のキーの値が配列で、除外のパターンに該当しない要素を 1 つでも含む呼び出しは止める（正常系）。"""
     # 準備
@@ -723,7 +723,7 @@ def test_normal_when_mcp_args_partly_excluded(
 def test_normal_when_exclude_args_key_absent(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`exclude_args` のキーを引数に持たない呼び出しは除外せずに止める（正常系）。"""
     # 準備
@@ -751,8 +751,8 @@ def test_normal_when_exclude_args_key_absent(
 def test_normal_when_exclude_args_untraceable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
-    tool_input: dict[str, Any],
+    hook_payload: Callable[..., dict[str, object]],
+    tool_input: dict[str, object],
 ) -> None:
     """`exclude_args` のキーの道筋をたどれない値を含む呼び出しは除外せずに止める（正常系）。"""
     # 準備
@@ -776,7 +776,7 @@ def test_normal_when_exclude_args_untraceable(
 def test_normal_when_exclude_args_tree_or_other_field(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`exclude_args` の `{道筋}[{field}]` のキーで、条件の木の `or` に `field` の違う枝を持つ呼び出しは除外せずに止める（正常系）。"""
     # 準備
@@ -811,7 +811,7 @@ def test_normal_when_exclude_args_tree_or_other_field(
 def test_normal_when_exclude_args_regex(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`re:` で始まる `exclude_args` のパターンを正規表現の部分一致で照合し、該当する呼び出しでは案内せず、該当しない呼び出しは止める（正常系）。"""
     # 準備

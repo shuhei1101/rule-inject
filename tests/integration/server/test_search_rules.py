@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
+
 
 SEARCH_PATH = "/p/src/a.py"
 
@@ -84,7 +88,7 @@ def test_normal_when_tool_args_excluded(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """ツール名に該当しても、引数が `exclude_args` に該当するエントリは返却しない（正常系）。"""
     # 準備
