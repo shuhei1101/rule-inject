@@ -18,7 +18,6 @@ from rule_inject.features.record.service import (
     delete_record,
     is_valid_session_id,
     read_record,
-    record_exists,
 )
 from rule_inject.features.record.types import ReadMethod
 from rule_inject.shared.errors import (
@@ -226,22 +225,6 @@ def test_delete_record_when_undeletable(
     # 実行・検証
     with pytest.raises(RecordDeleteError):
         delete_record(state_dir, session_id)
-
-
-def test_record_exists(
-    state_dir: Path,
-    session_id: str,
-    write_record: Callable[[Sequence[str]], Path],
-) -> None:
-    """記録ファイルの有無を返却する（正常系）。"""
-    # 準備
-    write_record(["/r/a.md"])
-    # 実行
-    with_record = record_exists(state_dir, session_id)
-    without_record = record_exists(state_dir, "other-session")
-    # 検証
-    assert with_record is True
-    assert without_record is False
 
 
 def test_sweep_records(

@@ -8,7 +8,7 @@ functions:
     title: 圧縮の後の通知の処理
     container: hooks/work_rules.py
     usecase: 圧縮で既読の記録が捨てられる
-    summary: 圧縮の後に、削除できずに残った記録か設定ファイルが読めない理由を通知する
+    summary: 圧縮の後に、そのセッションの既読の記録と案内済みの記録を削除し、削除できなかった記録か設定ファイルが読めない理由を通知する
     kind: フック
     scope: public
     inherits: HookHandler
@@ -25,20 +25,20 @@ functions:
         description: 環境変数
     returns:
       type: HookOutput | None
-      description: 通知があれば additionalContext にその通知。無ければ `None`（`run_hook` は何も出力しない）
+      description: 削除できなかった記録か設定ファイルが読めない理由の通知があれば additionalContext にその通知。無ければ `None`（`run_hook` は何も出力しない）
     unit_tests:
       - name: test_work_rules
         case: 正常
-        summary: 圧縮の後でなければ何も返却しない
-        condition: '`source: startup`'
+        summary: 圧縮の後でなければ記録を削除せず、何も返却しない
+        condition: '`source: startup`。そのセッションの記録ファイルと案内済みの記録ファイルがある'
         mock: なし
-        expected: '`None`'
-      - name: test_work_rules_when_record_left_after_compact
+        expected: '`None`。記録ファイルと案内済みの記録ファイルが残る'
+      - name: test_work_rules_when_undeletable_after_compact
         case: 正常
-        summary: 圧縮の後の削除できずに残った記録を通知する
-        condition: '`source: compact` で記録ファイルがある'
+        summary: 圧縮の後に削除できなかった記録を通知する
+        condition: '`source: compact` で記録ファイルがあり、記録フォルダを書き込み権限なし（`chmod 555`）。`XDG_STATE_HOME` は一時フォルダ'
         mock: なし
-        expected: additionalContext が `LEFTOVER_NOTICE` に記録ファイルとログの場所を入れた文だけ
+        expected: additionalContext が `LEFTOVER_NOTICE` に記録ファイルとログの場所を入れた文だけ。記録ファイルが残り、ログに `delete_record` が 1 行
       - name: test_work_rules_when_no_record_after_compact
         case: 正常
         summary: 圧縮の後でも記録が無ければ何も返却しない
@@ -48,23 +48,37 @@ functions:
       - name: test_work_rules_when_settings_unreadable_after_compact
         case: 正常
         summary: 圧縮の後に設定ファイルが読み込めなければ理由を通知する
-        condition: '`source: compact`。`RULE_INJECT_CONFIG` が実在しないファイルを指す。`XDG_STATE_HOME` は一時フォルダ'
+        condition: '`source: compact`。`RULE_INJECT_CONFIG` が実在しないファイルを指す。`XDG_STATE_HOME` は一時フォルダで、既定の記録フォルダにそのセッションの記録ファイルがある'
         mock: なし
-        expected: additionalContext が `SETTINGS_FAILURE_SUMMARY` で始まり、設定ファイルの場所と理由・ログの場所を含む。ログに `read_settings` が 1 行
+        expected: additionalContext が `SETTINGS_FAILURE_SUMMARY` で始まり、設定ファイルの場所と理由・ログの場所を含む。ログに `read_settings` が 1 行。記録ファイルが残る
       - name: test_work_rules_when_settings_unreadable_at_startup
         case: 正常
         summary: 圧縮の後でなければ設定ファイルを読み込まない
         condition: '`source: startup`。`RULE_INJECT_CONFIG` が実在しないファイルを指す。`XDG_STATE_HOME` は一時フォルダ'
         mock: なし
         expected: '`None`。ログのファイルが無い'
+      - name: test_work_rules_when_compact
+        case: 正常
+        summary: 圧縮の後にそのセッションの既読の記録と案内済みの記録だけを削除する
+        condition: '`source: compact`。そのセッションの記録ファイル・案内済みの記録ファイル・既読の履歴ファイルと、別のセッションの記録ファイルと案内済みの記録ファイル'
+        mock: なし
+        expected: '`None`。そのセッションの記録ファイルと案内済みの記録ファイルが無く、既読の履歴ファイルと別のセッションのファイルが残る'
+      - name: test_work_rules_when_session_id_invalid
+        case: 正常
+        summary: session_id が形式に合わなければ何も削除しない
+        condition: '`source: compact`、`session_id: ../x`。記録フォルダの 1 つ上のフォルダに `x.txt` と `x.guided.txt`'
+        mock: なし
+        expected: '`None`。`x.txt` と `x.guided.txt` が残る'
     process: |-
-      1. `source` が `compact` でないか、session_id の形式に合わなければ、設定ファイルを読み込まずに `None` を返却する
-      2. `load_settings(env)` で設定を読み込む。SettingsReadError なら `settings_failure_notice` でログ（`read_settings`）へ記録し、その通知を additionalContext で返却する
-      3. `record_exists(settings.state_dir, session_id)` が真なら `LEFTOVER_NOTICE`（記録ファイルと `settings.log_dir` の場所）を additionalContext で返却する。偽なら `None` を返却する
-lead: 圧縮の後に、削除できずに残った既読の記録と設定ファイルが読めない理由を通知するフックの処理を定め、圧縮の後の通知を修正するときに参照する。
+      1. `source` が `compact` でないか、session_id の形式に合わなければ、設定ファイルを読み込まず、何も削除せずに `None` を返却する
+      2. `load_settings(env)` で設定を読み込む。SettingsReadError なら `settings_failure_notice` でログ（`read_settings`）へ記録し、その通知を additionalContext で返却する（何も削除しない）
+      3. `delete_record`・`delete_guided` の順に、`settings.state_dir` のそのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する（既読の履歴ファイルは削除しない）。RecordDeleteError はログ（`delete_record`、`path` は削除できなかったファイル）へ書き込み、削除できなかったファイルの場所を集めて、もう片方の削除を続ける
+      4. 削除できなかったファイルがあれば `LEFTOVER_NOTICE`（`record` にその場所を `, ` でつないだ文字列、`log` に `settings.log_dir` のその日のログの場所）を additionalContext で返却する。無ければ `None` を返却する
+    side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する'
+lead: 圧縮の後に既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの処理を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 constants:
   - name: LEFTOVER_NOTICE
     title: 残った既読の記録の通知
     container: hooks/work_rules.py
-    summary: 圧縮の後に削除できずに残った既読の記録を通知する文面のプロンプトの名前（変数 `record`・`log`）。文面として指すときは `load_hook_prompt` で描画した本文を指す
+    summary: 圧縮の後に削除できなかった既読の記録を通知する文面のプロンプトの名前（変数 `record`・`log`）。文面として指すときは `load_hook_prompt` で描画した本文を指す
     value: '`"compact-leftover"`'

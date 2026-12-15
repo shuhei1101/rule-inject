@@ -27,7 +27,6 @@ class Component(StrEnum):
 
     RULE_GUIDE = "rule_guide"
     RECORD_READ = "record_read"
-    DISCARD_READ = "discard_read"
     WORK_RULES = "work_rules"
     SWEEP_READ = "sweep_read"
     SEARCH_GUIDE = "search_guide"

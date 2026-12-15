@@ -50,19 +50,6 @@
       }
     ],
 
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "_description": "圧縮の前に、そのセッションの既読の記録を捨てる",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" discard_read",
-            "timeout": 1
-          }
-        ]
-      }
-    ],
-
     "SessionStart": [
       {
         "hooks": [

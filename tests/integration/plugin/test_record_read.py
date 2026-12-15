@@ -10,6 +10,8 @@ from typing import Any
 
 import pytest
 
+from rule_inject.shared.json_types import JsonObject
+
 # 本文が `# 規約\n`（1 行）のルールの本文のハッシュ
 HASH_RULE = "sha256:2bd9e5f1266128992c621bc85f433d4ab35c1307ec01c91c7e1efef9068d0fa8"
 # 1 行のルールを先頭から最後まで読んだ Read の結果
@@ -718,4 +720,129 @@ def test_error_when_prompt_unreadable(
     assert "write_record" in [entry["operation"] for entry in logged]
     prompt_paths = [entry["path"] for entry in logged if entry["operation"] == "read_prompt"]
     assert prompt_paths == [str(removed)]
+    assert completed.returncode == 0
+
+
+# 同じ会話で本文を返却済みの文書（メタデータの行と返却済みのマーカーだけを持つ）を `result` に持つ結果
+RETURNED_RESPONSE = json.dumps(
+    {"result": "<document>\n- id: python\n- kind: rule\n\n（この会話で返却済み）\n</document>"}
+)
+
+
+def test_normal_when_read_tool_result_already_returned(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    read_tool_index: tuple[Path, Path],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """`read_tool` に一致しても、結果に返却済みの文書があれば記録せず、既読にしなかったことを記載する（正常系）。"""
+    # 準備
+    index, rule = read_tool_index
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={
+            "sections": ["命名"],
+            "view": "full",
+            "filter": {"values": ["python"], "op": "eq", "field": "id"},
+        },
+        tool_response=RETURNED_RESPONSE,
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index)
+    # 検証
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    assert str(rule) in context
+    assert "結果に本文が無いため" in context
+    assert "既読にしませんでした" in context
+    assert "本文を返却させる指定で呼び直してください" in context
+    assert completed.returncode == 0
+
+
+def test_normal_when_read_by_result_already_returned(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """`read_by` に該当しても、結果に返却済みの文書があれば記録しない（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = make_index(
+        index_text(
+            {
+                "rule": str(rule),
+                "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"id": ["python"]}}],
+            }
+        )
+    )
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__get_doc",
+        tool_input={"id": "python"},
+        tool_response=RETURNED_RESPONSE,
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index)
+    # 検証
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    assert str(rule) in context
+    assert completed.returncode == 0
+
+
+def test_normal_when_full_and_returned_documents_mixed(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    state_dir: Path,
+    session_id: str,
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """結果に返却済みの文書があっても、`scope` が `full` の文書の場所は記録する（正常系）。"""
+    # 準備
+    full_rule = rule_file("markdown.md")
+    returned_rule = rule_file("python.md")
+    index = make_index(
+        index_text(
+            {"rule": str(full_rule), "paths": ["**/*.md"]},
+            {
+                "rule": str(returned_rule),
+                "read_tool": {
+                    "tool": "mcp__docs__search_docs",
+                    "args": '{"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}',
+                },
+            },
+        )
+    )
+    markdown = (
+        f'<document path="{full_rule}" scope="full"># 規約</document>\n'
+        "<document>\n- id: python\n- kind: rule\n\n（この会話で返却済み）\n</document>"
+    )
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__search_docs",
+        tool_input={
+            "sections": ["命名"],
+            "view": "full",
+            "filter": {"values": ["python", "markdown"], "op": "eq", "field": "id"},
+        },
+        tool_response=json.dumps({"result": markdown}),
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index)
+    # 検証
+    assert read_lines(state_dir / f"{session_id}.txt") == [f"{full_rule}\t{HASH_RULE}"]
+    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    assert str(returned_rule) in context
+    assert str(full_rule) not in context
     assert completed.returncode == 0

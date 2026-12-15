@@ -1,0 +1,93 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: changed
+    detail: ツールの結果に本文が無い（この会話で返却済み）ときは、索引の read_tool に一致しても既読にしない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: run_only
+    detail: '案内の ツール: の行は変えない（案 A のとき）が、既読の判定と破棄の時期の変更が壊しうる'
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: none
+    detail: '検索結果の案内の ツール: の行は変えない（案 A のとき）'
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: 止められたルールを参照してから再試行して通る流れは変わらないが、既読の判定と案内の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-11.yaml
+    impact: changed
+    detail: 既読の記録を圧縮の前でなく圧縮の完了の後に破棄し、圧縮が進む間に既読にした記録も未読に戻す（案 A のとき）
+    depends_on: []
+docs:
+  - page: docs/guide/MCPの結果の書式.md
+    new: false
+    change: '`## 既読にならない結果` に、本文を含まない返却済みの結果は `read_tool`・`read_by` に一致しても既読にならないことを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/索引の書式.md
+    new: false
+    change: '`### read_tool` の既読にする条件に、本文を返却しない結果を除くことを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/コアコンセプト-ルールの案内.md
+    new: false
+    change: 既読の記録の説明で、`read_tool` に一致する呼び出しを既読にする条件に本文を返却したことを加え、記録を捨てる時期を `PreCompact` から圧縮の後の `SessionStart` に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/config/CFG-122-1.yaml
+    new: false
+    change: '`rules[].read_tool` の説明の既読にする条件を、本文を返却した呼び出しに修正する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/セットアップ.md
+    change: プラグインのフックの数と種類から `PreCompact` を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/設定ファイル.md
+    change: 案内済みの記録と既読の履歴の削除の時期を、圧縮の前から圧縮の後に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/guide/MCPツール.md
+    change: '`delete_read_records` の削除が同じになるフックの削除を、圧縮の前から圧縮の後に修正する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:02.265761+00:00'
+  - page: docs/interface/IF-122-9.py.yaml
+    change: 制約の「フックの圧縮の前の削除」を「圧縮の後」に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+  - page: docs/scenario/SC-122-14.yaml
+    change: success_guarantee の「圧縮の前と同じく」を「圧縮の後」に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+  - page: docs/er/ER-122-2.yaml
+    change: 既読の記録と案内済みの記録の deletion の時期を「圧縮の後」に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+  - page: docs/scenario/index.yaml
+    change: SC-122-11 の行の概要の時期を「圧縮の後」に修正する（README.md も同じ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:03:07.812012+00:00'
+scope_out:
+  - item: 自動の圧縮が続くセッションで、圧縮のたびに既読の記録が破棄されて止まり続ける事象
+    reason: 圧縮のたびに再び案内する件数を抑える設計と、全文でない結果を記録しない理由の伝え方は要望に含まれない。破棄の時期のずれ（#246 の 2）はこの作業 PR で修正する
+    plan: '#246'
+  - item: project-index が圧縮の後に返却済みの記録を削除する処理の修正
+    reason: 原因の調査で、project-index の削除は圧縮のたびに有効だったと分かった（要件の `## 原因の調査`）。修正するものが無い
+    plan: none

@@ -14,6 +14,16 @@ constants:
     container: features/document/service.py
     summary: 開きタグの属性の名前と、二重引用符で囲んだ値
     value: '`([A-Za-z_][A-Za-z0-9_-]*)="([^"]*)"`'
+  - name: RETURNED_MARK
+    title: 返却済みのマーカー
+    container: features/document/service.py
+    summary: 同じ会話で本文を返却済みの文書が、本文の代わりに持つ 1 行
+    value: '`"（この会話で返却済み）"`'
+  - name: METADATA_PREFIX
+    title: メタデータの行の頭
+    container: features/document/service.py
+    summary: 返却済みの文書の判定で、中身から除く行の頭
+    value: '`"- "`'
 functions:
   - name: extract_documents
     title: 結果の文書の取り出し
@@ -35,7 +45,7 @@ functions:
       1. 値を深さ優先でたどる
          - オブジェクトの場合、文字列の `path` と `scope` を両方持てば文書にし、続けて全ての値をたどる
          - 配列の場合、要素を順にたどる
-         - 文字列の場合、JSON として解釈し、オブジェクトか配列になればそれをたどる。読み込めないか、それ以外の値になれば、文字列のまま `TAG_PATTERN` にヒットするタグを先頭から順に読み込み、開きタグを追加し、閉じタグで直近の開きタグと組にする（組む開きタグが無い閉じタグはスキップする）。組のうち別の組の内側に無いものを開きタグの順に取り、開きタグの `ATTRIBUTE_PATTERN` に `path` と `scope` を両方持つものを文書にする
+         - 文字列の場合、JSON として解釈し、オブジェクトか配列になればそれをたどる。読み込めないか、それ以外の値になれば、文字列のまま `TAG_PATTERN` にヒットするタグを先頭から順に読み込み、開きタグを追加し、閉じタグで直近の開きタグと組にする（組む開きタグが無い閉じタグはスキップする）。組のうち別の組の内側に無いものを開きタグの順に取り、開きタグの `ATTRIBUTE_PATTERN` に `path` と `scope` を両方持ち、中身が `has_returned_document` の 3 の返却済みの文書に該当しないものを文書にする
          - それ以外の値は文書にしない
       2. 見つけた順に返却する
     unit_tests:
@@ -93,4 +103,73 @@ functions:
         condition: 閉じた `<document path="a.md" scope="full">` の本文に、閉じた `<document path="b.md" scope="full">…</document>` を含む文字列
         mock: なし
         expected: '`a.md` の 1 件'
+      - name: test_extract_documents_when_returned
+        case: 正常
+        summary: 中身が返却済みのマーカーだけの `<document>` は、属性を持っていても数えない
+        condition: '中身が `- id: a` の行と `（この会話で返却済み）` だけの閉じた `<document path="a.md" scope="full">` と、本文を持つ閉じた `<document path="b.md" scope="full">` を並べた文字列'
+        mock: なし
+        expected: '`b.md` の 1 件'
+  - name: has_returned_document
+    title: 返却済みの文書の有無
+    container: features/document/service.py
+    usecase: ルールを読んだことが記録される
+    summary: MCP のツールの結果に、本文の代わりに返却済みのマーカーだけを持つ文書があるかを返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: response
+        type: object
+        required: true
+        passing: positional
+        description: PostToolUse の `tool_response`（文字列・オブジェクト・配列・それ以外）
+    returns:
+      type: bool
+      description: 返却済みの文書が 1 つでもあれば `True`
+    process: |-
+      1. `extract_documents` と同じ順で値を深さ優先でたどる。オブジェクトは全ての値、配列は要素をたどり、文字列は JSON として解釈してオブジェクトか配列になればそれをたどる
+      2. JSON として読み込めない文字列は、`extract_documents` と同じく `TAG_PATTERN` で開きタグと閉じタグを組にし、別の組の内側に無い組を取る（属性の有無を問わない）
+      3. 組の開きタグと閉じタグの間の中身から、`METADATA_PREFIX` で始まる行と空白だけの行を除き、残りが `RETURNED_MARK` の 1 行だけの組があれば `True` を返却する
+      4. 見つからなければ `False` を返却する
+    unit_tests:
+      - name: test_has_returned_document
+        case: 正常
+        summary: メタデータの行と返却済みのマーカーだけの文書を見つける
+        condition: '属性を持たない閉じた `<document>` に、`- id: python`・`- version: abc123` の行と空行と `（この会話で返却済み）` を入れた文字列'
+        mock: なし
+        expected: 'True'
+      - name: test_has_returned_document_when_json_string
+        case: 正常
+        summary: JSON の値の文字列から返却済みの文書を見つける
+        condition: 上の文書を `result` に持つ JSON の文字列
+        mock: なし
+        expected: 'True'
+      - name: test_has_returned_document_when_attributes
+        case: 正常
+        summary: 属性を持つ文書も判定する
+        condition: '`<document path="a.md" scope="full">` の中身が返却済みのマーカーだけの文字列'
+        mock: なし
+        expected: 'True'
+      - name: test_has_returned_document_when_body
+        case: 正常
+        summary: 本文を持つ文書は返却済みにしない
+        condition: 閉じた `<document>` に、メタデータの行と、返却済みのマーカーと、本文の行 `# Python` を入れた文字列
+        mock: なし
+        expected: 'False'
+      - name: test_has_returned_document_when_unclosed
+        case: 正常
+        summary: 閉じタグの無い文書は数えない
+        condition: 閉じタグの無い `<document>` の後に返却済みのマーカーだけが続く文字列
+        mock: なし
+        expected: 'False'
+      - name: test_has_returned_document_when_not_container
+        case: 正常
+        summary: 文字列・オブジェクト・配列でなければ文書は無い
+        condition: '`None` と `1`'
+        mock: なし
+        expected: どちらも False
 lead: MCP のツールの結果をたどって文書の場所と範囲を取り出す関数を定め、MCP で受け取った文書を既読にする処理を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `has_returned_document`・`RETURNED_MARK`・`METADATA_PREFIX`（返却済みの文書の有無） | 返却済み・本文が無い・document・SEEN | `extract_documents`（`path`・`scope` を持つ文書だけを返却する） | 別に新規作成する（`extract_documents` は属性の無い文書を返却しない。値のたどり方とタグの組み方は `extract_documents` と共通の内部の関数にする） |

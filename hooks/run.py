@@ -65,7 +65,7 @@ def _report_old_python(hook_name: str) -> int:
             log_file.write(line + "\n")
     except OSError:
         print(line, file=sys.stderr)
-    # additionalContext を持てる出来事にだけ通知する（PreCompact などは黙って終える）
+    # additionalContext を持てる出来事にだけ通知する（それ以外の出来事は黙って終える）
     # sweep_read・start_server は同じ SessionStart の work_rules が通知するため、通知を重ねない
     if event in NOTICE_EVENTS and hook_name not in SILENT_HOOKS:
         output = {

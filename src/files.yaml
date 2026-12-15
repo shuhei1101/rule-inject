@@ -228,18 +228,6 @@ files:
     related:
       - to: MOD-122-24
         type: implements
-  - path: rule_inject/hooks/discard_read.py
-    name: 既読の記録の破棄
-    description: 圧縮の前（PreCompact）に、そのセッションの既読の記録と案内済みの記録を削除し、圧縮後に案内を再度受ける仕組みを修正するときに参照する。
-    tags:
-      - topic:フック
-      - topic:既読の記録
-      - tool:claude-code
-    related:
-      - to: MOD-122-25
-        type: implements
-      - to: IF-122-18
-        type: implements
   - path: rule_inject/hooks/record_read.py
     name: 既読の記録
     description: Read・Bash・MCP のツールでルールの本文を全体に読んだとき（PostToolUse）にその場所を既読として記録し、既読の判定を修正するときに参照する。
@@ -312,7 +300,7 @@ files:
         type: implements
   - path: rule_inject/hooks/work_rules.py
     name: 圧縮の後の通知
-    description: 圧縮の後に始まったセッション（SessionStart）へ、削除できずに残った既読の記録と設定ファイルが読めない理由を通知し、圧縮の後の通知を修正するときに参照する。
+    description: 圧縮の後に始まったセッション（SessionStart）で既読の記録と案内済みの記録を削除し、削除できなかった記録と設定ファイルが読めない理由を通知して、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
     tags:
       - topic:フック
       - tool:claude-code

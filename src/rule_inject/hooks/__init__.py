@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Literal
 
 from rule_inject.hooks._runner import HookHandler, HookOutput, UnexpectedNotifier, run_hook
-from rule_inject.hooks.discard_read import discard_read
 from rule_inject.hooks.fill_config import fill_config
 from rule_inject.hooks.record_read import record_read
 from rule_inject.hooks.rule_guide import guide_rules
@@ -68,7 +67,6 @@ HOOK_SPECS: tuple[HookSpec, ...] = (
         handle=search_guide,
         on_unexpected=_notice_of("PostToolUse", "unexpected-search-guide"),
     ),
-    HookSpec(component=Component.DISCARD_READ, handle=discard_read, on_unexpected=_silent),
     HookSpec(component=Component.WORK_RULES, handle=work_rules, on_unexpected=_silent),
     HookSpec(component=Component.SWEEP_READ, handle=sweep_read, on_unexpected=_silent),
     HookSpec(component=Component.START_SERVER, handle=start_server, on_unexpected=_silent),

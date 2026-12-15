@@ -1,0 +1,43 @@
+$ uv run pytest -v tests/integration/plugin/test_record_read.py tests/integration/plugin/test_work_rules.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-record-reread-returned-rules-after-compact/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-record-reread-returned-rules-after-compact
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 31 items
+
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_read_tool PASSED [  3%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_bash PASSED [  6%]
+tests/integration/plugin/test_record_read.py::test_normal_when_not_rule PASSED [  9%]
+tests/integration/plugin/test_record_read.py::test_error_when_record_unwritable PASSED [ 12%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_tool PASSED [ 16%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_not_matched PASSED [ 19%]
+tests/integration/plugin/test_record_read.py::test_normal_when_rule_is_url PASSED [ 22%]
+tests/integration/plugin/test_record_read.py::test_error_when_history_unwritable PASSED [ 25%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_partially PASSED [ 29%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_document PASSED [ 32%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_json_item PASSED [ 35%]
+tests/integration/plugin/test_record_read.py::test_normal_when_mcp_document_unclosed PASSED [ 38%]
+tests/integration/plugin/test_record_read.py::test_error_when_settings_unreadable PASSED [ 41%]
+tests/integration/plugin/test_record_read.py::test_normal_when_entry_disabled PASSED [ 45%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_entry_disabled PASSED [ 48%]
+tests/integration/plugin/test_record_read.py::test_normal_when_bash_entry_disabled PASSED [ 51%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_read_tool_call PASSED [ 54%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_args_unmatched[sections_differ] PASSED [ 58%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_args_unmatched[sections_missing] PASSED [ 61%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_array_contained PASSED [ 64%]
+tests/integration/plugin/test_record_read.py::test_error_when_prompt_unreadable PASSED [ 67%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_result_already_returned PASSED [ 70%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_result_already_returned PASSED [ 74%]
+tests/integration/plugin/test_record_read.py::test_normal_when_full_and_returned_documents_mixed PASSED [ 77%]
+tests/integration/plugin/test_work_rules.py::test_normal PASSED          [ 80%]
+tests/integration/plugin/test_work_rules.py::test_normal_when_compact PASSED [ 83%]
+tests/integration/plugin/test_work_rules.py::test_normal_when_no_record_after_compact PASSED [ 87%]
+tests/integration/plugin/test_work_rules.py::test_error_when_record_undeletable PASSED [ 90%]
+tests/integration/plugin/test_work_rules.py::test_error_when_settings_unreadable PASSED [ 93%]
+tests/integration/plugin/test_work_rules.py::test_error_when_prompt_unreadable PASSED [ 96%]
+tests/integration/plugin/test_work_rules.py::test_error_when_session_id_invalid PASSED [100%]
+
+============================== 31 passed in 2.04s ==============================
+exit=0

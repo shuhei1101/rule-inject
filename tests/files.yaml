@@ -6,19 +6,6 @@ files:
       - topic:テスト補助
       - topic:フック
       - tool:pytest
-  - path: integration/plugin/test_discard_read.py
-    name: 既読の記録の破棄フックの結合テスト
-    description: 既読の記録の破棄のフックを子プロセスとして起動し、標準入力の JSON から出力までを確認する結合テストで、既読の記録の破棄のフックを修正したときに実行する。
-    tags:
-      - topic:フック
-      - topic:既読の記録
-      - tool:claude-code
-      - tool:pytest
-    related:
-      - to: src/rule_inject/hooks/discard_read.py
-        type: tests
-      - to: IF-122-18
-        type: see_also
   - path: integration/plugin/test_migrate_settings.py
     name: 設定の移し替えの結合テスト
     description: 設定の移し替えのコマンドを子プロセスとして起動し、出力と終了コードを確認する結合テストで、設定の移し替えを修正したときに実行する。
@@ -445,16 +432,6 @@ files:
       - tool:pytest
     related:
       - to: src/rule_inject/features/record/service.py
-        type: tests
-  - path: unit/rule_inject/hooks/test_discard_read.py
-    name: 既読の記録の破棄の単体テスト
-    description: 既読の記録の破棄の振る舞いを確認する単体テストで、既読の記録の破棄を修正したときに実行する。
-    tags:
-      - topic:フック
-      - topic:既読の記録
-      - tool:pytest
-    related:
-      - to: src/rule_inject/hooks/discard_read.py
         type: tests
   - path: unit/rule_inject/hooks/test_init.py
     name: フックの登録の単体テスト

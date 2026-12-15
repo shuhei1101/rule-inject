@@ -35,7 +35,6 @@
 | [プラグイン / フック / rule_guide.py](./MOD-122-27.py.yaml) | ルール案内（PreToolUse） |
 | [プラグイン / フック / record_read.py](./MOD-122-26.py.yaml) | 既読の記録（PostToolUse） |
 | [プラグイン / フック / search_guide.py](./MOD-122-29.py.yaml) | 検索結果の案内（PostToolUse） |
-| [プラグイン / フック / discard_read.py](./MOD-122-25.py.yaml) | 既読の記録の破棄（PreCompact） |
 | [プラグイン / フック / sweep_read.py](./MOD-122-31.py.yaml) | 既読の記録の掃除（SessionStart） |
 | [プラグイン / フック / work_rules.py](./MOD-122-32.py.yaml) | 圧縮の後の通知（SessionStart） |
 | [プラグイン / フック / start_server.py](./MOD-122-30.py.yaml) | サーバーの起動の補助（SessionStart） |

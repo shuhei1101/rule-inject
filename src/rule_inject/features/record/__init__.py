@@ -15,7 +15,6 @@ from rule_inject.features.record.service import (
     read_guided,
     read_history,
     read_record,
-    record_exists,
     sweep_records,
 )
 from rule_inject.features.record.types import (
@@ -46,6 +45,5 @@ __all__ = [
     "read_guided",
     "read_history",
     "read_record",
-    "record_exists",
     "sweep_records",
 ]

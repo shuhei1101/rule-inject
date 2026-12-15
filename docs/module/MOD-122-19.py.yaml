@@ -212,34 +212,6 @@ functions:
         mock: なし
         expected: RecordDeleteError
         exception: ファイルはあるが削除できない
-  - name: record_exists
-    title: 記録の有無
-    container: features/record/service.py
-    usecase: 共通
-    summary: そのセッションの記録ファイルがあるかを返却する（圧縮の後の削除できずに残った記録の確認に使用する）
-    kind: 関数
-    scope: public
-    args:
-      - name: state_dir
-        type: Path
-        required: true
-        passing: positional
-        description: 記録フォルダ
-      - name: session_id
-        type: str
-        required: true
-        passing: positional
-        description: 形式を確認した session_id
-    returns:
-      type: bool
-      description: あれば True
-    unit_tests:
-      - name: test_record_exists
-        case: 正常
-        summary: 有無を返却する
-        condition: 記録ファイルがあるセッションと無いセッション
-        mock: なし
-        expected: True と False
   - name: sweep_records
     title: 既読の掃除
     container: features/record/service.py
