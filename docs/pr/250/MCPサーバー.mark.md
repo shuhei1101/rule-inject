@@ -52,5 +52,9 @@
 
 `test_to_yaml_value_when_every_entry_key` のデータと、`test_format.py` の `RuleEntry` のデータに `exclude_args` を追加した（設計書 MOD-122-11 の条件が `ENTRY_KEYS` の全てのキーを書き出すことと、MOD-122-44 の `RuleEntry.exclude_args` が必須の項目のため）。
 
+### 結合テストの実行範囲
+
+結合テストの層は TL-2 の 1 つで、表は [プラグイン.mark.md](./プラグイン.mark.md) の `### 結合テストの実行範囲` に MCP サーバーの変更したファイルも含めて記載した。
+
 
 ドキュメント修正（公開ドキュメント `docs/guide/` の 3 ページ）には、規約『V字モデル』の対応表で関係する単体・結合テストが無い（テストの対象にならない利用者向けの説明のため）。
