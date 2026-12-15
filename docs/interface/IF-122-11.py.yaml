@@ -502,6 +502,40 @@ flows:
       - '`violations` に `location` が `rules[0].read_tool.args` の違反と理由が載っている'
       - '`hook_error` が `None`'
     test: test_normal_when_read_tool_violates_schema
+  - name: 正常系（除外の条件のタグのパターンが使用中のどのタグにも該当しない）
+    summary: '`exclude_args` のタグのパターンも、project-index の使用されているタグに照らして返却する'
+    setup:
+      - name: Mock
+        description: タグのパターンが使用中のどのタグにも該当しないフローと同じ偽の project-index
+      - name: 設定ファイル
+        description: タグのパターンが使用中のどのタグにも該当しないフローと同じ
+      - name: 索引
+        description: '`tools: ["*search_docs"]` と `exclude_args: {"filter[tags]": ["pyhton", "python"]}` のエントリを 1 つ持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as check_indexes
+        participant IDX as 索引
+        participant DD as project-index
+
+        C->>IF: project_dir
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: 読めた
+        IF->>IF: 有効なエントリの [tags] のキーのパターンを集める
+        IF->>DD: search_docs（source *・group_by tags）
+        DD-->>IF: groups
+        IF->>IF: パターンを返ったタグと正規化したタグに照合する
+        IF-->>C: unused_tag_patterns・tag_check
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`unused_tag_patterns` に、位置 0 の `location` が `exclude_args`・`key` が `filter[tags]`・`pattern` が `pyhton` の行が `rev` つきで載っている'
+      - '`python` のパターンは載っていない'
+    test: test_normal_when_exclude_args_tag_unused
 lead: プロジェクトで読み込む索引ごとに、読めない理由・スキーマの違反・ルールの無いエントリ・使用されていないタグを返却するツールを定め、索引のチェックを修正するときに参照する。
 identifier: check_indexes
 idempotent: true
@@ -626,7 +660,7 @@ response:
   - name: indexes[].unused_tag_patterns[].location
     type: str
     description: パターンを記載した条件の場所
-    example: '`args` / `read_by[1].args`'
+    example: '`args` / `exclude_args` / `read_by[1].args`'
   - name: indexes[].unused_tag_patterns[].key
     type: str
     description: パターンを記載したキー
@@ -695,7 +729,7 @@ constraints:
     notes: フックが読めない索引はどのエントリも案内に使用されないため、その理由だけを返却する
   - item: 索引の JSON Schema
     constraint: 索引のキーと値の範囲を JSON Schema 2020-12 で記載した YAML を `jsonschema` で照らす。違反は全て並べる
-    notes: 'Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）。配置場所はモジュール構成が決める。`read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、`{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない'
+    notes: 'Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）。配置場所はモジュール構成が決める。`read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、`{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない。`exclude_args` は `args` と同じ Schema にする'
   - item: 索引の中の場所
     constraint: キーは `.`、リストの要素は `[位置]` で結ぶ（例 `rules[0].read_by[1].tools`）。最上位の違反は `$`
   - item: ルールの場所の実在
@@ -720,7 +754,7 @@ constraints:
     constraint: '`cursor` を指定したときは、`cursor` の最後のファイルより後のファイルから辿り、`cursor` のまだ該当していないエントリだけを照合する。確認するエントリの一覧（索引・位置・`rev`）のハッシュが `cursor` と違うときは、`cursor` を使用せず最初のファイルから辿る'
     notes: 索引が書き換わると、前の呼び出しで該当したエントリが変わりうるため。再度呼び出すまでの間に増えたファイルのうち、辿り終えた位置より前のものは照合しない
   - item: 使用されていないタグのパターン
-    constraint: '`global` と `project` の全ての索引の有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）の `args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす。パターンはフックと同じ照合（glob・正規表現）で、返ったタグそのものか、NFKC と `casefold` で正規化したタグのどちらかに該当すれば使用されているとし、どれにも該当しないものを返却する'
+    constraint: '`global` と `project` の全ての索引の有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）の `args`・`exclude_args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす。パターンはフックと同じ照合（glob・正規表現）で、返ったタグそのものか、NFKC と `casefold` で正規化したタグのどちらかに該当すれば使用されているとし、どれにも該当しないものを返却する'
     notes: 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。記載する時点で、まだ文書に付けていないタグを指すことがあるため。ドットの道筋のキー（`filter.tags`）はタグとみなさない
   - item: project-index への問い合わせ
     constraint: '確認するパターンが 1 つ以上あるときだけ、1 回の呼び出しにつき 1 回、`global.dev_docs_url` の project-index の `search_docs` を `source: "*"`・`group_by: "tags"`・`format: "json"`・`cwd: project_dir` で呼び、`groups[].value` を使用されているタグとする。接続できない・待ち時間の上限を超えた・`isError` が `true` のときと、`total_count` が 0（`project_dir` から読める配信元が無いか文書が無い。`groups` のキー自体が返らない）のときは、ツールのエラーにせず `tag_check.state` を `skipped` にして理由を記載する'

@@ -1413,6 +1413,106 @@ flows:
       - 'ログに `operation: read_prompt` の行が 1 行あり、`path` が削除したプロンプトファイル'
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable_non_blocking
+  - name: 正常系（MCPのツールの引数が除外の条件に該当する）
+    summary: '`tools`・`args` に該当しても、`exclude_args` のパターンに引数の値が該当する MCP のツールの呼び出しでは案内しない'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`tools: ["mcp__*__write_docs"]` と、`exclude_args` に `source: ["workspace-*"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        notes: '`on` を記載しない（`default_on` の既定で `mcp` を含む）'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: mcp__docs__write_docs`、`tool_input` は `{source: "workspace-1"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（MCP のツール名・引数）
+        H->>IDX: 読む
+        H->>H: 引数が除外の条件に該当するためエントリを除外する
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_normal_when_mcp_args_excluded
+  - name: 正常系（除外の条件に該当しない要素を含む配列）
+    summary: '`exclude_args` のキーの値が配列で、除外のパターンに該当しない要素を 1 つでも含む呼び出しは止める'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 除外の条件に該当するフローと同じ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: mcp__docs__write_docs`、`tool_input` は `{source: ["knowledge", "workspace-1"]}`'
+        notes: 2 つ目の要素だけが除外のパターンに該当する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（MCP のツール名・引数）
+        H->>IDX: 読む
+        H->>H: 除外の条件に全ての要素が該当しないためエントリを選ぶ
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` にルールの場所が載っている'
+    test: test_normal_when_mcp_args_partly_excluded
+  - name: 正常系（除外の条件のキーが引数に無い）
+    summary: '`exclude_args` のキーを引数に持たない呼び出しは除外せずに止める'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 除外の条件に該当するフローと同じ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: mcp__docs__write_docs`、`tool_input` は `{id: "doc-1"}`'
+        notes: '`source` のキーが無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（MCP のツール名・引数）
+        H->>IDX: 読む
+        H->>H: 除外の条件のキーが無いためエントリを選ぶ
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` にルールの場所が載っている'
+    test: test_normal_when_exclude_args_key_absent
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録は読むだけ）
@@ -1463,7 +1563,7 @@ request:
     required: false
     default: なし（引数では照合しない）
     description: MCP のツールの引数
-    notes: '`mcp__*` のとき、エントリの `args` と照合する。オブジェクトの子はドットで結んだキーで指す。`{道筋}[{field}]` のキーは、道筋の値を条件の木として、その中の条件を指す'
+    notes: '`mcp__*` のとき、エントリの `args`・`exclude_args` と照合する。オブジェクトの子はドットで結んだキーで指す。`{道筋}[{field}]` のキーは、道筋の値を条件の木として、その中の条件を指す'
 request_example: |-
   ```json
   {
@@ -1551,10 +1651,10 @@ constraints:
     constraint: 止めない案内（`additionalContext`）に記載したルールの場所を `{state_dir}/{session_id}.guided.txt` に 1 行ずつ追記し、次からはその場所を止めない案内に記載しない。止める案内（`permissionDecisionReason`）に並べた場所は記録しない
     notes: 書式は ER 図「既読の記録」の案内済みの記録。止める案内は読むまで毎回出す。案内文の長さに収まらず記載しなかった場所は記録しない
   - item: 引数の照合
-    constraint: '`tools` に該当したエントリのうち `args` を持つものは、記載した全てのキーの値がどれかのパターンに該当するときだけ該当とする。キーが引数に無いとき・値がオブジェクトのときは該当としない。値が配列のとき、およびドット区切りのキーの途中が配列のときは要素ごとにたどり、どれか 1 つが該当すれば該当とする。文字列以外のスカラーは JSON の表記（`true`・`null`・`1.5`）で文字列にして照合する'
-    notes: '`args` は MCP のツールの呼び出しにだけ照合する'
+    constraint: '`tools` に該当したエントリのうち `args` を持つものは、記載した全てのキーの値がどれかのパターンに該当するときだけ該当とする。キーが引数に無いとき・値がオブジェクトのときは該当としない。値が配列のとき、およびドット区切りのキーの途中が配列のときは要素ごとにたどり、どれか 1 つが該当すれば該当とする。文字列以外のスカラーは JSON の表記（`true`・`null`・`1.5`）で文字列にして照合する。`exclude_args` を持つエントリは、記載したキーのどれか 1 つの値が除外のパターンに該当するときは該当としない。キーが引数に無いとき・値がオブジェクトのとき・たどった値が 0 件のときは、そのキーで除外しない。値が配列のとき（ドット区切りのキーの途中の配列と、条件の木の `values` を含む）は、たどった全ての要素がどれかのパターンに該当するときだけ除外する'
+    notes: '`args`・`exclude_args` は MCP のツールの呼び出しにだけ照合する。`exclude_args` の配列を全ての要素で判定するのは、除外の対象ではない値を一緒に指す呼び出しで、その値に当てはまるルールを案内から落とさないため（[配列の値の照合の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928336501)）'
   - item: パターンの正規表現
-    constraint: '`paths`・`exclude`・`tools`・`args` のパターンのうち `re:` で始まるものは、残りを正規表現として部分一致（`re.search`）で照合する。それ以外は glob のまま照合する。正規表現は索引を読むときにコンパイルし、コンパイルできないパターンを持つエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・パターン・理由を記載し、ログへ `read_index` を書き込む'
+    constraint: '`paths`・`exclude`・`tools`・`args`・`exclude_args` のパターンのうち `re:` で始まるものは、残りを正規表現として部分一致（`re.search`）で照合する。それ以外は glob のまま照合する。正規表現は索引を読むときにコンパイルし、コンパイルできないパターンを持つエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・パターン・理由を記載し、ログへ `read_index` を書き込む'
     decided_by: NFR-122-1#requirements[フックの実行時間]
     notes: 読み飛ばしは、そのエントリだけに及ぶ
   - item: URL のルール
@@ -1567,7 +1667,7 @@ constraints:
     constraint: 環境変数 `RULE_INJECT_CONFIG` の値（先頭の `~` はホームに展開）の YAML を読む。`RULE_INJECT_CONFIG` が無いときは `${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml` を読み、そのファイルも無いときは設定ファイルのキーを全て既定値で扱う。`projects` の要素は `match` で照合し、該当した要素を並びの順に `global` へ重ねる。`CLAUDE_PROJECT_DIR` が無いときはどの要素も適用しない
     notes: キー・既定値・許す値・`match` の当て方は設定の設計書。標準ライブラリだけで読む
   - item: 条件の木の照合
-    constraint: '`args` のキーが `{道筋}[{field}]`（例 `filter[tags]`）のときは、ドットの道筋が指す値を条件の木（`field`・`op`・`values` の条件と、`and`・`or`・`not` の束の入れ子）として読み、`and`・`or` の中を深さを問わずたどって、`field` が `{field}` と一致する条件の `values` の要素を照合する値にする。`not` の中と、`op` が `ne`・`not_contains`・`not_exists` の条件は値にしない。道筋の途中や値が配列のときは、ドットの道筋と同じく要素ごとにたどる。条件の木として読めない値（オブジェクトでない・`field` も束のキーも持たない）からは値を取らない。照合する値が 1 つも無いキーは該当しない'
+    constraint: '`args`・`exclude_args` のキーが `{道筋}[{field}]`（例 `filter[tags]`）のときは、ドットの道筋が指す値を条件の木（`field`・`op`・`values` の条件と、`and`・`or`・`not` の束の入れ子）として読み、`and`・`or` の中を深さを問わずたどって、`field` が `{field}` と一致する条件の `values` の要素を照合する値にする。`not` の中と、`op` が `ne`・`not_contains`・`not_exists` の条件は値にしない。道筋の途中や値が配列のときは、ドットの道筋と同じく要素ごとにたどる。条件の木として読めない値（オブジェクトでない・`field` も束のキーも持たない）からは値を取らない。照合する値が 1 つも無いキーは該当しない'
     notes: '`not` と否定の `op` の条件は、その値の文書を読まない検索のため照合しない（[条件の木のタグの照合の要件](https://github.com/shuhei1101/rule-inject/blob/0029e8f3d759afb62c8660609754a615c05fc74f/dev/pr/77/%E8%A6%81%E4%BB%B6.md) の推奨案 A）。`[` と `]` を含まないキーは、今どおりドットの道筋として読む'
   - item: 参照するツールの案内
     constraint: '該当したエントリが `read_tool` を持つルールは、パスの行（`- {パス}`）の下に `  ツール: {tool} {args}` の行を配置する。`args` は記載の JSON を読み、キーの順を保って 1 行に変換した JSON（`ensure_ascii` なし・区切りは `, `・`: `）で、`args` を持たないときは `{}` を配置する。`optional_args` を持つときは、行の末尾に `（省略可: {optional_args}）`（同じ変換の JSON）を続ける。同じルールのパスにまとめたエントリの `read_tool` は、`tool`・`args`・`optional_args` が同じものを 1 つにし、該当した順に並べる'

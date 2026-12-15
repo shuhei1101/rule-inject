@@ -194,6 +194,43 @@ flows:
       - '`config_path` がセッションの設定ファイルの場所'
       - '`matched` にエントリのルールの場所が載り、`blocking` が `true`'
     test: test_normal_when_session_config_specified
+  - name: 正常系（MCPのツールの引数が除外の条件に該当する）
+    summary: ツール名に該当しても、引数が `exclude_args` に該当するエントリは返却しない
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: ファイルのパスで検索するフローと同じ
+      - name: 索引
+        description: '`tools: ["mcp__*__write_docs"]`・`exclude_args: {source: ["workspace-*"]}`・`on: [mcp]` のエントリ'
+      - name: 引数
+        description: 'パターンに該当する `tool_name` で 2 回呼ぶ。1 回目は `arguments` が `{source: "workspace-1"}`、2 回目は `{source: "docs"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as search_rules
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        C->>IF: project_dir・tool_name・arguments（除外に該当する）
+        IF->>CF: 読む
+        CF-->>IF: 索引の場所
+        IF->>IDX: 読む
+        IDX-->>IF: エントリ
+        IF->>IF: 引数が除外の条件に該当するためエントリを除外する
+        IF-->>C: matched 0 件
+        C->>IF: project_dir・tool_name・arguments（除外に該当しない）
+        IF-->>C: matched 1 件
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `matched` が空
+      - 2 回目の `matched` にエントリのルールの場所が載り、`blocking` が `true`
+    test: test_normal_when_tool_args_excluded
 lead: ファイルのパスと操作の種別かツールの呼び出しにヒットするルールと、操作を止めるかを返却するツールを定め、ルールの検索を修正するときに参照する。
 identifier: search_rules
 idempotent: true
@@ -234,7 +271,7 @@ request:
     default: なし（引数を持たない呼び出しとして照合する）
     location: argument
     description: MCP のツールの引数
-    notes: '`tool_name` を指定するときだけ使用する。エントリの `args` と照合する'
+    notes: '`tool_name` を指定するときだけ使用する。エントリの `args`・`exclude_args` と照合する'
   - name: format
     type: Literal['markdown', 'json']
     required: false
@@ -323,7 +360,7 @@ error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 照合
     constraint: フックの `PreToolUse`（インターフェース定義「ルール案内」）と同じ索引・同じコードで当て、既読の記録を確認せずに未読とみなした結果を返却する
-    notes: '`enabled: false` のエントリは照合に使用しない。パターンの正規表現・引数の照合の規則も「ルール案内」と同じ'
+    notes: '`enabled: false` のエントリは照合に使用しない。パターンの正規表現・引数の照合（`exclude_args` の除外を含む）の規則も「ルール案内」と同じ'
   - item: 読む索引
     constraint: インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ
   - item: 認可
