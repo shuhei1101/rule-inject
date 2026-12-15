@@ -26,7 +26,13 @@ from rule_inject.features.index.service import (
     _match_args,
     _match_pattern,
 )
-from rule_inject.features.index.types import MatchedRule, MatchPattern, ReadTool
+from rule_inject.features.index.types import (
+    ArgCondition,
+    IndexEntry,
+    MatchedRule,
+    MatchPattern,
+    ReadTool,
+)
 from rule_inject.shared.errors import IndexReadError
 from rule_inject.shared.json_types import JsonObject, JsonValue
 
@@ -393,7 +399,7 @@ def test_match_tool_when_args_partly_unmatched(make_entry: Callable[..., Any]) -
     assert result == []
 
 
-def test_match_tool_when_exclude_args_match(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_exclude_args_match(make_entry: Callable[..., IndexEntry]) -> None:
     """引数が除外の条件にヒットすれば適用しない（正常系）。"""
     # 準備
     entries = [
@@ -409,7 +415,9 @@ def test_match_tool_when_exclude_args_match(make_entry: Callable[..., Any]) -> N
     assert result == []
 
 
-def test_match_tool_when_exclude_args_partly_unmatched(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_exclude_args_partly_unmatched(
+    make_entry: Callable[..., IndexEntry],
+) -> None:
     """除外の条件にヒットしない要素を含む配列は除外しない（正常系）。"""
     # 準備
     entries = [
@@ -426,7 +434,7 @@ def test_match_tool_when_exclude_args_partly_unmatched(make_entry: Callable[...,
     assert result == [MatchedRule(location="/r/design.md", blocking=True)]
 
 
-def test_match_tool_when_exclude_args_key_absent(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_exclude_args_key_absent(make_entry: Callable[..., IndexEntry]) -> None:
     """除外の条件のキーが引数に無ければ除外しない（正常系）。"""
     # 準備
     entries = [
@@ -1203,7 +1211,9 @@ def test_excluded_by_args_when_empty() -> None:
     assert result is False
 
 
-def test_excluded_by_args_when_all_elements_match(index_conditions: Callable[..., Any]) -> None:
+def test_excluded_by_args_when_all_elements_match(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
     """配列の全ての要素がヒットすれば除外する（正常系）。"""
     from rule_inject.features.index.service import _excluded_by_args
 
@@ -1217,7 +1227,7 @@ def test_excluded_by_args_when_all_elements_match(index_conditions: Callable[...
 
 
 def test_excluded_by_args_when_some_element_unmatched(
-    index_conditions: Callable[..., Any],
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """ヒットしない要素を含む配列は除外しない（正常系）。"""
     from rule_inject.features.index.service import _excluded_by_args
@@ -1232,7 +1242,7 @@ def test_excluded_by_args_when_some_element_unmatched(
 
 
 def test_excluded_by_args_when_any_condition_matches(
-    index_conditions: Callable[..., Any],
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """条件のどれか 1 つで除外する（正常系）。"""
     from rule_inject.features.index.service import _excluded_by_args
@@ -1259,7 +1269,7 @@ def test_excluded_by_args_when_any_condition_matches(
     ],
 )
 def test_excluded_by_args_when_no_values(
-    index_conditions: Callable[..., Any],
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
     args: dict[str, list[str]],
     tool_input: JsonObject,
 ) -> None:
@@ -1282,7 +1292,7 @@ def test_excluded_by_args_when_no_values(
     ],
 )
 def test_excluded_by_args_when_tree_values(
-    index_conditions: Callable[..., Any],
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
     values: list[JsonValue],
     expected: bool,
 ) -> None:
@@ -1299,7 +1309,7 @@ def test_excluded_by_args_when_tree_values(
 
 
 def test_excluded_by_args_when_element_without_key(
-    index_conditions: Callable[..., Any],
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """配列の要素の一部にキーが無ければ除外しない（正常系）。"""
     from rule_inject.features.index.service import _excluded_by_args
@@ -1314,7 +1324,7 @@ def test_excluded_by_args_when_element_without_key(
 
 
 def test_excluded_by_args_when_tree_or_other_field(
-    index_conditions: Callable[..., Any],
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """条件の木の or に別の field の枝があれば除外しない（正常系）。"""
     from rule_inject.features.index.service import _excluded_by_args
