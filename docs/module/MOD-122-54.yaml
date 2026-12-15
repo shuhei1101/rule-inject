@@ -11,9 +11,9 @@ notes:
     | 最上位 | マップ。キーは `default_on`・`rules` だけ |
     | `default_on`・`rules[].on` | `read`・`write`・`mcp` のどれかを 1 つ以上、重なりなく並べたリスト |
     | `rules` | エントリのリストか `null`（`rules:` だけで値が無い） |
-    | `rules[]` | マップ。`rule` が必須で、キーは `rule`・`paths`・`exclude`・`tools`・`args`・`on`・`read_by`・`enabled` だけ |
+    | `rules[]` | マップ。`rule` が必須で、キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name` だけ |
     | `rules[].rule` | 1 字以上の文字列 |
     | `rules[].paths`・`exclude`・`tools` | 1 字以上の文字列を 1 つ以上並べたリスト |
-    | `rules[].args`・`read_by[].args` | 引数のキー → 1 字以上の文字列を 1 つ以上並べたリストのマップ（キーを 1 つ以上持つ） |
+    | `rules[].args`・`exclude_args`・`read_by[].args` | 引数のキー → 1 字以上の文字列を 1 つ以上並べたリストのマップ（キーを 1 つ以上持つ） |
     | `rules[].read_by` | `tools` が必須で、キーは `tools`・`args` だけのマップを 1 つ以上並べたリスト |
     | `rules[].enabled` | 真偽値 |
