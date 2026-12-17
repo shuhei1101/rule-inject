@@ -478,6 +478,15 @@ files:
     related:
       - to: MOD-122-46
         type: implements
+  - path: rule_inject/shared/ruamel_yaml.py
+    name: ruamel.yaml の型の付いた関数
+    description: ruamel.yaml の読み込み・書き込みと行番号・書式の操作を型の付いた関数で受け持ち、MCP サーバーと設定の移し替えが YAML を扱う処理を修正するときに参照する。
+    tags:
+      - topic:YAML
+      - tool:ruamel-yaml
+    related:
+      - to: MOD-255-1
+        type: implements
   - path: rule_inject/shared/json_types.py
     name: JSON の値の型
     description: JSON を解析した値（フックの入出力・MCP の引数・索引の引数）の型を定め、JSON の値を受け取る・返却する関数の型を修正するときに参照する。

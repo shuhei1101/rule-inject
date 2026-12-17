@@ -36,7 +36,7 @@ def _report_old_python(hook_name: str) -> int:
         f"フックには Python {required} 以上が要ります（動いた python3 は {major}.{minor}.{micro}）"
     )
     try:
-        payload: object = json.load(sys.stdin)
+        payload = cast("object", json.load(sys.stdin))
     except ValueError:
         payload = None
     # オブジェクトでない入力からは何も取り出さない

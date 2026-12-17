@@ -8,7 +8,7 @@ import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -175,7 +175,8 @@ def plan_migrations(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> 
     if result.returncode != 0:
         raise _failed(args, result)
     try:
-        migrations = json.loads(result.stdout)["migrations"]
+        # 出力の JSON の `migrations` は文字列の配列（インターフェース定義「設定の移し替え」）
+        migrations = cast("list[object]", json.loads(result.stdout)["migrations"])
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         msg = f"{' '.join(args)} の出力に migrations がありません: {result.stdout.strip()}"
         raise UpdateFailedError(msg) from exc

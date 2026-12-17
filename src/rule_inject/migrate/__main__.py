@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from datetime import UTC, datetime
+from typing import cast
 
 from rule_inject.features.migrate.service import apply_migration, plan_migration
 from rule_inject.features.migrate.types import SettingsNewerError
@@ -23,7 +24,8 @@ def main() -> None:
     """手順の算出か適用を実行し、結果を JSON で標準出力へ書き込む。"""
     parser = argparse.ArgumentParser(prog="rule_inject.migrate")
     parser.add_argument("--plan", action="store_true", help="手順を示すだけで書き換えない")
-    plan_only = parser.parse_args().plan
+    # `--plan` は store_true の真偽値
+    plan_only = cast("bool", parser.parse_args().plan)
     env = os.environ
     path = config_path(env)
     try:

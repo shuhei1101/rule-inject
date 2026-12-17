@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, MutableMapping
 from dataclasses import dataclass
+from typing import Protocol
 
 from rule_inject.shared.errors import RuleInjectError
+
+
+class MigrationStep(Protocol):
+    """`migrations/` の手順のモジュールが持つ属性だけを持つ型。モジュールをこの型として並べる。"""
+
+    # `steps` に並べる手順の説明
+    DESCRIPTION: str
+    # 設定ファイルの値にこの手順を適用するか
+    applies: Callable[[MutableMapping[str, object]], bool]
+    # 設定ファイルの値を書き換え、`env` へ移す環境変数の名前と値を返却する
+    apply: Callable[[MutableMapping[str, object]], dict[str, str]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

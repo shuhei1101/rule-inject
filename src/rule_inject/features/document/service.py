@@ -95,7 +95,7 @@ def _walk(value: object) -> Iterator[Mapping[object, object] | str]:
             yield from _walk(child)
     elif isinstance(value, str):
         try:
-            parsed: JsonValue = json.loads(value)
+            parsed = cast("JsonValue", json.loads(value))
         except ValueError:
             # JSON として読めない文字列は、テキストとして探す
             yield value

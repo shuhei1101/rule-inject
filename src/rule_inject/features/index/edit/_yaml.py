@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
@@ -15,6 +14,7 @@ from rule_inject.features.index.types import (
     READ_TOOL_KEYS,
 )
 from rule_inject.shared.json_types import JsonValue
+from rule_inject.shared.ruamel_yaml import YamlFormat, YamlIndent, set_flow_style
 
 # 1 行のフロー形式のリストを折り返さない行の長さ
 YAML_WIDTH = 4096
@@ -33,19 +33,19 @@ def round_trip_yaml(
     mapping: int = MAPPING_INDENT,
     sequence: int = SEQUENCE_INDENT,
     offset: int = SEQUENCE_OFFSET,
-) -> YAML:
-    """フックの読み取りが受け付ける書式で書き込む `YAML` を作る（スレッドをまたいで共有しないため、呼ぶたびに作る）。"""
-    yaml = YAML()
-    yaml.width = YAML_WIDTH
-    yaml.indent(mapping=mapping, sequence=sequence, offset=offset)
-    yaml.preserve_quotes = True
-    return yaml
+) -> YamlFormat:
+    """フックの読み取りが受け付ける書式で書き込む YAML の書式を作る。"""
+    return YamlFormat(
+        width=YAML_WIDTH,
+        indent=YamlIndent(mapping=mapping, sequence=sequence, offset=offset),
+        preserve_quotes=True,
+    )
 
 
 def _flow_list(values: Sequence[JsonValue]) -> CommentedSeq:
     """1 行のフロー形式のリストにする。"""
     seq = CommentedSeq(values)
-    seq.fa.set_flow_style()
+    set_flow_style(seq)
     return seq
 
 

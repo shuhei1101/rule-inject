@@ -6,7 +6,7 @@ import asyncio
 import base64
 import json
 from collections.abc import Mapping, Sequence
-from typing import Literal
+from typing import Literal, cast
 
 from jsonschema.protocols import Validator
 from mcp.server.mcpserver.exceptions import ToolError
@@ -25,7 +25,7 @@ from rule_inject.features.index.check.types import IndexCheck, IndexProblem
 from rule_inject.features.index.types import IndexContent
 from rule_inject.server._format import respond
 from rule_inject.server.dev_docs import UsedTags, fetch_used_tags
-from rule_inject.server.tools import _config_path, _project_settings
+from rule_inject.server.tools import configured_config_path, project_settings
 from rule_inject.server.types import (
     CheckIndexesResult,
     IndexReport,
@@ -94,8 +94,9 @@ def _decode_scan_cursor(cursor: str, project_dir: str, *, include_global: bool) 
     """`_encode_scan_cursor` の文字列を続きの位置に戻し、呼び出しの `project_dir`・`include_global` と合うかを確認する。"""
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
-        payload: JsonValue = json.loads(
-            base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        payload = cast(
+            "JsonValue",
+            json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")),
         )
     except ValueError as exc:
         msg = "読めない文字列"
@@ -206,7 +207,7 @@ async def check_indexes(
     dev_docs_timeout: float,
 ) -> CallToolResult:
     """プロジェクトで読む索引ごとに、フックが読めない理由・JSON Schema への違反・ルールの場所にファイルが無いエントリ・`paths` の該当しないエントリ・使用されていないタグのパターンを返却する。"""
-    settings = _project_settings(project_dir, env)
+    settings = project_settings(project_dir, env)
     scan_cursor = (
         _decode_scan_cursor(cursor, project_dir, include_global=include_global)
         if cursor is not None
@@ -278,7 +279,7 @@ async def check_indexes(
     result = CheckIndexesResult(
         success=True,
         output=f"索引 {len(reports)} 件・問題 {problem_count} 件",
-        config_path=_config_path(env),
+        config_path=configured_config_path(env),
         problem_count=problem_count,
         unmatched_scan=UnmatchedScanReport(
             completed=scan.completed,

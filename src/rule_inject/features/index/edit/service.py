@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import difflib
-import io
 import os
 import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import cast
 
-from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
-from ruamel.yaml.util import load_yaml_guess_indent
 
 from rule_inject.features.index import entry_revs
 from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
@@ -21,6 +19,16 @@ from rule_inject.features.index.edit.types import CheckChange, EditResult, Index
 from rule_inject.features.index.types import ENTRY_KEYS
 from rule_inject.shared.errors import IndexEditError, describe
 from rule_inject.shared.json_types import JsonValue
+from rule_inject.shared.ruamel_yaml import (
+    YamlFormat,
+    dump_yaml,
+    guess_indent,
+    insert_key,
+    item_line,
+    key_line,
+    load_yaml,
+    set_block_style,
+)
 
 RULES_KEY = "rules"
 COMMENT_MARK = "#"
@@ -50,10 +58,10 @@ def _read_text(index_path: str) -> tuple[str, str]:
     return text, LF
 
 
-def _index_yaml(index_path: str, text: str) -> YAML:
-    """索引の字下げを推定し、それに合わせた round-trip の `YAML` を作る。推定できなければ既定の字下げにする。"""
+def _index_yaml(index_path: str, text: str) -> YamlFormat:
+    """索引の字下げを推定し、それに合わせた round-trip の書式を作る。推定できなければ既定の字下げにする。"""
     try:
-        _, indent, sequence_indent = load_yaml_guess_indent(text)
+        indent, sequence_indent = guess_indent(text)
     except YAMLError as exc:
         raise IndexEditError(
             path=index_path, reason=f"YAML として読めない: {describe(exc)}"
@@ -71,10 +79,10 @@ def _index_yaml(index_path: str, text: str) -> YAML:
     )
 
 
-def _load(yaml: YAML, index_path: str, text: str) -> CommentedMap:
+def _load(yaml: YamlFormat, index_path: str, text: str) -> CommentedMap:
     """索引を round-trip で読む。YAML として読めない・最上位がマップでないときは IndexEditError を送出する。"""
     try:
-        data = yaml.load(text)
+        data = load_yaml(text, yaml)
     except YAMLError as exc:
         raise IndexEditError(
             path=index_path, reason=f"YAML として読めない: {describe(exc)}"
@@ -84,16 +92,14 @@ def _load(yaml: YAML, index_path: str, text: str) -> CommentedMap:
     return data
 
 
-def _dump(yaml: YAML, data: CommentedMap) -> str:
+def _dump(yaml: YamlFormat, data: CommentedMap) -> str:
     """round-trip で読んだ内容を文字列へ書き出す。"""
-    buffer = io.StringIO()
-    yaml.dump(data, buffer)
-    return buffer.getvalue()
+    return dump_yaml(data, yaml)
 
 
 def _entries(index_path: str, data: CommentedMap) -> CommentedSeq:
     """`rules` のエントリのリストを返却する。無いか値が空（None）なら空のリストを返却する（`data` へは入れない）。"""
-    rules = data.get(RULES_KEY)
+    rules = cast("Mapping[str, object]", data).get(RULES_KEY)
     if rules is None:
         return CommentedSeq()
     if not isinstance(rules, CommentedSeq):
@@ -165,7 +171,7 @@ def _insert_position(target: CommentedMap, key: str) -> int:
     if key not in ENTRY_KEY_ORDER:
         return len(target)
     earlier = ENTRY_KEY_ORDER[: ENTRY_KEY_ORDER.index(key)]
-    keys = list(target.keys())
+    keys = list(cast("Mapping[str, object]", target))
     positions = [index for index, existing in enumerate(keys) if existing in earlier]
     # 前に来るキーが 1 つも無ければ、`ENTRY_KEY_ORDER` の後ろのキーより前（先頭）に書き込む
     return positions[-1] + 1 if positions else 0
@@ -249,7 +255,7 @@ def write_entry(
         rules = _entries(index_path, data)
         # `rules` が無いか、値が空（None）か空のフロー形式のリストのときは、ブロックのリストを作る
         rules_created = position is None and (
-            data.get(RULES_KEY) is None or (isinstance(rules, CommentedSeq) and not rules)
+            cast("Mapping[str, object]", data).get(RULES_KEY) is None or not rules
         )
         before_range: tuple[int, int] | None = None
         if position is None:
@@ -257,23 +263,25 @@ def write_entry(
                 data[RULES_KEY] = rules
                 # 書き込む前の内容に `rules` のキーの行があれば、その行も対象の範囲に含める
                 if RULES_KEY in before_data:
-                    key_line = before_data.lc.key(RULES_KEY)[0]
-                    before_range = (key_line, key_line)
-            rules.fa.set_block_style()
+                    rules_line = key_line(before_data, RULES_KEY)
+                    before_range = (rules_line, rules_line)
+            set_block_style(rules)
             written_position = len(rules)
-            rules.append(_new_entry(entry))
+            cast("list[object]", rules).append(_new_entry(entry))
         else:
             _check_target(index_path, before, rules, position, expected_rev or "")
             written_position = position
-            target = rules[position]
+            target = cast("CommentedMap", rules[position])
             # 引き渡されたキーは、あればその場で、無ければ `ENTRY_KEY_ORDER` の並びの位置に書き込む。`remove_keys` のキーは削除する
             for key, value in entry.items():
                 if key in target:
                     target[key] = to_yaml_value(key, value)
                 else:
-                    target.insert(_insert_position(target, key), key, to_yaml_value(key, value))
+                    insert_key(
+                        target, _insert_position(target, key), key, to_yaml_value(key, value)
+                    )
             for key in remove_keys:
-                target.pop(key, None)
+                cast("dict[str, object]", target).pop(key, None)
             before_range = _entry_line_range(before_lines, before_data, position)
         after = _dump(yaml, data)
         # 書式を保てたかを確認する。書き込んだエントリの外の行が変わるときは書き込まない
@@ -281,10 +289,10 @@ def write_entry(
         after_data = _load(round_trip_yaml(), index_path, after)
         after_range = _entry_line_range(after_lines, after_data, written_position)
         if rules_created:
-            after_range = (after_data.lc.key(RULES_KEY)[0], after_range[1])
+            after_range = (key_line(after_data, RULES_KEY), after_range[1])
         elif position is None:
             # 新規作成したエントリは、直前のコメントを含めない（前のエントリの後ろのコメントは、書き込む前から外の行）
-            entry_start = after_data[RULES_KEY].lc.item(written_position)[0]
+            entry_start = item_line(cast("CommentedSeq", after_data[RULES_KEY]), written_position)
             after_range = (entry_start, after_range[1])
         _check_layout(index_path, before_lines, before_range, after_lines, after_range)
         # 書き込んだ後の索引がフックの読み取りで読めないときは、バージョンを持たせない（チェックが理由を返却する）
@@ -327,12 +335,12 @@ def _last_content_line(lines: Sequence[str], start: int, boundary: int) -> int:
 
 def _entry_line_range(lines: Sequence[str], data: CommentedMap, position: int) -> tuple[int, int]:
     """削除するエントリの行の範囲（始まりと終わり。終わりを含む。行の番号は 0 始まり）を返却する。"""
-    rules = data[RULES_KEY]
-    starts = [rules.lc.item(number)[0] for number in range(len(rules))]
-    keys = list(data.keys())
+    rules = cast("CommentedSeq", data[RULES_KEY])
+    starts = [item_line(rules, number) for number in range(len(rules))]
+    keys = list(cast("Mapping[str, object]", data))
     following = keys[keys.index(RULES_KEY) + 1 :]
     # 最後のエントリの終わりの境界は、`rules` の次の最上位のキーの行かファイルの終わり
-    after_rules = data.lc.key(following[0])[0] if following else len(lines)
+    after_rules = key_line(data, following[0]) if following else len(lines)
 
     def last_line(number: int) -> int:
         """エントリ `number` の最後の内容の行を返却する。"""
@@ -340,7 +348,7 @@ def _entry_line_range(lines: Sequence[str], data: CommentedMap, position: int) -
         return _last_content_line(lines, starts[number], boundary)
 
     # 始まりは、1 つ前のエントリの最後の内容の次の行（先頭なら `rules` のキーの次の行）
-    begin = data.lc.key(RULES_KEY)[0] + 1 if position == 0 else last_line(position - 1) + 1
+    begin = key_line(data, RULES_KEY) + 1 if position == 0 else last_line(position - 1) + 1
     return begin, last_line(position)
 
 
@@ -358,7 +366,7 @@ def delete_entry(
         data = _load(round_trip_yaml(), index_path, before)
         rules = _entries(index_path, data)
         _check_target(index_path, before, rules, position, expected_rev)
-        rule = str(rules[position]["rule"])
+        rule = str(cast("Mapping[str, object]", rules[position])["rule"])
         # 対象のエントリの行だけを除く（前のエントリの行末のコメントと、次のエントリの直前のコメントは残す）
         lines = before.splitlines(keepends=True)
         begin, end = _entry_line_range(lines, data, position)

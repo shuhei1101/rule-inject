@@ -8,6 +8,7 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import cast
 
 from rule_inject.features.index._yaml import ENABLED_KEY, parse_index
 from rule_inject.features.index.types import (
@@ -83,8 +84,8 @@ def _build_read_tool(raw: RawReadTool | None) -> ReadTool | None:
     # `parse_index` が JSON のオブジェクトとして読めることを確認済み
     return ReadTool(
         tool=raw["tool"],
-        args=json.loads(raw.get("args", "{}")),
-        optional_args=json.loads(raw.get("optional_args", "{}")),
+        args=cast("dict[str, JsonValue]", json.loads(raw.get("args", "{}"))),
+        optional_args=cast("dict[str, JsonValue]", json.loads(raw.get("optional_args", "{}"))),
     )
 
 

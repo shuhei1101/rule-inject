@@ -48,7 +48,7 @@ MAX_LIST_LIMIT = 500
 CURSOR_PATTERN = r"^[0-9]+$"
 
 
-def _project_settings(project_dir: str, env: Mapping[str, str]) -> Settings:
+def project_settings(project_dir: str, env: Mapping[str, str]) -> Settings:
     """`project_dir` を `CLAUDE_PROJECT_DIR` として、フックと同じ規則で設定を読む。呼び出しのたびに再読込する。"""
     if not os.path.isabs(project_dir):
         msg = f"project_dir は絶対パスで指定してください: {project_dir}"
@@ -60,7 +60,7 @@ def _project_settings(project_dir: str, env: Mapping[str, str]) -> Settings:
         raise ToolError(msg) from exc
 
 
-def _config_path(env: Mapping[str, str]) -> str | None:
+def configured_config_path(env: Mapping[str, str]) -> str | None:
     """サーバーが読んだ設定ファイルの場所を返却する。`RULE_INJECT_CONFIG` が無いときは None。"""
     configured = env.get(CONFIG_ENV)
     return os.path.expanduser(configured) if configured else None
@@ -141,7 +141,7 @@ def list_rules(
     env: Mapping[str, str],
 ) -> CallToolResult:
     """プロジェクトで読む索引と、有効なエントリを返却する。読めない索引・読み飛ばしたエントリ・無効のエントリも理由とともに返却する。"""
-    settings = _project_settings(project_dir, env)
+    settings = project_settings(project_dir, env)
     contents, unreadable = _read_indexes(settings, env)
     effective = [
         _rule_entry(content, outcome, outcome.entry)
@@ -166,7 +166,7 @@ def list_rules(
                 f"読めない索引 {len(unreadable)} 件・読み飛ばしたエントリ {len(skipped)} 件・"
                 f"無効のエントリ {len(disabled)} 件"
             ),
-            config_path=_config_path(env),
+            config_path=configured_config_path(env),
             indexes=list(settings.indexes),
             entries=page[:count],
             unreadable_indexes=unreadable if first_page else [],
@@ -210,7 +210,7 @@ def search_rules(
     error = _search_arguments_error(project_dir, path, operation, tool_name)
     if error is not None:
         raise error
-    settings = _project_settings(project_dir, env)
+    settings = project_settings(project_dir, env)
     contents, unreadable = _read_indexes(settings, env)
     used_operation: Operation = operation if path is not None and operation else "mcp"
     # 有効なエントリを 1 件ずつ照合し、ルールの場所ごとに初めて該当した順でまとめる
@@ -239,7 +239,7 @@ def search_rules(
             f"該当したルール {len(matches)} 件・"
             f"止めるルール {sum(match.blocking for match in matches)} 件"
         ),
-        config_path=_config_path(env),
+        config_path=configured_config_path(env),
         operation=used_operation,
         matched=matches,
         unreadable_indexes=unreadable,
@@ -282,7 +282,7 @@ def write_index_entry(
     error = _write_arguments_error(entry, position, expected_rev, remove_keys)
     if error is not None:
         raise error
-    settings = _project_settings(project_dir, env)
+    settings = project_settings(project_dir, env)
     index_path = _editable_index(index, settings)
     try:
         edited = write_entry(
@@ -322,7 +322,7 @@ def delete_index_entry(
     locks: IndexLocks,
 ) -> CallToolResult:
     """設定ファイルで読む索引から、位置で指したエントリを削除する。"""
-    settings = _project_settings(project_dir, env)
+    settings = project_settings(project_dir, env)
     index_path = _editable_index(index, settings)
     try:
         edited = delete_entry(

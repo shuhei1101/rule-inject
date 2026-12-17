@@ -4,11 +4,12 @@ from collections.abc import Mapping
 from functools import partial
 from pathlib import Path
 from types import FunctionType
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations
 from pydantic import Field, WithJsonSchema
+from pydantic.fields import FieldInfo
 
 from rule_inject.features.index.check import check_change, load_validator
 from rule_inject.features.index.edit import IndexLocks
@@ -26,9 +27,10 @@ SERVER_NAME = "rule-inject"
 UNMATCHED_SCAN_TIME_LIMIT = 30
 # `check_indexes` が project-index への問い合わせの応答を待つ時間の上限（秒）
 DEV_DOCS_TIMEOUT = 207
-LIST_LIMIT_FIELD = Field(ge=1, le=tools.MAX_LIST_LIMIT)
-CURSOR_FIELD = Field(pattern=tools.CURSOR_PATTERN)
-POSITION_FIELD = Field(ge=0)
+# pydantic の `Field` は型を `Any` で返却するため、`FieldInfo` として受け取る
+LIST_LIMIT_FIELD = cast("FieldInfo", Field(ge=1, le=tools.MAX_LIST_LIMIT))
+CURSOR_FIELD = cast("FieldInfo", Field(pattern=tools.CURSOR_PATTERN))
+POSITION_FIELD = cast("FieldInfo", Field(ge=0))
 # JSON のオブジェクトの引数の入力スキーマ。JsonValue の $defs を公開せず、任意のキーを持つオブジェクトのまま公開する
 JSON_OBJECT_SCHEMA = WithJsonSchema({"type": "object", "additionalProperties": True})
 

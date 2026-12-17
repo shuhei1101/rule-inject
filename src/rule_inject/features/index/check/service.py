@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-import io
 import re
 from collections.abc import Mapping
 from importlib import resources
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from jsonschema import Draft202012Validator
-from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from rule_inject.features.index import read_index_text
 from rule_inject.features.index.check.types import IndexCheck, IndexProblem
 from rule_inject.features.index.types import EntryOutcome
 from rule_inject.shared.errors import IndexReadError, describe
+from rule_inject.shared.json_types import JsonObject, JsonValue
+from rule_inject.shared.ruamel_yaml import YamlFormat, YamlIndent, dump_yaml, load_yaml
 from rule_inject.shared.variables import expand_variables
 
 if TYPE_CHECKING:
@@ -49,7 +49,8 @@ def load_validator() -> Validator:
         .joinpath(INDEX_SCHEMA_FILE)
         .read_text(encoding="utf-8")
     )
-    schema = YAML(typ="safe").load(text)
+    # 同梱の Schema は JSON のオブジェクトの YAML のため、JSON の値として受け取る
+    schema = cast("JsonObject", load_yaml(text, YamlFormat(typ="safe")))
     # Schema 自体が Schema として正しいことを確認する
     Draft202012Validator.check_schema(schema)
     return Draft202012Validator(schema)
@@ -94,7 +95,8 @@ def _violations(
 ) -> list[IndexProblem]:
     """JSON Schema への違反を、場所の順に全て並べる。"""
     try:
-        document = YAML(typ="safe").load(text)
+        # 索引は JSON で表せる値だけを持つ（フックの読み取りが読めることを確認済み）
+        document = cast("JsonValue", load_yaml(text, YamlFormat(typ="safe")))
     except YAMLError as exc:
         # フックは読めるが YAML としては読めない内容は、索引全体の違反にする
         return [
@@ -217,15 +219,19 @@ def check_change(
 
 def _entry_index_text(entry: Mapping[str, object]) -> str:
     """エントリ 1 件だけの索引を、フックの読み取りが受け付けるブロック形式の文字列にする。"""
-    yaml = YAML(typ="safe")
-    yaml.default_flow_style = False
-    yaml.width = ENTRY_YAML_WIDTH
-    yaml.indent(
-        mapping=ENTRY_MAPPING_INDENT, sequence=ENTRY_SEQUENCE_INDENT, offset=ENTRY_SEQUENCE_OFFSET
+    return dump_yaml(
+        {RULES_KEY: [dict(entry)]},
+        YamlFormat(
+            typ="safe",
+            width=ENTRY_YAML_WIDTH,
+            indent=YamlIndent(
+                mapping=ENTRY_MAPPING_INDENT,
+                sequence=ENTRY_SEQUENCE_INDENT,
+                offset=ENTRY_SEQUENCE_OFFSET,
+            ),
+            block_style=True,
+        ),
     )
-    stream = io.StringIO()
-    yaml.dump({RULES_KEY: [dict(entry)]}, stream)
-    return stream.getvalue()
 
 
 def _entry_location(location: str) -> str:

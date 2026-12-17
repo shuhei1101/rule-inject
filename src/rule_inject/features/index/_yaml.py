@@ -134,7 +134,7 @@ def _read_read_by(
 def _check_json_object(text: str, key: str, number: int) -> None:
     """`read_tool` の `args`・`optional_args` の文字列が JSON のオブジェクトとして読めるかを確認する。"""
     try:
-        value = json.loads(text)
+        value = cast("object", json.loads(text))
     except json.JSONDecodeError as exc:
         raise yaml_error(number, f"read_tool の {key} を JSON として読めません: {exc.msg}") from exc
     if not isinstance(value, dict):

@@ -6,6 +6,7 @@ import asyncio
 import os
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
@@ -39,7 +40,7 @@ def _reported_value(value: object) -> object:
     if isinstance(value, Path):
         return str(value)
     if isinstance(value, tuple):
-        return [str(item) for item in value]
+        return [str(item) for item in cast("tuple[object, ...]", value)]
     return value
 
 
@@ -79,7 +80,7 @@ def reload_settings(*, project_dir: str | None = None, env: Mapping[str, str]) -
     path = _read_config_path(env)
     # 応答の項目は `GLOBAL_KEY_SPECS` の `reported` が真のキー
     reported = {
-        spec.name: _reported_value(getattr(settings, spec.name))
+        spec.name: _reported_value(cast("object", getattr(settings, spec.name)))
         for spec in GLOBAL_KEY_SPECS
         if spec.reported
     }
