@@ -17,7 +17,7 @@ from rule_inject.features.migrate.migrations import v0_2_3
         pytest.param({}, False, id="no_global"),
     ],
 )
-def test_applies(data: dict[str, Any], expected: bool) -> None:
+def test_applies(*, data: dict[str, Any], expected: bool) -> None:
     """キーの有無を返却する（正常系）。"""
     # 実行
     result = v0_2_3.applies(data)

@@ -399,6 +399,7 @@ CRLF_TEXT = (
     ],
 )
 def test_write_entry_when_indent_and_newline(
+    *,
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
     write: Callable[..., Any],
@@ -435,6 +436,7 @@ def test_write_entry_when_indent_and_newline(
     ],
 )
 def test_write_entry_when_layout_not_kept(
+    *,
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
     write: Callable[..., Any],

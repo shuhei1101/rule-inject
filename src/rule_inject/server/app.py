@@ -105,6 +105,7 @@ def build_server(
         )
 
     async def check_indexes(
+        *,
         project_dir: str,
         format: ResponseFormat = "markdown",
         include_global: bool = False,
@@ -123,6 +124,7 @@ def build_server(
         )
 
     def write_index_entry(
+        *,
         project_dir: str,
         index: str,
         entry: Annotated[JsonObject, JSON_OBJECT_SCHEMA, Field(title="Entry")],
@@ -147,6 +149,7 @@ def build_server(
         )
 
     def delete_index_entry(
+        *,
         project_dir: str,
         index: str,
         position: Annotated[int, POSITION_FIELD],

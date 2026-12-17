@@ -71,7 +71,7 @@ def _list_result(entries: list[Any]) -> Any:
     ],
 )
 def test_respond(
-    format_: Literal["markdown", "json"], has_structured: bool, has_table: bool
+    *, format_: Literal["markdown", "json"], has_structured: bool, has_table: bool
 ) -> None:
     """形式ごとに structuredContent の有無を切り替える（正常系）。"""
     from rule_inject.server._format import respond
