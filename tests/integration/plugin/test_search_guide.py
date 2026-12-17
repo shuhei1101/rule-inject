@@ -7,9 +7,13 @@ import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 RULE = "/r/python.md"
 OTHER_RULE = "/r/markdown.md"
@@ -23,7 +27,7 @@ def write_index(
 ) -> Callable[..., Path]:
     """エントリを並べた索引を書き込み、そのパスを返却する factory。"""
 
-    def _write(*entries: dict[str, Any]) -> Path:
+    def _write(*entries: dict[str, object]) -> Path:
         """entries を索引の YAML にして書き込む。"""
         return make_index(index_text(*entries))
 
@@ -50,12 +54,14 @@ def src_files(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def search_payload(hook_payload: Callable[..., dict[str, Any]]) -> Callable[..., dict[str, Any]]:
+def search_payload(
+    hook_payload: Callable[..., dict[str, object]],
+) -> Callable[..., dict[str, object]]:
     """検索ツールの結果を持つ PostToolUse の入力を作る factory。"""
 
     def _make(
-        tool_name: str, response: dict[str, Any], command: str | None = None
-    ) -> dict[str, Any]:
+        tool_name: str, response: dict[str, object], command: str | None = None
+    ) -> dict[str, object]:
         """tool_name・結果・Bash のコマンドから入力を組み立てる。"""
         tool_input = {"command": command} if command else {"pattern": "needle", "path": "src"}
         return hook_payload(
@@ -85,7 +91,7 @@ def test_normal(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """Grep のファイル名の結果に該当する未読のルールを案内し、案内済みにする（正常系）。"""
@@ -94,7 +100,7 @@ def test_normal(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["hookEventName"] == "PostToolUse"
     assert "permissionDecision" not in output
     assert RULE in output["additionalContext"]
@@ -108,7 +114,7 @@ def test_normal_when_grep_content(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """Grep の `content` の各行の最初の `:` より前から取得したパスで案内する（正常系）。"""
     # 準備
@@ -118,7 +124,7 @@ def test_normal_when_grep_content(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert RULE in output["additionalContext"]
 
 
@@ -126,7 +132,7 @@ def test_normal_when_glob(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """Glob の `filenames` から取得したパスで案内する（正常系）。"""
     # 準備
@@ -134,7 +140,7 @@ def test_normal_when_glob(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert RULE in output["additionalContext"]
 
 
@@ -142,7 +148,7 @@ def test_normal_when_bash_search(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`find` と `grep -n` の標準出力から取得したパスで案内する（正常系）。"""
     # 準備
@@ -154,7 +160,7 @@ def test_normal_when_bash_search(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert RULE in output["additionalContext"]
     assert OTHER_RULE in output["additionalContext"]
 
@@ -163,7 +169,7 @@ def test_normal_when_ls(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`ls {フォルダ}` の出力の名前を、そのフォルダから解いて案内する（正常系）。"""
     # 準備
@@ -171,7 +177,7 @@ def test_normal_when_ls(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert RULE in output["additionalContext"]
 
 
@@ -179,7 +185,7 @@ def test_normal_when_not_search(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """検索のコマンドでない Bash は、出力に実在するファイルがあっても案内しない（正常系）。"""
     # 準備
@@ -202,7 +208,7 @@ def test_normal_when_read_or_guided(
     write_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
     read_lines: Callable[[Path], list[str]],
@@ -229,7 +235,7 @@ def test_normal_when_too_many_paths(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     many_filenames: list[str],
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """100 件を超える結果は先頭 100 件だけを照合し、照合しなかった件数を添える（正常系）。"""
     # 準備
@@ -237,7 +243,9 @@ def test_normal_when_too_many_paths(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert OTHER_RULE in context
     assert RULE not in context
     assert re.search(r"5 件は照合していません", context)
@@ -250,8 +258,8 @@ def test_error_when_index_unreadable(
     two_rule_index: Path,
     make_index: Callable[..., Path],
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
-    read_log: Callable[[], list[dict[str, Any]]],
+    search_payload: Callable[..., dict[str, object]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """索引が読めないとき、読めた索引で案内を続け、理由を記載する（異常系）。"""
     # 準備
@@ -260,7 +268,9 @@ def test_error_when_index_unreadable(
     # 実行
     completed = run_hook("search_guide", payload, index=[two_rule_index, broken])
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert RULE in context
     assert str(broken) in context
     logged = read_log()
@@ -275,9 +285,9 @@ def test_error_when_guided_record_unwritable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     unwritable: Callable[[Path, int], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内済みの記録に書き込めないとき、案内を出したうえで理由を記載し、ログに書き込む（異常系）。"""
     # 準備
@@ -287,7 +297,9 @@ def test_error_when_guided_record_unwritable(
     # 実行
     completed = run_hook("search_guide", payload, index=two_rule_index)
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert RULE in context
     assert str(state_dir / f"{session_id}.guided.txt") in context
     logged = read_log()
@@ -303,7 +315,7 @@ def test_normal_when_rule_changed_after_read(
     write_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
@@ -318,7 +330,9 @@ def test_normal_when_rule_changed_after_read(
     # 実行
     completed = run_hook("search_guide", payload, index=index)
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert str(rule) in context
     assert read_lines(state_dir / f"{session_id}.guided.txt") == [str(rule)]
     assert completed.returncode == 0
@@ -330,9 +344,9 @@ def test_error_when_settings_unreadable(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     settings_text: Callable[..., str],
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めないとき、案内せずに理由を記載する（異常系）。"""
     # 準備
@@ -341,7 +355,9 @@ def test_error_when_settings_unreadable(
     # 実行
     completed = run_hook("search_guide", payload, config_text=settings_text(log_retention_days=0))
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert str(config_path) in context
     assert "global.log_retention_days" in context
     assert RULE not in context
@@ -357,7 +373,7 @@ def test_normal_when_entry_disabled(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
 ) -> None:
     """検索の結果に出たファイルが `enabled: false` のエントリにだけ該当するとき、案内せず案内済みにもしない（正常系）。"""
     # 準備
@@ -377,7 +393,7 @@ def test_normal_with_read_tool(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
@@ -400,7 +416,9 @@ def test_normal_with_read_tool(
     # 実行
     completed = run_hook("search_guide", payload, index=index)
     # 検証
-    lines = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"].splitlines()
+    lines = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ].splitlines()
     assert lines[lines.index(f"- {RULE}") + 1] == (
         '  ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}}'
     )
@@ -415,10 +433,10 @@ def test_error_when_prompt_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     two_rule_index: Path,
     src_files: Path,
-    search_payload: Callable[..., dict[str, Any]],
+    search_payload: Callable[..., dict[str, object]],
     plugin_copy: Path,
     remove_hook_prompt: Callable[[str], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内文のプロンプトファイルが読めないとき、何も出力せず案内済みの記録にも追記しない（異常系）。"""
     # 準備

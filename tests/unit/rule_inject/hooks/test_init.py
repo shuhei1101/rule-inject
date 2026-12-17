@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 # プラグインの直下の `hooks/hooks.json`
 HOOKS_JSON = Path(__file__).resolve().parents[4] / "hooks" / "hooks.json"
@@ -11,7 +16,7 @@ HOOKS_JSON = Path(__file__).resolve().parents[4] / "hooks" / "hooks.json"
 
 def _command_names() -> set[str]:
     """`hooks.json` の全ての `command` の末尾の引数を集める。"""
-    document = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
+    document = cast("JsonTree", json.loads(HOOKS_JSON.read_text(encoding="utf-8")))
     return {
         hook["command"].split()[-1]
         for groups in document["hooks"].values()

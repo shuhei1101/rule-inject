@@ -9,12 +9,22 @@ import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Required, TypedDict, cast
 
 import pytest
 
 if TYPE_CHECKING:
-    from rule_inject.features.index.types import Operation
+    from tests.json_tree import JsonTree
+
+    from rule_inject.features.index.types import ArgCondition, IndexEntry, Operation, ReadTool
+
+
+class ReadByInput(TypedDict, total=False):
+    """`index_text`・`make_entry` に引き渡す `read_by` の要素。"""
+
+    tools: Required[Sequence[str]]
+    args: Mapping[str, Sequence[str]]
+
 
 SESSION_ID = "2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10"
 SECONDS_PER_DAY = 86_400
@@ -77,16 +87,17 @@ def settings_env(
 ) -> Callable[..., dict[str, str]]:
     """設定ファイルを書き込んで `RULE_INJECT_CONFIG` で指した、フックに引き渡す環境変数を返却する factory。"""
 
-    def _make(**global_values: Any) -> dict[str, str]:
+    def _make(**global_values: object) -> dict[str, str]:
         """記録フォルダとログのフォルダに global の値を重ねた設定ファイルを書き込む。"""
-        values: dict[str, Any] = {"state_dir": str(state_dir), "log_dir": str(log_folder)}
+        values: dict[str, object] = {"state_dir": str(state_dir), "log_dir": str(log_folder)}
         values.update(global_values)
         lines = ["global:"]
         for key, value in values.items():
             # リストは空なら `[]`、あればブロックのリストにする
             if isinstance(value, (list, tuple)):
-                lines.append(f"  {key}: []" if not value else f"  {key}:")
-                lines.extend(f'    - "{item}"' for item in value)
+                items = cast("Sequence[object]", value)
+                lines.append(f"  {key}: []" if not items else f"  {key}:")
+                lines.extend(f'    - "{item}"' for item in items)
             else:
                 lines.append(f'  {key}: "{value}"')
         config = make_settings("\n".join(lines) + "\n")
@@ -190,7 +201,7 @@ def index_text() -> Callable[..., str]:
         exclude_args: Mapping[str, Sequence[str]] | None = None,
         on: Sequence[str] | None = None,
         default_on: Sequence[str] | None = None,
-        read_by: Sequence[Mapping[str, Any]] = (),
+        read_by: Sequence[ReadByInput] = (),
     ) -> str:
         """rule と照合する条件から索引の文字列を組み立てる。"""
         lines: list[str] = []
@@ -218,9 +229,10 @@ def index_text() -> Callable[..., str]:
             for condition in read_by:
                 lines.append("      - tools:")
                 lines.extend(f'          - "{pattern}"' for pattern in condition["tools"])
-                if condition.get("args"):
+                condition_args = condition.get("args")
+                if condition_args:
                     lines.append("        args:")
-                    for arg_key, patterns in condition["args"].items():
+                    for arg_key, patterns in condition_args.items():
                         lines.append(f"          {arg_key}:")
                         lines.extend(f'            - "{pattern}"' for pattern in patterns)
         return "\n".join(lines) + "\n"
@@ -229,7 +241,7 @@ def index_text() -> Callable[..., str]:
 
 
 @pytest.fixture
-def make_entry() -> Callable[..., Any]:
+def make_entry() -> Callable[..., IndexEntry]:
     """索引のエントリ（IndexEntry）を作る factory。"""
 
     def _make(
@@ -241,9 +253,9 @@ def make_entry() -> Callable[..., Any]:
         args: Mapping[str, Sequence[str]] | None = None,
         exclude_args: Mapping[str, Sequence[str]] | None = None,
         on: Sequence[Operation] = ("read", "write", "mcp"),
-        read_by: Sequence[Mapping[str, Any]] = (),
-        read_tool: Any = None,
-    ) -> Any:
+        read_by: Sequence[ReadByInput] = (),
+        read_tool: ReadTool | None = None,
+    ) -> IndexEntry:
         """解決後の場所と照合する条件から IndexEntry を作る（read_tool は ReadTool か None）。"""
         from rule_inject.features.index.service import REGEX_PREFIX
         from rule_inject.features.index.types import (
@@ -259,7 +271,9 @@ def make_entry() -> Callable[..., Any]:
             regex = re.compile(source.removeprefix(REGEX_PREFIX)) if is_regex else None
             return MatchPattern(source=source, regex=regex)
 
-        def _arg_conditions(conditions: Mapping[str, Sequence[str]] | None) -> tuple[Any, ...]:
+        def _arg_conditions(
+            conditions: Mapping[str, Sequence[str]] | None,
+        ) -> tuple[ArgCondition, ...]:
             """キーごとのパターンのリストから ArgCondition の並びを作る。"""
             return tuple(
                 ArgCondition(key=key, patterns=tuple(_pattern(source) for source in sources))
@@ -288,10 +302,12 @@ def make_entry() -> Callable[..., Any]:
 
 
 @pytest.fixture
-def index_conditions(index_text: Callable[..., str]) -> Callable[..., tuple[Any, ...]]:
+def index_conditions(
+    index_text: Callable[..., str],
+) -> Callable[..., tuple[ArgCondition, ...]]:
     """`args` のキーごとのパターンを索引に書き込んで読み、キーを道筋と field に分けた ArgCondition の並びを返却する factory。"""
 
-    def _make(args: Mapping[str, Sequence[str]]) -> tuple[Any, ...]:
+    def _make(args: Mapping[str, Sequence[str]]) -> tuple[ArgCondition, ...]:
         """args を持つエントリ 1 つの索引を `read_index_text` で読み、エントリの `args` を返却する。"""
         from rule_inject.features.index import read_index_text
 
@@ -381,27 +397,27 @@ def read_lines() -> Callable[[Path], list[str]]:
 
 
 @pytest.fixture
-def read_history(state_dir: Path, session_id: str) -> Callable[[], list[dict[str, Any]]]:
+def read_history(state_dir: Path, session_id: str) -> Callable[[], list[JsonTree]]:
     """このセッションの既読の履歴ファイル（JSON Lines）を読み、1 行ごとの dict を返却する。"""
 
-    def _read() -> list[dict[str, Any]]:
+    def _read() -> list[JsonTree]:
         """{session_id}.history.jsonl の各行を JSON として読む。"""
         text = (state_dir / f"{session_id}.history.jsonl").read_text(encoding="utf-8")
-        return [json.loads(line) for line in text.splitlines()]
+        return [cast("JsonTree", json.loads(line)) for line in text.splitlines()]
 
     return _read
 
 
 @pytest.fixture
-def read_logs_in() -> Callable[[Path], list[dict[str, Any]]]:
+def read_logs_in() -> Callable[[Path], list[JsonTree]]:
     """フォルダの日付ごとのログ（JSON Lines）を日付の順に読み、1 行ごとの dict を返却する関数。"""
 
-    def _read(folder: Path) -> list[dict[str, Any]]:
+    def _read(folder: Path) -> list[JsonTree]:
         """folder の {yyyymmdd}_rule-inject.log の各行を JSON として読む。"""
         texts = [
             path.read_text(encoding="utf-8") for path in sorted(folder.glob("*_rule-inject.log"))
         ]
-        return [json.loads(line) for text in texts for line in text.splitlines()]
+        return [cast("JsonTree", json.loads(line)) for text in texts for line in text.splitlines()]
 
     return _read
 
@@ -409,11 +425,11 @@ def read_logs_in() -> Callable[[Path], list[dict[str, Any]]]:
 @pytest.fixture
 def read_daily_log(
     log_folder: Path,
-    read_logs_in: Callable[[Path], list[dict[str, Any]]],
-) -> Callable[[], list[dict[str, Any]]]:
+    read_logs_in: Callable[[Path], list[JsonTree]],
+) -> Callable[[], list[JsonTree]]:
     """ログのフォルダの日付ごとのログを読み、1 行ごとの dict を返却する関数。"""
 
-    def _read() -> list[dict[str, Any]]:
+    def _read() -> list[JsonTree]:
         """ログのフォルダの {yyyymmdd}_rule-inject.log の各行を読む。"""
         return read_logs_in(log_folder)
 
@@ -423,11 +439,11 @@ def read_daily_log(
 @pytest.fixture
 def read_default_log(
     default_log_folder: Path,
-    read_logs_in: Callable[[Path], list[dict[str, Any]]],
-) -> Callable[[], list[dict[str, Any]]]:
+    read_logs_in: Callable[[Path], list[JsonTree]],
+) -> Callable[[], list[JsonTree]]:
     """既定のログのフォルダの日付ごとのログを読み、1 行ごとの dict を返却する関数。"""
 
-    def _read() -> list[dict[str, Any]]:
+    def _read() -> list[JsonTree]:
         """既定のログのフォルダの {yyyymmdd}_rule-inject.log の各行を読む。"""
         return read_logs_in(default_log_folder)
 
@@ -449,19 +465,19 @@ def write_dated_log(log_folder: Path) -> Callable[[date], Path]:
 
 
 @pytest.fixture
-def hook_payload(tmp_path: Path, session_id: str) -> Callable[..., dict[str, Any]]:
+def hook_payload(tmp_path: Path, session_id: str) -> Callable[..., dict[str, object]]:
     """フックの標準入力の JSON（dict）を作る factory。"""
 
     def _make(
         event: str,
         *,
         tool_name: str | None = None,
-        tool_input: dict[str, Any] | None = None,
+        tool_input: dict[str, object] | None = None,
         cwd: Path | None = None,
-        **extra: Any,
-    ) -> dict[str, Any]:
+        **extra: object,
+    ) -> dict[str, object]:
         """出来事の名前とツールの入力から、フックの入力を組み立てる。"""
-        payload: dict[str, Any] = {
+        payload: dict[str, object] = {
             "session_id": session_id,
             "cwd": str(cwd or tmp_path),
             "hook_event_name": event,

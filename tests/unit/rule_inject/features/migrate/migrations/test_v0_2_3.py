@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 
 from rule_inject.features.migrate.migrations import v0_2_3
@@ -17,7 +15,7 @@ from rule_inject.features.migrate.migrations import v0_2_3
         pytest.param({}, False, id="no_global"),
     ],
 )
-def test_applies(*, data: dict[str, Any], expected: bool) -> None:
+def test_applies(*, data: dict[str, object], expected: bool) -> None:
     """キーの有無を返却する（正常系）。"""
     # 実行
     result = v0_2_3.applies(data)
@@ -28,7 +26,7 @@ def test_applies(*, data: dict[str, Any], expected: bool) -> None:
 def test_apply() -> None:
     """ポートの値を返却する（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"global": {"server_port": 9000}}
+    data: dict[str, object] = {"global": {"server_port": 9000}}
     # 実行
     result = v0_2_3.apply(data)
     # 検証
@@ -39,7 +37,7 @@ def test_apply() -> None:
 def test_apply_when_default() -> None:
     """既定のポートは返却しない（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"global": {"server_port": 8783}}
+    data: dict[str, object] = {"global": {"server_port": 8783}}
     # 実行
     result = v0_2_3.apply(data)
     # 検証

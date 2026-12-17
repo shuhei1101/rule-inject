@@ -7,9 +7,14 @@ import re
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 HASH_A = "sha256:aaaa"
 HASH_TEST = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
@@ -84,7 +89,7 @@ def test_get_read_records(
     # 実行
     result = get_read_records(session_id=session_id, format="json", env=record_env)
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["state_dir"] == str(state_dir)
     assert [(rule["location"], rule["state"]) for rule in content["rules"]] == [
         (str(same), "current"),
@@ -116,7 +121,7 @@ def test_get_read_records_when_sessions(
     # 実行
     result = get_read_records(format="json", env=record_env)
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert [(item["session_id"], item["rule_count"]) for item in content["sessions"]] == [
         ("new-session", 2),
         ("old-session", 1),
@@ -156,7 +161,7 @@ def test_delete_read_records(
     # 実行
     result = delete_read_records(session_id=session_id, env=record_env)
     # 検証
-    assert result.structured_content["locations"] == ["/r/a.md", "/r/b.md"]
+    assert cast("JsonTree", result.structured_content)["locations"] == ["/r/a.md", "/r/b.md"]
     assert not (state_dir / f"{session_id}.txt").exists()
     assert not (state_dir / f"{session_id}.guided.txt").exists()
     assert (state_dir / f"{session_id}.history.jsonl").exists()
@@ -171,8 +176,8 @@ def test_delete_read_records_when_missing(session_id: str, record_env: dict[str,
     result = delete_read_records(session_id=session_id, env=record_env)
     # 検証
     assert result.is_error is False
-    assert result.structured_content["success"] is True
-    assert result.structured_content["locations"] == []
+    assert cast("JsonTree", result.structured_content)["success"] is True
+    assert cast("JsonTree", result.structured_content)["locations"] == []
 
 
 def test_delete_read_records_when_invalid_session(

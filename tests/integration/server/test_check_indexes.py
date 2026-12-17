@@ -5,12 +5,13 @@ from __future__ import annotations
 import socket
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult
 
 if TYPE_CHECKING:
     from tests.integration.server.conftest import FakeDevDocs, RunningServer
+    from tests.json_tree import JsonTree
 
 
 # 位置 0 は `src/app.py` に該当し、位置 1・2・3 はどのファイルにも該当せず、位置 4 は無効
@@ -35,7 +36,7 @@ def test_normal_when_no_violation(
     project_dir: Path,
     make_index: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """問題の無い索引で `problem_count` が 0 になる（正常系）。"""
     # 準備
@@ -49,7 +50,7 @@ def test_normal_when_no_violation(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["problem_count"] == 0
     assert content["indexes"][0]["index"] == str(index)
     assert content["indexes"][0]["hook_error"] is None
@@ -64,7 +65,7 @@ def test_normal_when_no_violation(
 def test_normal_when_schema_violated(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """フックは読めるが Schema に違反するエントリの場所と理由を返却する（正常系）。"""
     # 準備
@@ -74,7 +75,7 @@ def test_normal_when_schema_violated(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    report = result.structured_content["indexes"][0]
+    report = cast("JsonTree", result.structured_content)["indexes"][0]
     assert report["violations"][0]["location"] == "rules[0].paths"
     assert report["violations"][0]["reason"]
     assert report["hook_error"] is None
@@ -83,7 +84,7 @@ def test_normal_when_schema_violated(
 def test_normal_when_unreadable_by_hook(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """フックが読めない索引は理由だけを返却し、Schema には照らさない（正常系）。"""
     # 準備
@@ -92,7 +93,7 @@ def test_normal_when_unreadable_by_hook(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    report = result.structured_content["indexes"][0]
+    report = cast("JsonTree", result.structured_content)["indexes"][0]
     assert "行目" in report["hook_error"]
     assert report["violations"] == []
     assert report["missing_rules"] == []
@@ -102,7 +103,7 @@ def test_normal_when_rule_file_missing(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """ルールの場所にファイルが無いエントリを返却する（正常系）。"""
     # 準備
@@ -112,7 +113,7 @@ def test_normal_when_rule_file_missing(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["indexes"][0]["missing_rules"] == [
         {"position": 1, "rule": f"{tmp_path}/rules/missing.md"}
     ]
@@ -121,7 +122,7 @@ def test_normal_when_rule_file_missing(
 
 def test_error_when_project_dir_not_absolute(
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """相対パスの `project_dir` をエラーにする（異常系）。"""
@@ -137,7 +138,7 @@ def test_error_when_project_dir_not_absolute(
 def test_error_when_settings_unreadable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     invalid_config: Callable[[], str],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
@@ -158,8 +159,8 @@ def test_normal_when_paths_unmatched(
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """プロジェクトの索引の `paths` の該当しないエントリを返却し、ユーザー全体の索引の分は返却しない（正常系）。"""
     # 準備
@@ -176,7 +177,7 @@ def test_normal_when_paths_unmatched(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert reports["project"]["unmatched_paths"] == [
         {"position": 1, "rev": revs[2], "rule": str(rule)},
@@ -194,8 +195,8 @@ def test_normal_when_global_included(
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """`include_global` が `true` のとき、ユーザー全体の索引の `paths` の該当しないエントリも返却し、`problem_count` には数えない（正常系）。"""
     # 準備
@@ -213,7 +214,7 @@ def test_normal_when_global_included(
         "check_indexes", project_dir=str(project_dir), include_global=True, format="json"
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert reports["global"]["unmatched_paths"] == [
         {"position": 0, "rev": revs[0], "rule": str(global_rule)}
@@ -228,7 +229,7 @@ def test_normal_when_scan_timed_out(
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_limited_server: Callable[..., Any],
+    running_limited_server: Callable[..., RunningServer],
 ) -> None:
     """上限を超えたら辿るのをやめ、`paths` の該当しないエントリを返却せずに、終えられなかったことと続きの位置を返却する（正常系）。"""
     # 準備
@@ -240,7 +241,7 @@ def test_normal_when_scan_timed_out(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     scan = content["unmatched_scan"]
     assert scan["completed"] is False
     assert "秒" in scan["reason"]
@@ -257,7 +258,7 @@ def test_normal_when_cursor_passed(
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_limited_server: Callable[..., Any],
+    running_limited_server: Callable[..., RunningServer],
 ) -> None:
     """前の呼び出しの `next_cursor` を引き渡すと続きから辿り、最後まで辿れたら 1 回で辿ったときと同じ `paths` の該当しないエントリを返却する（正常系）。"""
     # 準備
@@ -270,11 +271,11 @@ def test_normal_when_cursor_passed(
     second = server.call(
         "check_indexes",
         project_dir=str(project_dir),
-        cursor=first.structured_content["unmatched_scan"]["next_cursor"],
+        cursor=cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"],
         format="json",
     )
     # 検証
-    content = second.structured_content
+    content = cast("JsonTree", second.structured_content)
     assert content["unmatched_scan"]["completed"] is True
     assert content["unmatched_scan"]["next_cursor"] is None
     assert content["unmatched_scan"]["scanned_files"] == 2
@@ -287,7 +288,7 @@ def test_normal_when_index_changed_since_cursor(
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_limited_server: Callable[..., Any],
+    running_limited_server: Callable[..., RunningServer],
 ) -> None:
     """`cursor` を返却した後に索引のエントリが変わったら、`cursor` を使用せず最初のファイルから再度辿る（正常系）。"""
     # 準備
@@ -301,12 +302,12 @@ def test_normal_when_index_changed_since_cursor(
     second = server.call(
         "check_indexes",
         project_dir=str(project_dir),
-        cursor=first.structured_content["unmatched_scan"]["next_cursor"],
+        cursor=cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"],
         format="json",
     )
     # 検証
-    first_scan = first.structured_content["unmatched_scan"]
-    second_scan = second.structured_content["unmatched_scan"]
+    first_scan = cast("JsonTree", first.structured_content)["unmatched_scan"]
+    second_scan = cast("JsonTree", second.structured_content)["unmatched_scan"]
     assert second_scan["scanned_files"] == 1
     assert second_scan["completed"] is False
     assert second_scan["next_cursor"] != first_scan["next_cursor"]
@@ -318,7 +319,7 @@ def test_error_when_cursor_invalid(
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
     make_project_files: Callable[..., None],
-    running_limited_server: Callable[..., Any],
+    running_limited_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """読めない `cursor` と、別の `project_dir` で返却した `cursor` をエラーにする（異常系）。"""
@@ -337,7 +338,7 @@ def test_error_when_cursor_invalid(
     mismatched = server.call(
         "check_indexes",
         project_dir=str(other_dir),
-        cursor=issued.structured_content["unmatched_scan"]["next_cursor"],
+        cursor=cast("JsonTree", issued.structured_content)["unmatched_scan"]["next_cursor"],
         format="json",
     )
     # 検証
@@ -350,8 +351,8 @@ def test_error_when_cursor_invalid(
 def test_normal_when_tag_pattern_unused(
     project_dir: Path,
     make_index: Callable[..., Path],
-    start_fake_dev_docs: Callable[..., Any],
-    running_server: Callable[..., Any],
+    start_fake_dev_docs: Callable[..., FakeDevDocs],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """project-index の使用中のタグに該当しないタグのパターンを、全ての索引について返却し、`problem_count` には数えない（正常系）。"""
     # 準備
@@ -392,7 +393,7 @@ def test_normal_when_tag_pattern_unused(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert [
         (entry["position"], entry["location"], entry["key"], entry["pattern"])
@@ -440,7 +441,7 @@ def test_normal_when_exclude_args_tag_unused(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    unused = result.structured_content["indexes"][0]["unused_tag_patterns"]
+    unused = cast("JsonTree", result.structured_content)["indexes"][0]["unused_tag_patterns"]
     assert [
         (entry["position"], entry["location"], entry["key"], entry["pattern"]) for entry in unused
     ] == [(0, "exclude_args", "filter[tags]", "pyhton")]
@@ -451,7 +452,7 @@ def test_normal_when_dev_docs_unreachable(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """project-index に接続できないときは、タグの確認だけを飛ばして理由を返却し、ツールのエラーにしない（正常系）。"""
     # 準備
@@ -472,7 +473,7 @@ def test_normal_when_dev_docs_unreachable(
         # 実行
         result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     report = content["indexes"][0]
     assert content["success"] is True
     assert content["tag_check"]["state"] == "skipped"
@@ -486,8 +487,8 @@ def test_normal_when_dev_docs_unreachable(
 def test_normal_when_dev_docs_returns_nothing(
     project_dir: Path,
     make_index: Callable[..., Path],
-    start_fake_dev_docs: Callable[..., Any],
-    running_server: Callable[..., Any],
+    start_fake_dev_docs: Callable[..., FakeDevDocs],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """project-index が読める文書を 0 件と返却したときは、タグの確認を飛ばして理由を返却する（正常系）。"""
     # 準備
@@ -498,7 +499,7 @@ def test_normal_when_dev_docs_returns_nothing(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["tag_check"]["state"] == "skipped"
     assert "0 件" in content["tag_check"]["reason"]
     assert content["indexes"][0]["unused_tag_patterns"] == []
@@ -508,7 +509,7 @@ def test_normal_when_dev_docs_returns_nothing(
 def test_normal_when_read_tool_name_missing(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`read_tool` が `tool` を持たないエントリを、フックが読めない索引として理由を返却する（正常系）。"""
     # 準備
@@ -520,7 +521,7 @@ def test_normal_when_read_tool_name_missing(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    report = result.structured_content["indexes"][0]
+    report = cast("JsonTree", result.structured_content)["indexes"][0]
     assert "read_tool に tool がありません" in report["hook_error"]
     assert report["violations"] == []
 
@@ -528,7 +529,7 @@ def test_normal_when_read_tool_name_missing(
 def test_normal_when_read_tool_violates_schema(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """フックは読めるが、`read_tool.args` が空のオブジェクトのエントリの Schema の違反を返却する（正常系）。"""
     # 準備
@@ -540,7 +541,7 @@ def test_normal_when_read_tool_violates_schema(
     # 実行
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
-    report = result.structured_content["indexes"][0]
+    report = cast("JsonTree", result.structured_content)["indexes"][0]
     assert report["violations"][0]["location"] == "rules[0].read_tool.args"
     assert report["violations"][0]["reason"]
     assert report["hook_error"] is None

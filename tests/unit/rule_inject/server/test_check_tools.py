@@ -6,10 +6,14 @@ import asyncio
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 # 辿る時間の上限（秒）。辿り終えられる値
 SCAN_TIME_LIMIT = 30
@@ -140,7 +144,7 @@ def test_check_indexes(
         )
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["problem_count"] == 3
     assert content["indexes"][0]["origin"] == "global"
     assert content["indexes"][1]["hook_error"] is not None
@@ -169,7 +173,7 @@ def test_check_indexes_when_unmatched(
         )
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert [
         (entry["position"], entry["rule"]) for entry in reports["project"]["unmatched_paths"]
@@ -200,7 +204,7 @@ def test_check_indexes_when_include_global(
         )
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert [
         (entry["position"], entry["rule"]) for entry in reports["global"]["unmatched_paths"]
@@ -239,7 +243,7 @@ def test_check_indexes_when_time_limit(
         check_indexes(
             project_dir=str(project_dir),
             format="json",
-            cursor=first.structured_content["unmatched_scan"]["next_cursor"],
+            cursor=cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"],
             env=unmatched_env,
             validator=validator,
             scan_time_limit=0,
@@ -247,8 +251,8 @@ def test_check_indexes_when_time_limit(
         )
     )
     # 検証
-    first_scan = first.structured_content["unmatched_scan"]
-    second_scan = second.structured_content["unmatched_scan"]
+    first_scan = cast("JsonTree", first.structured_content)["unmatched_scan"]
+    second_scan = cast("JsonTree", second.structured_content)["unmatched_scan"]
     assert first_scan["completed"] is False
     assert "cursor" in first_scan["reason"]
     assert "秒" in first_scan["reason"]
@@ -304,7 +308,7 @@ def test_check_indexes_when_tag_unused(
         )
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert [
         (entry["position"], entry["location"], entry["key"], entry["pattern"])
@@ -344,7 +348,7 @@ def test_check_indexes_when_tag_check_skipped(
         )
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     reports = {report["origin"]: report for report in content["indexes"]}
     assert content["tag_check"] == {"state": "skipped", "reason": "x"}
     assert reports["global"]["unused_tag_patterns"] == []
@@ -377,7 +381,10 @@ def test_check_indexes_when_no_tag_patterns(
         )
     )
     # 検証
-    assert result.structured_content["tag_check"] == {"state": "no_patterns", "reason": None}
+    assert cast("JsonTree", result.structured_content)["tag_check"] == {
+        "state": "no_patterns",
+        "reason": None,
+    }
     assert calls == []
 
 
@@ -402,7 +409,7 @@ def test_check_indexes_when_query_parallel(
         started.set()
         return UsedTags(tags=("a",), reason=None)
 
-    def fake_scan(*args: Any, **kwargs: Any) -> Any:
+    def fake_scan(*args: Any, **kwargs: object) -> Any:
         """問い合わせが始まるのを 5 秒まで待ち、待てたかを記録して本物を呼ぶ。"""
         observed.append(started.wait(5))
         return real_scan(*args, **kwargs)
@@ -423,7 +430,7 @@ def test_check_indexes_when_query_parallel(
     )
     # 検証
     assert observed == [True]
-    assert result.structured_content["tag_check"]["state"] == "checked"
+    assert cast("JsonTree", result.structured_content)["tag_check"]["state"] == "checked"
 
 
 def test_decode_scan_cursor() -> None:

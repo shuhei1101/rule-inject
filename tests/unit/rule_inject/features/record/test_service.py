@@ -6,7 +6,7 @@ import os
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -26,6 +26,10 @@ from rule_inject.shared.errors import (
     RecordReadError,
     RecordWriteError,
 )
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 HASH_A = "sha256:aaaa"
 HASH_B = "sha256:bbbb"
@@ -480,7 +484,7 @@ def test_delete_guided_when_undeletable(
 def test_append_history(
     state_dir: Path,
     session_id: str,
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """場所ごとに JSON を 1 行ずつ追記する（正常系）。"""
 

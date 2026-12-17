@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import json
 import sys
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.features.migrate.types import MigrationResult, SettingsNewerError
 from rule_inject.migrate import __main__ as entry
 from rule_inject.shared.errors import SettingsReadError
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
 
 
 def test_main_when_plan(
@@ -31,7 +35,7 @@ def test_main_when_plan(
     # 実行
     entry.main()
     # 検証
-    assert json.loads(capsys.readouterr().out) == {
+    assert cast("JsonTree", json.loads(capsys.readouterr().out)) == {
         "from": None,
         "to": "1.2.3",
         "steps": ["手順", "version を 1.2.3 にする"],

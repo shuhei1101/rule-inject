@@ -12,9 +12,13 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 RUN_PY = Path(__file__).resolve().parents[3] / "hooks" / "run.py"
 
@@ -53,7 +57,7 @@ def without_rule_inject(
 
 def test_main(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[[Sequence[str]], Path],
     state_dir: Path,
     unwritable: Callable[[Path, int], Path],
@@ -74,7 +78,7 @@ def test_main(
     )
     # 検証
     assert completed.returncode == 0
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["additionalContext"]
 
 
@@ -83,7 +87,7 @@ def test_main_when_python_too_old(
     capsys: pytest.CaptureFixture[str],
     run_module: ModuleType,
     xdg_state_home: Path,
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     imported_rule_inject_modules: Callable[[], list[str]],
     without_rule_inject: None,
 ) -> None:
@@ -97,7 +101,9 @@ def test_main_when_python_too_old(
     code = run_module.main(["rule_guide"])
     # 検証
     assert code == 0
-    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(capsys.readouterr().out))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert "3.12" in context
     assert "3.11" in context
     assert imported_rule_inject_modules() == []
@@ -109,7 +115,7 @@ def test_main_when_python_too_old_and_sweep_read(
     run_module: ModuleType,
     xdg_state_home: Path,
     default_log_folder: Path,
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
     without_rule_inject: None,
 ) -> None:
@@ -135,7 +141,7 @@ def test_main_when_python_too_old_and_start_server(
     run_module: ModuleType,
     xdg_state_home: Path,
     default_log_folder: Path,
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
     without_rule_inject: None,
 ) -> None:

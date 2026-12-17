@@ -7,9 +7,13 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 HOOK_RUN = PROJECT_ROOT / "hooks" / "run.py"
@@ -57,7 +61,7 @@ def test_normal(
     tmp_path: Path,
     isolated_env: dict[str, str],
     run_fill_config: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`tool_input` にセッションの設定を決める環境変数を `session_env` として入れ、許可する（正常系）。"""
     # 準備
@@ -83,7 +87,7 @@ def test_normal(
     # 実行
     completed = run_fill_config(env, json.dumps(payload))
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["updatedInput"]["session_env"] == {
         "RULE_INJECT_CONFIG": str(config),
         "XDG_CONFIG_HOME": str(tmp_path / "xdg_config"),
@@ -99,7 +103,7 @@ def test_normal_when_env_absent(
     tmp_path: Path,
     isolated_env: dict[str, str],
     run_fill_config: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """セッションに無い環境変数は `session_env` のキーに持たない（正常系）。"""
     # 準備
@@ -108,7 +112,7 @@ def test_normal_when_env_absent(
     # 実行
     completed = run_fill_config(env, json.dumps(payload))
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["updatedInput"]["session_env"] == {
         "XDG_CONFIG_HOME": str(tmp_path / "xdg_config"),
     }
@@ -118,7 +122,7 @@ def test_normal_when_env_absent(
 def test_normal_when_tool_not_targeted(
     isolated_env: dict[str, str],
     run_fill_config: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """設定を引数に取らないツールには何も出さない（正常系）。"""
     # 準備
@@ -146,7 +150,7 @@ def test_normal_when_index_has_variable(
     tmp_path: Path,
     isolated_env: dict[str, str],
     run_fill_config: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """索引の `rule` に出る `!{名前}` の値も `session_env` に入れる（正常系）。"""
     # 準備
@@ -168,7 +172,9 @@ def test_normal_when_index_has_variable(
     # 実行
     completed = run_fill_config(env, json.dumps(payload))
     # 検証
-    session_env = json.loads(completed.stdout)["hookSpecificOutput"]["updatedInput"]["session_env"]
+    session_env = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "updatedInput"
+    ]["session_env"]
     assert session_env["RULE_ROOT"] == "/rules"
     assert "UNRELATED" not in session_env
     assert completed.returncode == 0
@@ -178,7 +184,7 @@ def test_error_when_prompt_unreadable(
     tmp_path: Path,
     isolated_env: dict[str, str],
     run_fill_config: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     plugin_copy: Path,
     remove_hook_prompt: Callable[[str], Path],
 ) -> None:
@@ -193,7 +199,7 @@ def test_error_when_prompt_unreadable(
     # 実行
     completed = run_fill_config(env, json.dumps(payload), plugin_root=plugin_copy)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "allow"
     assert "session_env" in output["updatedInput"]
     assert "permissionDecisionReason" not in output
@@ -202,7 +208,7 @@ def test_error_when_prompt_unreadable(
         for log in sorted((xdg_state / "rule-inject" / "logs").glob("*_rule-inject.log"))
         for line in log.read_text(encoding="utf-8").splitlines()
     ]
-    logged = [json.loads(line) for line in log_lines]
+    logged = [cast("JsonTree", json.loads(line)) for line in log_lines]
     assert [(entry["operation"], entry["path"]) for entry in logged] == [
         ("read_prompt", str(removed))
     ]

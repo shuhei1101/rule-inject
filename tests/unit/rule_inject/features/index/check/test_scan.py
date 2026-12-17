@@ -5,9 +5,13 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from rule_inject.features.index.types import IndexContent
+
 
 # `src/app.py` に該当するエントリ（位置 0）と、どのファイルにも該当しないエントリ（位置 1）
 INDEX_PY_TOML = (
@@ -52,10 +56,10 @@ def make_files(project: Path) -> Callable[..., None]:
 
 
 @pytest.fixture
-def read_contents(make_index: Callable[..., Path]) -> Callable[..., list[Any]]:
+def read_contents(make_index: Callable[..., Path]) -> Callable[..., list[IndexContent]]:
     """索引の YAML を書き込み、読み取り結果（IndexContent）の並びを返却する factory。"""
 
-    def _read(*texts: str) -> list[Any]:
+    def _read(*texts: str) -> list[IndexContent]:
         """texts を索引ごとのファイルに書き込み、`read_index` で読む。"""
         from rule_inject.features.index import read_index
 
@@ -77,7 +81,7 @@ def ticking_clock() -> Callable[[], float]:
 def test_scan_unmatched(
     project: Path,
     make_files: Callable[..., None],
-    read_contents: Callable[..., list[Any]],
+    read_contents: Callable[..., list[IndexContent]],
 ) -> None:
     """どのファイルにも該当しないエントリを返却する（正常系）。"""
     from rule_inject.features.index.check.scan import scan_unmatched
@@ -102,7 +106,7 @@ def test_scan_unmatched(
 def test_scan_unmatched_when_no_paths(
     project: Path,
     make_files: Callable[..., None],
-    read_contents: Callable[..., list[Any]],
+    read_contents: Callable[..., list[IndexContent]],
 ) -> None:
     """`paths` を持たないエントリと有効でないエントリは確認しない（正常系）。"""
     from rule_inject.features.index.check.scan import scan_unmatched
@@ -127,7 +131,7 @@ def test_scan_unmatched_when_no_paths(
 def test_scan_unmatched_when_time_limit(
     project: Path,
     make_files: Callable[..., None],
-    read_contents: Callable[..., list[Any]],
+    read_contents: Callable[..., list[IndexContent]],
     ticking_clock: Callable[[], float],
 ) -> None:
     """時間の上限を超えたら続きの位置を返却する（正常系）。"""
@@ -149,7 +153,7 @@ def test_scan_unmatched_when_time_limit(
 def test_scan_unmatched_when_cursor(
     project: Path,
     make_files: Callable[..., None],
-    read_contents: Callable[..., list[Any]],
+    read_contents: Callable[..., list[IndexContent]],
     ticking_clock: Callable[[], float],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -184,7 +188,7 @@ def test_scan_unmatched_when_cursor(
 def test_scan_unmatched_when_fingerprint_changed(
     project: Path,
     make_files: Callable[..., None],
-    read_contents: Callable[..., list[Any]],
+    read_contents: Callable[..., list[IndexContent]],
 ) -> None:
     """エントリの一覧が変わっていたら最初から辿る（正常系）。"""
     from rule_inject.features.index.check.scan import scan_unmatched

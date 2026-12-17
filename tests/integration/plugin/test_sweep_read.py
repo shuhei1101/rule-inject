@@ -7,12 +7,15 @@ import subprocess
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
 
 
 def test_normal(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
     write_history: Callable[..., Path],
@@ -55,7 +58,7 @@ def test_normal(
 
 def test_normal_when_own_record_old(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     set_age_days: Callable[[Path, int], Path],
 ) -> None:
@@ -74,7 +77,7 @@ def test_normal_when_own_record_old(
 
 def test_normal_when_no_state_dir(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     state_dir: Path,
 ) -> None:
     """記録フォルダがまだ無くても正常に終える（正常系）。"""
@@ -89,7 +92,7 @@ def test_normal_when_no_state_dir(
 
 def test_error_when_record_undeletable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[[Sequence[str], str], Path],
     set_age_days: Callable[[Path, int], Path],
     state_dir: Path,
@@ -115,7 +118,7 @@ def test_error_when_record_undeletable(
 
 def test_normal_when_old_logs(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_dated_log: Callable[[date], Path],
     log_folder: Path,
 ) -> None:
@@ -141,7 +144,7 @@ def test_normal_when_old_logs(
 
 def test_normal_when_retention_configured(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     set_age_days: Callable[[Path, int], Path],
     write_dated_log: Callable[[date], Path],
@@ -165,7 +168,7 @@ def test_normal_when_retention_configured(
 
 def test_error_when_log_undeletable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_dated_log: Callable[[date], Path],
     log_folder: Path,
     unwritable: Callable[[Path, int], Path],
@@ -187,7 +190,7 @@ def test_error_when_log_undeletable(
 
 def test_normal_when_legacy_log(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     state_dir: Path,
 ) -> None:
     """記録フォルダに残った変更前のログを、最終更新によらず削除する（正常系）。"""
@@ -206,7 +209,7 @@ def test_normal_when_legacy_log(
 
 def test_error_when_settings_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     default_log_folder: Path,
     read_lines: Callable[[Path], list[str]],
 ) -> None:
@@ -222,7 +225,7 @@ def test_error_when_settings_unreadable(
     # 検証
     assert expired_log.exists()
     today_log = default_log_folder / f"{today:%Y%m%d}_rule-inject.log"
-    logged = [json.loads(line) for line in read_lines(today_log)]
+    logged = [cast("JsonTree", json.loads(line)) for line in read_lines(today_log)]
     assert len(logged) == 1
     assert logged[0]["operation"] == "read_settings"
     assert completed.stdout == ""

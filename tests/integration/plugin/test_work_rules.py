@@ -7,8 +7,12 @@ import subprocess
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 from rule_inject.shared.json_types import JsonObject
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
 
 
 def test_normal(
@@ -91,7 +95,9 @@ def test_error_when_record_undeletable(
     # 実行
     completed = run_hook("work_rules", payload)
     # 検証
-    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    context = str(
+        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]["additionalContext"]
+    )
     assert "削除できませんでした" in context
     assert str(record_file) in context
     assert str(log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
@@ -121,7 +127,9 @@ def test_error_when_settings_unreadable(
         "work_rules", payload, no_config=True, extra_env={"RULE_INJECT_CONFIG": str(missing)}
     )
     # 検証
-    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    context = str(
+        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]["additionalContext"]
+    )
     assert str(missing) in context
     assert "FileNotFoundError" in context
     assert "空の内容で作り" not in context

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -12,6 +12,10 @@ from rule_inject.features.guidance import build_server_start_notice
 from rule_inject.features.server_start import UnitStart
 from rule_inject.hooks.start_server import start_server
 from rule_inject.shared.errors import UnitCheckError, UnitStartError
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 # パッケージ `rule_inject.hooks` は同じ名前の関数を公開するため、モジュールは import_module で取る
 hook_module = importlib.import_module("rule_inject.hooks.start_server")
@@ -48,7 +52,7 @@ def fake_server_start(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str
 
 def test_start_server(
     settings_env: Callable[..., dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
 ) -> None:
     """起動を依頼したら案内を返却する（正常系）。"""
@@ -70,7 +74,7 @@ def test_start_server(
 
 def test_start_server_when_responding(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
 ) -> None:
     """サーバーが応答すれば起動を依頼しない（正常系）。"""
@@ -93,9 +97,9 @@ def test_start_server_when_responding(
 )
 def test_start_server_when_not_requested(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
     result: UnitStart,
 ) -> None:
     """起動を依頼しなかったら何も返却しない（正常系）。"""
@@ -111,9 +115,9 @@ def test_start_server_when_not_requested(
 
 def test_start_server_when_check_failed(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """ユニットの確認の失敗をログへ書き込む（正常系）。"""
     # 準備
@@ -132,9 +136,9 @@ def test_start_server_when_check_failed(
 
 def test_start_server_when_start_failed(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """起動の依頼の失敗をログへ書き込む（正常系）。"""
     # 準備
@@ -152,9 +156,9 @@ def test_start_server_when_start_failed(
 
 def test_start_server_when_settings_unreadable(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めなければ何も確認せずにログへ書き込む（正常系）。"""
     # 準備
@@ -174,9 +178,9 @@ def test_start_server_when_settings_unreadable(
 
 def test_start_server_when_invalid_session_id(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_server_start: Callable[..., list[str]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """session_id の形式に合わなくても補助をする（正常系）。"""
     # 準備

@@ -9,8 +9,13 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 TIMEOUT_SEC = 30
 # 子プロセスの環境から除く変数参照の名前（展開できない変数参照を再現する）
@@ -61,7 +66,7 @@ def test_normal(
     result = run_validate("rule: rules/python.md\npaths: ['**/*.py']\n", "--index", "rules.yaml")
     # 検証
     assert result.returncode == 0
-    assert json.loads(result.stdout) == []
+    assert cast("JsonTree", json.loads(result.stdout)) == []
     assert (source_dir / "rules.yaml").read_bytes() == before
 
 
@@ -88,7 +93,7 @@ def test_normal_when_schema_violated(
     result = run_validate(text, "--index", "rules.yaml")
     # 検証
     assert result.returncode == 0
-    violations = json.loads(result.stdout)
+    violations = cast("JsonTree", json.loads(result.stdout))
     assert {"path": "paths", "rule": expected} in violations
 
 
@@ -104,7 +109,7 @@ def test_normal_when_entry_has_name(
     )
     # 検証
     assert result.returncode == 0
-    assert json.loads(result.stdout) == []
+    assert cast("JsonTree", json.loads(result.stdout)) == []
 
 
 def test_normal_when_name_empty(
@@ -130,7 +135,7 @@ def test_normal_when_name_empty(
     result = run_validate('rule: rules/python.md\nname: ""\n', "--index", "rules.yaml")
     # 検証
     assert result.returncode == 0
-    violations = json.loads(result.stdout)
+    violations = cast("JsonTree", json.loads(result.stdout))
     assert [violation["path"] for violation in violations] == ["$"]
     assert "name は空でない文字列で記載してください" in violations[0]["rule"]
     assert line_number.sub("", violations[0]["rule"]) == line_number.sub("", expected)
@@ -144,7 +149,7 @@ def test_normal_when_rule_file_missing(
     result = run_validate("rule: rules/missing.md\n", "--index", "rules.yaml")
     # 検証
     assert result.returncode == 0
-    assert json.loads(result.stdout) == [
+    assert cast("JsonTree", json.loads(result.stdout)) == [
         {"path": "rule", "rule": str(source_dir / "rules" / "missing.md")}
     ]
 
@@ -175,7 +180,7 @@ def test_normal_when_entry_skipped_by_hook(
     result = run_validate(text, "--index", "rules.yaml")
     # 検証
     assert result.returncode == 0
-    assert json.loads(result.stdout) == [{"path": "$", "rule": expected}]
+    assert cast("JsonTree", json.loads(result.stdout)) == [{"path": "$", "rule": expected}]
 
 
 def test_normal_when_variable_unresolved(
@@ -186,7 +191,7 @@ def test_normal_when_variable_unresolved(
     result = run_validate(f'rule: "!{{{UNSET_NAME}}}/python.md"\n', "--index", "rules.yaml")
     # 検証
     assert result.returncode == 0
-    assert json.loads(result.stdout) == []
+    assert cast("JsonTree", json.loads(result.stdout)) == []
 
 
 def test_error_when_input_unparsable(

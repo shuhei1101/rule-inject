@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import pytest
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel
 
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 def _json_or_none(text: str) -> Any:
     """text が JSON ならその値を、JSON でなければ None を返却する。"""
     try:
-        return json.loads(text)
+        return cast("JsonTree", json.loads(text))
     except ValueError:
         return None
 
@@ -102,8 +105,8 @@ def test_respond(
     response = respond(result, format_)
     # 検証
     text = _text_of(response)
-    assert (response.structured_content is not None) is has_structured
-    assert response.structured_content == _json_or_none(text)
+    assert (cast("JsonTree", response.structured_content) is not None) is has_structured
+    assert cast("JsonTree", response.structured_content) == _json_or_none(text)
     assert ("|" in text) is has_table
 
 

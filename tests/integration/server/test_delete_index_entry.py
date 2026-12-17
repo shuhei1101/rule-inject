@@ -4,10 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
+
 
 UNREAD_REV = "000000000000"
 
@@ -28,8 +33,8 @@ def _two_entries(a: Path, b: Path) -> str:
 def test_normal(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """位置で指したエントリを削除し、他のエントリとコメントを残す（正常系）。"""
     # 準備
@@ -50,15 +55,15 @@ def test_normal(
     assert index.read_text(encoding="utf-8") == (
         f'rules:\n  # 2 つ目のルール\n  - rule: {b}\n    paths: ["**/*.ts"]\n'
     )
-    assert result.structured_content["rule"] == str(a)
-    assert result.structured_content["written"] is True
+    assert cast("JsonTree", result.structured_content)["rule"] == str(a)
+    assert cast("JsonTree", result.structured_content)["written"] is True
 
 
 def test_normal_when_dry_run(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """`dry_run` で差分だけを返却する（正常系）。"""
     # 準備
@@ -78,8 +83,8 @@ def test_normal_when_dry_run(
         dry_run=True,
     )
     # 検証
-    assert result.structured_content["written"] is False
-    assert str(a) in result.structured_content["diff"]
+    assert cast("JsonTree", result.structured_content)["written"] is False
+    assert str(a) in cast("JsonTree", result.structured_content)["diff"]
     assert index.read_bytes() == before
 
 
@@ -87,8 +92,8 @@ def test_normal_when_existing_problems_remain(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """他のエントリにもとから問題が残っていても削除する（正常系）。"""
     # 準備
@@ -106,13 +111,13 @@ def test_normal_when_existing_problems_remain(
         expected_rev=expected_rev,
     )
     # 検証
-    assert result.structured_content["written"] is True
+    assert cast("JsonTree", result.structured_content)["written"] is True
     assert index.read_text(encoding="utf-8") == f"rules:\n{remaining}"
 
 
 def test_error_when_project_dir_not_absolute(
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """相対パスの `project_dir` をエラーにする（異常系）。"""
@@ -135,7 +140,7 @@ def test_error_when_project_dir_not_absolute(
 def test_error_when_settings_unreadable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     invalid_config: Callable[[], str],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
@@ -164,8 +169,8 @@ def test_error_when_settings_unreadable(
 def test_error_when_not_configured_index(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """設定ファイルで読まないファイルからの削除を断る（異常系）。"""
@@ -194,7 +199,7 @@ def test_error_when_not_configured_index(
 def test_error_when_index_unparsable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """YAML として読めない索引からの削除を断る（異常系）。"""
@@ -219,7 +224,7 @@ def test_error_when_index_unparsable(
 def test_error_when_entry_not_found(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """エントリの数以上の位置の削除を断る（異常系）。"""
@@ -246,8 +251,8 @@ def test_error_when_entry_not_found(
 def test_error_when_rev_mismatch(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """一覧を取った後に書き換えられたエントリの削除を断る（異常系）。"""
@@ -283,7 +288,7 @@ def test_error_when_rev_mismatch(
 def test_error_when_hook_unreadable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
     text: str,
     line: str,

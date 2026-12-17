@@ -6,16 +6,19 @@ import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.hooks.sweep_read import sweep_read
 
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 def test_sweep_read(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_aged_record: Callable[..., Path],
 ) -> None:
     """保持期間を過ぎた記録を削除する（正常系）。"""
@@ -30,7 +33,7 @@ def test_sweep_read(
 
 def test_sweep_read_when_invalid_session_id(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_aged_record: Callable[..., Path],
 ) -> None:
     """session_id の形式に合わなければ何も削除しない（正常系）。"""
@@ -45,7 +48,7 @@ def test_sweep_read_when_invalid_session_id(
 
 def test_sweep_read_when_undeletable(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     state_dir: Path,
     log_folder: Path,
     write_aged_record: Callable[..., Path],
@@ -62,14 +65,14 @@ def test_sweep_read_when_undeletable(
     # 実行
     sweep_read(payload, hook_env)
     # 検証
-    entry = json.loads(capsys.readouterr().err)
+    entry = cast("JsonTree", json.loads(capsys.readouterr().err))
     assert entry["component"] == "sweep_read"
     assert entry["operation"] == "delete_record"
 
 
 def test_sweep_read_when_old_logs(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_dated_log: Callable[[date], Path],
 ) -> None:
     """保持日数を過ぎたログのファイルを削除する（正常系）。"""
@@ -87,7 +90,7 @@ def test_sweep_read_when_old_logs(
 
 def test_sweep_read_when_retention_configured(
     settings_env: Callable[..., dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_aged_record: Callable[..., Path],
     write_dated_log: Callable[[date], Path],
 ) -> None:
@@ -109,7 +112,7 @@ def test_sweep_read_when_retention_configured(
 
 def test_sweep_read_when_legacy_log(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     state_dir: Path,
 ) -> None:
     """変更前のログを削除する（正常系）。"""
@@ -126,7 +129,7 @@ def test_sweep_read_when_legacy_log(
 
 def test_sweep_read_when_settings_unreadable(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     default_log_folder: Path,
 ) -> None:
     """設定ファイルが読めないときはログに書き込むだけで何も削除しない（正常系）。"""
@@ -142,14 +145,17 @@ def test_sweep_read_when_settings_unreadable(
     # 検証
     assert expired_log.exists()
     today_log = default_log_folder / f"{today:%Y%m%d}_rule-inject.log"
-    logged = [json.loads(line) for line in today_log.read_text(encoding="utf-8").splitlines()]
+    logged = [
+        cast("JsonTree", json.loads(line))
+        for line in today_log.read_text(encoding="utf-8").splitlines()
+    ]
     assert len(logged) == 1
     assert logged[0]["operation"] == "read_settings"
 
 
 def test_sweep_read_when_guided(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_aged_record: Callable[..., Path],
 ) -> None:
     """保持期間を過ぎた案内済みの記録も削除する（正常系）。"""

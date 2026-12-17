@@ -17,7 +17,7 @@ def run_spy(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     """`uvicorn.Server.run` を、呼ばれたサーバーの設定を記録するだけの関数へ差し替える。"""
     calls: list[Any] = []
 
-    def _run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def _run(self: uvicorn.Server, *args: Any, **kwargs: object) -> None:
         """呼ばれたサーバーの設定を記録する（待ち受けない）。"""
         calls.append(self.config)
 
@@ -155,7 +155,7 @@ def test_main_when_prompt_unreadable(
     # 準備
     prompt = tmp_path / "content" / "prompts" / "mcp" / "rule-inject" / "instructions.yaml"
 
-    def _build_server(*args: Any, **kwargs: Any) -> Any:
+    def _build_server(*args: Any, **kwargs: object) -> Any:
         """プロンプトファイルが読めない組み立てを再現する。"""
         raise PromptLoadError(str(prompt), "ファイルがありません")
 

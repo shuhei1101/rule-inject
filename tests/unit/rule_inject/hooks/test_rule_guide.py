@@ -5,13 +5,17 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY, HookOutput, PreToolUseOutput
 from rule_inject.hooks.rule_guide import guide_rules
 from rule_inject.shared.prompts import load_hook_prompt
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 RULE = "/r/python.md"
 # 本文が `test` のルールの本文のハッシュ
@@ -42,7 +46,7 @@ def test_handle_when_blocked(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """止める（正常系）。"""
     # 準備
@@ -66,7 +70,7 @@ def test_handle_when_already_read(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -90,7 +94,7 @@ def test_handle_when_not_blocking(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """止めずに案内する（正常系）。"""
     # 準備
@@ -113,7 +117,7 @@ def test_handle_when_bash(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """Bash の読むコマンドで止める（正常系）。"""
     # 準備
@@ -134,7 +138,7 @@ def test_handle_when_grep_folder(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """Grep がフォルダを指すときは照合しない（正常系）。"""
     # 準備
@@ -154,8 +158,8 @@ def test_handle_when_index_unreadable(
     tmp_path: Path,
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    hook_payload: Callable[..., dict[str, object]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """索引が読めないとき止めずに理由を記載する（正常系）。"""
     # 準備
@@ -182,10 +186,10 @@ def test_handle_when_record_unreadable(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[[Sequence[str]], Path],
     unwritable: Callable[[Path, int], Path],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """記録が読めないとき止めずに理由を記載する（正常系）。"""
     # 準備
@@ -210,7 +214,7 @@ def test_handle_when_already_guided(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     write_guided: Callable[[Sequence[str]], Path],
 ) -> None:
     """案内済みなら止めない案内を出さない（正常系）。"""
@@ -234,7 +238,7 @@ def test_handle_when_guided_recorded(
     session_id: str,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """止めない案内に記載した場所だけを案内済みにする（正常系）。"""
@@ -268,9 +272,9 @@ def test_handle_when_guided_unwritable(
     session_id: str,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     unwritable: Callable[[Path, int], Path],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内済みに書き込めなくても案内を出す（正常系）。"""
     # 準備
@@ -296,7 +300,7 @@ def test_handle_when_guided_unwritable(
 def test_handle_when_mcp_args(
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """MCP のツールの引数で照合する（正常系）。"""
     # 準備
@@ -326,7 +330,7 @@ def test_handle_when_rule_changed(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -353,9 +357,9 @@ def test_handle_when_rule_changed(
 def test_handle_when_settings_unreadable(
     tmp_path: Path,
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     default_log_folder: Path,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めないときは照合せずに通知する（正常系）。"""
     # 準備
@@ -383,7 +387,7 @@ def test_handle_when_settings_unreadable(
 def test_handle_when_read_tool(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """参照するツールを添えて止める（正常系）。"""
     # 準備
@@ -416,7 +420,7 @@ def test_handle_when_read_tool(
 def test_handle_when_read_tools_merged(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """複数のパスに該当した同じルールの参照するツールをまとめる（正常系）。"""
     # 準備
@@ -454,8 +458,8 @@ def test_handle_when_read_tools_merged(
 def test_handle_when_read_tool_invalid(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    hook_payload: Callable[..., dict[str, object]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """書式の誤った `read_tool` の索引は読めない索引として通知する（正常系）。"""
     # 準備
@@ -485,7 +489,7 @@ def test_handle_when_read_tool_invalid(
 def test_handle_when_reading_rule_itself(
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """ルールのファイル自身を読み込む操作を止めない（正常系）。"""
@@ -501,7 +505,7 @@ def test_handle_when_reading_rule_itself(
 
 def test_handle_when_reading_rules_matching_each_other(
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """互いのファイルにヒットするルールを止めずに案内する（正常系）。"""
@@ -531,7 +535,7 @@ def test_handle_when_reading_rules_matching_each_other(
 def test_handle_when_reading_rule_and_other_file(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """ルールでないファイルも読み込むときは自身だけを除いて止める（正常系）。"""
@@ -566,7 +570,7 @@ def test_handle_when_reading_rule_by_symlink(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """シンボリックリンクを解いてルールの場所と比べる（正常系）。"""
@@ -585,7 +589,7 @@ def test_handle_when_reading_rule_by_symlink(
 def test_handle_when_writing_rule_itself(
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """ルールのファイル自身への書き込みは今までどおり止める（正常系）。"""

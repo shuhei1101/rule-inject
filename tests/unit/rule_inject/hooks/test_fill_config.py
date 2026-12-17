@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -14,6 +14,10 @@ from rule_inject.hooks.fill_config import DECISION_REASON, fill_config
 from rule_inject.shared.errors import PromptLoadError
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.prompts import load_hook_prompt
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 TOOL_PREFIX = "mcp__plugin_rule-inject_rule-inject__"
 SEARCH_RULES = f"{TOOL_PREFIX}search_rules"
@@ -50,7 +54,7 @@ def _session_env(result: HookOutput | None) -> JsonObject:
 def test_fill_config(
     tmp_path: Path,
     settings_env: Callable[..., dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """3 つの環境変数を `session_env` に入れて許可する（正常系）。"""
     # 準備
@@ -83,7 +87,7 @@ def test_fill_config(
 
 def test_fill_config_when_env_absent(
     tmp_path: Path,
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """無い環境変数はキーに持たない（正常系）。"""
     # 準備
@@ -111,7 +115,7 @@ def test_fill_config_when_env_absent(
 def test_fill_config_when_tool_not_targeted(
     tool_name: str,
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """対象外のツールには何も返却しない（正常系）。"""
     # 準備
@@ -124,7 +128,7 @@ def test_fill_config_when_tool_not_targeted(
 
 def test_fill_config_when_input_not_object(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`tool_input` がオブジェクトでなければ何も返却しない（正常系）。"""
     # 準備
@@ -139,7 +143,7 @@ def test_fill_config_when_input_not_object(
 def test_fill_config_when_index_has_variable(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """索引に出る変数参照の値も入れる（正常系）。"""
     # 準備
@@ -163,7 +167,7 @@ def test_fill_config_when_index_has_variable(
 def test_fill_config_when_variable_unset(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """セッションに無い変数参照の名前は入れない（正常系）。"""
     # 準備
@@ -178,7 +182,7 @@ def test_fill_config_when_variable_unset(
 
 def test_fill_config_when_settings_unreadable(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """設定ファイルが読めなくても環境変数を入れる（正常系）。"""
     # 準備
@@ -196,7 +200,7 @@ def test_fill_config_when_settings_unreadable(
 def test_fill_config_when_project_dir_differs(
     tmp_path: Path,
     settings_env: Callable[..., dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """ツールの `project_dir` のプロジェクトの索引の変数参照の名前を入れる（正常系）。"""
     # 準備
@@ -224,9 +228,9 @@ def test_fill_config_when_project_dir_differs(
 
 def test_fill_config_when_prompt_unreadable(
     tmp_path: Path,
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     monkeypatch: pytest.MonkeyPatch,
-    read_logs_in: Callable[[Path], list[dict[str, Any]]],
+    read_logs_in: Callable[[Path], list[JsonTree]],
 ) -> None:
     """許可の理由のプロンプトファイルが読めなければ理由を除いて入力を書き換える（異常系）。"""
     # 準備

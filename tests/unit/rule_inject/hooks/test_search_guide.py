@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -13,6 +13,10 @@ from rule_inject.features.guidance.service import READ_TOOL_NOTE, SEARCH_HEADER
 from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY
 from rule_inject.hooks.search_guide import search_guide
 from rule_inject.shared.prompts import load_hook_prompt
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 RULE = "/r/python.md"
 OTHER_RULE = "/r/other.md"
@@ -48,7 +52,7 @@ def test_search_guide(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """Grep の結果に該当するルールを案内する（正常系）。"""
@@ -75,7 +79,7 @@ def test_search_guide_when_not_search(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """検索でない Bash は確認しない（正常系）。"""
     # 準備
@@ -95,7 +99,7 @@ def test_search_guide_when_not_search(
 def test_search_guide_when_read_or_guided(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
     write_guided: Callable[[Sequence[str]], Path],
@@ -128,7 +132,7 @@ def test_search_guide_when_invalid_session_id(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """session_id の形式に合わなければ案内しない（正常系）。"""
     # 準備
@@ -152,9 +156,9 @@ def test_search_guide_when_guided_unwritable(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     unwritable: Callable[[Path, int], Path],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内済みに書き込めなくても案内を出す（正常系）。"""
     # 準備
@@ -183,7 +187,7 @@ def test_search_guide_when_rule_changed(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -211,9 +215,9 @@ def test_search_guide_when_settings_unreadable(
     session_id: str,
     python_file: Path,
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     default_log_folder: Path,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めないときは照合せずに通知する（正常系）。"""
     # 準備
@@ -241,7 +245,7 @@ def test_search_guide_when_settings_unreadable(
 def test_search_guide_when_read_tool(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """参照するツールを添えて案内する（正常系）。"""
     # 準備

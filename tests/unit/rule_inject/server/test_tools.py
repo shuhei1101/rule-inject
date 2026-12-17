@@ -5,12 +5,15 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from rule_inject.shared.settings import load_settings
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
 
 
 @pytest.fixture
@@ -44,14 +47,14 @@ def test_list_rules_when_paged(
     first = list_rules(project_dir=str(project_dir), limit=2, cursor=None, format="json", env=env)
     second = list_rules(project_dir=str(project_dir), limit=2, cursor="2", format="json", env=env)
     # 検証
-    assert len(first.structured_content["entries"]) == 2
-    assert first.structured_content["next_cursor"] == "2"
-    assert len(first.structured_content["disabled_entries"]) == 1
-    assert first.structured_content["total"] == 3
-    assert len(second.structured_content["entries"]) == 1
-    assert second.structured_content["next_cursor"] is None
-    assert second.structured_content["disabled_entries"] == []
-    assert second.structured_content["total"] == 3
+    assert len(cast("JsonTree", first.structured_content)["entries"]) == 2
+    assert cast("JsonTree", first.structured_content)["next_cursor"] == "2"
+    assert len(cast("JsonTree", first.structured_content)["disabled_entries"]) == 1
+    assert cast("JsonTree", first.structured_content)["total"] == 3
+    assert len(cast("JsonTree", second.structured_content)["entries"]) == 1
+    assert cast("JsonTree", second.structured_content)["next_cursor"] is None
+    assert cast("JsonTree", second.structured_content)["disabled_entries"] == []
+    assert cast("JsonTree", second.structured_content)["total"] == 3
 
 
 def test_list_rules_when_entry_has_name(
@@ -72,7 +75,7 @@ def test_list_rules_when_entry_has_name(
         project_dir=str(project_dir), limit=100, cursor=None, format="json", env=env
     )
     # 検証
-    entries = result.structured_content["entries"]
+    entries = cast("JsonTree", result.structured_content)["entries"]
     assert entries[0]["name"] == "python-core-naming"
     assert entries[1]["name"] is None
 
@@ -105,7 +108,7 @@ def test_search_rules_when_same_rule(
         env=env,
     )
     # 検証
-    matched = result.structured_content["matched"]
+    matched = cast("JsonTree", result.structured_content)["matched"]
     assert len(matched) == 1
     assert matched[0]["rule"] == "/r/python.md"
     assert matched[0]["blocking"] is True
@@ -125,7 +128,7 @@ def test_search_rules_when_same_rule(
 )
 def test_search_rules_when_invalid_arguments(
     project_dir: Path,
-    arguments: dict[str, Any],
+    arguments: dict[str, object],
 ) -> None:
     """引数の組み合わせの誤りを拒む（異常系）。"""
     from rule_inject.server.tools import search_rules
@@ -154,7 +157,7 @@ def test_search_rules_when_invalid_arguments(
 def test_write_index_entry_when_invalid_arguments(
     project_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
-    arguments: dict[str, Any],
+    arguments: dict[str, object],
 ) -> None:
     """引数の組み合わせの誤りを拒む（異常系）。"""
     from rule_inject.features.index.edit import IndexLocks
@@ -163,12 +166,12 @@ def test_write_index_entry_when_invalid_arguments(
     # 準備
     calls: list[tuple[Any, ...]] = []
 
-    def _write_entry(*args: Any, **kwargs: Any) -> None:
+    def _write_entry(*args: Any, **kwargs: object) -> None:
         """呼ばれたことを記録する（呼ばれてはならない）。"""
         calls.append((args, kwargs))
 
     monkeypatch.setattr("rule_inject.server.tools.write_entry", _write_entry)
-    kwargs: dict[str, Any] = {"entry": {"rule": "a.md"}}
+    kwargs: dict[str, object] = {"entry": {"rule": "a.md"}}
     kwargs.update(arguments)
     # 実行・検証
     with pytest.raises(ToolError):
@@ -280,7 +283,7 @@ def test_list_rules_when_every_entry_key(
         project_dir=str(project_dir), limit=100, cursor=None, format="json", env=env
     )
     # 検証
-    entry = result.structured_content["entries"][0]
+    entry = cast("JsonTree", result.structured_content)["entries"][0]
     assert set(RuleEntry.model_fields) - {"index", "position", "rev"} == set(ENTRY_KEYS) - {
         "enabled"
     }

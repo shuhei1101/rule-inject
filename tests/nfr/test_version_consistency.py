@@ -5,8 +5,13 @@ from __future__ import annotations
 import json
 import tomllib
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_NAME = "rule-inject"
@@ -42,8 +47,12 @@ def _read_versions(root: Path) -> dict[str, str]:
 
 def _find_manifests_with_version(root: Path) -> list[str]:
     """plugin.json と marketplace.json の plugins[] のうち、version を持つファイルの名前を返却する。"""
-    plugin = json.loads((root / PLUGIN_DIR / PLUGIN_JSON).read_text(encoding="utf-8"))
-    marketplace = json.loads((root / PLUGIN_DIR / MARKETPLACE_JSON).read_text(encoding="utf-8"))
+    plugin = cast(
+        "JsonTree", json.loads((root / PLUGIN_DIR / PLUGIN_JSON).read_text(encoding="utf-8"))
+    )
+    marketplace = cast(
+        "JsonTree", json.loads((root / PLUGIN_DIR / MARKETPLACE_JSON).read_text(encoding="utf-8"))
+    )
     found: list[str] = []
     # plugin.json が version を持てば、利用者がそのバージョンに固定される
     if "version" in plugin:

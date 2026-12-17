@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
+
+if TYPE_CHECKING:
+    from mcp.types import CallToolResult
+    from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
 
 
 def test_normal(shared_server: Any, tmp_path: Path) -> None:
@@ -17,7 +22,7 @@ def test_normal(shared_server: Any, tmp_path: Path) -> None:
     # 実行
     result = shared_server.call("reload_settings")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert result.is_error is False
     assert content["config_path"] == str(shared_server.config_path)
     assert content["indexes"] == [str(index)]
@@ -28,7 +33,7 @@ def test_normal(shared_server: Any, tmp_path: Path) -> None:
 
 
 def test_normal_when_project_given(
-    running_server: Callable[..., Any], project_dir: Path, tmp_path: Path
+    running_server: Callable[..., RunningServer], project_dir: Path, tmp_path: Path
 ) -> None:
     """`project_dir` を受けると、そのプロジェクトで読む索引を返却する（正常系）。"""
     # 準備
@@ -38,13 +43,16 @@ def test_normal_when_project_given(
     # 実行
     result = server.call("reload_settings", project_dir=str(project_dir))
     # 検証
-    assert result.structured_content["indexes"] == [str(global_index), str(project_index)]
+    assert cast("JsonTree", result.structured_content)["indexes"] == [
+        str(global_index),
+        str(project_index),
+    ]
 
 
 def test_error_when_settings_unreadable(
     shared_server: Any,
     invalid_config: Callable[[], str],
-    text_of: Callable[[Any], str],
+    text_of: Callable[[CallToolResult], str],
 ) -> None:
     """読めない設定ファイルは場所と理由をエラーで返却し、待ち受けは続ける（異常系）。"""
     # 準備

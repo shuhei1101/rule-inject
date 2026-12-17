@@ -6,10 +6,14 @@ import asyncio
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 TOOL_NAMES = [
     "check_indexes",
@@ -150,7 +154,7 @@ def test_build_server_when_restarting(clone_dir: Path) -> None:
     # 実行
     status = asyncio.run(scenario())
     # 検証
-    assert status.structured_content["restarting"] is True
+    assert cast("JsonTree", status.structured_content)["restarting"] is True
     with pytest.raises(ToolError, match="再起動の途中"):
         asyncio.run(refused())
 
@@ -228,8 +232,8 @@ def test_build_server_when_session_env(
     # 実行
     result: Any = asyncio.run(server.call_tool("list_rules", arguments))
     # 検証
-    assert result.structured_content["config_path"] == str(session_config)
-    assert result.structured_content["indexes"] == [str(index)]
+    assert cast("JsonTree", result.structured_content)["config_path"] == str(session_config)
+    assert cast("JsonTree", result.structured_content)["indexes"] == [str(index)]
 
 
 def test_session_environment() -> None:

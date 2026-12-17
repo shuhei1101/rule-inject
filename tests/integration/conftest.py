@@ -11,9 +11,13 @@ import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 SESSION_ID = "2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -68,15 +72,16 @@ def config_path(tmp_path: Path) -> Path:
 def settings_text(state_dir: Path, log_folder: Path) -> Callable[..., str]:
     """記録フォルダとログのフォルダに global の値を重ねた設定ファイルの YAML の文字列を返却する factory。"""
 
-    def _text(**global_values: Any) -> str:
+    def _text(**global_values: object) -> str:
         """global の値（リストはブロックのリスト、空のリストは `[]`）を並べた設定ファイルの文字列を返却する。"""
-        values: dict[str, Any] = {"state_dir": str(state_dir), "log_dir": str(log_folder)}
+        values: dict[str, object] = {"state_dir": str(state_dir), "log_dir": str(log_folder)}
         values.update(global_values)
         lines = ["global:"]
         for key, value in values.items():
             if isinstance(value, (list, tuple)):
-                lines.append(f"  {key}: []" if not value else f"  {key}:")
-                lines.extend(f'    - "{item}"' for item in value)
+                items = cast("Sequence[object]", value)
+                lines.append(f"  {key}: []" if not items else f"  {key}:")
+                lines.extend(f'    - "{item}"' for item in items)
             else:
                 lines.append(f'  {key}: "{value}"')
         return "\n".join(lines) + "\n"
@@ -104,10 +109,10 @@ def run_hook(
 
     def _run(
         name: str,
-        payload: dict[str, Any],
+        payload: dict[str, object],
         *,
         index: Path | str | Sequence[Path | str] | None = None,
-        global_values: Mapping[str, Any] | None = None,
+        global_values: Mapping[str, object] | None = None,
         config_text: str | None = None,
         no_config: bool = False,
         project_dir: Path | None = None,
@@ -125,7 +130,7 @@ def run_hook(
         if project_dir is not None:
             env["CLAUDE_PROJECT_DIR"] = str(project_dir)
         if not no_config:
-            values: dict[str, Any] = dict(global_values or {})
+            values: dict[str, object] = dict(global_values or {})
             if index is not None:
                 values["indexes"] = (
                     [str(index)]
@@ -217,14 +222,16 @@ def make_index(tmp_path: Path) -> Callable[..., Path]:
 def index_text() -> Callable[..., str]:
     """エントリの dict を並べた索引の YAML の文字列を返却する factory。"""
 
-    def _text(*entries: Mapping[str, Any], default_on: Sequence[str] | None = None) -> str:
+    def _text(*entries: Mapping[str, object], default_on: Sequence[str] | None = None) -> str:
         """各エントリの rule・paths・exclude・tools・args・exclude_args・on・read_by・read_tool・enabled から索引の文字列を組み立てる。"""
         lines: list[str] = []
         # 索引の既定の止める操作
         if default_on is not None:
             lines.append(f"default_on: [{', '.join(default_on)}]")
         lines.append("rules:")
-        for entry in entries:
+        for raw_entry in entries:
+            # エントリの値を、中をたどれる値として読む
+            entry = cast("JsonTree", raw_entry)
             lines.append(f"  - rule: {entry['rule']}")
             # 記載された条件だけをエントリに追加する
             for key in ("paths", "exclude", "tools"):
@@ -239,10 +246,10 @@ def index_text() -> Callable[..., str]:
                         lines.append(f"      {arg_key}:")
                         lines.extend(f'        - "{pattern}"' for pattern in patterns)
             if entry.get("on") is not None:
-                lines.append(f"    on: [{', '.join(entry['on'])}]")
+                lines.append(f"    on: [{', '.join(str(value) for value in entry['on'])}]")
             # 有効・無効は、真偽値なら `true` / `false`、文字列ならそのままの表記で記載する
             if "enabled" in entry:
-                enabled = entry["enabled"]
+                enabled = cast("object", entry["enabled"])
                 lines.append(
                     f"    enabled: {str(enabled).lower() if isinstance(enabled, bool) else enabled}"
                 )
@@ -333,13 +340,13 @@ def write_history(state_dir: Path, session_id: str) -> Callable[..., Path]:
 
 
 @pytest.fixture
-def read_history(state_dir: Path, session_id: str) -> Callable[[], list[dict[str, Any]]]:
+def read_history(state_dir: Path, session_id: str) -> Callable[[], list[JsonTree]]:
     """このセッションの既読の履歴ファイル（JSON Lines）を読み、1 行ごとの dict を返却する。"""
 
-    def _read() -> list[dict[str, Any]]:
+    def _read() -> list[JsonTree]:
         """{session_id}.history.jsonl の各行を JSON として読む。"""
         text = (state_dir / f"{session_id}.history.jsonl").read_text(encoding="utf-8")
-        return [json.loads(line) for line in text.splitlines()]
+        return [cast("JsonTree", json.loads(line)) for line in text.splitlines()]
 
     return _read
 
@@ -369,31 +376,31 @@ def read_lines() -> Callable[[Path], list[str]]:
 
 
 @pytest.fixture
-def read_log(log_folder: Path) -> Callable[[], list[dict[str, Any]]]:
+def read_log(log_folder: Path) -> Callable[[], list[JsonTree]]:
     """ログのフォルダの日付ごとのログ（JSON Lines）を日付の順に読み、1 行ごとの dict を返却する。"""
 
-    def _read() -> list[dict[str, Any]]:
+    def _read() -> list[JsonTree]:
         """{yyyymmdd}_rule-inject.log の各行を JSON として読む。"""
         texts = [
             path.read_text(encoding="utf-8")
             for path in sorted(log_folder.glob("*_rule-inject.log"))
         ]
-        return [json.loads(line) for text in texts for line in text.splitlines()]
+        return [cast("JsonTree", json.loads(line)) for text in texts for line in text.splitlines()]
 
     return _read
 
 
 @pytest.fixture
-def read_default_log(default_log_folder: Path) -> Callable[[], list[dict[str, Any]]]:
+def read_default_log(default_log_folder: Path) -> Callable[[], list[JsonTree]]:
     """既定のログのフォルダの日付ごとのログ（JSON Lines）を日付の順に読み、1 行ごとの dict を返却する。"""
 
-    def _read() -> list[dict[str, Any]]:
+    def _read() -> list[JsonTree]:
         """既定のログのフォルダの {yyyymmdd}_rule-inject.log の各行を JSON として読む。"""
         texts = [
             path.read_text(encoding="utf-8")
             for path in sorted(default_log_folder.glob("*_rule-inject.log"))
         ]
-        return [json.loads(line) for text in texts for line in text.splitlines()]
+        return [cast("JsonTree", json.loads(line)) for text in texts for line in text.splitlines()]
 
     return _read
 
@@ -413,19 +420,19 @@ def write_dated_log(log_folder: Path) -> Callable[[date], Path]:
 
 
 @pytest.fixture
-def hook_payload(tmp_path: Path, session_id: str) -> Callable[..., dict[str, Any]]:
+def hook_payload(tmp_path: Path, session_id: str) -> Callable[..., dict[str, object]]:
     """フックの標準入力の JSON（dict）を作る factory。"""
 
     def _make(
         event: str,
         *,
         tool_name: str | None = None,
-        tool_input: dict[str, Any] | None = None,
+        tool_input: dict[str, object] | None = None,
         cwd: Path | None = None,
-        **extra: Any,
-    ) -> dict[str, Any]:
+        **extra: object,
+    ) -> dict[str, object]:
         """出来事の名前とツールの入力から、フックの入力を組み立てる。"""
-        payload: dict[str, Any] = {
+        payload: dict[str, object] = {
             "session_id": session_id,
             "cwd": str(cwd or tmp_path),
             "hook_event_name": event,

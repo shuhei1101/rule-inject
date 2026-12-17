@@ -23,13 +23,17 @@ OpenSession = Callable[[str], AbstractAsyncContextManager[Any]]
 class FakeSession:
     """受けた呼び出しを記録し、決めた結果を返却する project-index のセッションの偽物。"""
 
-    def __init__(self, result: CallToolResult, delay: float, calls: list[dict[str, Any]]) -> None:
+    def __init__(
+        self, result: CallToolResult, delay: float, calls: list[dict[str, object]]
+    ) -> None:
         """返却する結果と、返却する前に待つ秒数と、呼び出しを記録するリストを持つ。"""
         self._result = result
         self._delay = delay
         self._calls = calls
 
-    async def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> CallToolResult:
+    async def call_tool(
+        self, name: str, arguments: dict[str, object] | None = None
+    ) -> CallToolResult:
         """ツール名と引数を記録し、delay 秒待ってから結果を返却する。"""
         self._calls.append({"name": name, "arguments": arguments})
         await asyncio.sleep(self._delay)
@@ -37,14 +41,14 @@ class FakeSession:
 
 
 @pytest.fixture
-def fake_open_session() -> Callable[..., tuple[OpenSession, list[dict[str, Any]]]]:
+def fake_open_session() -> Callable[..., tuple[OpenSession, list[dict[str, object]]]]:
     """決めた結果を返却する偽のセッションを開く関数と、受けた呼び出しの記録を返却する factory。"""
 
     def _make(
         text: str, *, is_error: bool = False, delay: float = 0.0
-    ) -> tuple[OpenSession, list[dict[str, Any]]]:
+    ) -> tuple[OpenSession, list[dict[str, object]]]:
         """text を結果の文字列にする偽のセッションを開く関数を作る。"""
-        calls: list[dict[str, Any]] = []
+        calls: list[dict[str, object]] = []
         result = CallToolResult(content=[TextContent(type="text", text=text)], is_error=is_error)
 
         @asynccontextmanager
@@ -59,7 +63,7 @@ def fake_open_session() -> Callable[..., tuple[OpenSession, list[dict[str, Any]]
 
 
 def test_fetch_used_tags(
-    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, Any]]]],
+    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
 ) -> None:
     """groups の値を使用中のタグにする（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -87,7 +91,7 @@ def test_fetch_used_tags(
 
 
 def test_fetch_used_tags_when_no_tag_group(
-    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, Any]]]],
+    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
 ) -> None:
     """タグを持たない文書のグループは使用中のタグに含めない（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -108,7 +112,7 @@ def test_fetch_used_tags_when_no_tag_group(
 
 
 def test_fetch_used_tags_when_no_documents(
-    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, Any]]]],
+    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
 ) -> None:
     """読める文書が 0 件なら飛ばす理由を返却する（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -127,7 +131,7 @@ def test_fetch_used_tags_when_no_documents(
 
 
 def test_fetch_used_tags_when_tool_error(
-    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, Any]]]],
+    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
 ) -> None:
     """ツールのエラーを飛ばす理由にする（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -153,7 +157,7 @@ def test_fetch_used_tags_when_tool_error(
     ],
 )
 def test_fetch_used_tags_when_unreadable(
-    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, Any]]]],
+    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
     text: str,
 ) -> None:
     """読めない応答を飛ばす理由にする（正常系）。"""
@@ -173,7 +177,7 @@ def test_fetch_used_tags_when_unreadable(
 
 
 def test_fetch_used_tags_when_timeout(
-    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, Any]]]],
+    fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
 ) -> None:
     """待ち時間の上限を超えたら飛ばす理由を返却する（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags

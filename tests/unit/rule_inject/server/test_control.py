@@ -243,12 +243,12 @@ def test_drain_and_stop_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     assert 0.15 <= elapsed < 1.0
 
 
-def _http_scope(method: str) -> dict[str, Any]:
+def _http_scope(method: str) -> dict[str, object]:
     """`/mcp` への HTTP の要求の `scope`。"""
     return {"type": "http", "method": method, "path": "/mcp"}
 
 
-async def _receive() -> dict[str, Any]:
+async def _receive() -> dict[str, object]:
     """要求の本文を持たない `receive`。"""
     return {"type": "http.request", "body": b"", "more_body": False}
 
@@ -267,7 +267,7 @@ def test_drain_and_stop_when_request_in_flight() -> None:
     server = _fake_server()
     control.attach(server)
     observed: list[bool] = []
-    sent: list[MutableMapping[str, Any]] = []
+    sent: list[MutableMapping[str, object]] = []
 
     async def slow_app(scope: Any, receive: Any, send: Any) -> None:
         """0.3 秒待ってから応答を送信する。送信の前に止める合図が出ていないかを記録する。"""
@@ -275,7 +275,7 @@ def test_drain_and_stop_when_request_in_flight() -> None:
         observed.append(server.should_exit)
         await send({"type": "http.response.body", "body": b"done", "more_body": False})
 
-    async def send(message: MutableMapping[str, Any]) -> None:
+    async def send(message: MutableMapping[str, object]) -> None:
         """送信した応答を記録する。"""
         sent.append(message)
 
@@ -303,7 +303,7 @@ def test_track() -> None:
     # 準備
     control = ServerControl(port=PORT)
     seen: list[int] = []
-    sent: list[MutableMapping[str, Any]] = []
+    sent: list[MutableMapping[str, object]] = []
     response = {"type": "http.response.body", "body": b"ok", "more_body": False}
 
     async def app(scope: Any, receive: Any, send: Any) -> None:
@@ -312,7 +312,7 @@ def test_track() -> None:
         seen.append(control._requests)
         await send(response)
 
-    async def send(message: MutableMapping[str, Any]) -> None:
+    async def send(message: MutableMapping[str, object]) -> None:
         """送信した応答を記録する。"""
         sent.append(message)
 
@@ -336,7 +336,7 @@ def test_track_when_get() -> None:
         """処理中の要求の数を記録する。"""
         seen.append(control._requests)
 
-    async def send(message: MutableMapping[str, Any]) -> None:
+    async def send(message: MutableMapping[str, object]) -> None:
         """何もしない。"""
 
     # 実行
@@ -358,7 +358,7 @@ def test_track_when_raises() -> None:
         msg = "失敗"
         raise RuntimeError(msg)
 
-    async def send(message: MutableMapping[str, Any]) -> None:
+    async def send(message: MutableMapping[str, object]) -> None:
         """何もしない。"""
 
     # 実行・検証

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.types import CallToolResult
 
 if TYPE_CHECKING:
     from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
 
 
 @pytest.fixture
@@ -31,7 +32,7 @@ def test_normal(
     tmp_path: Path,
     project_dir: Path,
     two_indexes: tuple[Path, Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """ユーザーの索引とプロジェクトの索引のエントリを、フックが読む順に返却する（正常系）。"""
     # 準備
@@ -40,7 +41,7 @@ def test_normal(
     # 実行
     result = server.call("list_rules", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["config_path"] == str(server.config_path)
     assert content["indexes"] == [str(user), str(project)]
     assert [entry["rule"] for entry in content["entries"]] == [
@@ -60,7 +61,7 @@ def test_normal_when_some_entries_excluded(
     project_dir: Path,
     make_index: Callable[..., Path],
     two_indexes: tuple[Path, Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """読めない索引・読み飛ばしたエントリ・無効のエントリを分けて返却する（正常系）。"""
     # 準備
@@ -76,7 +77,7 @@ def test_normal_when_some_entries_excluded(
     # 実行
     result = server.call("list_rules", project_dir=str(project_dir), format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["unreadable_indexes"][0]["index"] == str(missing)
     assert content["unreadable_indexes"][0]["reason"]
     assert content["skipped_entries"][0]["position"] == 1
@@ -89,7 +90,7 @@ def test_normal_when_some_entries_excluded(
 def test_normal_when_paged(
     project_dir: Path,
     two_indexes: tuple[Path, Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`limit` を超えた分を `next_cursor` で続けて取る（正常系）。"""
     # 準備
@@ -101,21 +102,21 @@ def test_normal_when_paged(
         "list_rules",
         project_dir=str(project_dir),
         limit=3,
-        cursor=first.structured_content["next_cursor"],
+        cursor=cast("JsonTree", first.structured_content)["next_cursor"],
         format="json",
     )
     # 検証
-    assert len(first.structured_content["entries"]) == 3
-    assert first.structured_content["next_cursor"] is not None
-    assert len(second.structured_content["entries"]) == 1
-    assert second.structured_content["next_cursor"] is None
-    assert first.structured_content["total"] == 4
-    assert second.structured_content["total"] == 4
+    assert len(cast("JsonTree", first.structured_content)["entries"]) == 3
+    assert cast("JsonTree", first.structured_content)["next_cursor"] is not None
+    assert len(cast("JsonTree", second.structured_content)["entries"]) == 1
+    assert cast("JsonTree", second.structured_content)["next_cursor"] is None
+    assert cast("JsonTree", first.structured_content)["total"] == 4
+    assert cast("JsonTree", second.structured_content)["total"] == 4
 
 
 def test_error_when_project_dir_not_absolute(
     two_indexes: tuple[Path, Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """相対パスの `project_dir` をエラーにする（異常系）。"""
@@ -132,7 +133,7 @@ def test_error_when_project_dir_not_absolute(
 def test_error_when_settings_unreadable(
     project_dir: Path,
     two_indexes: tuple[Path, Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     invalid_config: Callable[[], str],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
@@ -153,7 +154,7 @@ def test_normal_when_entry_has_read_tool(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`read_tool` を記載したエントリは索引に書き込んだままの値を、記載しないエントリは None を返却する（正常系）。"""
     # 準備
@@ -173,7 +174,7 @@ def test_normal_when_entry_has_read_tool(
     # 実行
     result = server.call("list_rules", project_dir=str(project_dir), format="json")
     # 検証
-    entries = result.structured_content["entries"]
+    entries = cast("JsonTree", result.structured_content)["entries"]
     assert entries[0]["read_tool"] == {"tool": "mcp__docs__search_docs", "args": arguments}
     assert entries[1]["read_tool"] is None
 
@@ -182,7 +183,7 @@ def test_normal_when_entry_has_name(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`name` を記載したエントリは索引に記載したままの値を、記載しないエントリは None を返却する（正常系）。"""
     # 準備
@@ -197,7 +198,7 @@ def test_normal_when_entry_has_name(
     # 実行
     result = server.call("list_rules", project_dir=str(project_dir), format="json")
     # 検証
-    entries = result.structured_content["entries"]
+    entries = cast("JsonTree", result.structured_content)["entries"]
     assert entries[0]["name"] == "python-core-naming"
     assert entries[1]["name"] is None
 
@@ -222,6 +223,6 @@ def test_normal_when_entry_has_exclude_args(
     # 実行
     result = server.call("list_rules", project_dir=str(project_dir), format="json")
     # 検証
-    entries = result.structured_content["entries"]
+    entries = cast("JsonTree", result.structured_content)["entries"]
     assert entries[0]["exclude_args"] == {"source": ["workspace-*"]}
     assert entries[1]["exclude_args"] == {}

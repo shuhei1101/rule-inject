@@ -9,9 +9,13 @@ import subprocess
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 SERVICE = "rule-inject-it"
 
@@ -82,21 +86,21 @@ def systemctl_calls(tmp_path: Path) -> Callable[[], list[str]]:
 
 
 @pytest.fixture
-def today_logs() -> Callable[[Path], list[dict[str, Any]]]:
+def today_logs() -> Callable[[Path], list[JsonTree]]:
     """ログのフォルダの今日（UTC）のログを、1 行ごとの dict で返却する関数。"""
 
-    def _read(folder: Path) -> list[dict[str, Any]]:
+    def _read(folder: Path) -> list[dict[str, object]]:
         """`{folder}/{yyyymmdd}_rule-inject.log` を読む（無ければ空）。"""
         log = folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log"
         lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
-        return [json.loads(line) for line in lines]
+        return [cast("JsonTree", json.loads(line)) for line in lines]
 
     return _read
 
 
 def test_normal(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
     systemctl_calls: Callable[[], list[str]],
     closed_port: int,
@@ -114,7 +118,7 @@ def test_normal(
         f"--user is-enabled --quiet -- {SERVICE}",
         f"--user start --no-block -- {SERVICE}",
     ]
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["hookEventName"] == "SessionStart"
     assert SERVICE in output["additionalContext"]
     assert "/mcp" in output["additionalContext"]
@@ -123,7 +127,7 @@ def test_normal(
 
 def test_normal_when_server_responding(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
     systemctl_calls: Callable[[], list[str]],
     listening_port: int,
@@ -144,10 +148,10 @@ def test_normal_when_server_responding(
 
 def test_normal_when_unit_disabled(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
     systemctl_calls: Callable[[], list[str]],
-    today_logs: Callable[[Path], list[dict[str, Any]]],
+    today_logs: Callable[[Path], list[JsonTree]],
     log_folder: Path,
     closed_port: int,
 ) -> None:
@@ -168,8 +172,8 @@ def test_normal_when_unit_disabled(
 
 def test_normal_when_systemctl_missing(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
-    today_logs: Callable[[Path], list[dict[str, Any]]],
+    hook_payload: Callable[..., dict[str, object]],
+    today_logs: Callable[[Path], list[JsonTree]],
     log_folder: Path,
     tmp_path: Path,
     closed_port: int,
@@ -192,9 +196,9 @@ def test_normal_when_systemctl_missing(
 
 def test_error_when_start_failed(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
-    today_logs: Callable[[Path], list[dict[str, Any]]],
+    today_logs: Callable[[Path], list[JsonTree]],
     log_folder: Path,
     closed_port: int,
 ) -> None:
@@ -218,10 +222,10 @@ def test_error_when_start_failed(
 
 def test_error_when_systemctl_timed_out(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
     systemctl_calls: Callable[[], list[str]],
-    today_logs: Callable[[Path], list[dict[str, Any]]],
+    today_logs: Callable[[Path], list[JsonTree]],
     log_folder: Path,
     closed_port: int,
 ) -> None:
@@ -245,10 +249,10 @@ def test_error_when_systemctl_timed_out(
 
 def test_error_when_settings_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
     systemctl_calls: Callable[[], list[str]],
-    today_logs: Callable[[Path], list[dict[str, Any]]],
+    today_logs: Callable[[Path], list[JsonTree]],
     default_log_folder: Path,
     closed_port: int,
 ) -> None:
@@ -272,13 +276,13 @@ def test_error_when_settings_unreadable(
 
 def test_error_when_prompt_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     fake_systemctl: Callable[..., dict[str, str]],
     systemctl_calls: Callable[[], list[str]],
     closed_port: int,
     plugin_copy: Path,
     remove_hook_prompt: Callable[[str], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """起動を依頼した後に通知のプロンプトファイルが読めないとき、何も出力せずログへ記録する（異常系）。"""
     # 準備

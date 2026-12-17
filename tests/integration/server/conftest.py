@@ -14,13 +14,17 @@ import time
 from collections.abc import Callable, Coroutine, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 HOST = "127.0.0.1"
 # 1 回の起動で、標準エラーに待ち受けの開始の行が出るまでを待つ上限（導き方はテスト実行方法の結合テスト（バック）の補足「起動を待つ上限」）
@@ -53,7 +57,7 @@ class RunningServer:
         """子プロセスの標準エラーを読む。"""
         return self.stderr_path.read_text(encoding="utf-8")
 
-    def call(self, name: str, **arguments: Any) -> CallToolResult:
+    def call(self, name: str, **arguments: object) -> CallToolResult:
         """ツールを 1 回呼ぶ（接続して初期化してから呼び、閉じる）。"""
 
         async def _call() -> CallToolResult:
@@ -132,7 +136,7 @@ def _free_port() -> int:
     この番号で起動する側は `_launch` で起動を確認し、失敗したら別の番号で再起動する。
     """
     with socket.create_server((HOST, 0)) as probe:
-        return int(probe.getsockname()[1])
+        return int(cast("tuple[str, int]", probe.getsockname())[1])
 
 
 def ready_line(port: int) -> str:
@@ -350,12 +354,12 @@ class FakeDevDocs:
     url: str
     calls_path: Path
 
-    def calls(self) -> list[dict[str, str]]:
+    def calls(self) -> list[JsonTree]:
         """受けた `search_docs` の引数を、呼ばれた順に返却する。"""
         if not self.calls_path.exists():
             return []
         lines = self.calls_path.read_text(encoding="utf-8").splitlines()
-        return [json.loads(line) for line in lines]
+        return [cast("JsonTree", json.loads(line)) for line in lines]
 
 
 @pytest.fixture
@@ -363,7 +367,7 @@ def start_fake_dev_docs(tmp_path: Path) -> Iterator[Callable[..., FakeDevDocs]]:
     """`search_docs` が決めた応答を返却する偽の project-index を子プロセスとして起動する factory。終わったら止める。"""
     processes: list[subprocess.Popen[bytes]] = []
 
-    def _start(response: Mapping[str, Any], *, delay: float = 0) -> FakeDevDocs:
+    def _start(response: Mapping[str, object], *, delay: float = 0) -> FakeDevDocs:
         """response の JSON を delay 秒待ってから返却する偽の project-index を空いているポートで起動し、待ち受けるまで待つ。"""
         directory = tmp_path / "fake_dev_docs"
         directory.mkdir(exist_ok=True)
@@ -500,7 +504,7 @@ def record_server(shared_server: RunningServer, state_dir: Path) -> RunningServe
 def write_history_rows(state_dir: Path, session_id: str) -> Callable[..., Path]:
     """既読の履歴ファイルを、行を 1 行ずつ書き込んで配置する factory。dict は JSON にし、文字列はそのまま書き込む。"""
 
-    def _write(rows: Sequence[Mapping[str, Any] | str], name: str | None = None) -> Path:
+    def _write(rows: Sequence[Mapping[str, object] | str], name: str | None = None) -> Path:
         """rows を 1 行ずつ、name（無ければこのセッション）の既読の履歴ファイルに書き込む。"""
         path = state_dir / f"{name or session_id}.history.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -555,7 +559,8 @@ def list_revs(project_dir: Path) -> Callable[[RunningServer], list[str]]:
     def _revs(server: RunningServer) -> list[str]:
         """`list_rules` を呼び、`entries[].rev` を並べる。"""
         result = server.call("list_rules", project_dir=str(project_dir), format="json")
-        return [entry["rev"] for entry in result.structured_content["entries"]]
+        content = cast("JsonTree", result.structured_content)
+        return [str(entry["rev"]) for entry in content["entries"]]
 
     return _revs
 
@@ -575,7 +580,7 @@ def text_of() -> Callable[[CallToolResult], str]:
 RESTART_WAIT_SEC = START_TIMEOUT_SEC
 
 
-def call_quietly(server: RunningServer, name: str, **arguments: Any) -> CallToolResult | None:
+def call_quietly(server: RunningServer, name: str, **arguments: object) -> CallToolResult | None:
     """ツールを呼び、接続できない・接続が切れたときは None を返却する。"""
     # 接続の失敗は SDK が ExceptionGroup に包んで送出する（mcp の外部ライブラリの設計書）
     try:
@@ -585,17 +590,18 @@ def call_quietly(server: RunningServer, name: str, **arguments: Any) -> CallTool
 
 
 @pytest.fixture
-def wait_restarted() -> Callable[[RunningServer, str], dict[str, Any]]:
+def wait_restarted() -> Callable[[RunningServer, str], JsonTree]:
     """`get_server_status` の `started_at` が before より新しくなるまで再度呼び出し、その応答を返却する関数。"""
 
-    def _wait(server: RunningServer, before: str) -> dict[str, Any]:
+    def _wait(server: RunningServer, before: str) -> JsonTree:
         """再起動の後に再接続できるまで待つ。上限を過ぎたら失敗にする。"""
         deadline = time.monotonic() + RESTART_WAIT_SEC
         while time.monotonic() < deadline:
             result = call_quietly(server, "get_server_status")
             # 接続でき、起動した時刻が新しくなった: 再起動した
-            if result is not None and result.structured_content["started_at"] > before:
-                return dict(result.structured_content)
+            content = None if result is None else cast("JsonTree", result.structured_content)
+            if content is not None and str(content["started_at"]) > before:
+                return content
             time.sleep(POLL_INTERVAL_SEC)
         pytest.fail(f"{RESTART_WAIT_SEC} 秒で再起動しなかった: {server.stderr_text()}")
 
