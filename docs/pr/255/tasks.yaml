@@ -95,7 +95,10 @@ tasks:
     updated_at: '2026-12-17T15:19:43.646829+00:00'
     note: 実装の途中で ruamel.yaml を包む shared/ruamel_yaml.py（MOD-255-1）を追加する設計にしたため、その単体テストを作る。MOD-122-11 の test_round_trip_yaml も load_yaml・dump_yaml を使用するよう修正する
   - process: 実装
-    status: todo
+    status: done
+    note: src・hooks・tests の型の違反を解消し、ruamel.yaml を shared/ruamel_yaml.py で包んだ。ベースラインは docs/pr/ の 853 件だけになり、per-file-ignores から tests/ の ANN401 と conftest の C901 を除外した
+    updated_by: planner
+    updated_at: '2026-12-17T15:45:17.708251+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 振る舞いを変えないため追加する結合テストが無い。既存の結合テストの型の修正は実装で行い、TL-2 の全件を実装の後に実行して確認する
