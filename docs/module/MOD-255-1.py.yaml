@@ -123,7 +123,7 @@ functions:
         summary: 設定した字下げとブロック形式で書き込む
         condition: '`{"rules": [{"rule": "a.md", "paths": ["x"]}]}` を `YamlFormat(typ="safe", indent=YamlIndent(mapping=2, sequence=4, offset=2), block_style=True)` で書き込む'
         mock: なし
-        expected: '`rules:` の下に `  - rule: a.md`・`    paths:`・`    - x` の行'
+        expected: '書き込んだ文字列が `"rules:\n  - paths:\n      - x\n    rule: a.md\n"`（`typ="safe"` はキーを並べ替え、リストの記号はキーの位置に `offset` を加えた字下げになる）'
   - name: _build
     title: YAML の作成
     container: shared/ruamel_yaml.py

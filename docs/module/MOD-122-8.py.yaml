@@ -281,7 +281,7 @@ functions:
       type: tuple[IndexProblem, ...]
       description: 問題の一覧。`location` はエントリの中の場所（`paths`・`rule` など。エントリ全体は `ROOT_LOCATION`）。並びは `check_index_text` と同じ
     process: |-
-      1. `{rules: [entry]}` を `ruamel.yaml` のブロック形式で索引の内容の文字列にする（フックの読み取りが受け付ける書式）
+      1. `{rules: [entry]}` を `dump_yaml({rules: [entry]}, YamlFormat(typ="safe", width=ENTRY_YAML_WIDTH, indent=YamlIndent(mapping=ENTRY_MAPPING_INDENT, sequence=ENTRY_SEQUENCE_INDENT, offset=ENTRY_SEQUENCE_OFFSET), block_style=True))` で索引の内容の文字列にする（フックの読み取りが受け付けるブロック形式）
       2. `check_index_text(index_path, text, env, validator=validator)` で確認する
       3. `entry` の `rule` が文字列で、`expand_variables(rule, env)` に展開できない名前が残るときは、`skipped_entry` と `missing_rule` を除く（`validators[]` の実行環境にセッションの環境変数が届かないため）
       4. 各問題の `location` が `ENTRY_PREFIX` と等しければ `ROOT_LOCATION`、`ENTRY_PREFIX` と `.` で始まればその後ろ、それ以外（`hook_error` など）はそのままにした `IndexProblem` を返却する
