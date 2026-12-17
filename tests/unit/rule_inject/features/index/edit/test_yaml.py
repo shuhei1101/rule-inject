@@ -91,8 +91,8 @@ def test_to_yaml_value_when_read_tool() -> None:
 def test_to_yaml_value_when_every_entry_key() -> None:
     """キーの定義の全てのキーを書き出し、フックの読み取りで同じ値に戻る（正常系）。"""
     from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
-    from rule_inject.shared.ruamel_yaml import dump_yaml
     from rule_inject.features.index.types import ENTRY_KEYS
+    from rule_inject.shared.ruamel_yaml import dump_yaml
 
     # 準備
     values: JsonObject = {
