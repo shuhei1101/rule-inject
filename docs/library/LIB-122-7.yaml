@@ -82,6 +82,36 @@ catalogs:
         description: '既定は `true` で、`# type: ignore` がその行の全ての違反を抑止する。'
         verification_state: verified
         verified_at: '2026-12-08T20:30:00+09:00'
+      - name: reportAny
+        kind: 設定のキー
+        purpose: ライブラリなどから流れ込む `Any`（`json.loads` の戻り値を受けた変数・その値を指定した引数）を検知する
+        description: '`"error"` を明示して有効にする。`strict` にしただけでは有効にならない。'
+        verification_state: verified
+        verified_at: '2026-12-17T23:40:00+09:00'
+      - name: reportImplicitOverride
+        kind: 設定のキー
+        purpose: '`@override` の無いメソッドの上書きを違反にする'
+        description: '`"error"` を明示して有効にする。'
+        verification_state: verified
+        verified_at: '2026-12-17T23:40:00+09:00'
+      - name: reportUnreachable
+        kind: 設定のキー
+        purpose: 型の絞り込みで到達しないと分かるコードを違反にする
+        description: '`"error"` を明示して有効にする。'
+        verification_state: verified
+        verified_at: '2026-12-17T23:40:00+09:00'
+      - name: reportMissingTypeStubs
+        kind: 設定のキー
+        purpose: '`py.typed` も型スタブも無いライブラリの import を違反にする'
+        description: '`"error"` を明示して有効にする。basedpyright が同梱する typeshed の型スタブを持つライブラリは違反にならない。'
+        verification_state: verified
+        verified_at: '2026-12-17T23:40:00+09:00'
+      - name: reportMatchNotExhaustive
+        kind: 設定のキー
+        purpose: '`Literal`・`StrEnum` の値を網羅しない `match` を違反にする'
+        description: '`strict` で `error` になる。'
+        verification_state: verified
+        verified_at: '2026-12-17T23:40:00+09:00'
 limitations:
   - item: 抑止の理由
     content: 抑止のコメントの理由の本文の有無は検査しない
@@ -111,7 +141,7 @@ used_in:
 verification:
   state: 済
   date: '2026-12-08'
-  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した'
+  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した。2026-12-17 に 1.40.2 で、`reportAny`・`reportImplicitOverride`・`reportUnreachable`・`reportMissingTypeStubs` を `"error"` にすると、`json.loads` の戻り値・`@override` の無い上書き・`isinstance` で到達しない分岐・型スタブの無い `pycparser` の import をそれぞれ検知し、`strict` だけで `StrEnum` を網羅しない `match` を `reportMatchNotExhaustive` で検知することを確認した'
 tags:
   - name: tool:basedpyright
     main: true
