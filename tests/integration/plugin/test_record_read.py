@@ -728,7 +728,7 @@ def test_error_when_prompt_unreadable(
     assert completed.stdout == ""
     logged = read_log()
     assert "write_record" in [entry["operation"] for entry in logged]
-    prompt_paths = [entry["path"] for entry in logged if entry["operation"] == "read_prompt"]
+    prompt_paths = [entry["path"] for entry in logged if str(entry["operation"]) == "read_prompt"]
     assert prompt_paths == [str(removed)]
     assert completed.returncode == 0
 

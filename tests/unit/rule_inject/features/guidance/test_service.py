@@ -180,7 +180,7 @@ def test_tool_line() -> None:
         optional_args={"sections": ["命名"]},
     )
     # 実行
-    lines = [service._tool_line(ordered), service._tool_line(empty), service._tool_line(optional)]
+    lines = [service._tool_line(ordered), service._tool_line(empty), service._tool_line(optional)]  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
     # 検証
     assert lines == [
         '  ツール: mcp__docs__search_docs {"sections": ["命名"], "filter": {"field": "id"}}',

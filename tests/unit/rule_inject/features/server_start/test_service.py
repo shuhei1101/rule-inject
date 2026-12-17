@@ -5,6 +5,7 @@ from __future__ import annotations
 import socket
 import subprocess
 from collections.abc import Callable, Iterator, Sequence
+from typing import cast
 
 import pytest
 
@@ -28,7 +29,7 @@ def listening_port() -> Iterator[int]:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
-        yield listener.getsockname()[1]
+        yield cast("tuple[str, int]", listener.getsockname())[1]
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def closed_port() -> int:
     """空いているポートを取って閉じた、どのプロセスも待ち受けていないポート。"""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+        return cast("tuple[str, int]", probe.getsockname())[1]
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -133,9 +133,11 @@ def test_search_rules_when_invalid_arguments(
     """引数の組み合わせの誤りを拒む（異常系）。"""
     from rule_inject.server.tools import search_rules
 
+    # 引数の型の誤りも確認するため、型を問わずに引き渡す
+    call = cast("Callable[..., object]", search_rules)
     # 実行・検証
     with pytest.raises(ToolError):
-        search_rules(project_dir=str(project_dir), format="json", env={}, **arguments)
+        call(project_dir=str(project_dir), format="json", env={}, **arguments)
 
 
 @pytest.mark.parametrize(
@@ -164,23 +166,30 @@ def test_write_index_entry_when_invalid_arguments(
     from rule_inject.server.tools import write_index_entry
 
     # 準備
-    calls: list[tuple[Any, ...]] = []
+    calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 
-    def _write_entry(*args: Any, **kwargs: object) -> None:
+    def _write_entry(*args: object, **kwargs: object) -> None:
         """呼ばれたことを記録する（呼ばれてはならない）。"""
         calls.append((args, kwargs))
 
     monkeypatch.setattr("rule_inject.server.tools.write_entry", _write_entry)
     kwargs: dict[str, object] = {"entry": {"rule": "a.md"}}
     kwargs.update(arguments)
+
     # 実行・検証
+    def _no_problems(*args: object) -> tuple[str, ...]:
+        """書き込みのチェックの問題を返却しない。"""
+        return ()
+
+    # 引数の型の誤りも確認するため、型を問わずに引き渡す
+    call = cast("Callable[..., object]", write_index_entry)
     with pytest.raises(ToolError):
-        write_index_entry(
+        call(
             project_dir=str(project_dir),
             index=str(project_dir / "rules.yaml"),
             env={},
             locks=IndexLocks(),
-            check_change=lambda *args: (),
+            check_change=_no_problems,
             **kwargs,
         )
     assert calls == []
@@ -215,7 +224,7 @@ def test_editable_index_when_symlink(
     indexes_env: Callable[..., dict[str, str]],
 ) -> None:
     """シンボリックリンクを解いて比べる（正常系）。"""
-    from rule_inject.server.tools import _editable_index
+    from rule_inject.server.tools import _editable_index  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     index = make_index("rules: []\n")
@@ -233,7 +242,7 @@ def test_editable_index_when_not_read(
     indexes_env: Callable[..., dict[str, str]],
 ) -> None:
     """読む索引でないファイルを拒む（異常系）。"""
-    from rule_inject.server.tools import _editable_index
+    from rule_inject.server.tools import _editable_index  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     index = make_index("rules: []\n", "index.yaml")

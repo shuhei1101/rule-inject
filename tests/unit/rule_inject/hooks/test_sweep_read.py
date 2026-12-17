@@ -15,10 +15,12 @@ from rule_inject.hooks.sweep_read import sweep_read
 if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
+    from rule_inject.shared.json_types import JsonObject
+
 
 def test_sweep_read(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     write_aged_record: Callable[..., Path],
 ) -> None:
     """保持期間を過ぎた記録を削除する（正常系）。"""
@@ -33,7 +35,7 @@ def test_sweep_read(
 
 def test_sweep_read_when_invalid_session_id(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     write_aged_record: Callable[..., Path],
 ) -> None:
     """session_id の形式に合わなければ何も削除しない（正常系）。"""
@@ -48,7 +50,7 @@ def test_sweep_read_when_invalid_session_id(
 
 def test_sweep_read_when_undeletable(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     log_folder: Path,
     write_aged_record: Callable[..., Path],
@@ -72,7 +74,7 @@ def test_sweep_read_when_undeletable(
 
 def test_sweep_read_when_old_logs(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     write_dated_log: Callable[[date], Path],
 ) -> None:
     """保持日数を過ぎたログのファイルを削除する（正常系）。"""
@@ -90,7 +92,7 @@ def test_sweep_read_when_old_logs(
 
 def test_sweep_read_when_retention_configured(
     settings_env: Callable[..., dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     write_aged_record: Callable[..., Path],
     write_dated_log: Callable[[date], Path],
 ) -> None:
@@ -112,7 +114,7 @@ def test_sweep_read_when_retention_configured(
 
 def test_sweep_read_when_legacy_log(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
 ) -> None:
     """変更前のログを削除する（正常系）。"""
@@ -129,7 +131,7 @@ def test_sweep_read_when_legacy_log(
 
 def test_sweep_read_when_settings_unreadable(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     default_log_folder: Path,
 ) -> None:
     """設定ファイルが読めないときはログに書き込むだけで何も削除しない（正常系）。"""
@@ -155,7 +157,7 @@ def test_sweep_read_when_settings_unreadable(
 
 def test_sweep_read_when_guided(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     write_aged_record: Callable[..., Path],
 ) -> None:
     """保持期間を過ぎた案内済みの記録も削除する（正常系）。"""

@@ -228,7 +228,7 @@ def test_normal_when_guidance_too_long(
     ]
     assert len(reason) <= 10000
     assert reason.index("/rules/write/") < reason.index("/rules/read/")
-    assert re.search(r"ほか \d+ 件のルール", reason)
+    assert re.search(r"ほか \d+ 件のルール", str(reason))
 
 
 def test_error_when_index_unreadable(
@@ -1040,7 +1040,7 @@ def test_normal_when_blocked_with_read_tool(
     # 検証
     output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
-    lines = _lines(output["permissionDecisionReason"])
+    lines = _lines(str(output["permissionDecisionReason"]))
     assert lines[lines.index(f"- {RULE}") + 1] == (
         '  ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}}'
         '（省略可: {"sections": ["命名"]}）'
@@ -1079,7 +1079,7 @@ def test_normal_when_not_blocked_with_read_tool(
     # 検証
     output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
-    lines = _lines(output["additionalContext"])
+    lines = _lines(str(output["additionalContext"]))
     assert lines[lines.index(f"- {RULE}") + 1] == "  ツール: mcp__docs__search_docs {}"
     assert read_lines(state_dir / f"{session_id}.guided.txt") == [RULE]
     assert completed.returncode == 0
@@ -1101,9 +1101,11 @@ def test_normal_when_read_tool_mixed(
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
     lines = _lines(
-        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
-            "permissionDecisionReason"
-        ]
+        str(
+            cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+                "permissionDecisionReason"
+            ]
+        )
     )
     assert lines[lines.index(f"- {RULE}") + 1].startswith("  ツール: ")
     following = lines[lines.index(f"- {other}") + 1 :]
@@ -1127,9 +1129,11 @@ def test_normal_when_read_tools_merged(
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
     lines = _lines(
-        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
-            "permissionDecisionReason"
-        ]
+        str(
+            cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+                "permissionDecisionReason"
+            ]
+        )
     )
     assert lines.count(f"- {RULE}") == 1
     start = lines.index(f"- {RULE}")
@@ -1249,7 +1253,7 @@ def test_error_when_prompt_unreadable(
     completed = run_hook("rule_guide", write_payload(), index=index, plugin_root=plugin_copy)
     # 検証
     assert completed.stdout == ""
-    logged = [entry for entry in read_log() if entry["operation"] == "read_prompt"]
+    logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0
 
@@ -1279,6 +1283,6 @@ def test_error_when_prompt_unreadable_non_blocking(
     # 検証
     assert completed.stdout == ""
     assert not (state_dir / f"{session_id}.guided.txt").exists()
-    logged = [entry for entry in read_log() if entry["operation"] == "read_prompt"]
+    logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0

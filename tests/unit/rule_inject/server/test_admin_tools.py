@@ -6,14 +6,16 @@ import asyncio
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 if TYPE_CHECKING:
+    import uvicorn
     from tests.json_tree import JsonTree
 
+    from rule_inject.server.clone import RunCommand
     from rule_inject.server.control import ServerControl
 
 
@@ -22,7 +24,7 @@ COMMIT_BEFORE = "a" * 40
 COMMIT_AFTER = "b" * 40
 
 
-def _commit_run(commit: str) -> Callable[..., Any]:
+def _commit_run(commit: str) -> RunCommand:
     """`git rev-parse HEAD` に commit を返却する `RunCommand`。"""
     from rule_inject.server.clone import CommandResult
 
@@ -54,7 +56,7 @@ def control() -> ServerControl:
     from rule_inject.server.control import ServerControl
 
     server_control = ServerControl(port=PORT)
-    fake_server: Any = SimpleNamespace(should_exit=False)
+    fake_server = cast("uvicorn.Server", SimpleNamespace(should_exit=False))
     server_control.attach(fake_server)
     return server_control
 
@@ -71,18 +73,18 @@ def stub_update(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
         """差し替える関数の結果を決める。"""
         calls: list[str] = []
 
-        def _pull(clone: Path, *, run: Any) -> PullOutcome:
+        def _pull(clone: Path, *, run: RunCommand) -> PullOutcome:
             calls.append("pull")
             after = COMMIT_AFTER if pulled else COMMIT_BEFORE
             return PullOutcome(before=COMMIT_BEFORE, after=after, pulled=pulled)
 
-        def _sync(clone: Path, env: Mapping[str, str], *, run: Any) -> None:
+        def _sync(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> None:
             calls.append("sync")
             if sync_fails:
                 msg = "uv sync --extra server が終了コード 1 で終わった"
                 raise UpdateFailedError(msg)
 
-        def _plan(clone: Path, env: Mapping[str, str], *, run: Any) -> list[str]:
+        def _plan(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> list[str]:
             calls.append("plan")
             return list(migrations or [])
 

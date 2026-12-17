@@ -34,7 +34,7 @@ class JsonTree(Protocol):
         """文字列・数を並べ替えるときの比較。"""
         ...
 
-    def get(self, key: str, default: None = None, /) -> JsonTree | None:
+    def get(self, key: str, default: object = None, /) -> JsonTree | None:
         """オブジェクトのキーの値を返却する。無ければ default を返却する。"""
         ...
 
@@ -56,6 +56,18 @@ class JsonTree(Protocol):
 
     def endswith(self, suffix: str, /) -> bool:
         """文字列が suffix で終わるかを返却する。"""
+        ...
+
+    def count(self, sub: str, /) -> int:
+        """文字列の中の sub の出現の数を返却する。"""
+        ...
+
+    def index(self, sub: str, /) -> int:
+        """文字列の中の sub の最初の位置を返却する。"""
+        ...
+
+    def split(self, sep: str | None = None, /) -> list[str]:
+        """文字列を sep で分ける。"""
         ...
 
     def splitlines(self) -> list[str]:

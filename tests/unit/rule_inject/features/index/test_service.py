@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -19,12 +18,12 @@ from rule_inject.features.index import (
     rule_locations,
 )
 from rule_inject.features.index.service import (
-    _argument_values,
-    _compile_pattern,
-    _glob_match,
-    _json_matches,
-    _match_args,
-    _match_pattern,
+    _argument_values,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _compile_pattern,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _glob_match,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _json_matches,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _match_args,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _match_pattern,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 )
 from rule_inject.features.index.types import (
     ArgCondition,
@@ -568,7 +567,7 @@ def test_match_read_tool(make_entry: Callable[..., IndexEntry]) -> None:
     ],
 )
 def test_match_read_tool_when_args_unmatched(
-    make_entry: Callable[..., IndexEntry], tool_input: dict[str, object]
+    make_entry: Callable[..., IndexEntry], tool_input: JsonObject
 ) -> None:
     """引数の値が違うか無ければ照合しない（正常系）。"""
     # 準備
@@ -623,7 +622,7 @@ def test_match_read_tool_when_tool_unmatched(make_entry: Callable[..., IndexEntr
     ],
 )
 def test_match_read_tool_when_scalar_not_string(
-    make_entry: Callable[..., IndexEntry], tool_input: dict[str, object], expected: list[str]
+    make_entry: Callable[..., IndexEntry], tool_input: JsonObject, expected: list[str]
 ) -> None:
     """真偽値と数値・文字列を区別する（正常系）。"""
     # 準備
@@ -656,7 +655,7 @@ def test_match_read_tool_when_without_args(make_entry: Callable[..., IndexEntry]
     ],
 )
 def test_match_read_tool_when_optional_args(
-    make_entry: Callable[..., IndexEntry], tool_input: dict[str, object]
+    make_entry: Callable[..., IndexEntry], tool_input: JsonObject
 ) -> None:
     """`optional_args` は省いても違う値でも照合する（正常系）。"""
     # 準備
@@ -695,7 +694,7 @@ def test_match_read_tool_when_duplicate(make_entry: Callable[..., IndexEntry]) -
         pytest.param({"a": [1, {"b": True, "d": 3}], "c": 2}, False, id="object_key_added"),
     ],
 )
-def test_json_matches(*, actual: Any, expected: bool) -> None:
+def test_json_matches(*, actual: JsonValue, expected: bool) -> None:
     """型を区別して入れ子まで照合する（正常系）。"""
     # 準備
     written: JsonValue = {"a": [1, {"b": True}], "c": 2}
@@ -715,7 +714,9 @@ def test_json_matches(*, actual: Any, expected: bool) -> None:
         pytest.param([], "a", False, id="actual_not_array"),
     ],
 )
-def test_json_matches_when_array_contained(*, written: Any, actual: Any, expected: bool) -> None:
+def test_json_matches_when_array_contained(
+    *, written: JsonValue, actual: JsonValue, expected: bool
+) -> None:
     """配列は要素を全て含むかで照合する（正常系）。"""
     # 実行
     result = _json_matches(written, actual)
@@ -1120,7 +1121,7 @@ def test_match_arg_pattern(*, source: str, value: str, expected: bool) -> None:
 
 def test_tree_values_when_nested() -> None:
     """入れ子の and・or の中の条件も取り出す（正常系）。"""
-    from rule_inject.features.index.service import _tree_values
+    from rule_inject.features.index.service import _tree_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     node: JsonValue = {
@@ -1142,7 +1143,7 @@ def test_tree_values_when_nested() -> None:
 
 def test_tree_values_when_negated() -> None:
     """not の中と否定の op の条件は取らない（正常系）。"""
-    from rule_inject.features.index.service import _tree_values
+    from rule_inject.features.index.service import _tree_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     node: JsonValue = {
@@ -1168,9 +1169,9 @@ def test_tree_values_when_negated() -> None:
         pytest.param({"and": "x"}, id="group_not_array"),
     ],
 )
-def test_tree_values_when_not_tree(node: Any) -> None:
+def test_tree_values_when_not_tree(node: JsonValue) -> None:
     """条件の木として読めない値からは取らない（正常系）。"""
-    from rule_inject.features.index.service import _tree_values
+    from rule_inject.features.index.service import _tree_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _tree_values(node, "tags")
@@ -1205,7 +1206,7 @@ def test_read_index_text_when_exclude_args() -> None:
 
 def test_excluded_by_args_when_empty() -> None:
     """条件が空なら除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _excluded_by_args([], {"source": "workspace-1"})
@@ -1217,7 +1218,7 @@ def test_excluded_by_args_when_all_elements_match(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """配列の全ての要素がヒットすれば除外する（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"source": ["workspace-*"]})
@@ -1232,7 +1233,7 @@ def test_excluded_by_args_when_some_element_unmatched(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """ヒットしない要素を含む配列は除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"source": ["workspace-*"]})
@@ -1247,7 +1248,7 @@ def test_excluded_by_args_when_any_condition_matches(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """条件のどれか 1 つで除外する（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"source": ["workspace-*"], "id": ["tmp-*"]})
@@ -1276,7 +1277,7 @@ def test_excluded_by_args_when_no_values(
     tool_input: JsonObject,
 ) -> None:
     """値が無いキー・オブジェクトの値・否定の中だけの値では除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions(args)
@@ -1300,7 +1301,7 @@ def test_excluded_by_args_when_tree_values(
     expected: bool,
 ) -> None:
     """条件の木の values は全ての要素がヒットすれば除外する（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"filter[tags]": ["python"]})
@@ -1315,7 +1316,7 @@ def test_excluded_by_args_when_element_without_key(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """配列の要素の一部にキーが無ければ除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"docs.source": ["mindstella-*"]})
@@ -1330,7 +1331,7 @@ def test_excluded_by_args_when_tree_or_other_field(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """条件の木の or に別の field の枝があれば除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"filter[tags]": ["draft"]})
@@ -1350,7 +1351,7 @@ def test_excluded_by_args_when_tree_or_other_field(
 
 def test_exclusion_values_when_values() -> None:
     """全ての要素をたどれれば値を返却する（正常系）。"""
-    from rule_inject.features.index.service import _exclusion_values
+    from rule_inject.features.index.service import _exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     tool_input: JsonObject = {"docs": [{"source": "a"}, {"source": 1}]}
@@ -1372,7 +1373,7 @@ def test_exclusion_values_when_values() -> None:
 )
 def test_exclusion_values_when_untraceable(tool_input: JsonObject) -> None:
     """たどれない値があれば None を返却する（正常系）。"""
-    from rule_inject.features.index.service import _exclusion_values
+    from rule_inject.features.index.service import _exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _exclusion_values(tool_input, "docs.source", None)
@@ -1393,7 +1394,7 @@ def test_exclusion_values_when_untraceable(tool_input: JsonObject) -> None:
 )
 def test_exclusion_values_when_tree(tool_input: JsonObject, expected: list[str] | None) -> None:
     """条件の木の値を取り出し、木が field で絞らなければ None を返却する（正常系）。"""
-    from rule_inject.features.index.service import _exclusion_values
+    from rule_inject.features.index.service import _exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _exclusion_values(tool_input, "filter", "tags")
@@ -1403,7 +1404,7 @@ def test_exclusion_values_when_tree(tool_input: JsonObject, expected: list[str] 
 
 def test_tree_exclusion_values_when_and() -> None:
     """and の中の field の違う子は無視する（正常系）。"""
-    from rule_inject.features.index.service import _tree_exclusion_values
+    from rule_inject.features.index.service import _tree_exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     node: JsonValue = {
@@ -1436,7 +1437,7 @@ def test_tree_exclusion_values_when_and() -> None:
 )
 def test_tree_exclusion_values_when_or(node: JsonValue, expected: list[JsonValue] | None) -> None:
     """or は全ての枝が field で絞るときだけ値を返却する（正常系）。"""
-    from rule_inject.features.index.service import _tree_exclusion_values
+    from rule_inject.features.index.service import _tree_exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _tree_exclusion_values(node, "tags")
@@ -1455,7 +1456,7 @@ def test_tree_exclusion_values_when_or(node: JsonValue, expected: list[JsonValue
 )
 def test_tree_exclusion_values_when_unconstrained(node: JsonValue) -> None:
     """field で絞らない木は None を返却する（正常系）。"""
-    from rule_inject.features.index.service import _tree_exclusion_values
+    from rule_inject.features.index.service import _tree_exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _tree_exclusion_values(node, "tags")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -12,6 +12,7 @@ from rule_inject.features.index._yaml import parse_index
 
 if TYPE_CHECKING:
     from rule_inject.features.index.edit.types import EditResult, IndexLocks
+    from rule_inject.shared.json_types import JsonObject
 
 
 INDEX_TEXT = (
@@ -43,7 +44,7 @@ DELETE_TEXT = (
     "default_on: [write]\n"
 )
 
-CheckSpy = tuple[Callable[..., tuple[str, ...]], list[tuple[Any, ...]]]
+CheckSpy = tuple[Callable[..., tuple[str, ...]], list[tuple[object, ...]]]
 
 
 @pytest.fixture
@@ -60,9 +61,9 @@ def make_check() -> Callable[..., CheckSpy]:
 
     def _make(lines: Sequence[str] = ()) -> CheckSpy:
         """lines を返却し、呼ばれた引数を calls に記録する関数と calls を返却する。"""
-        calls: list[tuple[Any, ...]] = []
+        calls: list[tuple[object, ...]] = []
 
-        def _check(*args: Any) -> tuple[str, ...]:
+        def _check(*args: object) -> tuple[str, ...]:
             """引数を記録して lines を返却する。"""
             calls.append(args)
             return tuple(lines)
@@ -79,14 +80,14 @@ def write(locks: IndexLocks) -> Callable[..., EditResult]:
 
     def _write(
         index: Path,
-        entry: dict[str, object],
+        entry: JsonObject,
         check: Callable[..., tuple[str, ...]],
         *,
         position: int | None = None,
         expected_rev: str | None = None,
         remove_keys: Sequence[str] = (),
         dry_run: bool = False,
-    ) -> Any:
+    ) -> EditResult:
         """索引にエントリを書き込む。"""
         return write_entry(
             str(index),
@@ -304,7 +305,7 @@ def test_write_entry_when_check_fails(
     assert "rules[2].paths: 空のリスト" in raised.value.reason
     assert "rules[2].on: 空のリスト" in raised.value.reason
     assert index.read_bytes() == before
-    index_path, before_text, after_text, changed_rev = calls[0]
+    index_path, before_text, after_text, changed_rev = cast("tuple[str, str, str, str]", calls[0])
     assert index_path == str(index)
     assert before_text == INDEX_TEXT
     assert changed_rev == entry_revs(after_text)[2]

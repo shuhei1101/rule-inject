@@ -17,6 +17,8 @@ from rule_inject.shared.prompts import load_hook_prompt
 if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
+    from rule_inject.shared.json_types import JsonObject
+
 
 RULE = "/r/python.md"
 OTHER_RULE = "/r/other.md"
@@ -52,7 +54,7 @@ def test_search_guide(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """Grep の結果に該当するルールを案内する（正常系）。"""
@@ -70,8 +72,8 @@ def test_search_guide(
     assert result is not None
     output = result["hookSpecificOutput"]
     assert output["hookEventName"] == "PostToolUse"
-    assert output["additionalContext"].startswith(load_hook_prompt(SEARCH_HEADER))
-    assert RULE in output["additionalContext"]
+    assert output.get("additionalContext", "").startswith(load_hook_prompt(SEARCH_HEADER))
+    assert RULE in output.get("additionalContext", "")
     assert read_lines(state_dir / f"{session_id}.guided.txt") == [RULE]
 
 
@@ -79,7 +81,7 @@ def test_search_guide_when_not_search(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """検索でない Bash は確認しない（正常系）。"""
     # 準備
@@ -99,7 +101,7 @@ def test_search_guide_when_not_search(
 def test_search_guide_when_read_or_guided(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
     write_guided: Callable[[Sequence[str]], Path],
@@ -132,7 +134,7 @@ def test_search_guide_when_invalid_session_id(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """session_id の形式に合わなければ案内しない（正常系）。"""
     # 準備
@@ -156,7 +158,7 @@ def test_search_guide_when_guided_unwritable(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     unwritable: Callable[[Path, int], Path],
     read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
@@ -175,7 +177,7 @@ def test_search_guide_when_guided_unwritable(
     result = search_guide(payload, env)
     # 検証
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert RULE in context
     assert str(state_dir / f"{session_id}.guided.txt") in context
     log_entry = read_daily_log()[0]
@@ -187,7 +189,7 @@ def test_search_guide_when_rule_changed(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -207,7 +209,7 @@ def test_search_guide_when_rule_changed(
     result = search_guide(payload, env)
     # 検証
     assert result is not None
-    assert str(rule) in result["hookSpecificOutput"]["additionalContext"]
+    assert str(rule) in result["hookSpecificOutput"].get("additionalContext", "")
 
 
 def test_search_guide_when_settings_unreadable(
@@ -215,7 +217,7 @@ def test_search_guide_when_settings_unreadable(
     session_id: str,
     python_file: Path,
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     default_log_folder: Path,
     read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
@@ -232,7 +234,7 @@ def test_search_guide_when_settings_unreadable(
     result = search_guide(payload, env)
     # 検証
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert load_hook_prompt(SETTINGS_FAILURE_SUMMARY) in context
     assert env["RULE_INJECT_CONFIG"] in context
     assert str(default_log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
@@ -245,7 +247,7 @@ def test_search_guide_when_settings_unreadable(
 def test_search_guide_when_read_tool(
     python_file: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """参照するツールを添えて案内する（正常系）。"""
     # 準備
@@ -266,6 +268,6 @@ def test_search_guide_when_read_tool(
     result = search_guide(payload, env)
     # 検証
     assert result is not None
-    lines = result["hookSpecificOutput"]["additionalContext"].splitlines()
+    lines = result["hookSpecificOutput"].get("additionalContext", "").splitlines()
     assert lines[:2] == [load_hook_prompt(SEARCH_HEADER), load_hook_prompt(READ_TOOL_NOTE)]
     assert lines[lines.index(f"- {RULE}") + 1] == "  ツール: mcp__docs__search_docs {}"

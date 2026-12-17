@@ -70,7 +70,7 @@ def test_normal(
     """上流の commit を fast-forward で取り込み、依存を再インストール、移し替えが要らなければ再起動する（正常系）。"""
     # 準備
     server = start_clone_server()
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     upstream = clone_repos.push("added.txt")
     # 実行
     result = server.call("update_server")
@@ -91,10 +91,10 @@ def test_normal_when_up_to_date(
     """上流に新しい commit が無いときは、クローンにも依存にも触らず再起動もしない（正常系）。"""
     # 準備
     server = start_clone_server()
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     # 実行
     result = server.call("update_server")
-    status = server.call("get_server_status").structured_content
+    status = cast("JsonTree", server.call("get_server_status").structured_content)
     # 検証
     content = cast("JsonTree", result.structured_content)
     assert content["state"] == "up_to_date"
@@ -109,12 +109,12 @@ def test_normal_when_migration_required(
     """移し替えの手順があるときは再起動せず、手順と global-setup を返却する（正常系）。"""
     # 準備
     server = start_clone_server()
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     config_before = server.config_path.read_text(encoding="utf-8")
     upstream = _push_migration(clone_repos.pusher)
     # 実行
     result = server.call("update_server")
-    status = server.call("get_server_status").structured_content
+    status = cast("JsonTree", server.call("get_server_status").structured_content)
     # 検証
     content = cast("JsonTree", result.structured_content)
     assert content["state"] == "migration_required"
@@ -177,11 +177,11 @@ def test_error_when_command_failed(
     """`uv sync` が失敗したときは、取り込んだ commit を返却して再起動しない（異常系）。"""
     # 準備
     server = start_clone_server(fail_uv=True)
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     upstream = clone_repos.push("added.txt")
     # 実行
     result = server.call("update_server")
-    status = server.call("get_server_status").structured_content
+    status = cast("JsonTree", server.call("get_server_status").structured_content)
     # 検証
     assert result.is_error is True
     assert "sync" in text_of(result)

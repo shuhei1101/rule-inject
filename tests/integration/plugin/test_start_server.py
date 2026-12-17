@@ -40,7 +40,7 @@ def closed_port() -> int:
     """空いているポートを取って閉じた、どのプロセスも待ち受けていないポート。"""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+        return cast("tuple[str, int]", probe.getsockname())[1]
 
 
 @pytest.fixture
@@ -49,7 +49,7 @@ def listening_port() -> Iterator[int]:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
-        yield listener.getsockname()[1]
+        yield cast("tuple[str, int]", listener.getsockname())[1]
 
 
 @pytest.fixture
@@ -89,7 +89,7 @@ def systemctl_calls(tmp_path: Path) -> Callable[[], list[str]]:
 def today_logs() -> Callable[[Path], list[JsonTree]]:
     """ログのフォルダの今日（UTC）のログを、1 行ごとの dict で返却する関数。"""
 
-    def _read(folder: Path) -> list[dict[str, object]]:
+    def _read(folder: Path) -> list[JsonTree]:
         """`{folder}/{yyyymmdd}_rule-inject.log` を読む（無ければ空）。"""
         log = folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log"
         lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -300,6 +300,6 @@ def test_error_when_prompt_unreadable(
     # 検証
     assert completed.stdout == ""
     assert f"--user start --no-block -- {SERVICE}" in systemctl_calls()
-    logged = [entry for entry in read_log() if entry["operation"] == "read_prompt"]
+    logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0

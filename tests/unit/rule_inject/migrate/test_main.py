@@ -31,7 +31,12 @@ def test_main_when_plan(
         env={},
     )
     monkeypatch.setattr(sys, "argv", ["migrate", "--plan"])
-    monkeypatch.setattr(entry, "plan_migration", lambda _path: result)
+
+    def _plan(_path: object) -> MigrationResult:
+        """決めた結果を返却する。"""
+        return result
+
+    monkeypatch.setattr(entry, "plan_migration", _plan)
     # 実行
     entry.main()
     # 検証

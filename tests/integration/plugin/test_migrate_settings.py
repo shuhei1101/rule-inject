@@ -88,7 +88,7 @@ def test_normal_when_applied(
     assert "version:" in written
     assert "# 端末の設定" in written
     assert result["env"] == {"RULE_INJECT_PORT": "9000"}
-    assert Path(result["backup"]).read_text(encoding="utf-8") == OLD_SETTINGS
+    assert Path(str(result["backup"])).read_text(encoding="utf-8") == OLD_SETTINGS
 
 
 def test_normal_when_current(

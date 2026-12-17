@@ -178,7 +178,7 @@ def test_normal_when_paths_unmatched(
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert reports["project"]["unmatched_paths"] == [
         {"position": 1, "rev": revs[2], "rule": str(rule)},
         {"position": 2, "rev": revs[3], "rule": str(rule)},
@@ -215,7 +215,7 @@ def test_normal_when_global_included(
     )
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert reports["global"]["unmatched_paths"] == [
         {"position": 0, "rev": revs[0], "rule": str(global_rule)}
     ]
@@ -394,7 +394,7 @@ def test_normal_when_tag_pattern_unused(
     result = server.call("check_indexes", project_dir=str(project_dir), format="json")
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert [
         (entry["position"], entry["location"], entry["key"], entry["pattern"])
         for entry in reports["project"]["unused_tag_patterns"]
@@ -468,7 +468,7 @@ def test_normal_when_dev_docs_unreachable(
     # （接続は拒否され、呼び終わるまで他のプロセスはそのポートで待ち受けられない）
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as held:
         held.bind(("127.0.0.1", 0))
-        url = f"http://127.0.0.1:{held.getsockname()[1]}/mcp"
+        url = f"http://127.0.0.1:{cast('tuple[str, int]', held.getsockname())[1]}/mcp"
         server = running_server(index, dev_docs_url=url)
         # 実行
         result = server.call("check_indexes", project_dir=str(project_dir), format="json")

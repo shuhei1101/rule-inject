@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from mcp.types import CallToolResult
@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
 
-def test_normal(shared_server: Any, tmp_path: Path) -> None:
+def test_normal(shared_server: RunningServer, tmp_path: Path) -> None:
     """設定ファイルを再読込、読んだ値を返却する（正常系）。"""
     # 準備
     index = tmp_path / "added.yaml"
@@ -50,7 +50,7 @@ def test_normal_when_project_given(
 
 
 def test_error_when_settings_unreadable(
-    shared_server: Any,
+    shared_server: RunningServer,
     invalid_config: Callable[[], str],
     text_of: Callable[[CallToolResult], str],
 ) -> None:

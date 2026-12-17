@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult
 
@@ -49,7 +49,7 @@ def test_normal(
 
 
 def test_normal_when_settings_unreadable(
-    shared_server: Any, invalid_config: Callable[[], str]
+    shared_server: RunningServer, invalid_config: Callable[[], str]
 ) -> None:
     """設定ファイルが読めなくてもエラーにせず、読めない理由を記載して返却する（正常系）。"""
     # 準備

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -12,6 +12,9 @@ from rule_inject.features.index import load_indexes
 
 if TYPE_CHECKING:
     from jsonschema.protocols import Validator
+    from tests.json_tree import JsonTree
+
+    from rule_inject.shared.json_types import JsonObject
 
 
 @pytest.fixture(scope="module")
@@ -27,7 +30,7 @@ def test_load_validator() -> None:
     from rule_inject.features.index.check import load_validator
 
     # 準備
-    document: dict[str, object] = {
+    document: JsonObject = {
         "default_on": ["write"],
         "rules": [
             {
@@ -284,7 +287,7 @@ def test_check_entry_when_violation(tmp_path: Path, validator: Validator) -> Non
 
     # 準備
     index_path = str(tmp_path / "index.yaml")
-    entry = {"rule": "/nonexistent/a.md", "paths": []}
+    entry: JsonObject = {"rule": "/nonexistent/a.md", "paths": []}
     # 実行
     problems = check_entry(index_path, entry, {}, validator=validator)
     # 検証
@@ -375,7 +378,7 @@ def test_load_validator_when_entry_keys(validator: Validator) -> None:
     from rule_inject.features.index.types import ENTRY_KEYS, READ_BY_KEYS, READ_TOOL_KEYS
 
     # 準備
-    entry = validator.schema["$defs"]["entry"]
+    entry = cast("JsonTree", validator.schema)["$defs"]["entry"]
     # 検証
     assert set(entry["properties"]) == set(ENTRY_KEYS)
     assert entry["required"] == ["rule"]

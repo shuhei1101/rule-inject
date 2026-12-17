@@ -248,7 +248,7 @@ def test_normal_when_too_many_paths(
     ]
     assert OTHER_RULE in context
     assert RULE not in context
-    assert re.search(r"5 件は照合していません", context)
+    assert re.search(r"5 件は照合していません", str(context))
     assert completed.returncode == 0
 
 
@@ -447,6 +447,6 @@ def test_error_when_prompt_unreadable(
     # 検証
     assert completed.stdout == ""
     assert not (state_dir / f"{session_id}.guided.txt").exists()
-    logged = [entry for entry in read_log() if entry["operation"] == "read_prompt"]
+    logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0

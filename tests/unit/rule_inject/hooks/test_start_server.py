@@ -16,6 +16,8 @@ from rule_inject.shared.errors import UnitCheckError, UnitStartError
 if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
+    from rule_inject.shared.json_types import JsonObject
+
 
 # パッケージ `rule_inject.hooks` は同じ名前の関数を公開するため、モジュールは import_module で取る
 hook_module = importlib.import_module("rule_inject.hooks.start_server")
@@ -52,7 +54,7 @@ def fake_server_start(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str
 
 def test_start_server(
     settings_env: Callable[..., dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
 ) -> None:
     """起動を依頼したら案内を返却する（正常系）。"""
@@ -74,7 +76,7 @@ def test_start_server(
 
 def test_start_server_when_responding(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
 ) -> None:
     """サーバーが応答すれば起動を依頼しない（正常系）。"""
@@ -97,7 +99,7 @@ def test_start_server_when_responding(
 )
 def test_start_server_when_not_requested(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
     read_daily_log: Callable[[], list[JsonTree]],
     result: UnitStart,
@@ -115,7 +117,7 @@ def test_start_server_when_not_requested(
 
 def test_start_server_when_check_failed(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
     read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
@@ -136,7 +138,7 @@ def test_start_server_when_check_failed(
 
 def test_start_server_when_start_failed(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
     read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
@@ -156,7 +158,7 @@ def test_start_server_when_start_failed(
 
 def test_start_server_when_settings_unreadable(
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
     read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
@@ -178,7 +180,7 @@ def test_start_server_when_settings_unreadable(
 
 def test_start_server_when_invalid_session_id(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     fake_server_start: Callable[..., list[str]],
     read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:

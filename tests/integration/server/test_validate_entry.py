@@ -138,7 +138,7 @@ def test_normal_when_name_empty(
     violations = cast("JsonTree", json.loads(result.stdout))
     assert [violation["path"] for violation in violations] == ["$"]
     assert "name は空でない文字列で記載してください" in violations[0]["rule"]
-    assert line_number.sub("", violations[0]["rule"]) == line_number.sub("", expected)
+    assert line_number.sub("", str(violations[0]["rule"])) == line_number.sub("", expected)
 
 
 def test_normal_when_rule_file_missing(

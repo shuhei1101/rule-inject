@@ -166,7 +166,7 @@ def test_scan_unmatched_when_cursor(
     contents = read_contents(INDEX_MD_PY_TOML)
     first = scan_unmatched(str(project), contents, cursor=None, time_limit=0, clock=ticking_clock)
     walked: list[str] = []
-    real_iter = scan._iter_project_files
+    real_iter = scan._iter_project_files  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     def _spy(project_dir: str, after: str | None) -> Iterator[str]:
         """辿ったファイルを記録しながら、本物の列挙を返却する。"""
@@ -213,7 +213,7 @@ def test_scan_unmatched_when_fingerprint_changed(
 
 def test_iter_project_files(project: Path, make_files: Callable[..., None]) -> None:
     """部分ごとの名前の順に返却し、`.git` には入らない（正常系）。"""
-    from rule_inject.features.index.check.scan import _iter_project_files
+    from rule_inject.features.index.check.scan import _iter_project_files  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     make_files("b.txt", "a/z.txt", ".git/HEAD")
@@ -225,7 +225,7 @@ def test_iter_project_files(project: Path, make_files: Callable[..., None]) -> N
 
 def test_iter_project_files_when_after(project: Path, make_files: Callable[..., None]) -> None:
     """`after` より後だけを返却する（正常系）。"""
-    from rule_inject.features.index.check.scan import _iter_project_files
+    from rule_inject.features.index.check.scan import _iter_project_files  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     make_files("b.txt", "a/z.txt", ".git/HEAD")

@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 if TYPE_CHECKING:
     from tests.json_tree import JsonTree
+
+    from rule_inject.features.index.check.types import ScanCursor, UnmatchedScan
+    from rule_inject.features.index.types import IndexContent
 
 
 # 辿る時間の上限（秒）。辿り終えられる値
@@ -174,7 +177,7 @@ def test_check_indexes_when_unmatched(
     )
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert [
         (entry["position"], entry["rule"]) for entry in reports["project"]["unmatched_paths"]
     ] == [(0, str(tmp_path / "rules" / "project.md"))]
@@ -205,7 +208,7 @@ def test_check_indexes_when_include_global(
     )
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert [
         (entry["position"], entry["rule"]) for entry in reports["global"]["unmatched_paths"]
     ] == [(0, str(tmp_path / "rules" / "global.md"))]
@@ -243,7 +246,7 @@ def test_check_indexes_when_time_limit(
         check_indexes(
             project_dir=str(project_dir),
             format="json",
-            cursor=cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"],
+            cursor=str(cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"]),
             env=unmatched_env,
             validator=validator,
             scan_time_limit=0,
@@ -309,7 +312,7 @@ def test_check_indexes_when_tag_unused(
     )
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert [
         (entry["position"], entry["location"], entry["key"], entry["pattern"])
         for entry in reports["global"]["unused_tag_patterns"]
@@ -349,7 +352,7 @@ def test_check_indexes_when_tag_check_skipped(
     )
     # 検証
     content = cast("JsonTree", result.structured_content)
-    reports = {report["origin"]: report for report in content["indexes"]}
+    reports = {str(report["origin"]): report for report in content["indexes"]}
     assert content["tag_check"] == {"state": "skipped", "reason": "x"}
     assert reports["global"]["unused_tag_patterns"] == []
     assert reports["project"]["unused_tag_patterns"] == []
@@ -409,10 +412,16 @@ def test_check_indexes_when_query_parallel(
         started.set()
         return UsedTags(tags=("a",), reason=None)
 
-    def fake_scan(*args: Any, **kwargs: object) -> Any:
+    def fake_scan(
+        project_dir: str,
+        contents: Sequence[IndexContent],
+        *,
+        cursor: ScanCursor | None,
+        time_limit: float,
+    ) -> UnmatchedScan:
         """問い合わせが始まるのを 5 秒まで待ち、待てたかを記録して本物を呼ぶ。"""
         observed.append(started.wait(5))
-        return real_scan(*args, **kwargs)
+        return real_scan(project_dir, contents, cursor=cursor, time_limit=time_limit)
 
     monkeypatch.setattr("rule_inject.server.check_tools.fetch_used_tags", fake_fetch)
     monkeypatch.setattr("rule_inject.server.check_tools.scan_unmatched", fake_scan)
@@ -436,7 +445,7 @@ def test_check_indexes_when_query_parallel(
 def test_decode_scan_cursor() -> None:
     """文字列にした続きの位置を戻す（正常系）。"""
     from rule_inject.features.index.check.types import ScanCursor
-    from rule_inject.server.check_tools import _decode_scan_cursor, _encode_scan_cursor
+    from rule_inject.server.check_tools import _decode_scan_cursor, _encode_scan_cursor  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     cursor = ScanCursor(
@@ -455,7 +464,7 @@ def test_decode_scan_cursor() -> None:
 def test_decode_scan_cursor_when_mismatched() -> None:
     """呼び出しの引数が違えば断る（異常系）。"""
     from rule_inject.features.index.check.types import ScanCursor
-    from rule_inject.server.check_tools import _decode_scan_cursor, _encode_scan_cursor
+    from rule_inject.server.check_tools import _decode_scan_cursor, _encode_scan_cursor  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     cursor = ScanCursor(

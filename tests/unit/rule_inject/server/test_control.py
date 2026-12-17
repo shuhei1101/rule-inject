@@ -6,17 +6,21 @@ import asyncio
 import time
 from collections.abc import MutableMapping
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    import uvicorn
+    from starlette.types import ASGIApp, Receive, Scope, Send
 from mcp.server.mcpserver.exceptions import ToolError
 
 PORT = 8783
 
 
-def _fake_server() -> Any:
+def _fake_server() -> uvicorn.Server:
     """`should_exit` だけを持つ `uvicorn.Server` の代わり。"""
-    return SimpleNamespace(should_exit=False)
+    return cast("uvicorn.Server", SimpleNamespace(should_exit=False))
 
 
 def test_guard() -> None:
@@ -29,12 +33,12 @@ def test_guard() -> None:
 
     def sync_tool(value: int) -> int:
         """処理中の数を記録して値を返却する。"""
-        seen.append(control._in_flight)
+        seen.append(control._in_flight)  # pyright: ignore[reportPrivateUsage] 処理中の呼び出しの数を外から確認する手段が無いため、内部の値を確認する
         return value
 
     async def async_tool(value: int) -> int:
         """処理中の数を記録して値を返却する。"""
-        seen.append(control._in_flight)
+        seen.append(control._in_flight)  # pyright: ignore[reportPrivateUsage] 処理中の呼び出しの数を外から確認する手段が無いため、内部の値を確認する
         return value
 
     # 実行
@@ -44,7 +48,7 @@ def test_guard() -> None:
     assert sync_result == 1
     assert async_result == 2
     assert seen == [1, 1]
-    assert control._in_flight == 0
+    assert control._in_flight == 0  # pyright: ignore[reportPrivateUsage] 処理中の呼び出しの数を外から確認する手段が無いため、内部の値を確認する
 
 
 def test_guard_when_restarting() -> None:
@@ -86,7 +90,7 @@ def test_guard_when_raises() -> None:
     # 実行・検証
     with pytest.raises(ToolError, match="失敗"):
         control.guard(tool)()
-    assert control._in_flight == 0
+    assert control._in_flight == 0  # pyright: ignore[reportPrivateUsage] 処理中の呼び出しの数を外から確認する手段が無いため、内部の値を確認する
 
 
 def test_begin_update_when_updating() -> None:
@@ -199,8 +203,8 @@ def test_drain_and_stop() -> None:
         await asyncio.sleep(0.05)
         control.begin_restart()
         await call
-        assert control._stop_task is not None
-        await control._stop_task
+        assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
+        await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
 
     # 実行
     asyncio.run(scenario())
@@ -230,8 +234,8 @@ def test_drain_and_stop_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
         await asyncio.sleep(0.05)
         started = time.monotonic()
         control.begin_restart()
-        assert control._stop_task is not None
-        await control._stop_task
+        assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
+        await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         elapsed = time.monotonic() - started
         call.cancel()
         return elapsed
@@ -253,7 +257,7 @@ async def _receive() -> dict[str, object]:
     return {"type": "http.request", "body": b"", "more_body": False}
 
 
-async def _call(app: Any, method: str, send: Any) -> None:
+async def _call(app: ASGIApp, method: str, send: Send) -> None:
     """ASGI のアプリを `/mcp` への要求で呼ぶ。"""
     await app(_http_scope(method), _receive, send)
 
@@ -269,7 +273,7 @@ def test_drain_and_stop_when_request_in_flight() -> None:
     observed: list[bool] = []
     sent: list[MutableMapping[str, object]] = []
 
-    async def slow_app(scope: Any, receive: Any, send: Any) -> None:
+    async def slow_app(scope: Scope, receive: Receive, send: Send) -> None:
         """0.3 秒待ってから応答を送信する。送信の前に止める合図が出ていないかを記録する。"""
         await asyncio.sleep(0.3)
         observed.append(server.should_exit)
@@ -285,8 +289,8 @@ def test_drain_and_stop_when_request_in_flight() -> None:
         await asyncio.sleep(0.05)
         control.begin_restart()
         await request
-        assert control._stop_task is not None
-        await control._stop_task
+        assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
+        await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
 
     # 実行
     asyncio.run(scenario())
@@ -306,10 +310,10 @@ def test_track() -> None:
     sent: list[MutableMapping[str, object]] = []
     response = {"type": "http.response.body", "body": b"ok", "more_body": False}
 
-    async def app(scope: Any, receive: Any, send: Any) -> None:
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
         """処理中の要求の数を記録してから応答を送信する。"""
         await asyncio.sleep(0.05)
-        seen.append(control._requests)
+        seen.append(control._requests)  # pyright: ignore[reportPrivateUsage] 処理中の要求の数を外から確認する手段が無いため、内部の値を確認する
         await send(response)
 
     async def send(message: MutableMapping[str, object]) -> None:
@@ -320,7 +324,7 @@ def test_track() -> None:
     asyncio.run(_call(control.track(app), "POST", send))
     # 検証
     assert seen == [1]
-    assert control._requests == 0
+    assert control._requests == 0  # pyright: ignore[reportPrivateUsage] 処理中の要求の数を外から確認する手段が無いため、内部の値を確認する
     assert sent == [response]
 
 
@@ -332,9 +336,9 @@ def test_track_when_get() -> None:
     control = ServerControl(port=PORT)
     seen: list[int] = []
 
-    async def app(scope: Any, receive: Any, send: Any) -> None:
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
         """処理中の要求の数を記録する。"""
-        seen.append(control._requests)
+        seen.append(control._requests)  # pyright: ignore[reportPrivateUsage] 処理中の要求の数を外から確認する手段が無いため、内部の値を確認する
 
     async def send(message: MutableMapping[str, object]) -> None:
         """何もしない。"""
@@ -343,7 +347,7 @@ def test_track_when_get() -> None:
     asyncio.run(_call(control.track(app), "GET", send))
     # 検証
     assert seen == [0]
-    assert control._requests == 0
+    assert control._requests == 0  # pyright: ignore[reportPrivateUsage] 処理中の要求の数を外から確認する手段が無いため、内部の値を確認する
 
 
 def test_track_when_raises() -> None:
@@ -353,7 +357,7 @@ def test_track_when_raises() -> None:
     # 準備
     control = ServerControl(port=PORT)
 
-    async def app(scope: Any, receive: Any, send: Any) -> None:
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
         """RuntimeError を送出する。"""
         msg = "失敗"
         raise RuntimeError(msg)
@@ -364,4 +368,4 @@ def test_track_when_raises() -> None:
     # 実行・検証
     with pytest.raises(RuntimeError, match="失敗"):
         asyncio.run(_call(control.track(app), "POST", send))
-    assert control._requests == 0
+    assert control._requests == 0  # pyright: ignore[reportPrivateUsage] 処理中の要求の数を外から確認する手段が無いため、内部の値を確認する

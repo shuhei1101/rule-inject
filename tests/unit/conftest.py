@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
     from rule_inject.features.index.types import ArgCondition, IndexEntry, Operation, ReadTool
+    from rule_inject.shared.json_types import JsonObject, JsonValue
 
 
 class ReadByInput(TypedDict, total=False):
@@ -187,6 +188,31 @@ def make_index(tmp_path: Path) -> Callable[..., Path]:
     return _make
 
 
+def _pattern_map_lines(
+    key: str, conditions: Mapping[str, Sequence[str]] | None, indent: str
+) -> list[str]:
+    """キーごとにパターンのリストを並べたブロックのマップの行を返却する。条件が無ければ行を返却しない。"""
+    if not conditions:
+        return []
+    lines = [f"{indent}{key}:"]
+    for arg_key, patterns in conditions.items():
+        lines.append(f"{indent}  {arg_key}:")
+        lines.extend(f'{indent}    - "{pattern}"' for pattern in patterns)
+    return lines
+
+
+def _read_by_lines(read_by: Sequence[ReadByInput]) -> list[str]:
+    """`tools` のリストと任意の `args` のマップを持つ要素のブロックのリストの行を返却する。"""
+    if not read_by:
+        return []
+    lines = ["    read_by:"]
+    for condition in read_by:
+        lines.append("      - tools:")
+        lines.extend(f'          - "{pattern}"' for pattern in condition["tools"])
+        lines.extend(_pattern_map_lines("args", condition.get("args"), "        "))
+    return lines
+
+
 @pytest.fixture
 def index_text() -> Callable[..., str]:
     """エントリ 1 つの索引の YAML の文字列を返却する factory。"""
@@ -215,26 +241,12 @@ def index_text() -> Callable[..., str]:
                 lines.append(f"    {key}:")
                 lines.extend(f'      - "{value}"' for value in values)
         # 引数の条件と除外の条件は、キーごとにパターンのリストを並べたブロックのマップで記載する
-        for key, conditions in (("args", args), ("exclude_args", exclude_args)):
-            if conditions:
-                lines.append(f"    {key}:")
-                for arg_key, patterns in conditions.items():
-                    lines.append(f"      {arg_key}:")
-                    lines.extend(f'        - "{pattern}"' for pattern in patterns)
+        lines.extend(_pattern_map_lines("args", args, "    "))
+        lines.extend(_pattern_map_lines("exclude_args", exclude_args, "    "))
         if on is not None:
             lines.append(f"    on: [{', '.join(on)}]")
-        # 既読にする呼び出しは、`tools` のリストと任意の `args` のマップを持つ要素のブロックのリストで記載する
-        if read_by:
-            lines.append("    read_by:")
-            for condition in read_by:
-                lines.append("      - tools:")
-                lines.extend(f'          - "{pattern}"' for pattern in condition["tools"])
-                condition_args = condition.get("args")
-                if condition_args:
-                    lines.append("        args:")
-                    for arg_key, patterns in condition_args.items():
-                        lines.append(f"          {arg_key}:")
-                        lines.extend(f'            - "{pattern}"' for pattern in patterns)
+        # 既読にする呼び出し
+        lines.extend(_read_by_lines(read_by))
         return "\n".join(lines) + "\n"
 
     return _text
@@ -465,19 +477,19 @@ def write_dated_log(log_folder: Path) -> Callable[[date], Path]:
 
 
 @pytest.fixture
-def hook_payload(tmp_path: Path, session_id: str) -> Callable[..., dict[str, object]]:
+def hook_payload(tmp_path: Path, session_id: str) -> Callable[..., JsonObject]:
     """フックの標準入力の JSON（dict）を作る factory。"""
 
     def _make(
         event: str,
         *,
         tool_name: str | None = None,
-        tool_input: dict[str, object] | None = None,
+        tool_input: JsonObject | None = None,
         cwd: Path | None = None,
-        **extra: object,
-    ) -> dict[str, object]:
+        **extra: JsonValue,
+    ) -> JsonObject:
         """出来事の名前とツールの入力から、フックの入力を組み立てる。"""
-        payload: dict[str, object] = {
+        payload: JsonObject = {
             "session_id": session_id,
             "cwd": str(cwd or tmp_path),
             "hook_event_name": event,

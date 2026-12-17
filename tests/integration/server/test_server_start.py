@@ -6,7 +6,7 @@ import signal
 import socket
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from tests.integration.server.conftest import CloneRepos, RunningServer
@@ -80,7 +80,7 @@ def test_error_when_port_in_use(
     """ポートが使用中のとき、待ち受けに失敗し、理由を記載して終わる（異常系）。"""
     # 準備: テストがポート 0 で待ち受け、そのポートを `RULE_INJECT_PORT` に指定する
     with socket.create_server((HOST, 0)) as held:
-        port = int(held.getsockname()[1])
+        port = int(cast("tuple[str, int]", held.getsockname())[1])
         # 実行
         server = start_server(config_text, port=port, wait_ready=False)
         server.process.wait(timeout=EXIT_TIMEOUT_SEC)

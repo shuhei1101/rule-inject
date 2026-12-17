@@ -218,6 +218,53 @@ def make_index(tmp_path: Path) -> Callable[..., Path]:
     return _make
 
 
+def _pattern_map_lines(key: str, conditions: JsonTree | None, indent: str) -> list[str]:
+    """キーごとにパターンのリストを並べたブロックのマップの行を返却する。条件が無ければ行を返却しない。"""
+    if not conditions:
+        return []
+    lines = [f"{indent}{key}:"]
+    for arg_key, patterns in conditions.items():
+        lines.append(f"{indent}  {arg_key}:")
+        lines.extend(f'{indent}    - "{pattern}"' for pattern in patterns)
+    return lines
+
+
+def _condition_lines(entry: JsonTree) -> list[str]:
+    """エントリの `paths`・`exclude`・`tools` のリストと、`args`・`exclude_args` のマップの行を返却する。"""
+    lines: list[str] = []
+    # 記載された条件だけをエントリに追加する
+    for key in ("paths", "exclude", "tools"):
+        values = entry.get(key)
+        if values:
+            lines.append(f"    {key}:")
+            lines.extend(f'      - "{value}"' for value in values)
+    # 引数の条件は、キーごとにパターンのリストを並べたブロックのマップで記載する
+    for key in ("args", "exclude_args"):
+        lines.extend(_pattern_map_lines(key, entry.get(key), "    "))
+    return lines
+
+
+def _read_lines(entry: JsonTree) -> list[str]:
+    """エントリの `read_by` のブロックのリストと、`read_tool` のブロックのマップの行を返却する。"""
+    lines: list[str] = []
+    # 既読にする呼び出しは、`tools` のリストと任意の `args` のマップを持つ要素のブロックのリストで記載する
+    read_by = entry.get("read_by")
+    if read_by:
+        lines.append("    read_by:")
+        for condition in read_by:
+            lines.append("      - tools:")
+            lines.extend(f'          - "{pattern}"' for pattern in condition["tools"])
+            lines.extend(_pattern_map_lines("args", condition.get("args"), "        "))
+    # 参照するツールは、`tool` と JSON の文字列の `args`・`optional_args` を単一引用符で記載する
+    read_tool = entry.get("read_tool")
+    if read_tool:
+        lines.append("    read_tool:")
+        for tool_key, value in read_tool.items():
+            text = value if tool_key == "tool" else f"'{value}'"
+            lines.append(f"      {tool_key}: {text}")
+    return lines
+
+
 @pytest.fixture
 def index_text() -> Callable[..., str]:
     """エントリの dict を並べた索引の YAML の文字列を返却する factory。"""
@@ -233,43 +280,17 @@ def index_text() -> Callable[..., str]:
             # エントリの値を、中をたどれる値として読む
             entry = cast("JsonTree", raw_entry)
             lines.append(f"  - rule: {entry['rule']}")
-            # 記載された条件だけをエントリに追加する
-            for key in ("paths", "exclude", "tools"):
-                if entry.get(key):
-                    lines.append(f"    {key}:")
-                    lines.extend(f'      - "{value}"' for value in entry[key])
-            # 引数の条件は、キーごとにパターンのリストを並べたブロックのマップで記載する
-            for key in ("args", "exclude_args"):
-                if entry.get(key):
-                    lines.append(f"    {key}:")
-                    for arg_key, patterns in entry[key].items():
-                        lines.append(f"      {arg_key}:")
-                        lines.extend(f'        - "{pattern}"' for pattern in patterns)
-            if entry.get("on") is not None:
-                lines.append(f"    on: [{', '.join(str(value) for value in entry['on'])}]")
+            lines.extend(_condition_lines(entry))
+            on = entry.get("on")
+            if on is not None:
+                lines.append(f"    on: [{', '.join(str(value) for value in on)}]")
             # 有効・無効は、真偽値なら `true` / `false`、文字列ならそのままの表記で記載する
             if "enabled" in entry:
                 enabled = cast("object", entry["enabled"])
                 lines.append(
                     f"    enabled: {str(enabled).lower() if isinstance(enabled, bool) else enabled}"
                 )
-            # 既読にする呼び出しは、`tools` のリストと任意の `args` のマップを持つ要素のブロックのリストで記載する
-            if entry.get("read_by"):
-                lines.append("    read_by:")
-                for condition in entry["read_by"]:
-                    lines.append("      - tools:")
-                    lines.extend(f'          - "{pattern}"' for pattern in condition["tools"])
-                    if condition.get("args"):
-                        lines.append("        args:")
-                        for arg_key, patterns in condition["args"].items():
-                            lines.append(f"          {arg_key}:")
-                            lines.extend(f'            - "{pattern}"' for pattern in patterns)
-            # 参照するツールは、`tool` と JSON の文字列の `args`・`optional_args` を単一引用符で記載する
-            if entry.get("read_tool"):
-                lines.append("    read_tool:")
-                for tool_key, value in entry["read_tool"].items():
-                    text = value if tool_key == "tool" else f"'{value}'"
-                    lines.append(f"      {tool_key}: {text}")
+            lines.extend(_read_lines(entry))
         return "\n".join(lines) + "\n"
 
     return _text

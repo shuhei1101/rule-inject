@@ -7,9 +7,10 @@ import json
 import socket
 from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from typing import Any
+from typing import cast
 
 import pytest
+from mcp import ClientSession
 from mcp.types import CallToolResult, TextContent
 
 DEV_DOCS_URL = "http://127.0.0.1:8786/mcp"
@@ -17,7 +18,7 @@ PROJECT_DIR = "/p/project"
 # 待ち時間の上限（秒）。応答を待ち終えられる値
 TIMEOUT = 5.0
 
-OpenSession = Callable[[str], AbstractAsyncContextManager[Any]]
+OpenSession = Callable[[str], AbstractAsyncContextManager[ClientSession]]
 
 
 class FakeSession:
@@ -57,7 +58,8 @@ def fake_open_session() -> Callable[..., tuple[OpenSession, list[dict[str, objec
             calls.append({"url": url})
             yield FakeSession(result, delay, calls)
 
-        return open_session, calls
+        # 偽のセッションを、本物のセッションとして引き渡す
+        return cast("OpenSession", open_session), calls
 
     return _make
 
@@ -203,7 +205,7 @@ def test_fetch_used_tags_when_unreachable() -> None:
     # （接続は拒否され、呼び終わるまで他のプロセスはそのポートで待ち受けられない）
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as held:
         held.bind(("127.0.0.1", 0))
-        url = f"http://127.0.0.1:{held.getsockname()[1]}/mcp"
+        url = f"http://127.0.0.1:{cast('tuple[str, int]', held.getsockname())[1]}/mcp"
         # 実行
         result = asyncio.run(fetch_used_tags(url, PROJECT_DIR, timeout=TIMEOUT))
     # 検証

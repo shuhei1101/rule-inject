@@ -19,6 +19,8 @@ import pytest
 if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
+    from rule_inject.shared.json_types import JsonObject
+
 
 RUN_PY = Path(__file__).resolve().parents[3] / "hooks" / "run.py"
 
@@ -57,7 +59,7 @@ def without_rule_inject(
 
 def test_main(
     hook_env: dict[str, str],
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     write_record: Callable[[Sequence[str]], Path],
     state_dir: Path,
     unwritable: Callable[[Path, int], Path],
@@ -79,7 +81,7 @@ def test_main(
     # 検証
     assert completed.returncode == 0
     output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
-    assert output["additionalContext"]
+    assert output.get("additionalContext", "")
 
 
 def test_main_when_python_too_old(
@@ -87,7 +89,7 @@ def test_main_when_python_too_old(
     capsys: pytest.CaptureFixture[str],
     run_module: ModuleType,
     xdg_state_home: Path,
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     imported_rule_inject_modules: Callable[[], list[str]],
     without_rule_inject: None,
 ) -> None:
@@ -98,7 +100,7 @@ def test_main_when_python_too_old(
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     monkeypatch.setattr(sys, "version_info", (3, 11, 0, "final", 0))
     # 実行
-    code = run_module.main(["rule_guide"])
+    code = cast("Callable[[list[str]], int]", run_module.main)(["rule_guide"])
     # 検証
     assert code == 0
     context = cast("JsonTree", json.loads(capsys.readouterr().out))["hookSpecificOutput"][
@@ -115,7 +117,7 @@ def test_main_when_python_too_old_and_sweep_read(
     run_module: ModuleType,
     xdg_state_home: Path,
     default_log_folder: Path,
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     read_lines: Callable[[Path], list[str]],
     without_rule_inject: None,
 ) -> None:
@@ -126,7 +128,7 @@ def test_main_when_python_too_old_and_sweep_read(
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     monkeypatch.setattr(sys, "version_info", (3, 11, 0, "final", 0))
     # 実行
-    code = run_module.main(["sweep_read"])
+    code = cast("Callable[[list[str]], int]", run_module.main)(["sweep_read"])
     # 検証
     assert code == 0
     assert capsys.readouterr().out == ""
@@ -141,7 +143,7 @@ def test_main_when_python_too_old_and_start_server(
     run_module: ModuleType,
     xdg_state_home: Path,
     default_log_folder: Path,
-    hook_payload: Callable[..., dict[str, object]],
+    hook_payload: Callable[..., JsonObject],
     read_lines: Callable[[Path], list[str]],
     without_rule_inject: None,
 ) -> None:
@@ -152,7 +154,7 @@ def test_main_when_python_too_old_and_start_server(
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     monkeypatch.setattr(sys, "version_info", (3, 11, 0, "final", 0))
     # 実行
-    code = run_module.main(["start_server"])
+    code = cast("Callable[[list[str]], int]", run_module.main)(["start_server"])
     # 検証
     assert code == 0
     assert capsys.readouterr().out == ""
