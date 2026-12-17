@@ -37,6 +37,7 @@
 | モジュール構成設計 | `eb46233..1b9e9fc` | `project_settings`・`configured_config_path` の公開（MOD-122-43・MOD-122-38） |
 | モジュール構成設計 | `4c298ad..0e13f30` | レビューの指摘の修正。MOD-122-36 の notes が指す `tools._config_path` を公開の名前にした |
 | モジュール構成設計 | `92b89f7..ccd1ffe` | 実装の工程で判明した `shared/ruamel_yaml.py`（MOD-255-1）を呼ぶ側（MOD-122-11・MOD-122-12・MOD-122-8・MOD-122-64・MOD-203-1）の修正 |
+| モジュール構成設計 | `6e7d9a7..b7d0267` | レビューの指摘の修正。MOD-255-1 の `test_dump_yaml_when_block_style` の期待値と、MOD-122-8 の `check_entry` の書き込みを `dump_yaml` にした |
 
 ## テスト結果
 
