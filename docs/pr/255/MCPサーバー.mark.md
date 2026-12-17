@@ -35,6 +35,7 @@
 | 工程 | 範囲 | 補足 |
 | --- | --- | --- |
 | モジュール構成設計 | `eb46233..1b9e9fc` | `project_settings`・`configured_config_path` の公開（MOD-122-43・MOD-122-38） |
+| モジュール構成設計 | `4c298ad..0e13f30` | レビューの指摘の修正。MOD-122-36 の notes が指す `tools._config_path` を公開の名前にした |
 
 ## テスト結果
 
