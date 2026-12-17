@@ -7,12 +7,16 @@ import json
 import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.features.index.check import cli
 from rule_inject.features.index.check.types import IndexProblem
+
+if TYPE_CHECKING:
+    from jsonschema.protocols import Validator
+    from tests.json_tree import JsonTree
 
 
 def test_main(
@@ -26,7 +30,11 @@ def test_main(
     problem = IndexProblem(kind="violation", location="paths", reason="理由", position=0, rev="r")
 
     def _check_entry(
-        index_path: str, entry: Mapping[str, object], env: Mapping[str, str], *, validator: Any
+        index_path: str,
+        entry: Mapping[str, object],
+        env: Mapping[str, str],
+        *,
+        validator: Validator,
     ) -> tuple[IndexProblem, ...]:
         calls.append((index_path, entry))
         return (problem,)
@@ -38,7 +46,9 @@ def test_main(
     code = cli.main(["--index", "rules.yaml"])
     # 検証
     assert code == 0
-    assert json.loads(capsys.readouterr().out) == [{"path": "paths", "rule": "理由"}]
+    assert cast("JsonTree", json.loads(capsys.readouterr().out)) == [
+        {"path": "paths", "rule": "理由"}
+    ]
     assert calls == [(str(tmp_path / "rules.yaml"), {"rule": "a.md"})]
 
 

@@ -59,7 +59,7 @@ functions:
       type: CallToolResult
       description: '`respond(CheckIndexesResult, format)`'
     process: |-
-      1. `_project_settings(project_dir, env)` で設定を読み込む。`cursor` があれば `_decode_scan_cursor(cursor, project_dir, include_global=include_global)` で続きの位置に戻す
+      1. `project_settings(project_dir, env)` で設定を読み込む。`cursor` があれば `_decode_scan_cursor(cursor, project_dir, include_global=include_global)` で続きの位置に戻す
       2. `settings.indexes` を順に `check_index(index, env, validator=validator)` で確認し、問題を種類ごとに `IndexReport` の一覧へ分ける。`origin` は索引が `settings.project_indexes` に入っていれば `project`、無ければ `global`
       3. 読み込めた索引を全て `read_index` で読み込み、`tag_patterns` でタグのパターンを集める。辿るのは、そのうち `project` のもの（`include_global` が True なら全て）
       4. `asyncio.TaskGroup` の中で、パターンが 1 つ以上あれば先に `fetch_used_tags(settings.dev_docs_url, project_dir, timeout=dev_docs_timeout)` のタスクを作り、続けて `asyncio.to_thread(scan_unmatched, project_dir, contents, cursor=..., time_limit=scan_time_limit)` を待つ（問い合わせと辿るのを並べて行い、辿り終えた後に問い合わせの応答を待つ）。辿った結果の問題を索引ごとの `unmatched_paths` へ入れる
@@ -68,8 +68,8 @@ functions:
       7. `problem_count` に、全ての索引の `hook_error`・`violations`・`missing_rules`・`skipped_entries` と `project` の索引の `unmatched_paths` の件数の合計を入れ（`unused_tag_patterns` は数えない）、`respond` で返却する
     exceptions:
       - name: ToolError
-        condition: '`_project_settings` が送出する、または `_decode_scan_cursor` が送出する'
-        message: '`_project_settings` と同じ、または `cursor` を使用できない旨'
+        condition: '`project_settings` が送出する、または `_decode_scan_cursor` が送出する'
+        message: '`project_settings` と同じ、または `cursor` を使用できない旨'
     unit_tests:
       - name: test_check_indexes
         case: 正常
@@ -101,7 +101,7 @@ functions:
         condition: '`cursor: "broken"`'
         mock: なし
         expected: ToolError
-        exception: '`_project_settings` が送出する、または `_decode_scan_cursor` が送出する'
+        exception: '`project_settings` が送出する、または `_decode_scan_cursor` が送出する'
       - name: test_check_indexes_when_tag_unused
         case: 正常
         summary: 使用されていないタグのパターンを全ての索引に記載し、数えない

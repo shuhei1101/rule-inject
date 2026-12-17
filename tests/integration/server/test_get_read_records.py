@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
+
 
 MISSING_HASH = "sha256:" + "0" * 64
 
@@ -25,7 +30,7 @@ def _row(session: str, location: Path, method: str, tool: str, time: str) -> dic
 def test_normal(
     state_dir: Path,
     session_id: str,
-    record_server: Any,
+    record_server: RunningServer,
     rule_file: Callable[..., Path],
     hashed: Callable[[Path], str],
     write_record: Callable[..., Path],
@@ -48,7 +53,7 @@ def test_normal(
     # 実行
     result = record_server.call("get_read_records", session_id=session_id, format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert [(rule["location"], rule["state"]) for rule in content["rules"]] == [
         (str(read_rule), "current"),
         (str(mcp_rule), "current"),
@@ -71,7 +76,7 @@ def test_normal(
 def test_normal_when_rule_changed(
     tmp_path: Path,
     session_id: str,
-    record_server: Any,
+    record_server: RunningServer,
     rule_file: Callable[..., Path],
     hashed: Callable[[Path], str],
     write_record: Callable[..., Path],
@@ -85,14 +90,17 @@ def test_normal_when_rule_changed(
     # 実行
     result = record_server.call("get_read_records", session_id=session_id, format="json")
     # 検証
-    assert [(rule["location"], rule["state"]) for rule in result.structured_content["rules"]] == [
+    assert [
+        (rule["location"], rule["state"])
+        for rule in cast("JsonTree", result.structured_content)["rules"]
+    ] == [
         (str(changed), "changed"),
         (str(gone), "missing"),
     ]
 
 
 def test_normal_when_session_omitted(
-    record_server: Any,
+    record_server: RunningServer,
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
     write_history_rows: Callable[..., Path],
@@ -109,7 +117,7 @@ def test_normal_when_session_omitted(
     # 実行
     result = record_server.call("get_read_records", format="json")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert [(item["session_id"], item["rule_count"]) for item in content["sessions"]] == [
         ("newer", 2),
         ("older", 1),
@@ -121,7 +129,7 @@ def test_normal_when_session_omitted(
 
 def test_normal_when_more_rules(
     session_id: str,
-    record_server: Any,
+    record_server: RunningServer,
     write_record: Callable[..., Path],
 ) -> None:
     """`limit` を超えるルールは `next_cursor` で続きを取らせる（正常系）。"""
@@ -133,19 +141,21 @@ def test_normal_when_more_rules(
         "get_read_records",
         session_id=session_id,
         limit=2,
-        cursor=first.structured_content["next_cursor"],
+        cursor=cast("JsonTree", first.structured_content)["next_cursor"],
         format="json",
     )
     # 検証
-    assert len(first.structured_content["rules"]) == 2
-    assert first.structured_content["total"] == 3
-    assert first.structured_content["next_cursor"] is not None
-    assert [rule["location"] for rule in second.structured_content["rules"]] == ["/r/c.md"]
-    assert second.structured_content["next_cursor"] is None
+    assert len(cast("JsonTree", first.structured_content)["rules"]) == 2
+    assert cast("JsonTree", first.structured_content)["total"] == 3
+    assert cast("JsonTree", first.structured_content)["next_cursor"] is not None
+    assert [rule["location"] for rule in cast("JsonTree", second.structured_content)["rules"]] == [
+        "/r/c.md"
+    ]
+    assert cast("JsonTree", second.structured_content)["next_cursor"] is None
 
 
 def test_error_when_session_id_invalid(
-    record_server: Any,
+    record_server: RunningServer,
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """記録ファイル名に使用できない `session_id` をエラーにする（異常系）。"""

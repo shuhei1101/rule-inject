@@ -29,20 +29,20 @@ functions:
     title: round-trip の YAML
     container: features/index/edit/_yaml.py
     usecase: 索引のエントリを編集する
-    summary: フックの読み取りが受け付ける書式で書き込む `YAML` を作る
+    summary: フックの読み取りが受け付ける書式で書き込む YAML の書式を作る
     kind: 関数
     scope: public
     returns:
-      type: ruamel.yaml.YAML
-      description: round-trip の `YAML`
-    process: '`YAML()` に `width = YAML_WIDTH`、`indent(mapping=MAPPING_INDENT, sequence=SEQUENCE_INDENT, offset=SEQUENCE_OFFSET)`、`preserve_quotes = True` を設定して返却する。呼ぶたびに作る（`YAML` はスレッドをまたいで共有しない）'
+      type: YamlFormat
+      description: round-trip の書式（`load_yaml`・`dump_yaml` に引き渡す）
+    process: '`YamlFormat(width=YAML_WIDTH, indent=YamlIndent(mapping=MAPPING_INDENT, sequence=SEQUENCE_INDENT, offset=SEQUENCE_OFFSET), preserve_quotes=True)` を返却する。引数で字下げを指定されたときはその字下げにする'
     unit_tests:
       - name: test_round_trip_yaml
         case: 正常
         summary: 書き換えない索引は 1 バイトも変わらずに書き込まれる
         condition: コメント・単一引用符・二重引用符・80 字を超える 1 行のフロー形式のリスト・`  - rule:` の字下げを持つ索引
         mock: なし
-        expected: 読み込んでそのまま書き込んだ内容が元の内容と同じ
+        expected: '`load_yaml` で読み込んで `dump_yaml` でそのまま書き込んだ内容が元の内容と同じ'
   - name: to_yaml_value
     title: 書き込む値
     container: features/index/edit/_yaml.py
@@ -65,7 +65,7 @@ functions:
       type: object
       description: '`CommentedSeq`・`CommentedMap` か、受けたままの値'
     process: |-
-      1. 文字列のリストは 1 行のフロー形式（`fa.set_flow_style()`）の `CommentedSeq` にする（`LIST_ENTRY_KEYS` のキー。`paths`・`exclude`・`tools`・`on`）
+      1. 文字列のリストは 1 行のフロー形式（`set_flow_style`）の `CommentedSeq` にする（`LIST_ENTRY_KEYS` のキー。`paths`・`exclude`・`tools`・`on`）
       2. `args`・`exclude_args` のマップ（`ARG_CONDITION_KEYS` のキー）はブロックの `CommentedMap` にし、各値を手順 1 のフロー形式にする
       3. `read_by` のリストはブロックの `CommentedSeq` にし、各要素のマップに手順 1・2 を適用する
       4. `read_tool` のマップはブロックの `CommentedMap` にし、`READ_TOOL_KEYS` の順（`tool`・`args`・`optional_args`）に並べ、`READ_TOOL_JSON_KEYS`（`args`・`optional_args`）の文字列は単一引用符の文字列（`SingleQuotedScalarString`）にする

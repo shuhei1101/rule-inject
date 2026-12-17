@@ -7,10 +7,10 @@ import json
 import os
 import re
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypeGuard
+from typing import TypeGuard, cast
 
 from rule_inject.features.record.types import (
     HistoryEntry,
@@ -289,16 +289,17 @@ def list_rule_states(entries: Sequence[ReadEntry]) -> tuple[tuple[str, ReadState
 def _history_entry(line: str) -> HistoryEntry | None:
     """既読の履歴の 1 行を読む。読めない行・必要な値が文字列でない行・知らない読み方の行は None を返却する。"""
     try:
-        data = json.loads(line)
+        data = cast("object", json.loads(line))
     except ValueError:
         # フックが追記している途中の行は、JSON として読めないことがある
         return None
     if not isinstance(data, dict):
         return None
-    time_value = data.get("time")
-    method = data.get("method")
-    tool = data.get("tool")
-    location = data.get("location")
+    fields = cast("Mapping[str, object]", data)
+    time_value = fields.get("time")
+    method = fields.get("method")
+    tool = fields.get("tool")
+    location = fields.get("location")
     if not (
         isinstance(time_value, str)
         and isinstance(method, str)

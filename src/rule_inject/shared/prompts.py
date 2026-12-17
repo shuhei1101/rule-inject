@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import cast
 
 from rule_inject.shared.errors import PromptLoadError, describe
 from rule_inject.shared.yaml_lines import parse_scalar
@@ -178,7 +179,12 @@ def _read_parts(raw: list[str], start: int, path: Path) -> tuple[list[HookPrompt
         if not isinstance(part_id, str) or not isinstance(texts, dict):
             raise PromptLoadError(str(path), f"{number}行目: 部品が id か texts を持ちません")
         parts.append(
-            HookPromptPart(id=part_id, when=when if isinstance(when, str) else None, texts=texts)
+            HookPromptPart(
+                id=part_id,
+                when=when if isinstance(when, str) else None,
+                # `_read_texts` が言語ごとの文字列の本文を読み取ったマップ
+                texts=cast("Mapping[str, str]", texts),
+            )
         )
     return parts, end
 

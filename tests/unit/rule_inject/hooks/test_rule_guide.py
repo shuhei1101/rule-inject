@@ -5,13 +5,19 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.hooks._runner import SETTINGS_FAILURE_SUMMARY, HookOutput, PreToolUseOutput
 from rule_inject.hooks.rule_guide import guide_rules
 from rule_inject.shared.prompts import load_hook_prompt
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
+    from rule_inject.shared.json_types import JsonObject
+
 
 RULE = "/r/python.md"
 # 本文が `test` のルールの本文のハッシュ
@@ -42,7 +48,7 @@ def test_handle_when_blocked(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """止める（正常系）。"""
     # 準備
@@ -57,16 +63,16 @@ def test_handle_when_blocked(
     # 検証
     assert result is not None
     output = _pre_tool_use(result)
-    assert output["permissionDecision"] == "deny"
-    assert RULE in output["permissionDecisionReason"]
-    assert "Read で参照してください" in output["permissionDecisionReason"]
+    assert output.get("permissionDecision", "") == "deny"
+    assert RULE in output.get("permissionDecisionReason", "")
+    assert "Read で参照してください" in output.get("permissionDecisionReason", "")
 
 
 def test_handle_when_already_read(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -90,7 +96,7 @@ def test_handle_when_not_blocking(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """止めずに案内する（正常系）。"""
     # 準備
@@ -106,14 +112,14 @@ def test_handle_when_not_blocking(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    assert RULE in output["additionalContext"]
+    assert RULE in output.get("additionalContext", "")
 
 
 def test_handle_when_bash(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """Bash の読むコマンドで止める（正常系）。"""
     # 準備
@@ -126,15 +132,15 @@ def test_handle_when_bash(
     # 検証
     assert result is not None
     output = _pre_tool_use(result)
-    assert output["permissionDecision"] == "deny"
-    assert RULE in output["permissionDecisionReason"]
+    assert output.get("permissionDecision", "") == "deny"
+    assert RULE in output.get("permissionDecisionReason", "")
 
 
 def test_handle_when_grep_folder(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """Grep がフォルダを指すときは照合しない（正常系）。"""
     # 準備
@@ -154,8 +160,8 @@ def test_handle_when_index_unreadable(
     tmp_path: Path,
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    hook_payload: Callable[..., JsonObject],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """索引が読めないとき止めずに理由を記載する（正常系）。"""
     # 準備
@@ -173,8 +179,8 @@ def test_handle_when_index_unreadable(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    assert str(missing) in output["additionalContext"]
-    assert str(broken) in output["additionalContext"]
+    assert str(missing) in output.get("additionalContext", "")
+    assert str(broken) in output.get("additionalContext", "")
     assert read_daily_log()[0]["operation"] == "read_index"
 
 
@@ -182,10 +188,10 @@ def test_handle_when_record_unreadable(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     write_record: Callable[[Sequence[str]], Path],
     unwritable: Callable[[Path, int], Path],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """記録が読めないとき止めずに理由を記載する（正常系）。"""
     # 準備
@@ -202,7 +208,7 @@ def test_handle_when_record_unreadable(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    assert str(record_file) in output["additionalContext"]
+    assert str(record_file) in output.get("additionalContext", "")
     assert read_daily_log()[0]["operation"] == "read_record"
 
 
@@ -210,7 +216,7 @@ def test_handle_when_already_guided(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     write_guided: Callable[[Sequence[str]], Path],
 ) -> None:
     """案内済みなら止めない案内を出さない（正常系）。"""
@@ -234,7 +240,7 @@ def test_handle_when_guided_recorded(
     session_id: str,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """止めない案内に記載した場所だけを案内済みにする（正常系）。"""
@@ -257,7 +263,7 @@ def test_handle_when_guided_recorded(
     guide_rules(read_payload, env)
     # 検証
     assert blocked is not None
-    assert _pre_tool_use(blocked)["permissionDecision"] == "deny"
+    assert _pre_tool_use(blocked).get("permissionDecision", "") == "deny"
     assert not guided_after_write
     assert read_lines(guided_file) == [RULE]
 
@@ -268,9 +274,9 @@ def test_handle_when_guided_unwritable(
     session_id: str,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     unwritable: Callable[[Path, int], Path],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内済みに書き込めなくても案内を出す（正常系）。"""
     # 準備
@@ -288,15 +294,15 @@ def test_handle_when_guided_unwritable(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    assert RULE in output["additionalContext"]
-    assert str(state_dir / f"{session_id}.guided.txt") in output["additionalContext"]
+    assert RULE in output.get("additionalContext", "")
+    assert str(state_dir / f"{session_id}.guided.txt") in output.get("additionalContext", "")
     assert read_daily_log()[0]["operation"] == "write_record"
 
 
 def test_handle_when_mcp_args(
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """MCP のツールの引数で照合する（正常系）。"""
     # 準備
@@ -318,7 +324,7 @@ def test_handle_when_mcp_args(
     passed = guide_rules(unmatched, env)
     # 検証
     assert blocked is not None
-    assert _pre_tool_use(blocked)["permissionDecision"] == "deny"
+    assert _pre_tool_use(blocked).get("permissionDecision", "") == "deny"
     assert passed is None
 
 
@@ -326,7 +332,7 @@ def test_handle_when_rule_changed(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
     write_record: Callable[[Sequence[str]], Path],
 ) -> None:
@@ -346,16 +352,16 @@ def test_handle_when_rule_changed(
     # 検証
     assert result is not None
     output = _pre_tool_use(result)
-    assert output["permissionDecision"] == "deny"
-    assert str(rule) in output["permissionDecisionReason"]
+    assert output.get("permissionDecision", "") == "deny"
+    assert str(rule) in output.get("permissionDecisionReason", "")
 
 
 def test_handle_when_settings_unreadable(
     tmp_path: Path,
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     default_log_folder: Path,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めないときは照合せずに通知する（正常系）。"""
     # 準備
@@ -371,7 +377,7 @@ def test_handle_when_settings_unreadable(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    context = output["additionalContext"]
+    context = output.get("additionalContext", "")
     assert load_hook_prompt(SETTINGS_FAILURE_SUMMARY) in context
     assert env["RULE_INJECT_CONFIG"] in context
     assert str(default_log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
@@ -383,7 +389,7 @@ def test_handle_when_settings_unreadable(
 def test_handle_when_read_tool(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """参照するツールを添えて止める（正常系）。"""
     # 準備
@@ -406,8 +412,8 @@ def test_handle_when_read_tool(
     # 検証
     assert result is not None
     output = _pre_tool_use(result)
-    assert output["permissionDecision"] == "deny"
-    lines = output["permissionDecisionReason"].splitlines()
+    assert output.get("permissionDecision", "") == "deny"
+    lines = output.get("permissionDecisionReason", "").splitlines()
     assert lines[lines.index(f"- {RULE}") + 1] == (
         '  ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}}'
     )
@@ -416,7 +422,7 @@ def test_handle_when_read_tool(
 def test_handle_when_read_tools_merged(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
 ) -> None:
     """複数のパスに該当した同じルールの参照するツールをまとめる（正常系）。"""
     # 準備
@@ -444,7 +450,7 @@ def test_handle_when_read_tools_merged(
     result = guide_rules(payload, env)
     # 検証
     assert result is not None
-    reason = _pre_tool_use(result)["permissionDecisionReason"]
+    reason = _pre_tool_use(result).get("permissionDecisionReason", "")
     lines = reason.splitlines()
     assert lines.count(f"- {RULE}") == 1
     start = lines.index(f"- {RULE}")
@@ -454,8 +460,8 @@ def test_handle_when_read_tools_merged(
 def test_handle_when_read_tool_invalid(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    hook_payload: Callable[..., JsonObject],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """書式の誤った `read_tool` の索引は読めない索引として通知する（正常系）。"""
     # 準備
@@ -478,14 +484,14 @@ def test_handle_when_read_tool_invalid(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    assert "索引を読めませんでした" in output["additionalContext"]
+    assert "索引を読めませんでした" in output.get("additionalContext", "")
     assert read_daily_log()[0]["operation"] == "read_index"
 
 
 def test_handle_when_reading_rule_itself(
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
 ) -> None:
     """ルールのファイル自身を読み込む操作を止めない（正常系）。"""
@@ -501,7 +507,7 @@ def test_handle_when_reading_rule_itself(
 
 def test_handle_when_reading_rules_matching_each_other(
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
 ) -> None:
     """互いのファイルにヒットするルールを止めずに案内する（正常系）。"""
@@ -524,14 +530,14 @@ def test_handle_when_reading_rules_matching_each_other(
     assert result is not None
     output = _pre_tool_use(result)
     assert "permissionDecision" not in output
-    assert f"- {rule_b}" in output["additionalContext"]
-    assert f"- {rule_a}" not in output["additionalContext"]
+    assert f"- {rule_b}" in output.get("additionalContext", "")
+    assert f"- {rule_a}" not in output.get("additionalContext", "")
 
 
 def test_handle_when_reading_rule_and_other_file(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
 ) -> None:
     """ルールでないファイルも読み込むときは自身だけを除いて止める（正常系）。"""
@@ -557,16 +563,16 @@ def test_handle_when_reading_rule_and_other_file(
     # 検証
     assert result is not None
     output = _pre_tool_use(result)
-    assert output["permissionDecision"] == "deny"
-    assert f"- {rule_r}" in output["permissionDecisionReason"]
-    assert f"- {rule_a}" not in output["permissionDecisionReason"]
+    assert output.get("permissionDecision", "") == "deny"
+    assert f"- {rule_r}" in output.get("permissionDecisionReason", "")
+    assert f"- {rule_a}" not in output.get("permissionDecisionReason", "")
 
 
 def test_handle_when_reading_rule_by_symlink(
     tmp_path: Path,
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
 ) -> None:
     """シンボリックリンクを解いてルールの場所と比べる（正常系）。"""
@@ -585,7 +591,7 @@ def test_handle_when_reading_rule_by_symlink(
 def test_handle_when_writing_rule_itself(
     guide_env: Callable[[str], dict[str, str]],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     rule_file: Callable[..., Path],
 ) -> None:
     """ルールのファイル自身への書き込みは今までどおり止める（正常系）。"""
@@ -600,5 +606,5 @@ def test_handle_when_writing_rule_itself(
     # 検証
     assert result is not None
     output = _pre_tool_use(result)
-    assert output["permissionDecision"] == "deny"
-    assert str(rule) in output["permissionDecisionReason"]
+    assert output.get("permissionDecision", "") == "deny"
+    assert str(rule) in output.get("permissionDecisionReason", "")

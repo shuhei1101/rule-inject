@@ -1,0 +1,29 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: 設定ファイル・索引・既読の記録の値の型を修正するため、未読のルールで止められ、ルールを参照してから再試行して通る流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: 索引のエントリの編集の値の型を修正するため、作成・編集・削除と対象以外の行が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-20.yaml
+    impact: run_only
+    detail: 索引のチェックの値の型を修正するため、返る問題の中身が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-5.yaml
+    impact: run_only
+    detail: クローンの操作と設定の移し替えの値の型を修正するため、更新して再起動する流れが変わらないことを確認する
+    depends_on: []
+scope_out:
+  - item: マージ済みの作業 PR の反映作業・実測のスクリプト（docs/pr/**）のベースラインの違反と per-file-ignores
+    reason: 過去の作業の記録で再実行しないため、修正しない
+    plan: none
+  - item: src/ の per-file-ignores の C901（command/service.py・index/edit/service.py・hooks/rule_guide.py・hooks/search_guide.py・server/app.py）
+    reason: 要望が挙げた除外は tests/ の ANN401 と conftest.py の C901 で、src/ の複雑度は要望に無い
+    plan: '#256'
+docs: []

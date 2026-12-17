@@ -27,6 +27,49 @@ data_models:
       - name: migrations
         type: tuple[str, ...]
         description: '`steps` のうち、`version` の更新を除いた移し替えの手順の説明。`version` だけが古いときは空'
+  - name: MigrationStep
+    title: 移し替えの手順
+    container: features/migrate/types.py
+    usecase: 端末をセットアップする
+    role: Protocol
+    summary: '`migrations/` の手順のモジュールが持つ属性だけを持つ型（`typing.Protocol`）。`service.MIGRATIONS` がモジュールをこの型として並べる'
+    properties:
+      - name: DESCRIPTION
+        type: str
+        description: '`steps` に並べる手順の説明'
+    methods:
+      - name: applies
+        title: 適用の判定
+        container: features/migrate/types.py
+        usecase: 端末をセットアップする
+        summary: 設定ファイルの値にこの手順を適用するかを返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: data
+            type: MutableMapping[str, object]
+            required: true
+            passing: positional
+            description: 設定ファイルの値
+        returns:
+          type: bool
+          description: 適用するか
+      - name: apply
+        title: 手順の適用
+        container: features/migrate/types.py
+        usecase: 端末をセットアップする
+        summary: 設定ファイルの値を書き換え、`env` へ移す環境変数の名前と値を返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: data
+            type: MutableMapping[str, object]
+            required: true
+            passing: positional
+            description: 設定ファイルの値
+        returns:
+          type: dict[str, str]
+          description: '`env` へ移す環境変数の名前と値'
 classes:
   - name: SettingsNewerError
     title: 設定が新しい誤り
@@ -44,3 +87,12 @@ classes:
         type: str
         description: 比べたツールのバージョン
 lead: 設定の移し替えの結果と、設定ファイルがツールより新しいときの例外の型を定め、移し替えの結果を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `MigrationStep`（手順のモジュールの型） | Migration・移し替えの手順・Protocol・applies | `clone.RunCommand`・`guidance.types.GuidedRule`・`edit.types.CheckChange`（どれも別の役割の Protocol）。手順のモジュールの型は無い | 別途新規作成する。`MIGRATIONS` の要素の型を決定できず `DESCRIPTION`・`applies`・`apply` が `Any` になるため |
+
+    <!-- /table -->

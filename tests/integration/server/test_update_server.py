@@ -5,7 +5,13 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from mcp.types import CallToolResult
+    from tests.integration.server.conftest import CloneRepos, RunningServer
+    from tests.json_tree import JsonTree
+
 
 # テストの commit の作者（利用者の git の設定を読まない）
 GIT_IDENTITY = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
@@ -45,7 +51,10 @@ def _push_migration(pusher: Path) -> str:
     text = text.replace(
         "from rule_inject.features.migrate.migrations import v0_2_3\n",
         "from rule_inject.features.migrate.migrations import v0_2_3, v9_9_9\n",
-    ).replace("MIGRATIONS = (v0_2_3,)", "MIGRATIONS = (v0_2_3, v9_9_9)")
+    ).replace(
+        "MIGRATIONS: tuple[MigrationStep, ...] = (v0_2_3,)",
+        "MIGRATIONS: tuple[MigrationStep, ...] = (v0_2_3, v9_9_9)",
+    )
     service.write_text(text, encoding="utf-8")
     _git(pusher, "add", "-A")
     _git(pusher, "commit", "-m", "migration")
@@ -54,20 +63,20 @@ def _push_migration(pusher: Path) -> str:
 
 
 def test_normal(
-    clone_repos: Any,
-    start_clone_server: Callable[..., Any],
-    wait_restarted: Callable[..., dict[str, Any]],
+    clone_repos: CloneRepos,
+    start_clone_server: Callable[..., RunningServer],
+    wait_restarted: Callable[..., JsonTree],
 ) -> None:
     """上流の commit を fast-forward で取り込み、依存を再インストール、移し替えが要らなければ再起動する（正常系）。"""
     # 準備
     server = start_clone_server()
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     upstream = clone_repos.push("added.txt")
     # 実行
     result = server.call("update_server")
     after = wait_restarted(server, before["started_at"])
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["state"] == "restarting"
     assert content["before"] == before["commit"]
     assert content["after"] == upstream
@@ -76,16 +85,18 @@ def test_normal(
     assert after["started_at"] > before["started_at"]
 
 
-def test_normal_when_up_to_date(clone_repos: Any, start_clone_server: Callable[..., Any]) -> None:
+def test_normal_when_up_to_date(
+    clone_repos: CloneRepos, start_clone_server: Callable[..., RunningServer]
+) -> None:
     """上流に新しい commit が無いときは、クローンにも依存にも触らず再起動もしない（正常系）。"""
     # 準備
     server = start_clone_server()
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     # 実行
     result = server.call("update_server")
-    status = server.call("get_server_status").structured_content
+    status = cast("JsonTree", server.call("get_server_status").structured_content)
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["state"] == "up_to_date"
     assert content["before"] == content["after"]
     assert status["started_at"] == before["started_at"]
@@ -93,19 +104,19 @@ def test_normal_when_up_to_date(clone_repos: Any, start_clone_server: Callable[.
 
 
 def test_normal_when_migration_required(
-    clone_repos: Any, start_clone_server: Callable[..., Any]
+    clone_repos: CloneRepos, start_clone_server: Callable[..., RunningServer]
 ) -> None:
     """移し替えの手順があるときは再起動せず、手順と global-setup を返却する（正常系）。"""
     # 準備
     server = start_clone_server()
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     config_before = server.config_path.read_text(encoding="utf-8")
     upstream = _push_migration(clone_repos.pusher)
     # 実行
     result = server.call("update_server")
-    status = server.call("get_server_status").structured_content
+    status = cast("JsonTree", server.call("get_server_status").structured_content)
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["state"] == "migration_required"
     assert content["steps"] == ["結合テストの移し替え"]
     assert "global-setup" in content["output"]
@@ -115,9 +126,9 @@ def test_normal_when_migration_required(
 
 
 def test_error_when_not_fast_forward(
-    clone_repos: Any,
-    start_clone_server: Callable[..., Any],
-    text_of: Callable[[Any], str],
+    clone_repos: CloneRepos,
+    start_clone_server: Callable[..., RunningServer],
+    text_of: Callable[[CallToolResult], str],
 ) -> None:
     """上流から分かれた commit があるときは、クローンに触らず再起動もしない（異常系）。"""
     # 準備
@@ -138,9 +149,9 @@ def test_error_when_not_fast_forward(
 
 
 def test_error_when_uncommitted_changes(
-    clone_repos: Any,
-    start_clone_server: Callable[..., Any],
-    text_of: Callable[[Any], str],
+    clone_repos: CloneRepos,
+    start_clone_server: Callable[..., RunningServer],
+    text_of: Callable[[CallToolResult], str],
 ) -> None:
     """追跡しているファイルに commit していない変更があるときは、取得もせずに断る（異常系）。"""
     # 準備
@@ -159,18 +170,18 @@ def test_error_when_uncommitted_changes(
 
 
 def test_error_when_command_failed(
-    clone_repos: Any,
-    start_clone_server: Callable[..., Any],
-    text_of: Callable[[Any], str],
+    clone_repos: CloneRepos,
+    start_clone_server: Callable[..., RunningServer],
+    text_of: Callable[[CallToolResult], str],
 ) -> None:
     """`uv sync` が失敗したときは、取り込んだ commit を返却して再起動しない（異常系）。"""
     # 準備
     server = start_clone_server(fail_uv=True)
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     upstream = clone_repos.push("added.txt")
     # 実行
     result = server.call("update_server")
-    status = server.call("get_server_status").structured_content
+    status = cast("JsonTree", server.call("get_server_status").structured_content)
     # 検証
     assert result.is_error is True
     assert "sync" in text_of(result)

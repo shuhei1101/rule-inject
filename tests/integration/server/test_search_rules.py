@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult
 
 if TYPE_CHECKING:
     from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
 
 
 SEARCH_PATH = "/p/src/a.py"
@@ -32,7 +33,7 @@ def test_normal_when_searched_by_path(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """パスに該当する 2 つのルールを、止めるかとともに返却する（正常系）。"""
     # 準備
@@ -46,7 +47,7 @@ def test_normal_when_searched_by_path(
         format="json",
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     blocking = {match["rule"]: match["blocking"] for match in content["matched"]}
     assert blocking == {f"{tmp_path}/rules/write.md": True, f"{tmp_path}/rules/read.md": False}
     assert content["operation"] == "write"
@@ -56,7 +57,7 @@ def test_normal_when_searched_by_tool(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """ツール名と引数に該当するルールを返却する（正常系）。"""
     # 準備
@@ -78,7 +79,7 @@ def test_normal_when_searched_by_tool(
         format="json",
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert [match["rule"] for match in content["matched"]] == [f"{tmp_path}/rules/docs.md"]
     assert content["matched"][0]["blocking"] is True
     assert content["operation"] == "mcp"
@@ -117,8 +118,8 @@ def test_normal_when_tool_args_excluded(
         format="json",
     )
     # 検証
-    assert excluded.structured_content["matched"] == []
-    content = matched.structured_content
+    assert cast("JsonTree", excluded.structured_content)["matched"] == []
+    content = cast("JsonTree", matched.structured_content)
     assert [match["rule"] for match in content["matched"]] == [f"{tmp_path}/rules/docs.md"]
     assert content["matched"][0]["blocking"] is True
 
@@ -127,7 +128,7 @@ def test_normal_when_no_rule_matched(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """無効のエントリだけが該当するときは空で返却する（正常系）。"""
     # 準備
@@ -144,15 +145,15 @@ def test_normal_when_no_rule_matched(
         format="json",
     )
     # 検証
-    assert result.structured_content["success"] is True
-    assert result.structured_content["matched"] == []
+    assert cast("JsonTree", result.structured_content)["success"] is True
+    assert cast("JsonTree", result.structured_content)["matched"] == []
 
 
 def test_error_when_both_path_and_tool(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """引数の組み合わせの誤りをエラーにする（異常系）。"""
@@ -177,7 +178,7 @@ def test_error_when_settings_unreadable(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     invalid_config: Callable[[], str],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
@@ -204,7 +205,7 @@ def test_normal_when_session_config_specified(
     project_dir: Path,
     make_index: Callable[..., Path],
     config_text: Callable[..., str],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`session_env` の `RULE_INJECT_CONFIG` が指す設定ファイルで照合し、止めるルールを返却する（正常系）。"""
     # 準備
@@ -227,7 +228,7 @@ def test_normal_when_session_config_specified(
         session_env={"RULE_INJECT_CONFIG": str(session_config)},
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["config_path"] == str(session_config)
     assert [(match["rule"], match["blocking"]) for match in content["matched"]] == [
         (f"{tmp_path}/rules/session.md", True)

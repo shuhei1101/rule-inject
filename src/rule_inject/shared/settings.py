@@ -17,7 +17,13 @@ from rule_inject.shared.paths import (
     default_state_dir,
     resolve_location,
 )
-from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS, PROJECT_KEY_SPECS
+from rule_inject.shared.settings_keys import (
+    GLOBAL_KEY_SPECS,
+    PROJECT_KEY_SPECS,
+    GlobalTable,
+    ParsedSettings,
+    ProjectTable,
+)
 
 # 設定ファイルの場所を指す環境変数
 CONFIG_ENV = "RULE_INJECT_CONFIG"
@@ -165,7 +171,7 @@ def backup_dir(env: Mapping[str, str]) -> Path:
     return _config_home(env) / BACKUP_DIR_DEFAULT
 
 
-def _read_config(env: Mapping[str, str]) -> tuple[str, dict[str, object]]:
+def _read_config(env: Mapping[str, str]) -> tuple[str, ParsedSettings]:
     """設定ファイルを読み、場所と読み取った値を返却する。既定のパスにファイルが無ければ空の値を返却する。"""
     path = config_path(env)
     # 環境変数で指していないとき、既定のパスのファイルは無くてよい
@@ -177,7 +183,7 @@ def _read_config(env: Mapping[str, str]) -> tuple[str, dict[str, object]]:
     except (OSError, UnicodeDecodeError) as exc:
         raise SettingsReadError(path=config, reason=describe(exc)) from exc
     try:
-        return config, dict(parse_settings(text))
+        return config, parse_settings(text)
     except ValueError as exc:
         raise SettingsReadError(path=config, reason=describe(exc)) from exc
 
@@ -199,10 +205,8 @@ def _key_default(name: str) -> int | str:
 def load_settings(env: Mapping[str, str]) -> Settings:
     """設定ファイルを読み、該当した `projects` の要素を重ね、既定値で埋めた設定を返却する。"""
     config, parsed = _read_config(env)
-    global_table = parsed.get("global", {})
-    global_values = dict(global_table) if isinstance(global_table, dict) else {}
-    project_tables = parsed.get("projects", [])
-    projects = list(project_tables) if isinstance(project_tables, list) else []
+    global_values: GlobalTable = parsed.get("global", {})
+    projects: list[ProjectTable] = parsed.get("projects", [])
     # 値を確認する
     for number, project in enumerate(projects):
         for spec in PROJECT_KEY_SPECS:
@@ -243,7 +247,8 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     # 起動したプロジェクトの直下に該当する要素を、並びの順に集める
     project_dir = env.get(PROJECT_DIR_ENV)
     matched = (
-        [project for project in projects if _matches_project(project["match"], project_dir)]
+        # `match` は値を確認したときに必須のキーとして確かめている
+        [project for project in projects if _matches_project(project.get("match", ""), project_dir)]
         if project_dir
         else []
     )

@@ -4,12 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    import uvicorn
+    from mcp.types import InputRequiredResult
+    from tests.json_tree import JsonTree
+
 
 TOOL_NAMES = [
     "check_indexes",
@@ -65,7 +73,11 @@ def test_build_server(clone_dir: Path) -> None:
     # 実行
     tools = asyncio.run(server.list_tools())
     # 検証
-    schema_keys = {key for tool in tools for key in tool.input_schema.get("properties", {})}
+    schema_keys = {
+        key
+        for tool in tools
+        for key in cast("dict[str, object]", tool.input_schema.get("properties", {}))
+    }
     destructive = {
         tool.name for tool in tools if tool.annotations and tool.annotations.destructive_hint
     }
@@ -134,23 +146,24 @@ def test_build_server_when_restarting(clone_dir: Path) -> None:
 
     # 準備
     control = ServerControl(port=8783)
-    fake_server: Any = SimpleNamespace(should_exit=False)
+    fake_server = cast("uvicorn.Server", SimpleNamespace(should_exit=False))
     control.attach(fake_server)
     server = build_server({}, control=control, clone=clone_dir)
 
-    async def scenario() -> Any:
+    async def scenario() -> CallToolResult | InputRequiredResult:
         """再起動を始めてから状態の確認を呼ぶ。"""
         control.begin_restart()
         return await server.call_tool("get_server_status", {})
 
-    async def refused() -> Any:
+    async def refused() -> CallToolResult | InputRequiredResult:
         """再起動の途中に一覧のツールを呼ぶ。"""
         return await server.call_tool("list_rules", {"project_dir": str(clone_dir)})
 
     # 実行
     status = asyncio.run(scenario())
     # 検証
-    assert status.structured_content["restarting"] is True
+    assert isinstance(status, CallToolResult)
+    assert cast("JsonTree", status.structured_content)["restarting"] is True
     with pytest.raises(ToolError, match="再起動の途中"):
         asyncio.run(refused())
 
@@ -166,9 +179,13 @@ def test_build_server_session_env(clone_dir: Path) -> None:
     tools = asyncio.run(server.list_tools())
     # 検証
     with_session_env = sorted(
-        tool.name for tool in tools if "session_env" in tool.input_schema.get("properties", {})
+        tool.name
+        for tool in tools
+        if "session_env" in cast("dict[str, object]", tool.input_schema.get("properties", {}))
     )
-    required = {key for tool in tools for key in tool.input_schema.get("required", [])}
+    required = {
+        key for tool in tools for key in cast("list[str]", tool.input_schema.get("required", []))
+    }
     assert with_session_env == [
         "check_indexes",
         "delete_index_entry",
@@ -191,8 +208,8 @@ def test_build_server_json_object_schema(clone_dir: Path) -> None:
     # 実行
     tools = {tool.name: tool for tool in asyncio.run(server.list_tools())}
     # 検証
-    arguments = tools["search_rules"].input_schema["properties"]["arguments"]
-    entry = tools["write_index_entry"].input_schema["properties"]["entry"]
+    arguments = cast("JsonTree", tools["search_rules"].input_schema)["properties"]["arguments"]
+    entry = cast("JsonTree", tools["write_index_entry"].input_schema)["properties"]["entry"]
     assert arguments == {
         "anyOf": [{"type": "object", "additionalProperties": True}, {"type": "null"}],
         "default": None,
@@ -204,8 +221,8 @@ def test_build_server_json_object_schema(clone_dir: Path) -> None:
 def test_build_server_when_session_env(
     clone_dir: Path,
     tmp_path: Path,
-    make_settings: Any,
-    make_index: Any,
+    make_settings: Callable[..., Path],
+    make_index: Callable[..., Path],
 ) -> None:
     """`session_env` の設定ファイルで照合する（正常系）。"""
     from rule_inject.server.app import build_server
@@ -226,15 +243,16 @@ def test_build_server_when_session_env(
         "session_env": {"RULE_INJECT_CONFIG": str(session_config)},
     }
     # 実行
-    result: Any = asyncio.run(server.call_tool("list_rules", arguments))
+    result = asyncio.run(server.call_tool("list_rules", arguments))
+    assert isinstance(result, CallToolResult)
     # 検証
-    assert result.structured_content["config_path"] == str(session_config)
-    assert result.structured_content["indexes"] == [str(index)]
+    assert cast("JsonTree", result.structured_content)["config_path"] == str(session_config)
+    assert cast("JsonTree", result.structured_content)["indexes"] == [str(index)]
 
 
 def test_session_environment() -> None:
     """3 つの名前を除いて `session_env` を重ねる（正常系）。"""
-    from rule_inject.server.app import _session_environment
+    from rule_inject.server.app import _session_environment  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     env = {
@@ -256,7 +274,7 @@ def test_session_environment() -> None:
 
 def test_session_environment_when_absent() -> None:
     """`session_env` が無ければサーバーの環境変数を使用する（正常系）。"""
-    from rule_inject.server.app import _session_environment
+    from rule_inject.server.app import _session_environment  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     env = {"RULE_INJECT_CONFIG": "/server/settings.yaml", "HOME": "/home/user"}

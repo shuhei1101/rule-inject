@@ -7,7 +7,7 @@ from typing import cast
 
 from rule_inject.shared.settings import DEFAULT_SERVER_PORT, PORT_ENV
 
-DESCRIPTION = "global.server_port を削除し、env の RULE_INJECT_PORT へ移す"
+DESCRIPTION: str = "global.server_port を削除し、env の RULE_INJECT_PORT へ移す"
 GLOBAL_KEY = "global"
 PORT_KEY = "server_port"
 # `.mcp.json` の既定と同じポートは `env` へ移さない

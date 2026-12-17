@@ -5,7 +5,7 @@ from __future__ import annotations
 import socket
 import subprocess
 from collections.abc import Callable, Iterator, Sequence
-from typing import Any
+from typing import cast
 
 import pytest
 
@@ -29,7 +29,7 @@ def listening_port() -> Iterator[int]:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
-        yield listener.getsockname()[1]
+        yield cast("tuple[str, int]", listener.getsockname())[1]
 
 
 @pytest.fixture
@@ -37,20 +37,20 @@ def closed_port() -> int:
     """空いているポートを取って閉じた、どのプロセスも待ち受けていないポート。"""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+        return cast("tuple[str, int]", probe.getsockname())[1]
 
 
 @pytest.fixture
-def fake_systemctl(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[dict[str, Any]]]:
+def fake_systemctl(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[dict[str, object]]]:
     """subprocess.run を差し替え、受け取った引数と timeout の並びを返却する factory。"""
 
     def _install(
         *, is_enabled: int | Exception = 0, start: int | Exception = 0
-    ) -> list[dict[str, Any]]:
+    ) -> list[dict[str, object]]:
         """is-enabled・start の終了コード（例外なら送出）を決める。"""
-        calls: list[dict[str, Any]] = []
+        calls: list[dict[str, object]] = []
 
-        def _run(args: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        def _run(args: Sequence[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
             """差し替えた subprocess.run。"""
             calls.append({"args": list(args), "timeout": kwargs.get("timeout")})
             # is-enabled と start のどちらの呼び出しかで応答を選ぶ
@@ -100,7 +100,7 @@ def test_server_responds_when_timed_out(monkeypatch: pytest.MonkeyPatch) -> None
     assert timeouts == [PROBE_TIMEOUT_SECONDS]
 
 
-def test_request_unit_start(fake_systemctl: Callable[..., list[dict[str, Any]]]) -> None:
+def test_request_unit_start(fake_systemctl: Callable[..., list[dict[str, object]]]) -> None:
     """有効なユニットへ起動を依頼する（正常系）。"""
     # 準備
     calls = fake_systemctl(is_enabled=0, start=0)
@@ -115,7 +115,7 @@ def test_request_unit_start(fake_systemctl: Callable[..., list[dict[str, Any]]])
 
 
 def test_request_unit_start_when_not_enabled(
-    fake_systemctl: Callable[..., list[dict[str, Any]]],
+    fake_systemctl: Callable[..., list[dict[str, object]]],
 ) -> None:
     """有効でなければ起動を依頼しない（正常系）。"""
     # 準備
@@ -128,7 +128,7 @@ def test_request_unit_start_when_not_enabled(
 
 
 def test_request_unit_start_when_systemctl_missing(
-    fake_systemctl: Callable[..., list[dict[str, Any]]],
+    fake_systemctl: Callable[..., list[dict[str, object]]],
 ) -> None:
     """systemctl が無ければ何もしない（正常系）。"""
     # 準備
@@ -140,7 +140,7 @@ def test_request_unit_start_when_systemctl_missing(
 
 
 def test_request_unit_start_when_check_timed_out(
-    fake_systemctl: Callable[..., list[dict[str, Any]]],
+    fake_systemctl: Callable[..., list[dict[str, object]]],
 ) -> None:
     """is-enabled の打ち切り（異常系）。"""
     # 準備
@@ -152,7 +152,7 @@ def test_request_unit_start_when_check_timed_out(
 
 
 def test_request_unit_start_when_start_timed_out(
-    fake_systemctl: Callable[..., list[dict[str, Any]]],
+    fake_systemctl: Callable[..., list[dict[str, object]]],
 ) -> None:
     """start の打ち切り（異常系）。"""
     # 準備
@@ -163,7 +163,7 @@ def test_request_unit_start_when_start_timed_out(
 
 
 def test_request_unit_start_when_start_failed(
-    fake_systemctl: Callable[..., list[dict[str, Any]]],
+    fake_systemctl: Callable[..., list[dict[str, object]]],
 ) -> None:
     """start の失敗（異常系）。"""
     # 準備

@@ -7,12 +7,16 @@ import json
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 from rule_inject.hooks._runner import HookOutput, log_settings_failure, run_hook
 from rule_inject.shared.errors import PromptLoadError, SettingsReadError
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 OUTPUT: HookOutput = {
     "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "案内"}
@@ -73,7 +77,7 @@ def test_run_hook(hook_env: dict[str, str], session_id: str) -> None:
     )
     # 検証
     assert code == 0
-    assert json.loads(stdout.getvalue()) == OUTPUT
+    assert cast("JsonTree", json.loads(stdout.getvalue())) == OUTPUT
 
 
 def test_run_hook_when_none(hook_env: dict[str, str], session_id: str) -> None:
@@ -99,7 +103,7 @@ def test_run_hook_when_unexpected(
     hook_env: dict[str, str],
     session_id: str,
     log_folder: Path,
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """想定外の例外を捕まえる（正常系）。"""
     # 準備
@@ -120,14 +124,16 @@ def test_run_hook_when_unexpected(
     assert len(logged) == 1
     assert logged[0]["operation"] == "unexpected"
     assert logged[0]["component"] == "rule_guide"
-    context = json.loads(stdout.getvalue())["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(stdout.getvalue()))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert str(log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
 
 
 def test_run_hook_when_unexpected_and_settings_unreadable(
     unreadable_env: Callable[[str], dict[str, str]],
     session_id: str,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めなくても想定外の例外を既定のログのフォルダへ書き込む（正常系）。"""
     # 準備
@@ -153,7 +159,7 @@ def test_run_hook_when_unexpected_and_settings_unreadable(
 def test_run_hook_when_prompt_unreadable(
     hook_env: dict[str, str],
     session_id: str,
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """処理のプロンプトファイルが読めなければ何も出さずにログへ書き込む（異常系）。"""
     # 準備
@@ -187,7 +193,7 @@ def test_run_hook_when_prompt_unreadable(
 def test_run_hook_when_notice_prompt_unreadable(
     hook_env: dict[str, str],
     session_id: str,
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """想定外の例外の通知のプロンプトファイルが読めなければ何も出さない（異常系）。"""
     # 準備
@@ -213,7 +219,7 @@ def test_log_settings_failure(
     xdg_state_home: Path,
     default_log_folder: Path,
     session_id: str,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """既定のログのフォルダへ書き込む（正常系）。"""
     # 準備

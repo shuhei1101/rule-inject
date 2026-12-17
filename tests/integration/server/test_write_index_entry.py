@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult
 
@@ -12,6 +12,7 @@ from rule_inject.features.index import load_indexes
 
 if TYPE_CHECKING:
     from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
 
 
 LONG_GLOB = "**/" + "x" * 80 + "/*.py"
@@ -34,7 +35,7 @@ def _two_entries(a: Path, b: Path) -> str:
 def test_normal_when_entry_created(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """末尾にエントリを追加し、他の行を変えない（正常系）。"""
     # 準備
@@ -69,15 +70,15 @@ def test_normal_when_entry_created(
     assert LONG_GLOB in appended[1]
     assert loaded.entries[-1].location == str(new_rule)
     assert loaded.failures == ()
-    assert result.structured_content["position"] == 1
-    assert result.structured_content["written"] is True
+    assert cast("JsonTree", result.structured_content)["position"] == 1
+    assert cast("JsonTree", result.structured_content)["written"] is True
 
 
 def test_normal_when_entry_updated(
     make_index: Callable[..., Path],
     project_dir: Path,
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """位置で指したエントリのキーだけを書き換える（正常系）。"""
     # 準備
@@ -105,14 +106,14 @@ def test_normal_when_entry_updated(
     assert added == ["    paths: ['**/*.tsx']"]
     assert "  # python のルール" in after_lines
     assert "  # ts のルール" in after_lines
-    assert result.structured_content["rev"] != expected_rev
+    assert cast("JsonTree", result.structured_content)["rev"] != expected_rev
 
 
 def test_normal_when_entry_disabled(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """`enabled: false` を記載し、照合に使用されなくする（正常系）。"""
     # 準備
@@ -139,7 +140,7 @@ def test_normal_when_entry_disabled(
 def test_normal_when_dry_run(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
 ) -> None:
     """`dry_run` でチェックと差分だけを返却する（正常系）。"""
     # 準備
@@ -157,8 +158,8 @@ def test_normal_when_dry_run(
         dry_run=True,
     )
     # 検証
-    assert result.structured_content["written"] is False
-    assert str(new_rule) in result.structured_content["diff"]
+    assert cast("JsonTree", result.structured_content)["written"] is False
+    assert str(new_rule) in cast("JsonTree", result.structured_content)["diff"]
     assert index.read_bytes() == before
 
 
@@ -166,8 +167,8 @@ def test_normal_when_existing_problems_remain(
     tmp_path: Path,
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """他のエントリにもとから問題が残っていても、新しい問題を生まない書き込みは受け付ける（正常系）。"""
     # 準備
@@ -187,7 +188,7 @@ def test_normal_when_existing_problems_remain(
     )
     # 検証
     after = index.read_text(encoding="utf-8")
-    assert result.structured_content["written"] is True
+    assert cast("JsonTree", result.structured_content)["written"] is True
     assert "    paths: ['**/*.py']" in after.splitlines()
     assert after.endswith(second)
 
@@ -195,7 +196,7 @@ def test_normal_when_existing_problems_remain(
 def test_error_when_arguments_invalid(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """`position` だけを引き渡し `expected_rev` を引き渡さない呼び出しをエラーにする（異常系）。"""
@@ -218,7 +219,7 @@ def test_error_when_arguments_invalid(
 def test_error_when_settings_unreadable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     invalid_config: Callable[[], str],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
@@ -246,7 +247,7 @@ def test_error_when_settings_unreadable(
 def test_error_when_not_configured_index(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """設定ファイルで読まないファイルへの書き込みを断る（異常系）。"""
@@ -273,7 +274,7 @@ def test_error_when_not_configured_index(
 def test_error_when_index_unparsable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """YAML として読めない索引への書き込みを断る（異常系）。"""
@@ -297,7 +298,7 @@ def test_error_when_index_unparsable(
 def test_error_when_entry_not_found(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """エントリの数以上の位置への書き込みを断る（異常系）。"""
@@ -325,8 +326,8 @@ def test_error_when_entry_not_found(
 def test_error_when_rev_mismatch(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """一覧を取った後に書き換えられたエントリへの書き込みを断る（異常系）。"""
@@ -356,7 +357,7 @@ def test_error_when_rev_mismatch(
 def test_error_when_check_failed(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """Schema に違反するエントリの新規作成を断る（異常系）。"""
@@ -381,7 +382,7 @@ def test_error_when_check_failed(
 def test_error_when_hook_unreadable(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
+    running_server: Callable[..., RunningServer],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """フックが読めない索引のエントリの書き換えを断る（異常系）。"""
@@ -408,8 +409,8 @@ def test_error_when_hook_unreadable(
 def test_error_when_layout_not_kept(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
     text_of: Callable[[CallToolResult], str],
 ) -> None:
     """対象のエントリの外の行が変わる書き込みを断る（異常系）。"""
@@ -442,8 +443,8 @@ def test_error_when_layout_not_kept(
 def test_normal_when_read_tool_written(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """位置で指したエントリに `read_tool` を記載し、`read_by` の後ろに並べる（正常系）。"""
     # 準備
@@ -482,14 +483,14 @@ def test_normal_when_read_tool_written(
     assert after_lines.index("    read_tool:") > after_lines.index("    read_by:")
     assert after_lines.index("    read_tool:") < after_lines.index("    enabled: true")
     listed = server.call("list_rules", project_dir=str(project_dir), format="json")
-    assert listed.structured_content["entries"][0]["read_tool"] == read_tool
+    assert cast("JsonTree", listed.structured_content)["entries"][0]["read_tool"] == read_tool
 
 
 def test_normal_when_entry_name_written(
     project_dir: Path,
     make_index: Callable[..., Path],
-    running_server: Callable[..., Any],
-    list_revs: Callable[[Any], list[str]],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
 ) -> None:
     """位置で指したエントリに `name` を記載し、照合の結果を変えない（正常系）。"""
     # 準備

@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 # プラグインの直下の `hooks/hooks.json`
 HOOKS_JSON = Path(__file__).resolve().parents[4] / "hooks" / "hooks.json"
@@ -11,7 +16,7 @@ HOOKS_JSON = Path(__file__).resolve().parents[4] / "hooks" / "hooks.json"
 
 def _matchers() -> dict[str, set[str]]:
     """`hooks.json` のコマンドの引数ごとに、`matcher` を `|` で分けたツール名の集合を返却する。"""
-    document = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
+    document = cast("JsonTree", json.loads(HOOKS_JSON.read_text(encoding="utf-8")))
     matchers: dict[str, set[str]] = {}
     for groups in document["hooks"].values():
         for group in groups:

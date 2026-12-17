@@ -90,7 +90,7 @@ def test_parse_settings_when_version() -> None:
     # 実行
     result = parse_settings("version: 0.3.0\nglobal:\n  log_dir: /a\n")
     # 検証
-    assert result["version"] == "0.3.0"
+    assert result.get("version") == "0.3.0"
 
 
 def test_parse_settings_when_removed_key() -> None:

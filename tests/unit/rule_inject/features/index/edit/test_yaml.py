@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import io
-
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from rule_inject.features.index._yaml import parse_index
@@ -15,6 +13,7 @@ LONG_GLOB = "**/some/very/long/folder/name/that/goes/on/and/on/and/on/until/it/p
 def test_round_trip_yaml() -> None:
     """書き換えない索引は 1 バイトも変わらずに書き込まれる（正常系）。"""
     from rule_inject.features.index.edit._yaml import round_trip_yaml
+    from rule_inject.shared.ruamel_yaml import dump_yaml, load_yaml
 
     # 準備
     text = (
@@ -27,17 +26,17 @@ def test_round_trip_yaml() -> None:
         '  - rule: "ts.md"\n'
         "    on: [read]\n"
     )
-    yaml = round_trip_yaml()
-    buffer = io.StringIO()
+    yaml_format = round_trip_yaml()
     # 実行
-    yaml.dump(yaml.load(text), buffer)
+    result = dump_yaml(load_yaml(text, yaml_format), yaml_format)
     # 検証
-    assert buffer.getvalue() == text
+    assert result == text
 
 
 def test_to_yaml_value() -> None:
     """キーごとの書式で書き出す（正常系）。"""
     from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
+    from rule_inject.shared.ruamel_yaml import dump_yaml
 
     # 準備
     values: JsonObject = {
@@ -51,11 +50,9 @@ def test_to_yaml_value() -> None:
         entry[key] = to_yaml_value(key, value)
     document = CommentedMap()
     document["rules"] = CommentedSeq([entry])
-    buffer = io.StringIO()
     # 実行
-    round_trip_yaml().dump(document, buffer)
+    text = dump_yaml(document, round_trip_yaml())
     # 検証
-    text = buffer.getvalue()
     lines = text.splitlines()
     assert "    args:" in lines
     assert "    read_by:" in lines
@@ -66,6 +63,7 @@ def test_to_yaml_value() -> None:
 def test_to_yaml_value_when_read_tool() -> None:
     """`read_tool` をブロックのマップで書き出す（正常系）。"""
     from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
+    from rule_inject.shared.ruamel_yaml import dump_yaml
 
     # 準備
     arguments = (
@@ -77,11 +75,9 @@ def test_to_yaml_value_when_read_tool() -> None:
     entry["read_tool"] = to_yaml_value("read_tool", read_tool)
     document = CommentedMap()
     document["rules"] = CommentedSeq([entry])
-    buffer = io.StringIO()
     # 実行
-    round_trip_yaml().dump(document, buffer)
+    text = dump_yaml(document, round_trip_yaml())
     # 検証
-    text = buffer.getvalue()
     assert text.splitlines()[2:] == [
         "    read_tool:",
         "      tool: mcp__docs__search_docs",
@@ -96,6 +92,7 @@ def test_to_yaml_value_when_every_entry_key() -> None:
     """キーの定義の全てのキーを書き出し、フックの読み取りで同じ値に戻る（正常系）。"""
     from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
     from rule_inject.features.index.types import ENTRY_KEYS
+    from rule_inject.shared.ruamel_yaml import dump_yaml
 
     # 準備
     values: JsonObject = {
@@ -120,8 +117,7 @@ def test_to_yaml_value_when_every_entry_key() -> None:
         entry[key] = to_yaml_value(key, values[key])
     document = CommentedMap()
     document["rules"] = CommentedSeq([entry])
-    buffer = io.StringIO()
     # 実行
-    round_trip_yaml().dump(document, buffer)
+    text = dump_yaml(document, round_trip_yaml())
     # 検証
-    assert parse_index(buffer.getvalue())[1] == [{**values, "enabled": "true"}]
+    assert parse_index(text)[1] == [{**values, "enabled": "true"}]

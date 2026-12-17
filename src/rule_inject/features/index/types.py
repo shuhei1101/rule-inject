@@ -5,7 +5,7 @@ import dataclasses
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, Required, TypedDict, get_args
+from typing import Literal, Required, TypedDict, cast, get_args
 
 from rule_inject.shared.errors import IndexReadError
 from rule_inject.shared.json_types import JsonValue
@@ -13,7 +13,7 @@ from rule_inject.shared.json_types import JsonValue
 # エントリの `on`・`default_on` と呼ばれた操作の種別
 type Operation = Literal["read", "write", "mcp"]
 
-OPERATIONS: tuple[Operation, ...] = get_args(Operation.__value__)
+OPERATIONS = cast("tuple[Operation, ...]", get_args(cast("object", Operation.__value__)))
 # 索引を読んだときのエントリごとの扱い（照合に使用する・読み飛ばした・無効）
 type EntryStatus = Literal["effective", "skipped", "disabled"]
 

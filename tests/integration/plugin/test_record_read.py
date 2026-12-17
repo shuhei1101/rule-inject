@@ -6,11 +6,15 @@ import json
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.shared.json_types import JsonObject
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 # 本文が `# 規約\n`（1 行）のルールの本文のハッシュ
 HASH_RULE = "sha256:2bd9e5f1266128992c621bc85f433d4ab35c1307ec01c91c7e1efef9068d0fa8"
@@ -32,12 +36,12 @@ def rule_index(
 
 def test_normal_when_read_by_read_tool(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """Read で読んだルールの場所を記録する（正常系）。"""
     # 準備
@@ -63,12 +67,12 @@ def test_normal_when_read_by_read_tool(
 def test_normal_when_read_by_bash(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """Bash の読むコマンドの引数にあるルールの場所を記録する（正常系）。"""
     # 準備
@@ -92,7 +96,7 @@ def test_normal_when_read_by_bash(
 def test_normal_when_not_rule(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
@@ -117,7 +121,7 @@ def test_normal_when_not_rule(
 
 def test_error_when_record_unwritable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     log_folder: Path,
@@ -139,7 +143,9 @@ def test_error_when_record_unwritable(
     # 実行
     completed = run_hook("record_read", payload, index=index)
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert str(rule) in context
     assert "PermissionError" in context
     assert '"operation": "write_record"' in completed.stderr
@@ -148,14 +154,14 @@ def test_error_when_record_unwritable(
 
 def test_normal_when_read_by_mcp_tool(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """`read_by` に該当した MCP のツールの呼び出しのエントリのルールの場所を記録する（正常系）。"""
     # 準備
@@ -189,7 +195,7 @@ def test_normal_when_read_by_mcp_tool(
 
 def test_normal_when_read_by_not_matched(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
@@ -222,7 +228,7 @@ def test_normal_when_read_by_not_matched(
 
 def test_normal_when_rule_is_url(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     state_dir: Path,
@@ -254,7 +260,7 @@ def test_normal_when_rule_is_url(
 
 def test_error_when_history_unwritable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     log_folder: Path,
@@ -278,7 +284,9 @@ def test_error_when_history_unwritable(
     completed = run_hook("record_read", payload, index=index)
     # 検証
     assert read_lines(state_dir / f"{session_id}.txt") == [f"{rule}\t{HASH_RULE}"]
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert str(rule) in context
     assert "IsADirectoryError" in context
     assert '"operation": "write_history"' in completed.stderr
@@ -287,7 +295,7 @@ def test_error_when_history_unwritable(
 
 def test_normal_when_read_partially(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
@@ -311,14 +319,14 @@ def test_normal_when_read_partially(
 
 def test_normal_when_read_by_mcp_document(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """MCP のツールの結果に載った `scope` が `full` のルールの文書の場所を記録する（正常系）。"""
     # 準備
@@ -355,7 +363,7 @@ def test_normal_when_read_by_mcp_document(
 
 def test_normal_when_read_by_mcp_json_item(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
@@ -380,7 +388,7 @@ def test_normal_when_read_by_mcp_json_item(
 
 def test_normal_when_mcp_document_unclosed(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
@@ -411,13 +419,13 @@ def test_normal_when_mcp_document_unclosed(
 def test_error_when_settings_unreadable(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     rule_file: Callable[..., Path],
     default_state_folder: Path,
     session_id: str,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めないとき、何も記録せずに理由を記載する（異常系）。"""
     # 準備
@@ -435,7 +443,9 @@ def test_error_when_settings_unreadable(
         "record_read", payload, no_config=True, extra_env={"RULE_INJECT_CONFIG": str(missing)}
     )
     # 検証
-    context = json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    context = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "additionalContext"
+    ]
     assert str(missing) in context
     assert "FileNotFoundError" in context
     assert not (default_state_folder / f"{session_id}.txt").exists()
@@ -447,7 +457,7 @@ def test_error_when_settings_unreadable(
 
 def test_normal_when_entry_disabled(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
@@ -474,7 +484,7 @@ def test_normal_when_entry_disabled(
 
 def test_normal_when_read_by_entry_disabled(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
@@ -511,7 +521,7 @@ def test_normal_when_read_by_entry_disabled(
 def test_normal_when_bash_entry_disabled(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
@@ -563,12 +573,12 @@ def read_tool_index(
 
 def test_normal_when_read_by_read_tool_call(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_tool_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """`read_tool` に一致する呼び出しは、結果の文書の `scope` が `full` でなくてもルールの場所を記録する（正常系）。"""
     # 準備
@@ -604,11 +614,11 @@ def test_normal_when_read_by_read_tool_call(
 )
 def test_normal_when_read_tool_args_unmatched(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_tool_index: tuple[Path, Path],
     state_dir: Path,
     session_id: str,
-    tool_input: dict[str, Any],
+    tool_input: dict[str, object],
 ) -> None:
     """`read_tool` と同じツールでも、`args` のキーが無いか値が違う呼び出しでは記録しない（正常系）。"""
     # 準備
@@ -628,14 +638,14 @@ def test_normal_when_read_tool_args_unmatched(
 
 def test_normal_when_read_tool_array_contained(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """`read_tool` の `args` の配列の要素を全て含む配列を指定した呼び出しは、順や余分な要素によらずそのエントリのルールの場所を記録し、要素を含まないエントリは記録しない（正常系）。"""
     # 準備
@@ -692,13 +702,13 @@ def test_normal_when_read_tool_array_contained(
 
 def test_error_when_prompt_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_index: tuple[Path, Path],
     state_dir: Path,
     unwritable: Callable[[Path, int], Path],
     plugin_copy: Path,
     remove_hook_prompt: Callable[[str], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """既読の記録に書き込めず、通知のプロンプトファイルも読めないとき、何も出力せずログへ記録する（異常系）。"""
     # 準備
@@ -718,7 +728,7 @@ def test_error_when_prompt_unreadable(
     assert completed.stdout == ""
     logged = read_log()
     assert "write_record" in [entry["operation"] for entry in logged]
-    prompt_paths = [entry["path"] for entry in logged if entry["operation"] == "read_prompt"]
+    prompt_paths = [entry["path"] for entry in logged if str(entry["operation"]) == "read_prompt"]
     assert prompt_paths == [str(removed)]
     assert completed.returncode == 0
 
@@ -754,7 +764,9 @@ def test_normal_when_read_tool_result_already_returned(
     # 検証
     assert not (state_dir / f"{session_id}.txt").exists()
     assert not (state_dir / f"{session_id}.history.jsonl").exists()
-    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    context = str(
+        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]["additionalContext"]
+    )
     assert str(rule) in context
     assert "結果に本文が無いため" in context
     assert "既読にしませんでした" in context
@@ -793,7 +805,9 @@ def test_normal_when_read_by_result_already_returned(
     # 検証
     assert not (state_dir / f"{session_id}.txt").exists()
     assert not (state_dir / f"{session_id}.history.jsonl").exists()
-    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    context = str(
+        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]["additionalContext"]
+    )
     assert str(rule) in context
     assert completed.returncode == 0
 
@@ -842,7 +856,9 @@ def test_normal_when_full_and_returned_documents_mixed(
     completed = run_hook("record_read", payload, index=index)
     # 検証
     assert read_lines(state_dir / f"{session_id}.txt") == [f"{full_rule}\t{HASH_RULE}"]
-    context = str(json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"])
+    context = str(
+        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]["additionalContext"]
+    )
     assert str(returned_rule) in context
     assert str(full_rule) not in context
     assert completed.returncode == 0

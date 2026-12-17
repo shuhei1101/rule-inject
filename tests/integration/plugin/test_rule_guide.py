@@ -7,9 +7,13 @@ import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 RULE = "/r/python.md"
 # 本文が `# 規約\n` のルールの本文のハッシュ
@@ -22,7 +26,7 @@ def write_index(
 ) -> Callable[..., Path]:
     """エントリを並べた索引を書き込み、そのパスを返却する factory。"""
 
-    def _write(*entries: dict[str, Any]) -> Path:
+    def _write(*entries: dict[str, object]) -> Path:
         """entries を索引の YAML にして書き込む。"""
         return make_index(index_text(*entries))
 
@@ -31,11 +35,11 @@ def write_index(
 
 @pytest.fixture
 def write_payload(
-    tmp_path: Path, hook_payload: Callable[..., dict[str, Any]]
-) -> Callable[..., dict[str, Any]]:
+    tmp_path: Path, hook_payload: Callable[..., dict[str, object]]
+) -> Callable[..., dict[str, object]]:
     """まだ無い .py のパスを Write する PreToolUse の入力を作る factory。"""
 
-    def _make(relative: str = "src/app.py") -> dict[str, Any]:
+    def _make(relative: str = "src/app.py") -> dict[str, object]:
         """tmp_path の下の relative を記載する Write の入力を返却する。"""
         return hook_payload(
             "PreToolUse",
@@ -49,7 +53,7 @@ def write_payload(
 def test_normal_when_blocked(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """書く操作が必須の未読のルールで Write を止める（正常系）。"""
     # 準備
@@ -57,7 +61,7 @@ def test_normal_when_blocked(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert "Read で参照してください" in output["permissionDecisionReason"]
@@ -67,7 +71,7 @@ def test_normal_when_blocked(
 def test_normal_when_already_read(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     write_record: Callable[..., Path],
 ) -> None:
@@ -89,7 +93,7 @@ def test_normal_when_not_blocked(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """操作の種別が `on` に該当しない未読のルールは止めずに案内し、案内済みにする（正常系）。"""
@@ -103,7 +107,7 @@ def test_normal_when_not_blocked(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert RULE in output["additionalContext"]
     assert "再試行してください" not in output["additionalContext"]
@@ -115,7 +119,7 @@ def test_normal_when_read_by_bash(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """読むコマンドの引数から取り出したパスで照合して止める（正常系）。"""
     # 準備
@@ -130,7 +134,7 @@ def test_normal_when_read_by_bash(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
 
@@ -138,7 +142,7 @@ def test_normal_when_read_by_bash(
 def test_normal_when_mcp_tool(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`tools` の glob に該当する MCP のツールの呼び出しを止める（正常系）。"""
     # 準備
@@ -147,7 +151,7 @@ def test_normal_when_mcp_tool(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
 
@@ -158,7 +162,7 @@ def test_normal_when_duplicate_entries(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     rule_file: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """同じルールのエントリ 2 つを 1 件にまとめ、どちらかが止めるなら止める（正常系）。"""
     # 準備
@@ -172,7 +176,7 @@ def test_normal_when_duplicate_entries(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert output["permissionDecisionReason"].count(str(rule)) == 1
 
@@ -180,7 +184,7 @@ def test_normal_when_duplicate_entries(
 def test_normal_when_excluded(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`exclude` に該当するパスには案内しない（正常系）。"""
     # 準備
@@ -195,7 +199,7 @@ def test_normal_when_excluded(
 
 
 @pytest.fixture
-def hundred_entries() -> list[dict[str, Any]]:
+def hundred_entries() -> list[dict[str, object]]:
     """1 件 150 字前後の場所を持つ 100 件のエントリ（半数は書く操作が必須、半数は読む操作が必須）。"""
     return [
         {
@@ -210,8 +214,8 @@ def hundred_entries() -> list[dict[str, Any]]:
 def test_normal_when_guidance_too_long(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
-    hundred_entries: list[dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
+    hundred_entries: list[dict[str, object]],
 ) -> None:
     """案内が 10,000 字を超えるとき、収まる分だけ記載して残りの件数を添える（正常系）。"""
     # 準備
@@ -219,17 +223,19 @@ def test_normal_when_guidance_too_long(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    reason = json.loads(completed.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+    reason = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+        "permissionDecisionReason"
+    ]
     assert len(reason) <= 10000
     assert reason.index("/rules/write/") < reason.index("/rules/read/")
-    assert re.search(r"ほか \d+ 件のルール", reason)
+    assert re.search(r"ほか \d+ 件のルール", str(reason))
 
 
 def test_error_when_index_unreadable(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     make_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """索引が無いか書式に合わないとき、操作を止めずに理由を記載する（異常系）。"""
     # 準備
@@ -238,7 +244,7 @@ def test_error_when_index_unreadable(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=[missing, broken])
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(missing) in output["additionalContext"]
     assert str(broken) in output["additionalContext"]
@@ -248,10 +254,10 @@ def test_error_when_index_unreadable(
 def test_error_when_record_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     unwritable: Callable[[Path, int], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """記録ファイルが読めないとき、操作を止めずに理由を記載し、ログに書き込む（異常系）。"""
     # 準備
@@ -260,7 +266,7 @@ def test_error_when_record_unreadable(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(record_file) in output["additionalContext"]
     logged = read_log()
@@ -273,7 +279,7 @@ def test_normal_when_read_by_grep(
     tmp_path: Path,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """組み込みの Grep が指すファイルで照合して止める（正常系）。"""
     # 準備
@@ -286,18 +292,18 @@ def test_normal_when_read_by_grep(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
 
 
 @pytest.fixture
 def read_payload(
-    tmp_path: Path, hook_payload: Callable[..., dict[str, Any]]
-) -> Callable[..., dict[str, Any]]:
+    tmp_path: Path, hook_payload: Callable[..., dict[str, object]]
+) -> Callable[..., dict[str, object]]:
     """まだ無い .py のパスを Read する PreToolUse の入力を作る factory。"""
 
-    def _make(relative: str = "src/app.py") -> dict[str, Any]:
+    def _make(relative: str = "src/app.py") -> dict[str, object]:
         """tmp_path の下の relative を読む Read の入力を返却する。"""
         return hook_payload(
             "PreToolUse",
@@ -313,7 +319,7 @@ def test_normal_when_already_guided(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    read_payload: Callable[..., dict[str, Any]],
+    read_payload: Callable[..., dict[str, object]],
     write_guided: Callable[..., Path],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
@@ -334,7 +340,7 @@ def test_normal_when_blocked_twice(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """止める案内に並べたルールは案内済みにせず、次も止める（正常系）。"""
     # 準備
@@ -343,8 +349,14 @@ def test_normal_when_blocked_twice(
     first = run_hook("rule_guide", write_payload(), index=index)
     second = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    assert json.loads(first.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert json.loads(second.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert (
+        cast("JsonTree", json.loads(first.stdout))["hookSpecificOutput"]["permissionDecision"]
+        == "deny"
+    )
+    assert (
+        cast("JsonTree", json.loads(second.stdout))["hookSpecificOutput"]["permissionDecision"]
+        == "deny"
+    )
     assert not (state_dir / f"{session_id}.guided.txt").exists()
 
 
@@ -353,7 +365,7 @@ def test_normal_when_default_index(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """設定ファイルが無いとき、既定の配置場所の索引で案内する（正常系）。"""
     # 準備
@@ -364,7 +376,7 @@ def test_normal_when_default_index(
     # 実行
     completed = run_hook("rule_guide", write_payload(), no_config=True)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert "索引を読めませんでした" not in output["permissionDecisionReason"]
@@ -377,7 +389,7 @@ def test_normal_when_indexes_empty(
     settings_text: Callable[..., str],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """該当した `projects` の要素の `indexes` が空の並びのとき、プロジェクトの既定の配置場所の索引を読まない（正常系）。"""
     # 準備
@@ -399,7 +411,7 @@ def test_normal_when_projects_matched(
     settings_text: Callable[..., str],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`match` が該当した `projects` の要素の索引だけを、並びの順に追加して案内する（正常系）。"""
     # 準備
@@ -419,7 +431,7 @@ def test_normal_when_projects_matched(
     # 実行
     completed = run_hook("rule_guide", write_payload(), config_text=config_text)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert "/r/a.md" in output["permissionDecisionReason"]
     assert "/r/b.md" in output["permissionDecisionReason"]
@@ -432,7 +444,7 @@ def test_normal_when_worktree_matched(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     settings_text: Callable[..., str],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`.claude/worktrees/` の下で起動したとき、本体のフォルダ名で `projects` の要素を照合する（正常系）。"""
     # 準備
@@ -447,7 +459,7 @@ def test_normal_when_worktree_matched(
         "rule_guide", write_payload(), config_text=config_text, project_dir=worktree
     )
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -458,8 +470,8 @@ def test_error_when_settings_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
-    write_payload: Callable[..., dict[str, Any]],
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    write_payload: Callable[..., dict[str, object]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが知らないキーを持つとき、既定値で動かさず、操作を止めずに理由を記載する（異常系）。"""
     # 準備
@@ -471,7 +483,7 @@ def test_error_when_settings_unreadable(
     # 実行
     completed = run_hook("rule_guide", write_payload(), config_text=config_text)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(config_path) in output["additionalContext"]
     assert "index" in output["additionalContext"]
@@ -485,7 +497,7 @@ def test_error_when_settings_unreadable(
 def test_normal_when_rule_has_variable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`rule` の変数参照を環境変数で展開した場所で案内する（正常系）。"""
     # 準備
@@ -495,7 +507,7 @@ def test_normal_when_rule_has_variable(
         "rule_guide", write_payload(), index=index, extra_env={"RULES_DIR": "/rules-dir"}
     )
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert "/rules-dir/python.md" in output["permissionDecisionReason"]
     assert "!{RULES_DIR}" not in output["permissionDecisionReason"]
@@ -504,8 +516,8 @@ def test_normal_when_rule_has_variable(
 def test_error_when_rule_variable_unset(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
-    read_log: Callable[[], list[dict[str, Any]]],
+    write_payload: Callable[..., dict[str, object]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """未設定の名前が残ったエントリを読み飛ばし、止めずに理由を記載する（異常系）。"""
     # 準備
@@ -516,7 +528,7 @@ def test_error_when_rule_variable_unset(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(index) in output["additionalContext"]
     assert "!{UNSET_DIR}/python.md" in output["additionalContext"]
@@ -533,9 +545,9 @@ def test_error_when_guided_record_unwritable(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    read_payload: Callable[..., dict[str, Any]],
+    read_payload: Callable[..., dict[str, object]],
     unwritable: Callable[[Path, int], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内済みの記録に書き込めないとき、案内を出したうえで理由を記載し、ログに書き込む（異常系）。"""
     # 準備
@@ -545,7 +557,7 @@ def test_error_when_guided_record_unwritable(
     # 実行
     completed = run_hook("rule_guide", read_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert RULE in output["additionalContext"]
     assert str(state_dir / f"{session_id}.guided.txt") in output["additionalContext"]
@@ -565,7 +577,7 @@ MCP_SEARCH_ENTRY = {
 def test_normal_when_mcp_args_match(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`args` のパターンに引数の値が該当する MCP のツールの呼び出しを止める（正常系）。"""
     # 準備
@@ -578,7 +590,7 @@ def test_normal_when_mcp_args_match(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -587,7 +599,7 @@ def test_normal_when_mcp_args_match(
 def test_normal_when_mcp_args_unmatched(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """ツール名に該当しても、`args` のキーが無いか値が該当しなければ案内しない（正常系）。"""
     # 準備
@@ -614,7 +626,7 @@ MCP_FILTER_TREE_ENTRY = {
 def test_normal_when_mcp_filter_tree_match(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`args` の `{道筋}[{field}]` のパターンに、条件の木の入れ子の束の中の値が該当する MCP のツールの呼び出しを止める（正常系）。"""
     # 準備
@@ -639,7 +651,7 @@ def test_normal_when_mcp_filter_tree_match(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -648,7 +660,7 @@ def test_normal_when_mcp_filter_tree_match(
 def test_normal_when_mcp_filter_tree_negated(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """パターンに該当する値が `not` の中か否定の `op` の条件にしか無い呼び出しは案内しない（正常系）。"""
     # 準備
@@ -714,7 +726,7 @@ def test_normal_when_mcp_args_partly_excluded(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -734,7 +746,7 @@ def test_normal_when_exclude_args_key_absent(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -767,7 +779,7 @@ def test_normal_when_exclude_args_untraceable(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -802,7 +814,7 @@ def test_normal_when_exclude_args_tree_or_other_field(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -833,7 +845,7 @@ def test_normal_when_exclude_args_regex(
     unmatched_completed = run_hook("rule_guide", unmatched, index=index)
     # 検証
     assert excluded_completed.stdout == ""
-    output = json.loads(unmatched_completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(unmatched_completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert excluded_completed.returncode == 0
@@ -843,7 +855,7 @@ def test_normal_when_exclude_args_regex(
 def test_normal_when_regex_path(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`re:` で始まる `paths` のパターンに部分一致するパスの Write を止める（正常系）。"""
     # 準備
@@ -851,7 +863,7 @@ def test_normal_when_regex_path(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert RULE in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -860,8 +872,8 @@ def test_normal_when_regex_path(
 def test_error_when_regex_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
-    read_log: Callable[[], list[dict[str, Any]]],
+    write_payload: Callable[..., dict[str, object]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """コンパイルできない正規表現を持つエントリを読み飛ばし、止めずに理由を記載する（異常系）。"""
     # 準備
@@ -873,7 +885,7 @@ def test_error_when_regex_unreadable(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(index) in output["additionalContext"]
     assert "re:[" in output["additionalContext"]
@@ -889,8 +901,8 @@ def test_error_when_regex_unreadable(
 def test_error_when_rule_is_url(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
-    read_log: Callable[[], list[dict[str, Any]]],
+    write_payload: Callable[..., dict[str, object]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """`rule` が URL のエントリを読み飛ばし、止めずに理由を記載する（異常系）。"""
     # 準備
@@ -902,7 +914,7 @@ def test_error_when_rule_is_url(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(index) in output["additionalContext"]
     assert url_rule in output["additionalContext"]
@@ -917,7 +929,7 @@ def test_error_when_rule_is_url(
 def test_normal_when_rule_changed_after_read(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     write_record: Callable[..., Path],
 ) -> None:
@@ -931,7 +943,7 @@ def test_normal_when_rule_changed_after_read(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
     assert str(rule) in output["permissionDecisionReason"]
     assert completed.returncode == 0
@@ -942,7 +954,7 @@ def test_normal_when_entry_disabled(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`enabled: false` のエントリにだけ該当する MCP のツールの呼び出しでは、止めずに何も出さない（正常系）。"""
     # 準備
@@ -961,7 +973,7 @@ def test_normal_when_disabled_and_enabled_entries(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """同じルールを指す無効のエントリと有効のエントリがあるとき、有効のエントリだけで案内する（正常系）。"""
@@ -973,7 +985,7 @@ def test_normal_when_disabled_and_enabled_entries(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert output["additionalContext"].count(RULE) == 1
     assert "再試行してください" not in output["additionalContext"]
@@ -984,7 +996,7 @@ def test_normal_when_disabled_and_enabled_entries(
 def test_error_when_enabled_not_boolean(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`enabled` が `true` / `false` 以外の索引は、操作を止めずに場所と理由を記載する（異常系）。"""
     # 準備
@@ -994,7 +1006,7 @@ def test_error_when_enabled_not_boolean(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(index) in output["additionalContext"]
     assert "enabled" in output["additionalContext"]
@@ -1016,7 +1028,7 @@ def _lines(text: str) -> list[str]:
 def test_normal_when_blocked_with_read_tool(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`read_tool` を持つエントリの未読のルールで Write を止め、パスの下にツールの名前と引数を記載する（正常系）。"""
     # 準備
@@ -1026,9 +1038,9 @@ def test_normal_when_blocked_with_read_tool(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
-    lines = _lines(output["permissionDecisionReason"])
+    lines = _lines(str(output["permissionDecisionReason"]))
     assert lines[lines.index(f"- {RULE}") + 1] == (
         '  ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}}'
         '（省略可: {"sections": ["命名"]}）'
@@ -1044,7 +1056,7 @@ def test_normal_when_not_blocked_with_read_tool(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
     """`read_tool` を持つエントリの未読のルールを、止めずにツールの名前と引数を添えて案内する（正常系）。"""
@@ -1065,9 +1077,9 @@ def test_normal_when_not_blocked_with_read_tool(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
-    lines = _lines(output["additionalContext"])
+    lines = _lines(str(output["additionalContext"]))
     assert lines[lines.index(f"- {RULE}") + 1] == "  ツール: mcp__docs__search_docs {}"
     assert read_lines(state_dir / f"{session_id}.guided.txt") == [RULE]
     assert completed.returncode == 0
@@ -1076,7 +1088,7 @@ def test_normal_when_not_blocked_with_read_tool(
 def test_normal_when_read_tool_mixed(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """`read_tool` を持つルールにだけツールの行を配置し、持たないルールはパスの行だけにする（正常系）。"""
     # 準備
@@ -1088,7 +1100,13 @@ def test_normal_when_read_tool_mixed(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    lines = _lines(json.loads(completed.stdout)["hookSpecificOutput"]["permissionDecisionReason"])
+    lines = _lines(
+        str(
+            cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+                "permissionDecisionReason"
+            ]
+        )
+    )
     assert lines[lines.index(f"- {RULE}") + 1].startswith("  ツール: ")
     following = lines[lines.index(f"- {other}") + 1 :]
     assert not any(line.startswith("  ツール: ") for line in following)
@@ -1097,7 +1115,7 @@ def test_normal_when_read_tool_mixed(
 def test_normal_when_read_tools_merged(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
 ) -> None:
     """同じルールのエントリ 3 つの `read_tool` を、同じ値は 1 つにして該当した順に並べる（正常系）。"""
     # 準備
@@ -1110,7 +1128,13 @@ def test_normal_when_read_tools_merged(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    lines = _lines(json.loads(completed.stdout)["hookSpecificOutput"]["permissionDecisionReason"])
+    lines = _lines(
+        str(
+            cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"][
+                "permissionDecisionReason"
+            ]
+        )
+    )
     assert lines.count(f"- {RULE}") == 1
     start = lines.index(f"- {RULE}")
     assert lines[start + 1 : start + 3] == [
@@ -1123,8 +1147,8 @@ def test_normal_when_read_tools_merged(
 def test_error_when_read_tool_invalid(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
-    read_log: Callable[[], list[dict[str, Any]]],
+    write_payload: Callable[..., dict[str, object]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """`read_tool` が `tool` を持たない索引は読めない索引として扱い、操作を止めずに場所と理由を記載する（異常系）。"""
     # 準備
@@ -1139,7 +1163,7 @@ def test_error_when_read_tool_invalid(
     # 実行
     completed = run_hook("rule_guide", write_payload(), index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert str(index) in output["additionalContext"]
     assert "read_tool に tool がありません" in output["additionalContext"]
@@ -1152,7 +1176,7 @@ def test_error_when_read_tool_invalid(
 def test_normal_when_reading_rule_itself(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """読む対象がルールのファイル自身なら、そのルールが未読でも止めない（正常系）。"""
@@ -1172,7 +1196,7 @@ def test_normal_when_reading_rules_matching_each_other(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
     read_lines: Callable[[Path], list[str]],
 ) -> None:
@@ -1188,7 +1212,7 @@ def test_normal_when_reading_rules_matching_each_other(
     # 実行
     completed = run_hook("rule_guide", payload, index=index)
     # 検証
-    output = json.loads(completed.stdout)["hookSpecificOutput"]
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert "permissionDecision" not in output
     assert f"- {rule_b}" in output["additionalContext"]
     assert f"- {rule_a}" not in output["additionalContext"]
@@ -1198,7 +1222,7 @@ def test_normal_when_reading_rules_matching_each_other(
 def test_normal_when_reading_rule_itself_by_bash(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     rule_file: Callable[..., Path],
 ) -> None:
     """読むコマンドの引数が全てルールの場所なら止めない（正常系）。"""
@@ -1216,10 +1240,10 @@ def test_normal_when_reading_rule_itself_by_bash(
 def test_error_when_prompt_unreadable(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    write_payload: Callable[..., dict[str, Any]],
+    write_payload: Callable[..., dict[str, object]],
     plugin_copy: Path,
     remove_hook_prompt: Callable[[str], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """案内文のプロンプトファイルが読めないとき、操作を止めずに何も出力せず、ログへ記録する（異常系）。"""
     # 準備
@@ -1229,7 +1253,7 @@ def test_error_when_prompt_unreadable(
     completed = run_hook("rule_guide", write_payload(), index=index, plugin_root=plugin_copy)
     # 検証
     assert completed.stdout == ""
-    logged = [entry for entry in read_log() if entry["operation"] == "read_prompt"]
+    logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0
 
@@ -1240,10 +1264,10 @@ def test_error_when_prompt_unreadable_non_blocking(
     session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., dict[str, object]],
     plugin_copy: Path,
     remove_hook_prompt: Callable[[str], Path],
-    read_log: Callable[[], list[dict[str, Any]]],
+    read_log: Callable[[], list[JsonTree]],
 ) -> None:
     """止めない案内のプロンプトファイルが読めないとき、何も出力せず案内済みの記録にも追記しない（異常系）。"""
     # 準備
@@ -1259,6 +1283,6 @@ def test_error_when_prompt_unreadable_non_blocking(
     # 検証
     assert completed.stdout == ""
     assert not (state_dir / f"{session_id}.guided.txt").exists()
-    logged = [entry for entry in read_log() if entry["operation"] == "read_prompt"]
+    logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0

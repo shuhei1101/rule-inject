@@ -6,18 +6,21 @@ import os
 import socket
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import pytest
 import uvicorn
 
+if TYPE_CHECKING:
+    from starlette.types import ASGIApp
+
 
 @pytest.fixture
-def run_spy(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+def run_spy(monkeypatch: pytest.MonkeyPatch) -> list[uvicorn.Config]:
     """`uvicorn.Server.run` を、呼ばれたサーバーの設定を記録するだけの関数へ差し替える。"""
-    calls: list[Any] = []
+    calls: list[uvicorn.Config] = []
 
-    def _run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def _run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         """呼ばれたサーバーの設定を記録する（待ち受けない）。"""
         calls.append(self.config)
 
@@ -42,7 +45,7 @@ def execv_spy(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, list[str]]]:
 def free_port_env(monkeypatch: pytest.MonkeyPatch) -> int:
     """設定ファイルを指さず、空いているポートを `RULE_INJECT_PORT` に配置する。"""
     with socket.create_server(("127.0.0.1", 0)) as probe:
-        port = probe.getsockname()[1]
+        port = cast("tuple[str, int]", probe.getsockname())[1]
     monkeypatch.delenv("RULE_INJECT_CONFIG", raising=False)
     monkeypatch.setenv("XDG_CONFIG_HOME", "/nonexistent-rule-inject-config")
     monkeypatch.setenv("RULE_INJECT_PORT", str(port))
@@ -53,7 +56,7 @@ def test_main_when_settings_unreadable(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    run_spy: list[Any],
+    run_spy: list[uvicorn.Config],
 ) -> None:
     """設定ファイルが読めなければ待ち受けずに終わる（異常系）。"""
     from rule_inject.server.__main__ import main
@@ -73,7 +76,7 @@ def test_main_when_settings_unreadable(
 def test_main_when_port_in_use(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    run_spy: list[Any],
+    run_spy: list[uvicorn.Config],
 ) -> None:
     """ポートが使用されていれば待ち受けずに終わる（異常系）。"""
     from rule_inject.server.__main__ import main
@@ -81,7 +84,7 @@ def test_main_when_port_in_use(
     # 準備
     monkeypatch.delenv("RULE_INJECT_CONFIG", raising=False)
     with socket.create_server(("127.0.0.1", 0)) as occupied:
-        port = occupied.getsockname()[1]
+        port = cast("tuple[str, int]", occupied.getsockname())[1]
         monkeypatch.setenv("RULE_INJECT_PORT", str(port))
         # 実行・検証
         with pytest.raises(SystemExit) as raised:
@@ -94,7 +97,7 @@ def test_main_when_port_in_use(
 def test_main_when_restart_requested(
     monkeypatch: pytest.MonkeyPatch,
     free_port_env: int,
-    run_spy: list[Any],
+    run_spy: list[uvicorn.Config],
     execv_spy: list[tuple[str, list[str]]],
 ) -> None:
     """再起動で待ち受けを閉じたら同じプロセスで再起動する（正常系）。"""
@@ -102,7 +105,11 @@ def test_main_when_restart_requested(
     from rule_inject.server.control import ServerControl
 
     # 準備
-    monkeypatch.setattr(ServerControl, "restart_requested", property(lambda self: True))
+    def _restart_requested(self: ServerControl) -> bool:
+        """再起動を求められた状態を返却する。"""
+        return True
+
+    monkeypatch.setattr(ServerControl, "restart_requested", property(_restart_requested))
     # 実行
     main()
     # 検証
@@ -113,7 +120,7 @@ def test_main_when_restart_requested(
 def test_main_when_stopped(
     monkeypatch: pytest.MonkeyPatch,
     free_port_env: int,
-    run_spy: list[Any],
+    run_spy: list[uvicorn.Config],
     execv_spy: list[tuple[str, list[str]]],
 ) -> None:
     """Ctrl+C・SIGTERM で終わったときは再起動しない（正常系）。"""
@@ -121,11 +128,11 @@ def test_main_when_stopped(
     from rule_inject.server.control import GRACEFUL_SHUTDOWN_TIMEOUT, ServerControl
 
     # 準備
-    tracked: list[Any] = []
+    tracked: list[ASGIApp] = []
 
-    def _track(self: ServerControl, app: Any) -> Any:
+    def _track(self: ServerControl, app: ASGIApp) -> ASGIApp:
         """包んだことが分かるマーカーのアプリを返却する。"""
-        wrapped = object()
+        wrapped = cast("ASGIApp", object())
         tracked.append(wrapped)
         return wrapped
 
@@ -146,7 +153,7 @@ def test_main_when_prompt_unreadable(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     free_port_env: int,
-    run_spy: list[Any],
+    run_spy: list[uvicorn.Config],
 ) -> None:
     """プロンプトファイルが読めなければ待ち受けずに終わる（異常系）。"""
     from rule_inject.server import __main__ as entry
@@ -155,7 +162,7 @@ def test_main_when_prompt_unreadable(
     # 準備
     prompt = tmp_path / "content" / "prompts" / "mcp" / "rule-inject" / "instructions.yaml"
 
-    def _build_server(*args: Any, **kwargs: Any) -> Any:
+    def _build_server(*args: object, **kwargs: object) -> NoReturn:
         """プロンプトファイルが読めない組み立てを再現する。"""
         raise PromptLoadError(str(prompt), "ファイルがありません")
 

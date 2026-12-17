@@ -7,15 +7,22 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import RunningServer
+    from tests.json_tree import JsonTree
+
 
 # 作業ツリーの直下（`python -m rule_inject.server` がクローンとして見つける場所）
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_normal(start_server: Callable[..., Any], config_text: Callable[..., str]) -> None:
+def test_normal(
+    start_server: Callable[..., RunningServer], config_text: Callable[..., str]
+) -> None:
     """待ち受けのポート・プロセス・起動した時刻・バージョン・クローンの commit・設定ファイルを返却する（正常系）。"""
     # 準備
     server = start_server(config_text)
@@ -26,7 +33,7 @@ def test_normal(start_server: Callable[..., Any], config_text: Callable[..., str
     # 実行
     result = server.call("get_server_status")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert result.is_error is False
     assert content["port"] == server.port
     assert content["pid"] == server.process.pid
@@ -42,7 +49,7 @@ def test_normal(start_server: Callable[..., Any], config_text: Callable[..., str
 
 
 def test_normal_when_settings_unreadable(
-    shared_server: Any, invalid_config: Callable[[], str]
+    shared_server: RunningServer, invalid_config: Callable[[], str]
 ) -> None:
     """設定ファイルが読めなくてもエラーにせず、読めない理由を記載して返却する（正常系）。"""
     # 準備
@@ -50,7 +57,7 @@ def test_normal_when_settings_unreadable(
     # 実行
     result = shared_server.call("get_server_status")
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert result.is_error is False
     assert content["port"] == shared_server.port
     assert content["version"]
@@ -75,7 +82,7 @@ def test_normal_when_not_git_clone(tmp_path: Path) -> None:
     result = asyncio.run(server.call_tool("get_server_status", {}))
     assert isinstance(result, CallToolResult)
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert result.is_error is False
     assert content["commit"] is None
     assert content["version"] == "v9.9.9"

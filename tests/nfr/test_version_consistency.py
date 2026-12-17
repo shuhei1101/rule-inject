@@ -5,8 +5,13 @@ from __future__ import annotations
 import json
 import tomllib
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_NAME = "rule-inject"
@@ -25,25 +30,31 @@ class VersionMismatchError(Exception):
 def _read_versions(root: Path) -> dict[str, str]:
     """root の下の 3 つのファイルからバージョンを、ファイル名ごとに原文のまま取り出す。"""
     version_ini = (root / VERSION_INI).read_text(encoding="utf-8").strip()
-    pyproject = tomllib.loads((root / PYPROJECT).read_text(encoding="utf-8"))
-    uv_lock = tomllib.loads((root / UV_LOCK).read_text(encoding="utf-8"))
+    pyproject = cast("JsonTree", tomllib.loads((root / PYPROJECT).read_text(encoding="utf-8")))
+    uv_lock = cast("JsonTree", tomllib.loads((root / UV_LOCK).read_text(encoding="utf-8")))
     # uv.lock のパッケージのうち、自分自身の行だけを選ぶ
-    lock_versions = [p["version"] for p in uv_lock["package"] if p["name"] == PACKAGE_NAME]
+    lock_versions = [
+        str(p["version"]) for p in uv_lock["package"] if str(p["name"]) == PACKAGE_NAME
+    ]
     # 自分自身の行が 1 件でなければ、バージョンを決められない
     if len(lock_versions) != 1:
         msg = f"{UV_LOCK} の {PACKAGE_NAME} が {len(lock_versions)} 件あります"
         raise ValueError(msg)
     return {
         VERSION_INI: version_ini,
-        PYPROJECT: pyproject["project"]["version"],
+        PYPROJECT: str(pyproject["project"]["version"]),
         UV_LOCK: lock_versions[0],
     }
 
 
 def _find_manifests_with_version(root: Path) -> list[str]:
     """plugin.json と marketplace.json の plugins[] のうち、version を持つファイルの名前を返却する。"""
-    plugin = json.loads((root / PLUGIN_DIR / PLUGIN_JSON).read_text(encoding="utf-8"))
-    marketplace = json.loads((root / PLUGIN_DIR / MARKETPLACE_JSON).read_text(encoding="utf-8"))
+    plugin = cast(
+        "JsonTree", json.loads((root / PLUGIN_DIR / PLUGIN_JSON).read_text(encoding="utf-8"))
+    )
+    marketplace = cast(
+        "JsonTree", json.loads((root / PLUGIN_DIR / MARKETPLACE_JSON).read_text(encoding="utf-8"))
+    )
     found: list[str] = []
     # plugin.json が version を持てば、利用者がそのバージョンに固定される
     if "version" in plugin:

@@ -6,11 +6,15 @@ import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.shared import errors, logger
 from rule_inject.shared.logger import Component, LogOperation, write_log
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
 
 
 def _fixed_now() -> datetime:
@@ -41,7 +45,7 @@ def test_write_log(
     # 検証
     lines = read_lines(log_folder / "20260929_rule-inject.log")
     assert len(lines) == 1
-    assert json.loads(lines[0]) == {
+    assert cast("JsonTree", json.loads(lines[0])) == {
         "time": "2026-09-29T08:00:00+00:00",
         "component": "rule_guide",
         "session_id": "s1",
@@ -70,7 +74,7 @@ def test_write_log_when_unwritable(
     )
     # 検証
     captured = capsys.readouterr()
-    assert json.loads(captured.err.strip())["operation"] == "write_record"
+    assert cast("JsonTree", json.loads(captured.err.strip()))["operation"] == "write_record"
 
 
 def test_write_log_when_date_changes(

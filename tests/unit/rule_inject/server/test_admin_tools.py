@@ -6,17 +6,25 @@ import asyncio
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+
+if TYPE_CHECKING:
+    import uvicorn
+    from tests.json_tree import JsonTree
+
+    from rule_inject.server.clone import RunCommand
+    from rule_inject.server.control import ServerControl
+
 
 PORT = 8783
 COMMIT_BEFORE = "a" * 40
 COMMIT_AFTER = "b" * 40
 
 
-def _commit_run(commit: str) -> Callable[..., Any]:
+def _commit_run(commit: str) -> RunCommand:
     """`git rev-parse HEAD` に commit を返却する `RunCommand`。"""
     from rule_inject.server.clone import CommandResult
 
@@ -43,12 +51,12 @@ def clone_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def control() -> Any:
+def control() -> ServerControl:
     """`should_exit` だけを持つ代わりのサーバーを受け取った `ServerControl`。"""
     from rule_inject.server.control import ServerControl
 
     server_control = ServerControl(port=PORT)
-    fake_server: Any = SimpleNamespace(should_exit=False)
+    fake_server = cast("uvicorn.Server", SimpleNamespace(should_exit=False))
     server_control.attach(fake_server)
     return server_control
 
@@ -65,18 +73,18 @@ def stub_update(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
         """差し替える関数の結果を決める。"""
         calls: list[str] = []
 
-        def _pull(clone: Path, *, run: Any) -> PullOutcome:
+        def _pull(clone: Path, *, run: RunCommand) -> PullOutcome:
             calls.append("pull")
             after = COMMIT_AFTER if pulled else COMMIT_BEFORE
             return PullOutcome(before=COMMIT_BEFORE, after=after, pulled=pulled)
 
-        def _sync(clone: Path, env: Mapping[str, str], *, run: Any) -> None:
+        def _sync(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> None:
             calls.append("sync")
             if sync_fails:
                 msg = "uv sync --extra server が終了コード 1 で終わった"
                 raise UpdateFailedError(msg)
 
-        def _plan(clone: Path, env: Mapping[str, str], *, run: Any) -> list[str]:
+        def _plan(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> list[str]:
             calls.append("plan")
             return list(migrations or [])
 
@@ -89,7 +97,7 @@ def stub_update(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
 
 
 def test_get_server_status(
-    server_env: Callable[..., dict[str, str]], clone_dir: Path, control: Any
+    server_env: Callable[..., dict[str, str]], clone_dir: Path, control: ServerControl
 ) -> None:
     """稼働の状態とクローンを返却する（正常系）。"""
     from rule_inject.server.admin_tools import get_server_status
@@ -101,7 +109,7 @@ def test_get_server_status(
         env=env, control=control, clone=clone_dir, run=_commit_run(COMMIT_BEFORE)
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert result.is_error is False
     assert content["version"] == "v0.2.4"
     assert content["commit"] == COMMIT_BEFORE
@@ -113,7 +121,7 @@ def test_get_server_status(
 
 
 def test_get_server_status_when_settings_unreadable(
-    server_env: Callable[..., dict[str, str]], clone_dir: Path, control: Any
+    server_env: Callable[..., dict[str, str]], clone_dir: Path, control: ServerControl
 ) -> None:
     """設定ファイルが読めなくてもエラーにしない（正常系）。"""
     from rule_inject.server.admin_tools import get_server_status
@@ -125,7 +133,7 @@ def test_get_server_status_when_settings_unreadable(
         env=env, control=control, clone=clone_dir, run=_commit_run(COMMIT_BEFORE)
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert result.is_error is False
     assert content["config"]["readable"] is False
     assert content["config"]["path"] == env["RULE_INJECT_CONFIG"]
@@ -146,7 +154,7 @@ def test_reload_settings(server_env: Callable[..., dict[str, str]], tmp_path: Pa
     # 実行
     result = reload_settings(env=env)
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["indexes"] == [str(first), str(second)]
     assert content["log_retention_days"] == 7
     assert content["config_path"] == env["RULE_INJECT_CONFIG"]
@@ -163,20 +171,20 @@ def test_reload_settings_when_unreadable(server_env: Callable[..., dict[str, str
         reload_settings(env=env)
 
 
-def test_restart_server(control: Any) -> None:
+def test_restart_server(control: ServerControl) -> None:
     """再起動を始める（正常系）。"""
     from rule_inject.server.admin_tools import restart_server
 
     # 実行
     result = asyncio.run(restart_server(control=control))
     # 検証
-    assert result.structured_content["restarting"] is True
-    assert result.structured_content["pid"] == control.pid
+    assert cast("JsonTree", result.structured_content)["restarting"] is True
+    assert cast("JsonTree", result.structured_content)["pid"] == control.pid
     assert control.restarting is True
 
 
 def test_update_server(
-    control: Any, clone_dir: Path, stub_update: Callable[..., list[str]]
+    control: ServerControl, clone_dir: Path, stub_update: Callable[..., list[str]]
 ) -> None:
     """取り込んで再起動を始める（正常系）。"""
     from rule_inject.server.admin_tools import update_server
@@ -188,7 +196,7 @@ def test_update_server(
         update_server(env={}, control=control, clone=clone_dir, run=_commit_run(COMMIT_AFTER))
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["state"] == "restarting"
     assert content["before"] == COMMIT_BEFORE
     assert content["after"] == COMMIT_AFTER
@@ -197,7 +205,7 @@ def test_update_server(
 
 
 def test_update_server_when_up_to_date(
-    control: Any, clone_dir: Path, stub_update: Callable[..., list[str]]
+    control: ServerControl, clone_dir: Path, stub_update: Callable[..., list[str]]
 ) -> None:
     """新しい commit が無ければ何もしない（正常系）。"""
     from rule_inject.server.admin_tools import update_server
@@ -209,13 +217,13 @@ def test_update_server_when_up_to_date(
         update_server(env={}, control=control, clone=clone_dir, run=_commit_run(COMMIT_BEFORE))
     )
     # 検証
-    assert result.structured_content["state"] == "up_to_date"
+    assert cast("JsonTree", result.structured_content)["state"] == "up_to_date"
     assert calls == ["pull"]
     assert control.restarting is False
 
 
 def test_update_server_when_migration_required(
-    control: Any, clone_dir: Path, stub_update: Callable[..., list[str]]
+    control: ServerControl, clone_dir: Path, stub_update: Callable[..., list[str]]
 ) -> None:
     """移し替えが要れば再起動しない（正常系）。"""
     from rule_inject.server.admin_tools import update_server
@@ -229,7 +237,7 @@ def test_update_server_when_migration_required(
         update_server(env={}, control=control, clone=clone_dir, run=_commit_run(COMMIT_AFTER))
     )
     # 検証
-    content = result.structured_content
+    content = cast("JsonTree", result.structured_content)
     assert content["state"] == "migration_required"
     assert content["steps"] == ["global.server_port を削除し、env の RULE_INJECT_PORT へ移す"]
     assert "global-setup" in content["output"]
@@ -237,7 +245,7 @@ def test_update_server_when_migration_required(
 
 
 def test_update_server_when_failed(
-    control: Any, clone_dir: Path, stub_update: Callable[..., list[str]]
+    control: ServerControl, clone_dir: Path, stub_update: Callable[..., list[str]]
 ) -> None:
     """失敗したら更新のマーカーを下ろす（異常系）。"""
     from rule_inject.server.admin_tools import update_server

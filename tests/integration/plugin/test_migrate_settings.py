@@ -9,8 +9,13 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 TIMEOUT_SEC = 30
 OLD_SETTINGS = "# 端末の設定\nglobal:\n  server_port: 9000\n"
@@ -61,8 +66,8 @@ def test_normal(
     completed = run_migrate("--plan")
     # 検証
     assert completed.returncode == 0
-    assert json.loads(completed.stdout)["steps"]
-    assert len(json.loads(completed.stdout)["migrations"]) == 1
+    assert cast("JsonTree", json.loads(completed.stdout))["steps"]
+    assert len(cast("JsonTree", json.loads(completed.stdout))["migrations"]) == 1
     assert settings_file.read_text(encoding="utf-8") == OLD_SETTINGS
 
 
@@ -76,14 +81,14 @@ def test_normal_when_applied(
     # 実行
     completed = run_migrate()
     # 検証
-    result = json.loads(completed.stdout)
+    result = cast("JsonTree", json.loads(completed.stdout))
     written = settings_file.read_text(encoding="utf-8")
     assert completed.returncode == 0
     assert "server_port" not in written
     assert "version:" in written
     assert "# 端末の設定" in written
     assert result["env"] == {"RULE_INJECT_PORT": "9000"}
-    assert Path(result["backup"]).read_text(encoding="utf-8") == OLD_SETTINGS
+    assert Path(str(result["backup"])).read_text(encoding="utf-8") == OLD_SETTINGS
 
 
 def test_normal_when_current(
@@ -98,7 +103,7 @@ def test_normal_when_current(
     completed = run_migrate()
     # 検証
     assert completed.returncode == 0
-    assert json.loads(completed.stdout)["steps"] == []
+    assert cast("JsonTree", json.loads(completed.stdout))["steps"] == []
     assert settings_file.read_text(encoding="utf-8") == text
 
 
@@ -110,7 +115,7 @@ def test_normal_when_missing(
     completed = run_migrate()
     # 検証
     assert completed.returncode == 0
-    assert json.loads(completed.stdout)["steps"] == []
+    assert cast("JsonTree", json.loads(completed.stdout))["steps"] == []
 
 
 def test_error_when_settings_newer(

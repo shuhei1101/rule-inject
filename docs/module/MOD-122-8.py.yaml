@@ -31,7 +31,7 @@ functions:
       type: jsonschema.protocols.Validator
       description: '`Draft202012Validator`'
     process: |-
-      1. `importlib.resources` で `INDEX_SCHEMA_FILE` を読み込み、`ruamel.yaml` の `YAML(typ="safe")` で読み込む
+      1. `importlib.resources` で `INDEX_SCHEMA_FILE` を読み込み、`load_yaml`（`YamlFormat(typ="safe")`）で読み込む
       2. `Draft202012Validator.check_schema` で Schema 自体を確認し、`Draft202012Validator` を返却する。サーバーはコンポジションルートで 1 回だけ呼ぶ（モジュールに状態を持たない）
     unit_tests:
       - name: test_load_validator
@@ -115,7 +115,7 @@ functions:
       description: 問題の一覧。並びは `violation`（`jsonschema` の場所の順）→ `missing_rule` → `skipped_entry`（どちらも位置の順）
     process: |-
       1. `read_index_text(index_path, text, env)` で読み込む。`IndexReadError` は `hook_error`（場所 `ROOT_LOCATION`、理由はその reason）だけを持つ結果を返却し、JSON Schema に照らさずルールの場所も確認しない
-      2. `YAML(typ="safe")` で読み込んだ値を `validator.iter_errors` に引き渡し、違反ごとに `violation` を作る。場所は `absolute_path` を `.` と `[位置]` で結び（空なら `ROOT_LOCATION`）、理由は `message`。`absolute_path` が `rules` と位置で始まるときは、その位置と、手順 1 の同じ位置のエントリの `rev` を持たせる
+      2. `load_yaml`（`YamlFormat(typ="safe")`）で読み込んだ値を `validator.iter_errors` に引き渡し、違反ごとに `violation` を作る。場所は `absolute_path` を `.` と `[位置]` で結び（空なら `ROOT_LOCATION`）、理由は `message`。`absolute_path` が `rules` と位置で始まるときは、その位置と、手順 1 の同じ位置のエントリの `rev` を持たせる
       3. 状態が `effective` のエントリのうち、解いたルールの場所にファイルが無いものを `missing_rule`（場所 `rules[{位置}].rule`、理由は解いた場所）にする。`disabled` のエントリは確認しない
       4. 状態が `skipped` のエントリを `skipped_entry`（場所 `rules[{位置}]`、理由はその reason）にする
     unit_tests:
@@ -266,7 +266,7 @@ functions:
         type: Mapping[str, object]
         required: true
         passing: positional
-        description: 索引のエントリ 1 件（`YAML(typ="safe")` で読み込んだマップ）
+        description: 索引のエントリ 1 件（`load_yaml`（`YamlFormat(typ="safe")`）で読み込んだマップ）
       - name: env
         type: Mapping[str, str]
         required: true
@@ -281,7 +281,7 @@ functions:
       type: tuple[IndexProblem, ...]
       description: 問題の一覧。`location` はエントリの中の場所（`paths`・`rule` など。エントリ全体は `ROOT_LOCATION`）。並びは `check_index_text` と同じ
     process: |-
-      1. `{rules: [entry]}` を `ruamel.yaml` のブロック形式で索引の内容の文字列にする（フックの読み取りが受け付ける書式）
+      1. `{rules: [entry]}` を `dump_yaml({rules: [entry]}, YamlFormat(typ="safe", width=ENTRY_YAML_WIDTH, indent=YamlIndent(mapping=ENTRY_MAPPING_INDENT, sequence=ENTRY_SEQUENCE_INDENT, offset=ENTRY_SEQUENCE_OFFSET), block_style=True))` で索引の内容の文字列にする（フックの読み取りが受け付けるブロック形式）
       2. `check_index_text(index_path, text, env, validator=validator)` で確認する
       3. `entry` の `rule` が文字列で、`expand_variables(rule, env)` に展開できない名前が残るときは、`skipped_entry` と `missing_rule` を除く（`validators[]` の実行環境にセッションの環境変数が届かないため）
       4. 各問題の `location` が `ENTRY_PREFIX` と等しければ `ROOT_LOCATION`、`ENTRY_PREFIX` と `.` で始まればその後ろ、それ以外（`hook_error` など）はそのままにした `IndexProblem` を返却する

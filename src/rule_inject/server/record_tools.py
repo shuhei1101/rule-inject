@@ -25,7 +25,7 @@ from rule_inject.server.tools import (
     CURSOR_PATTERN,
     DEFAULT_LIST_LIMIT,
     MAX_LIST_LIMIT,
-    _config_path,
+    configured_config_path,
 )
 from rule_inject.server.types import (
     DeleteRecordsResult,
@@ -130,7 +130,7 @@ def get_read_records(
                 if session_id is not None
                 else f"既読の記録のあるセッション {total} 件"
             ),
-            config_path=_config_path(env),
+            config_path=configured_config_path(env),
             state_dir=str(state_dir),
             session_id=session_id,
             rules=page_rules[:count],
@@ -162,7 +162,7 @@ def delete_read_records(*, session_id: str, env: Mapping[str, str]) -> CallToolR
     result = DeleteRecordsResult(
         success=True,
         output=f"既読のルール {len(locations)} 件の記録を削除しました",
-        config_path=_config_path(env),
+        config_path=configured_config_path(env),
         state_dir=str(settings.state_dir),
         session_id=session_id,
         locations=locations,

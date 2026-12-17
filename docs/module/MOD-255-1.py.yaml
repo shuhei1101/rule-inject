@@ -1,0 +1,333 @@
+id: MOD-255-1
+visibility: internal
+title: プラグイン / 共通 / ruamel_yaml.py
+lead: ruamel.yaml の読み込み・書き込みと、コメントを持つマップ・リストの行番号と書式の操作を型の付いた関数で受け持ち、MCP サーバーと設定の移し替えが YAML を扱う処理を修正するときに参照する。
+test_files:
+  - tests/unit/rule_inject/shared/test_ruamel_yaml.py
+data_models:
+  - name: YamlIndent
+    title: YAML の字下げ
+    container: shared/ruamel_yaml.py
+    usecase: 共通
+    role: DTO
+    summary: '`YAML.indent` に引き渡す字下げ（`@dataclass(frozen=True, slots=True, kw_only=True)`）'
+    properties:
+      - name: mapping
+        type: int
+        description: マップの字下げ
+      - name: sequence
+        type: int
+        description: リストの字下げ
+      - name: offset
+        type: int
+        description: リストの記号（`-`）の字下げ
+  - name: YamlFormat
+    title: YAML の書式
+    container: shared/ruamel_yaml.py
+    usecase: 共通
+    role: DTO
+    summary: '`load_yaml`・`dump_yaml` が作る `ruamel.yaml.YAML` の設定（`@dataclass(frozen=True, slots=True, kw_only=True)`）'
+    properties:
+      - name: typ
+        type: Literal["rt", "safe"]
+        default: '"rt"'
+        description: '`rt`（round-trip。コメントと書式を持つ `CommentedMap`・`CommentedSeq` を読み込む）か `safe`（`dict`・`list` を読み込む）'
+      - name: width
+        type: int | None
+        default: None
+        description: 折り返さない行の長さ（`YAML.width`）。`None` は ruamel.yaml の既定
+      - name: indent
+        type: YamlIndent | None
+        default: None
+        description: 字下げ（`YAML.indent`）。`None` は ruamel.yaml の既定
+      - name: preserve_quotes
+        type: bool
+        default: 'False'
+        description: 読み込んだ引用符を書き込みで保つか（`YAML.preserve_quotes`）
+      - name: block_style
+        type: bool
+        default: 'False'
+        description: マップ・リストをブロック形式で書き込むか（`YAML.default_flow_style = False`）
+  - name: _FlowStyle
+    title: リストの書式の属性
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    role: Protocol
+    summary: '`CommentedSeq.fa` のうち、`set_flow_style`・`set_block_style` だけを持つ型（`typing.Protocol`。モジュールの中だけで使用する）。`fa` は型が未知のため、この型へ `cast` してから呼ぶ'
+  - name: _LineCol
+    title: 行と列の属性
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    role: Protocol
+    summary: '`CommentedMap.lc`・`CommentedSeq.lc` のうち、`key`・`item`（行と列の組を返却する）だけを持つ型（`typing.Protocol`。モジュールの中だけで使用する）。`lc` は型が未知のため、この型へ `cast` してから呼ぶ'
+functions:
+  - name: load_yaml
+    title: 読み込み
+    container: shared/ruamel_yaml.py
+    usecase: 共通
+    summary: YAML の文字列を、書式の設定の `YAML` で読み込む
+    kind: 関数
+    scope: public
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: YAML の文字列
+      - name: yaml_format
+        type: YamlFormat
+        required: true
+        passing: positional
+        description: 書式
+    returns:
+      type: object
+      description: 読み込んだ値。参照する側が `isinstance` で絞る
+    process: 1. `_build(yaml_format)` で作った `YAML` の `load(text)` を返却する。`YAMLError` はそのまま送出する
+    exceptions:
+      - name: ruamel.yaml.error.YAMLError
+        condition: YAML として解析できない
+        message: ruamel.yaml のメッセージ
+    unit_tests:
+      - name: test_load_yaml_when_safe
+        case: 正常
+        summary: safe で読み込むと dict と list になる
+        condition: '`a: [1, 2]` を `YamlFormat(typ="safe")` で読み込む'
+        mock: なし
+        expected: '`{"a": [1, 2]}`（`dict`）'
+      - name: test_load_yaml_when_invalid
+        case: 異常
+        summary: YAML として解析できない
+        condition: '`a: [` を読み込む'
+        mock: なし
+        expected: '`YAMLError`'
+        exception: YAML として解析できない
+  - name: dump_yaml
+    title: 書き込み
+    container: shared/ruamel_yaml.py
+    usecase: 共通
+    summary: 値を、書式の設定の `YAML` で YAML の文字列にする
+    kind: 関数
+    scope: public
+    args:
+      - name: data
+        type: object
+        required: true
+        passing: positional
+        description: 書き込む値
+      - name: yaml_format
+        type: YamlFormat
+        required: true
+        passing: positional
+        description: 書式
+    returns:
+      type: str
+      description: YAML の文字列
+    process: 1. `_build(yaml_format)` で作った `YAML` で `io.StringIO` へ `dump` し、その内容を返却する
+    unit_tests:
+      - name: test_dump_yaml_round_trip
+        case: 正常
+        summary: round-trip で読み込んだ値をそのまま書き込むと元の内容に戻る
+        condition: コメント・単一引用符・二重引用符・1 行のフロー形式のリストを持つ YAML を `YamlFormat(preserve_quotes=True)` で読み込んで書き込む
+        mock: なし
+        expected: 書き込んだ内容が元の内容と同じ
+      - name: test_dump_yaml_when_block_style
+        case: 正常
+        summary: 設定した字下げとブロック形式で書き込む
+        condition: '`{"rules": [{"rule": "a.md", "paths": ["x"]}]}` を `YamlFormat(typ="safe", indent=YamlIndent(mapping=2, sequence=4, offset=2), block_style=True)` で書き込む'
+        mock: なし
+        expected: '書き込んだ文字列が `"rules:\n  - paths:\n      - x\n    rule: a.md\n"`（`typ="safe"` はキーを並べ替え、リストの記号はキーの位置に `offset` を加えた字下げになる）'
+  - name: _build
+    title: YAML の作成
+    container: shared/ruamel_yaml.py
+    usecase: 共通
+    summary: 書式の設定の `ruamel.yaml.YAML` を作る。呼ぶたびに作る（`YAML` はスレッドをまたいで共有しない）
+    kind: 関数
+    scope: internal
+    args:
+      - name: yaml_format
+        type: YamlFormat
+        required: true
+        passing: positional
+        description: 書式
+    returns:
+      type: ruamel.yaml.YAML
+      description: 設定した `YAML`
+    process: 1. `YAML(typ=yaml_format.typ)` を作り、`width`・`indent` が `None` でなければ設定し、`preserve_quotes` を設定し、`block_style` が真なら `default_flow_style = False` を設定して返却する
+  - name: guess_indent
+    title: 字下げの推定
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    summary: YAML の文字列の字下げとリストの記号の字下げを推定する
+    kind: 関数
+    scope: public
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: YAML の文字列
+    returns:
+      type: tuple[int | None, int | None]
+      description: 字下げ（`ind`）とリストの記号の字下げ（`bsi`）。推定できないものは `None`
+    process: 1. `ruamel.yaml.util.load_yaml_guess_indent(text)` の 2 番目と 3 番目の値を返却する。`YAMLError` はそのまま送出する
+    exceptions:
+      - name: ruamel.yaml.error.YAMLError
+        condition: YAML として解析できない
+        message: ruamel.yaml のメッセージ
+    unit_tests:
+      - name: test_guess_indent
+        case: 正常
+        summary: 字下げを推定する
+        condition: '`rules:\n  - rule: a.md\n    paths: [x]\n`'
+        mock: なし
+        expected: '`(4, 2)`'
+  - name: set_flow_style
+    title: フロー形式にする
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    summary: リストを 1 行のフロー形式（`[a, b]`）で書き込むようにする
+    kind: 関数
+    scope: public
+    args:
+      - name: node
+        type: CommentedSeq
+        required: true
+        passing: positional
+        description: 書式を変えるリスト
+    process: 1. `node.fa.set_flow_style()` を呼ぶ
+    unit_tests:
+      - name: test_set_flow_style
+        case: 正常
+        summary: 1 行のフロー形式で書き込む
+        condition: '`CommentedSeq(["a", "b"])` に呼んでから `{"k": ...}` を round-trip で書き込む'
+        mock: なし
+        expected: '`k: [a, b]`'
+  - name: set_block_style
+    title: ブロック形式にする
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    summary: リストをブロック形式（`- a` の行）で書き込むようにする
+    kind: 関数
+    scope: public
+    args:
+      - name: node
+        type: CommentedSeq
+        required: true
+        passing: positional
+        description: 書式を変えるリスト
+    process: 1. `node.fa.set_block_style()` を呼ぶ
+    unit_tests:
+      - name: test_set_block_style
+        case: 正常
+        summary: フロー形式で読み込んだリストをブロック形式で書き込む
+        condition: '`k: []` を round-trip で読み込み、`k` のリストに呼んで `a` を追加して書き込む'
+        mock: なし
+        expected: '`k:` の次の行が `- a`'
+  - name: key_line
+    title: キーの行
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    summary: round-trip で読み込んだマップのキーの行番号を返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: mapping
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: round-trip で読み込んだマップ
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: キー
+    returns:
+      type: int
+      description: キーの行番号（0 始まり）
+    process: 1. `mapping.lc.key(key)` の 1 番目の値を返却する
+    unit_tests:
+      - name: test_key_line
+        case: 正常
+        summary: キーの行番号を返却する
+        condition: '`# c\na: 1\nrules:\n  - x\n` を round-trip で読み込み、`rules` を引き渡す'
+        mock: なし
+        expected: '`2`'
+  - name: item_line
+    title: 要素の行
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    summary: round-trip で読み込んだリストの要素の行番号を返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: sequence
+        type: CommentedSeq
+        required: true
+        passing: positional
+        description: round-trip で読み込んだリスト
+      - name: index
+        type: int
+        required: true
+        passing: positional
+        description: 要素の位置
+    returns:
+      type: int
+      description: 要素の行番号（0 始まり）
+    process: 1. `sequence.lc.item(index)` の 1 番目の値を返却する
+    unit_tests:
+      - name: test_item_line
+        case: 正常
+        summary: 要素の行番号を返却する
+        condition: '`rules:\n  - a\n  # c\n  - b\n` を round-trip で読み込み、`rules` のリストと `1` を引き渡す'
+        mock: なし
+        expected: '`3`'
+  - name: insert_key
+    title: キーの挿入
+    container: shared/ruamel_yaml.py
+    usecase: 共通
+    summary: round-trip で読み込んだマップの指定した位置へキーと値を挿入する
+    kind: 関数
+    scope: public
+    args:
+      - name: mapping
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: round-trip で読み込んだマップ
+      - name: position
+        type: int
+        required: true
+        passing: positional
+        description: 挿入する位置（キーの並びの何番目か）
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: キー
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 値
+    process: 1. `mapping.insert(position, key, value)` を呼ぶ
+    unit_tests:
+      - name: test_insert_key
+        case: 正常
+        summary: 指定した位置へ挿入する
+        condition: '`a: 1\nc: 3\n` を round-trip で読み込み、位置 `1` へ `b`・`2` を挿入して書き込む'
+        mock: なし
+        expected: '`a: 1\nb: 2\nc: 3\n`'
+notes:
+  配置場所: |-
+    フックは標準ライブラリだけで動くため、このモジュールを import しない（`ruamel.yaml` は `server` の任意の依存）。
+    `features/index/check`・`features/index/edit`・`features/migrate`・`server` が使用し、`features` の機能どうしは import しないため `shared` に配置する。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `YamlFormat`・`YamlIndent`・`load_yaml`・`dump_yaml` | YAML・ruamel・round_trip・load・dump・indent | `features/index/edit/_yaml.round_trip_yaml`（round-trip の `YAML` を作るが、`load`・`dump` の型を決定できない）・各モジュールの `YAML(typ="safe").load` | 別途新規作成する。ruamel.yaml の `load`・`dump`・`indent` は型が `Any`・未知で、呼ぶたびに `reportAny`・`reportUnknownMemberType` になる。API の型は知識のため 1 回目から共通化し（規約『設計原則』の `dedup-01`）、`features` の機能どうしは import しないため `shared` に配置する。`round_trip_yaml` は `YamlFormat` を返却するように変える |
+    | `guess_indent`・`set_flow_style`・`set_block_style`・`key_line`・`item_line`・`insert_key` | guess_indent・flow_style・block_style・lc.key・lc.item・insert | `edit/service.py`・`edit/_yaml.py`・`migrate/service.py` が ruamel.yaml を直接呼ぶ箇所だけで、型の付いた関数は無い | 別途新規作成する。理由は `load_yaml` と同じ |
+    | `_FlowStyle`・`_LineCol`（実装で追加した非公開の型） | Protocol・fa・lc・Format・LineCol | ruamel.yaml の `Format`・`LineCol`（型注釈が無く、メソッドの戻り値が未知）・`clone.RunCommand`・`guidance.types.GuidedRule`（別の役割の Protocol） | 別途新規作成する。`node.fa.set_flow_style` のように属性を 2 階層たどると 1 階層目の未知の型で違反になるため、1 階層目をこの型へ `cast` する |
+
+    <!-- /table -->

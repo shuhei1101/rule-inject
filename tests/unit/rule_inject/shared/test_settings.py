@@ -9,7 +9,7 @@ import pytest
 
 from rule_inject.shared.errors import SettingsReadError
 from rule_inject.shared.settings import (
-    _matches_project,
+    _matches_project,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
     backup_dir,
     config_path,
     load_settings,

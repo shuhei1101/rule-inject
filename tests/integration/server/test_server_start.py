@@ -6,7 +6,11 @@ import signal
 import socket
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from tests.integration.server.conftest import CloneRepos, RunningServer
+
 
 TOOL_NAMES = [
     "check_indexes",
@@ -30,7 +34,7 @@ EXIT_TIMEOUT_SEC = 51
 
 
 def test_normal(
-    start_server: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
     config_text: Callable[..., str],
     addresses_listening: Callable[[int], set[str]],
 ) -> None:
@@ -54,7 +58,7 @@ def test_normal(
 
 
 def test_normal_when_stopped(
-    start_server: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
     config_text: Callable[..., str],
 ) -> None:
     """SIGTERM で待ち受けを閉じて終わる（正常系）。"""
@@ -70,13 +74,13 @@ def test_normal_when_stopped(
 
 
 def test_error_when_port_in_use(
-    start_server: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
     config_text: Callable[..., str],
 ) -> None:
     """ポートが使用中のとき、待ち受けに失敗し、理由を記載して終わる（異常系）。"""
     # 準備: テストがポート 0 で待ち受け、そのポートを `RULE_INJECT_PORT` に指定する
     with socket.create_server((HOST, 0)) as held:
-        port = int(held.getsockname()[1])
+        port = int(cast("tuple[str, int]", held.getsockname())[1])
         # 実行
         server = start_server(config_text, port=port, wait_ready=False)
         server.process.wait(timeout=EXIT_TIMEOUT_SEC)
@@ -87,7 +91,7 @@ def test_error_when_port_in_use(
 
 
 def test_error_when_settings_unreadable(
-    start_server: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
     config_path: Path,
 ) -> None:
     """設定ファイルが読めないとき、待ち受ける前に理由を記載して終わる（異常系）。"""
@@ -102,7 +106,7 @@ def test_error_when_settings_unreadable(
 
 
 def test_error_when_removed_key(
-    start_server: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
     config_path: Path,
 ) -> None:
     """`global.server_port` が残った設定ファイルでは待ち受けず、移し替えの案内を出して終わる（異常系）。"""
@@ -117,8 +121,8 @@ def test_error_when_removed_key(
 
 
 def test_error_when_prompt_unreadable(
-    start_clone_server: Callable[..., Any],
-    clone_repos: Any,
+    start_clone_server: Callable[..., RunningServer],
+    clone_repos: CloneRepos,
 ) -> None:
     """プロンプトファイルが読めないとき、待ち受ける前に場所と理由を記載して終わる（異常系）。"""
     # 準備

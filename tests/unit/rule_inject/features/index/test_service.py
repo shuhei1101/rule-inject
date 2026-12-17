@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -19,12 +18,12 @@ from rule_inject.features.index import (
     rule_locations,
 )
 from rule_inject.features.index.service import (
-    _argument_values,
-    _compile_pattern,
-    _glob_match,
-    _json_matches,
-    _match_args,
-    _match_pattern,
+    _argument_values,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _compile_pattern,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _glob_match,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _json_matches,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _match_args,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    _match_pattern,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 )
 from rule_inject.features.index.types import (
     ArgCondition,
@@ -231,7 +230,7 @@ def test_load_indexes_when_entry_disabled(
     assert not result.failures
 
 
-def test_match_path(make_entry: Callable[..., Any]) -> None:
+def test_match_path(make_entry: Callable[..., IndexEntry]) -> None:
     """該当するエントリを選ぶ（正常系）。"""
     # 準備
     entries = [
@@ -244,7 +243,7 @@ def test_match_path(make_entry: Callable[..., Any]) -> None:
     assert result == [MatchedRule(location="/r/py.md", blocking=True)]
 
 
-def test_match_path_when_excluded(make_entry: Callable[..., Any]) -> None:
+def test_match_path_when_excluded(make_entry: Callable[..., IndexEntry]) -> None:
     """除外するパスには照合しない（正常系）。"""
     # 準備
     entries = [make_entry("/r/py.md", paths=["**/*.py"], exclude=["**/tests/**"])]
@@ -254,7 +253,7 @@ def test_match_path_when_excluded(make_entry: Callable[..., Any]) -> None:
     assert result == []
 
 
-def test_match_path_when_duplicate(make_entry: Callable[..., Any]) -> None:
+def test_match_path_when_duplicate(make_entry: Callable[..., IndexEntry]) -> None:
     """同じルールのエントリを 1 件にまとめる（正常系）。"""
     # 準備
     entries = [
@@ -267,7 +266,7 @@ def test_match_path_when_duplicate(make_entry: Callable[..., Any]) -> None:
     assert result == [MatchedRule(location="/r/py.md", blocking=True)]
 
 
-def test_match_path_when_not_blocking(make_entry: Callable[..., Any]) -> None:
+def test_match_path_when_not_blocking(make_entry: Callable[..., IndexEntry]) -> None:
     """操作が `on` に無ければ止めない（正常系）。"""
     # 準備
     entries = [make_entry("/r/py.md", paths=["**/*.py"], on=["write"])]
@@ -289,7 +288,7 @@ def test_match_path_when_not_blocking(make_entry: Callable[..., Any]) -> None:
     ],
 )
 def test_match_path_when_regex(
-    make_entry: Callable[..., Any],
+    make_entry: Callable[..., IndexEntry],
     path: str,
     expected: list[MatchedRule],
 ) -> None:
@@ -309,7 +308,7 @@ def test_match_path_when_regex(
     assert result == expected
 
 
-def test_match_path_when_read_tool(make_entry: Callable[..., Any]) -> None:
+def test_match_path_when_read_tool(make_entry: Callable[..., IndexEntry]) -> None:
     """該当したエントリの `read_tool` を記載する（正常系）。"""
     # 準備
     tool_a = ReadTool(tool="mcp__a__get", args={"id": "a"}, optional_args={})
@@ -346,7 +345,7 @@ def test_merge_matched() -> None:
     ]
 
 
-def test_match_tool(make_entry: Callable[..., Any]) -> None:
+def test_match_tool(make_entry: Callable[..., IndexEntry]) -> None:
     """ツール名の glob に照合する（正常系）。"""
     # 準備
     entries = [make_entry("/r/create.md", tools=["mcp__*__create_*"])]
@@ -356,7 +355,7 @@ def test_match_tool(make_entry: Callable[..., Any]) -> None:
     assert result == [MatchedRule(location="/r/create.md", blocking=True)]
 
 
-def test_match_tool_when_not_matched(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_not_matched(make_entry: Callable[..., IndexEntry]) -> None:
     """該当しないツール名は空を返却する（正常系）。"""
     # 準備
     entries = [make_entry("/r/create.md", tools=["mcp__*__create_*"])]
@@ -366,7 +365,7 @@ def test_match_tool_when_not_matched(make_entry: Callable[..., Any]) -> None:
     assert result == []
 
 
-def test_match_tool_when_args_match(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_args_match(make_entry: Callable[..., IndexEntry]) -> None:
     """引数の条件が全て該当すれば照合する（正常系）。"""
     # 準備
     entries = [
@@ -383,7 +382,7 @@ def test_match_tool_when_args_match(make_entry: Callable[..., Any]) -> None:
     assert result == [MatchedRule(location="/r/search.md", blocking=True)]
 
 
-def test_match_tool_when_args_partly_unmatched(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_args_partly_unmatched(make_entry: Callable[..., IndexEntry]) -> None:
     """引数の条件が 1 つでも該当しなければ照合しない（正常系）。"""
     # 準備
     entries = [
@@ -450,7 +449,7 @@ def test_match_tool_when_exclude_args_key_absent(make_entry: Callable[..., Index
     assert result == [MatchedRule(location="/r/design.md", blocking=True)]
 
 
-def test_match_tool_when_regex_tool(make_entry: Callable[..., Any]) -> None:
+def test_match_tool_when_regex_tool(make_entry: Callable[..., IndexEntry]) -> None:
     """ツール名の正規表現に部分一致で照合する（正常系）。"""
     # 準備
     entries = [make_entry("/r/create.md", tools=["re:__create_"])]
@@ -460,7 +459,7 @@ def test_match_tool_when_regex_tool(make_entry: Callable[..., Any]) -> None:
     assert result == [MatchedRule(location="/r/create.md", blocking=True)]
 
 
-def test_match_read_by(make_entry: Callable[..., Any]) -> None:
+def test_match_read_by(make_entry: Callable[..., IndexEntry]) -> None:
     """`read_by` のツール名と引数に照合する（正常系）。"""
     # 準備
     entries = [
@@ -475,7 +474,7 @@ def test_match_read_by(make_entry: Callable[..., Any]) -> None:
     assert result == ["/r/doc.md"]
 
 
-def test_match_read_by_when_args_unmatched(make_entry: Callable[..., Any]) -> None:
+def test_match_read_by_when_args_unmatched(make_entry: Callable[..., IndexEntry]) -> None:
     """引数が該当しなければ照合しない（正常系）。"""
     # 準備
     entries = [
@@ -490,7 +489,7 @@ def test_match_read_by_when_args_unmatched(make_entry: Callable[..., Any]) -> No
     assert result == []
 
 
-def test_match_read_by_when_any_condition(make_entry: Callable[..., Any]) -> None:
+def test_match_read_by_when_any_condition(make_entry: Callable[..., IndexEntry]) -> None:
     """要素のどれか 1 つに該当すれば照合する（正常系）。"""
     # 準備
     entries = [
@@ -505,7 +504,7 @@ def test_match_read_by_when_any_condition(make_entry: Callable[..., Any]) -> Non
     assert result == ["/r/doc.md"]
 
 
-def test_match_read_by_when_guide_only(make_entry: Callable[..., Any]) -> None:
+def test_match_read_by_when_guide_only(make_entry: Callable[..., IndexEntry]) -> None:
     """案内の `tools` に該当するだけでは照合しない（正常系）。"""
     # 準備
     entries = [make_entry("/r/doc.md", tools=["mcp__*"])]
@@ -515,7 +514,7 @@ def test_match_read_by_when_guide_only(make_entry: Callable[..., Any]) -> None:
     assert result == []
 
 
-def test_match_read_by_when_duplicate(make_entry: Callable[..., Any]) -> None:
+def test_match_read_by_when_duplicate(make_entry: Callable[..., IndexEntry]) -> None:
     """同じルールのエントリを 1 件にまとめる（正常系）。"""
     # 準備
     read_by = [{"tools": ["mcp__docs__get_doc"]}]
@@ -535,7 +534,7 @@ SEARCH_ARGS: JsonObject = {
 }
 
 
-def test_match_read_tool(make_entry: Callable[..., Any]) -> None:
+def test_match_read_tool(make_entry: Callable[..., IndexEntry]) -> None:
     """ツール名と引数が一致する呼び出しに照合する（正常系）。"""
     # 準備
     read_tool = ReadTool(tool="mcp__docs__search_docs", args=SEARCH_ARGS, optional_args={})
@@ -568,7 +567,7 @@ def test_match_read_tool(make_entry: Callable[..., Any]) -> None:
     ],
 )
 def test_match_read_tool_when_args_unmatched(
-    make_entry: Callable[..., Any], tool_input: dict[str, Any]
+    make_entry: Callable[..., IndexEntry], tool_input: JsonObject
 ) -> None:
     """引数の値が違うか無ければ照合しない（正常系）。"""
     # 準備
@@ -580,7 +579,7 @@ def test_match_read_tool_when_args_unmatched(
     assert result == []
 
 
-def test_match_read_tool_when_array_contained(make_entry: Callable[..., Any]) -> None:
+def test_match_read_tool_when_array_contained(make_entry: Callable[..., IndexEntry]) -> None:
     """引数の配列が `args` の配列の要素を全て含むエントリだけに照合する（正常系）。"""
     # 準備
     entries = [
@@ -603,7 +602,7 @@ def test_match_read_tool_when_array_contained(make_entry: Callable[..., Any]) ->
     assert result == ["/r/python.md", "/r/typescript.md"]
 
 
-def test_match_read_tool_when_tool_unmatched(make_entry: Callable[..., Any]) -> None:
+def test_match_read_tool_when_tool_unmatched(make_entry: Callable[..., IndexEntry]) -> None:
     """ツール名が違えば照合しない（パターンとして読まない）（正常系）。"""
     # 準備
     read_tool = ReadTool(tool="mcp__docs__search_*", args={}, optional_args={})
@@ -623,7 +622,7 @@ def test_match_read_tool_when_tool_unmatched(make_entry: Callable[..., Any]) -> 
     ],
 )
 def test_match_read_tool_when_scalar_not_string(
-    make_entry: Callable[..., Any], tool_input: dict[str, Any], expected: list[str]
+    make_entry: Callable[..., IndexEntry], tool_input: JsonObject, expected: list[str]
 ) -> None:
     """真偽値と数値・文字列を区別する（正常系）。"""
     # 準備
@@ -637,7 +636,7 @@ def test_match_read_tool_when_scalar_not_string(
     assert result == expected
 
 
-def test_match_read_tool_when_without_args(make_entry: Callable[..., Any]) -> None:
+def test_match_read_tool_when_without_args(make_entry: Callable[..., IndexEntry]) -> None:
     """`args` の無い `read_tool` はツール名だけで照合する（正常系）。"""
     # 準備
     read_tool = ReadTool(tool="mcp__docs__search_docs", args={}, optional_args={})
@@ -656,7 +655,7 @@ def test_match_read_tool_when_without_args(make_entry: Callable[..., Any]) -> No
     ],
 )
 def test_match_read_tool_when_optional_args(
-    make_entry: Callable[..., Any], tool_input: dict[str, Any]
+    make_entry: Callable[..., IndexEntry], tool_input: JsonObject
 ) -> None:
     """`optional_args` は省いても違う値でも照合する（正常系）。"""
     # 準備
@@ -672,7 +671,7 @@ def test_match_read_tool_when_optional_args(
     assert result == ["/r/doc.md"]
 
 
-def test_match_read_tool_when_duplicate(make_entry: Callable[..., Any]) -> None:
+def test_match_read_tool_when_duplicate(make_entry: Callable[..., IndexEntry]) -> None:
     """同じルールのエントリを 1 件にまとめる（正常系）。"""
     # 準備
     read_tool = ReadTool(tool="mcp__docs__search_docs", args={}, optional_args={})
@@ -695,7 +694,7 @@ def test_match_read_tool_when_duplicate(make_entry: Callable[..., Any]) -> None:
         pytest.param({"a": [1, {"b": True, "d": 3}], "c": 2}, False, id="object_key_added"),
     ],
 )
-def test_json_matches(*, actual: Any, expected: bool) -> None:
+def test_json_matches(*, actual: JsonValue, expected: bool) -> None:
     """型を区別して入れ子まで照合する（正常系）。"""
     # 準備
     written: JsonValue = {"a": [1, {"b": True}], "c": 2}
@@ -715,7 +714,9 @@ def test_json_matches(*, actual: Any, expected: bool) -> None:
         pytest.param([], "a", False, id="actual_not_array"),
     ],
 )
-def test_json_matches_when_array_contained(*, written: Any, actual: Any, expected: bool) -> None:
+def test_json_matches_when_array_contained(
+    *, written: JsonValue, actual: JsonValue, expected: bool
+) -> None:
     """配列は要素を全て含むかで照合する（正常系）。"""
     # 実行
     result = _json_matches(written, actual)
@@ -723,7 +724,7 @@ def test_json_matches_when_array_contained(*, written: Any, actual: Any, expecte
     assert result is expected
 
 
-def test_rule_locations(make_entry: Callable[..., Any]) -> None:
+def test_rule_locations(make_entry: Callable[..., IndexEntry]) -> None:
     """重なりを落とした集合を返却する（正常系）。"""
     # 準備
     entries = [
@@ -883,7 +884,7 @@ def test_match_args_when_empty() -> None:
     assert result is True
 
 
-def test_match_args_when_tree(index_conditions: Callable[..., Any]) -> None:
+def test_match_args_when_tree(index_conditions: Callable[..., tuple[ArgCondition, ...]]) -> None:
     """入れ子の and・or の中の条件の値に該当する（正常系）。"""
     # 準備
     conditions = index_conditions({"filter[tags]": ["python"]})
@@ -901,7 +902,9 @@ def test_match_args_when_tree(index_conditions: Callable[..., Any]) -> None:
     assert result is True
 
 
-def test_match_args_when_tree_negated_only(index_conditions: Callable[..., Any]) -> None:
+def test_match_args_when_tree_negated_only(
+    index_conditions: Callable[..., tuple[ArgCondition, ...]],
+) -> None:
     """条件の木の否定の中にだけある値には照合しない（正常系）。"""
     # 準備
     conditions = index_conditions({"filter[tags]": ["python"]})
@@ -1081,7 +1084,7 @@ def test_entry_revs_when_unparsable() -> None:
         entry_revs(text)
 
 
-def test_entry_matches_path(make_entry: Callable[..., Any]) -> None:
+def test_entry_matches_path(make_entry: Callable[..., IndexEntry]) -> None:
     """該当するパスと除外するパスを見分ける（正常系）。"""
     from rule_inject.features.index.service import entry_matches_path
 
@@ -1118,7 +1121,7 @@ def test_match_arg_pattern(*, source: str, value: str, expected: bool) -> None:
 
 def test_tree_values_when_nested() -> None:
     """入れ子の and・or の中の条件も取り出す（正常系）。"""
-    from rule_inject.features.index.service import _tree_values
+    from rule_inject.features.index.service import _tree_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     node: JsonValue = {
@@ -1140,7 +1143,7 @@ def test_tree_values_when_nested() -> None:
 
 def test_tree_values_when_negated() -> None:
     """not の中と否定の op の条件は取らない（正常系）。"""
-    from rule_inject.features.index.service import _tree_values
+    from rule_inject.features.index.service import _tree_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     node: JsonValue = {
@@ -1166,9 +1169,9 @@ def test_tree_values_when_negated() -> None:
         pytest.param({"and": "x"}, id="group_not_array"),
     ],
 )
-def test_tree_values_when_not_tree(node: Any) -> None:
+def test_tree_values_when_not_tree(node: JsonValue) -> None:
     """条件の木として読めない値からは取らない（正常系）。"""
-    from rule_inject.features.index.service import _tree_values
+    from rule_inject.features.index.service import _tree_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _tree_values(node, "tags")
@@ -1203,7 +1206,7 @@ def test_read_index_text_when_exclude_args() -> None:
 
 def test_excluded_by_args_when_empty() -> None:
     """条件が空なら除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _excluded_by_args([], {"source": "workspace-1"})
@@ -1215,7 +1218,7 @@ def test_excluded_by_args_when_all_elements_match(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """配列の全ての要素がヒットすれば除外する（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"source": ["workspace-*"]})
@@ -1230,7 +1233,7 @@ def test_excluded_by_args_when_some_element_unmatched(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """ヒットしない要素を含む配列は除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"source": ["workspace-*"]})
@@ -1245,7 +1248,7 @@ def test_excluded_by_args_when_any_condition_matches(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """条件のどれか 1 つで除外する（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"source": ["workspace-*"], "id": ["tmp-*"]})
@@ -1274,7 +1277,7 @@ def test_excluded_by_args_when_no_values(
     tool_input: JsonObject,
 ) -> None:
     """値が無いキー・オブジェクトの値・否定の中だけの値では除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions(args)
@@ -1298,7 +1301,7 @@ def test_excluded_by_args_when_tree_values(
     expected: bool,
 ) -> None:
     """条件の木の values は全ての要素がヒットすれば除外する（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"filter[tags]": ["python"]})
@@ -1313,7 +1316,7 @@ def test_excluded_by_args_when_element_without_key(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """配列の要素の一部にキーが無ければ除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"docs.source": ["mindstella-*"]})
@@ -1328,7 +1331,7 @@ def test_excluded_by_args_when_tree_or_other_field(
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
 ) -> None:
     """条件の木の or に別の field の枝があれば除外しない（正常系）。"""
-    from rule_inject.features.index.service import _excluded_by_args
+    from rule_inject.features.index.service import _excluded_by_args  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     conditions = index_conditions({"filter[tags]": ["draft"]})
@@ -1348,7 +1351,7 @@ def test_excluded_by_args_when_tree_or_other_field(
 
 def test_exclusion_values_when_values() -> None:
     """全ての要素をたどれれば値を返却する（正常系）。"""
-    from rule_inject.features.index.service import _exclusion_values
+    from rule_inject.features.index.service import _exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     tool_input: JsonObject = {"docs": [{"source": "a"}, {"source": 1}]}
@@ -1370,7 +1373,7 @@ def test_exclusion_values_when_values() -> None:
 )
 def test_exclusion_values_when_untraceable(tool_input: JsonObject) -> None:
     """たどれない値があれば None を返却する（正常系）。"""
-    from rule_inject.features.index.service import _exclusion_values
+    from rule_inject.features.index.service import _exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _exclusion_values(tool_input, "docs.source", None)
@@ -1391,7 +1394,7 @@ def test_exclusion_values_when_untraceable(tool_input: JsonObject) -> None:
 )
 def test_exclusion_values_when_tree(tool_input: JsonObject, expected: list[str] | None) -> None:
     """条件の木の値を取り出し、木が field で絞らなければ None を返却する（正常系）。"""
-    from rule_inject.features.index.service import _exclusion_values
+    from rule_inject.features.index.service import _exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _exclusion_values(tool_input, "filter", "tags")
@@ -1401,7 +1404,7 @@ def test_exclusion_values_when_tree(tool_input: JsonObject, expected: list[str] 
 
 def test_tree_exclusion_values_when_and() -> None:
     """and の中の field の違う子は無視する（正常系）。"""
-    from rule_inject.features.index.service import _tree_exclusion_values
+    from rule_inject.features.index.service import _tree_exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 準備
     node: JsonValue = {
@@ -1434,7 +1437,7 @@ def test_tree_exclusion_values_when_and() -> None:
 )
 def test_tree_exclusion_values_when_or(node: JsonValue, expected: list[JsonValue] | None) -> None:
     """or は全ての枝が field で絞るときだけ値を返却する（正常系）。"""
-    from rule_inject.features.index.service import _tree_exclusion_values
+    from rule_inject.features.index.service import _tree_exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _tree_exclusion_values(node, "tags")
@@ -1453,7 +1456,7 @@ def test_tree_exclusion_values_when_or(node: JsonValue, expected: list[JsonValue
 )
 def test_tree_exclusion_values_when_unconstrained(node: JsonValue) -> None:
     """field で絞らない木は None を返却する（正常系）。"""
-    from rule_inject.features.index.service import _tree_exclusion_values
+    from rule_inject.features.index.service import _tree_exclusion_values  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
 
     # 実行
     result = _tree_exclusion_values(node, "tags")

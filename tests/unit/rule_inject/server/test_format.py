@@ -4,17 +4,22 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel
 
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
 
-def _json_or_none(text: str) -> Any:
+    from rule_inject.server.types import ListRulesResult, RuleEntry
+
+
+def _json_or_none(text: str) -> JsonTree | None:
     """text が JSON ならその値を、JSON でなければ None を返却する。"""
     try:
-        return json.loads(text)
+        return cast("JsonTree", json.loads(text))
     except ValueError:
         return None
 
@@ -26,7 +31,7 @@ def _text_of(response: CallToolResult) -> str:
     return content.text
 
 
-def _entry(position: int, rule: str = "/r/a.md", paths: list[str] | None = None) -> Any:
+def _entry(position: int, rule: str = "/r/a.md", paths: list[str] | None = None) -> RuleEntry:
     """有効なエントリを 1 件作る。"""
     from rule_inject.server.types import RuleEntry
 
@@ -45,7 +50,7 @@ def _entry(position: int, rule: str = "/r/a.md", paths: list[str] | None = None)
     )
 
 
-def _list_result(entries: list[Any]) -> Any:
+def _list_result(entries: list[RuleEntry]) -> ListRulesResult:
     """エントリだけを持つ一覧の応答を作る。"""
     from rule_inject.server.types import ListRulesResult
 
@@ -75,7 +80,12 @@ def test_respond(
 ) -> None:
     """形式ごとに structuredContent の有無を切り替える（正常系）。"""
     from rule_inject.server._format import respond
-    from rule_inject.server.types import CheckIndexesResult, IndexReport, UnmatchedScanReport
+    from rule_inject.server.types import (
+        CheckIndexesResult,
+        IndexReport,
+        UnmatchedScanReport,
+        ViolationReport,
+    )
 
     # 準備
     result = CheckIndexesResult(
@@ -91,7 +101,9 @@ def test_respond(
                 index="/p/rules.yaml",
                 origin="project",
                 hook_error=None,
-                violations=[{"location": "rules[0].paths", "reason": "[] should be non-empty"}],
+                violations=[
+                    ViolationReport(location="rules[0].paths", reason="[] should be non-empty")
+                ],
                 missing_rules=[],
                 skipped_entries=[],
                 unmatched_paths=[],
@@ -102,8 +114,8 @@ def test_respond(
     response = respond(result, format_)
     # 検証
     text = _text_of(response)
-    assert (response.structured_content is not None) is has_structured
-    assert response.structured_content == _json_or_none(text)
+    assert (cast("object", response.structured_content) is not None) is has_structured
+    assert cast("JsonTree", response.structured_content) == _json_or_none(text)
     assert ("|" in text) is has_table
 
 

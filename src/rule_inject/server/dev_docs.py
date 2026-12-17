@@ -7,6 +7,7 @@ import json
 from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
+from typing import cast
 
 import httpx2
 from mcp import ClientSession
@@ -61,7 +62,7 @@ def _parse_tags(url: str, project_dir: str, result: CallToolResult | None) -> Us
     if result is not None and result.is_error:
         return _skipped(f"{url} が {SEARCH_DOCS_TOOL} のエラーを返却した: {text}")
     try:
-        body: JsonValue = json.loads(text)
+        body = cast("JsonValue", json.loads(text))
     except ValueError:
         body = None
     total = body.get("total_count") if isinstance(body, dict) else None

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -14,11 +14,19 @@ from rule_inject.hooks.record_read import record_read
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.prompts import load_hook_prompt
 
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
+    from rule_inject.shared.json_types import JsonValue
+
+
 # 本文が `test` のルールの本文のハッシュ
 HASH_TEST = "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 
 
-def _read_response(start_line: Any, num_lines: Any, total_lines: Any) -> dict[str, Any]:
+def _read_response(
+    start_line: JsonValue, num_lines: JsonValue, total_lines: JsonValue
+) -> JsonObject:
     """Read の `tool_response`（`file` に読んだ範囲を持つ）を作る。"""
     return {
         "type": "text",
@@ -47,11 +55,11 @@ def rule_env(
 
 def test_record_read_when_read_tool(
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """Read で読んだルールを記録する（正常系）。"""
     # 準備
@@ -77,11 +85,11 @@ def test_record_read_when_read_tool(
 def test_record_read_when_bash(
     tmp_path: Path,
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """cat で読んだルールを記録する（正常系）。"""
     # 準備
@@ -106,7 +114,7 @@ def test_record_read_when_bash(
 def test_record_read_when_not_rule(
     tmp_path: Path,
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -130,7 +138,7 @@ def test_record_read_when_not_rule(
 
 def test_record_read_when_unwritable(
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     unwritable: Callable[[Path, int], Path],
 ) -> None:
@@ -149,7 +157,7 @@ def test_record_read_when_unwritable(
     result = record_read(payload, env)
     # 検証
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert str(rule) in context
     assert "PermissionError" in context
 
@@ -159,11 +167,11 @@ def test_record_read_when_mcp_tool(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """`read_by` に該当した MCP のツールの呼び出しでルールを記録する（正常系）。"""
     # 準備
@@ -188,7 +196,7 @@ def test_record_read_when_read_by_not_matched(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -210,7 +218,7 @@ def test_record_read_when_rule_is_url(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     log_folder: Path,
     session_id: str,
@@ -236,11 +244,11 @@ def test_record_read_when_rule_is_url(
 
 def test_record_read_when_history_unwritable(
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_daily_log: Callable[[], list[dict[str, Any]]],
+    read_daily_log: Callable[[], list[JsonTree]],
 ) -> None:
     """履歴に書き込めないとき既読を残して理由を返却する（正常系）。"""
     # 準備
@@ -257,7 +265,7 @@ def test_record_read_when_history_unwritable(
     # 検証
     assert read_lines(state_dir / f"{session_id}.txt") == [f"{rule}\t{HASH_TEST}"]
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert str(rule) in context
     assert "IsADirectoryError" in context
     log = read_daily_log()
@@ -267,7 +275,7 @@ def test_record_read_when_history_unwritable(
 
 def test_record_read_when_read_partially(
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -306,11 +314,11 @@ def test_record_read_when_mcp_document(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """MCP のツールの結果の全文の文書だけを記録する（正常系）。"""
     # 準備
@@ -350,7 +358,7 @@ def test_record_read_when_mcp_document_without_read_by(
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -375,7 +383,7 @@ def test_record_read_when_mcp_document_without_read_by(
 
 def test_record_read_when_mcp_document_is_url(
     rule_env: tuple[dict[str, str], Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -401,7 +409,7 @@ def test_record_read_when_rule_unreadable(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     index_text: Callable[..., str],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     log_folder: Path,
     session_id: str,
@@ -426,9 +434,9 @@ def test_record_read_when_settings_unreadable(
     session_id: str,
     rule_file: Callable[..., Path],
     unreadable_env: Callable[[str], dict[str, str]],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     default_log_folder: Path,
-    read_default_log: Callable[[], list[dict[str, Any]]],
+    read_default_log: Callable[[], list[JsonTree]],
 ) -> None:
     """設定ファイルが読めないときは記録せずに通知する（正常系）。"""
     # 準備
@@ -444,7 +452,7 @@ def test_record_read_when_settings_unreadable(
     result = record_read(payload, env)
     # 検証
     assert result is not None
-    context = result["hookSpecificOutput"]["additionalContext"]
+    context = result["hookSpecificOutput"].get("additionalContext", "")
     assert load_hook_prompt(SETTINGS_FAILURE_SUMMARY) in context
     assert env["RULE_INJECT_CONFIG"] in context
     assert str(default_log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
@@ -468,11 +476,11 @@ def test_record_read_when_read_tool_call(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],
-    read_history: Callable[[], list[dict[str, Any]]],
+    read_history: Callable[[], list[JsonTree]],
 ) -> None:
     """`read_tool` に一致する呼び出しは、全文でない文書の結果でも記録する（正常系）。"""
     # 準備
@@ -505,7 +513,7 @@ def test_record_read_when_read_tool_call_unmatched(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
 ) -> None:
@@ -534,7 +542,7 @@ def test_record_read_when_read_tool_call_and_document(
     settings_env: Callable[..., dict[str, str]],
     make_index: Callable[..., Path],
     rule_file: Callable[..., Path],
-    hook_payload: Callable[..., dict[str, Any]],
+    hook_payload: Callable[..., JsonObject],
     state_dir: Path,
     session_id: str,
     read_lines: Callable[[Path], list[str]],

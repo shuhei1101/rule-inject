@@ -4,17 +4,22 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from ruamel.yaml import YAML
 
 from rule_inject.shared.errors import PromptLoadError
 from rule_inject.shared.prompts import (
     HOOK_PROMPTS_DIR,
     PLUGIN_ROOT,
-    _parse_prompt,
+    _parse_prompt,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
     load_hook_prompt,
 )
+from rule_inject.shared.ruamel_yaml import YamlFormat, load_yaml
+
+if TYPE_CHECKING:
+    from tests.json_tree import JsonTree
+
 
 # 部品 1 つの本文が `{text}` で、`when` が `{when}` のプロンプトファイル
 PART_PROMPT = "lang: ja\nparts:\n  - id: a\n{when}    texts:\n      - lang: ja\n        text: |-\n          {text}\n"
@@ -126,12 +131,18 @@ def test_hook_prompts_render() -> None:
     """配布するフックのプロンプトファイルを全て描画できる（正常系）。"""
     # 準備
     files = sorted((PLUGIN_ROOT / HOOK_PROMPTS_DIR).glob("*.yaml"))
-    yaml = YAML(typ="safe")
     # 実行・検証
     assert files
     for path in files:
-        variables = yaml.load(path.read_text(encoding="utf-8")).get("vars") or {}
-        values = {name: spec.get("example", "") for name, spec in variables.items()}
+        document = cast(
+            "JsonTree", load_yaml(path.read_text(encoding="utf-8"), YamlFormat(typ="safe"))
+        )
+        variables = document.get("vars")
+        values = (
+            {name: str(spec.get("example", "")) for name, spec in variables.items()}
+            if variables
+            else {}
+        )
         load_hook_prompt(path.stem, values)
 
 

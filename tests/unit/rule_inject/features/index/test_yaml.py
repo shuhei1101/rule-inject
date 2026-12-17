@@ -358,7 +358,7 @@ def test_parse_index_when_every_entry_key() -> None:
     assert tuple(entry) == ENTRY_KEYS
     assert set(RawEntry.__annotations__) == set(ENTRY_KEYS)
     assert RawEntry.__required_keys__ == frozenset({"rule"})
-    assert tuple(entry["read_by"][0]) == READ_BY_KEYS
+    assert tuple(entry.get("read_by", [])[0]) == READ_BY_KEYS
     assert set(RawReadBy.__annotations__) == set(READ_BY_KEYS)
-    assert tuple(entry["read_tool"]) == READ_TOOL_KEYS
+    assert tuple(entry.get("read_tool", {})) == READ_TOOL_KEYS
     assert set(RawReadTool.__annotations__) == set(READ_TOOL_KEYS)

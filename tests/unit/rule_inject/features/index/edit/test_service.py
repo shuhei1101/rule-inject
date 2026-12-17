@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.features.index._yaml import parse_index
+
+if TYPE_CHECKING:
+    from rule_inject.features.index.edit.types import EditResult, IndexLocks
+    from rule_inject.shared.json_types import JsonObject
+
 
 INDEX_TEXT = (
     "# ルールの索引\n"
@@ -39,11 +44,11 @@ DELETE_TEXT = (
     "default_on: [write]\n"
 )
 
-CheckSpy = tuple[Callable[..., tuple[str, ...]], list[tuple[Any, ...]]]
+CheckSpy = tuple[Callable[..., tuple[str, ...]], list[tuple[object, ...]]]
 
 
 @pytest.fixture
-def locks() -> Any:
+def locks() -> IndexLocks:
     """索引ごとのロック。"""
     from rule_inject.features.index.edit import IndexLocks
 
@@ -56,9 +61,9 @@ def make_check() -> Callable[..., CheckSpy]:
 
     def _make(lines: Sequence[str] = ()) -> CheckSpy:
         """lines を返却し、呼ばれた引数を calls に記録する関数と calls を返却する。"""
-        calls: list[tuple[Any, ...]] = []
+        calls: list[tuple[object, ...]] = []
 
-        def _check(*args: Any) -> tuple[str, ...]:
+        def _check(*args: object) -> tuple[str, ...]:
             """引数を記録して lines を返却する。"""
             calls.append(args)
             return tuple(lines)
@@ -69,20 +74,20 @@ def make_check() -> Callable[..., CheckSpy]:
 
 
 @pytest.fixture
-def write(locks: Any) -> Callable[..., Any]:
+def write(locks: IndexLocks) -> Callable[..., EditResult]:
     """`write_entry` を、使用しない引数を既定にして呼ぶ関数。"""
     from rule_inject.features.index.edit import write_entry
 
     def _write(
         index: Path,
-        entry: dict[str, Any],
+        entry: JsonObject,
         check: Callable[..., tuple[str, ...]],
         *,
         position: int | None = None,
         expected_rev: str | None = None,
         remove_keys: Sequence[str] = (),
         dry_run: bool = False,
-    ) -> Any:
+    ) -> EditResult:
         """索引にエントリを書き込む。"""
         return write_entry(
             str(index),
@@ -101,7 +106,7 @@ def write(locks: Any) -> Callable[..., Any]:
 def test_write_entry_when_new(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """末尾に新規作成し、他の行を変えない（正常系）。"""
     from rule_inject.features.index import read_index
@@ -134,7 +139,7 @@ def test_write_entry_when_new(
 def test_write_entry_when_no_rules(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
     text: str,
 ) -> None:
     """`rules` が無いか値が空の索引では `rules` をブロックのリストにする（正常系）。"""
@@ -153,7 +158,7 @@ def test_write_entry_when_no_rules(
 def test_write_entry_when_update(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """引き渡したキーだけを書き換え、`remove_keys` を削除する（正常系）。"""
     from rule_inject.features.index import entry_revs
@@ -185,7 +190,7 @@ def test_write_entry_when_update(
 def test_write_entry_when_name_added(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """既にあるエントリに `name` を最後のキーの後ろへ記載する（正常系）。"""
     from rule_inject.features.index import entry_revs
@@ -203,7 +208,7 @@ def test_write_entry_when_name_added(
 def test_write_entry_when_dry_run(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """`dry_run` は差分だけを返却して書き換えない（正常系）。"""
     # 準備
@@ -221,7 +226,7 @@ def test_write_entry_when_dry_run(
 def test_write_entry_when_rev_mismatch(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """バージョンが合わなければ書き込まない（異常系）。"""
     from rule_inject.features.index import entry_revs
@@ -241,7 +246,7 @@ def test_write_entry_when_rev_mismatch(
 def test_write_entry_when_position_missing(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """無い位置へは書き込まない（異常系）。"""
     from rule_inject.shared.errors import IndexEditError
@@ -265,7 +270,7 @@ def test_write_entry_when_position_missing(
 def test_write_entry_when_unparsable(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
     text: str,
 ) -> None:
     """YAML として読めない索引には書き込まない（異常系）。"""
@@ -284,7 +289,7 @@ def test_write_entry_when_unparsable(
 def test_write_entry_when_check_fails(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """新しい問題が出るときは書き込まない（異常系）。"""
     from rule_inject.features.index import entry_revs
@@ -300,7 +305,7 @@ def test_write_entry_when_check_fails(
     assert "rules[2].paths: 空のリスト" in raised.value.reason
     assert "rules[2].on: 空のリスト" in raised.value.reason
     assert index.read_bytes() == before
-    index_path, before_text, after_text, changed_rev = calls[0]
+    index_path, before_text, after_text, changed_rev = cast("tuple[str, str, str, str]", calls[0])
     assert index_path == str(index)
     assert before_text == INDEX_TEXT
     assert changed_rev == entry_revs(after_text)[2]
@@ -317,7 +322,7 @@ def test_write_entry_when_check_fails(
 def test_write_entry_when_scalar_notation(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
     text: str,
 ) -> None:
     """記法によらず一覧のバージョンで書き換えられる（正常系）。"""
@@ -338,7 +343,7 @@ def test_write_entry_when_scalar_notation(
 def test_write_entry_when_hook_unreadable(
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
 ) -> None:
     """フックが読めない索引のエントリは書き換えない（異常系）。"""
     from rule_inject.shared.errors import IndexEditError
@@ -402,7 +407,7 @@ def test_write_entry_when_indent_and_newline(
     *,
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
     text: str,
     update: bool,
     expected: str,
@@ -439,9 +444,9 @@ def test_write_entry_when_layout_not_kept(
     *,
     make_index: Callable[..., Path],
     make_check: Callable[..., CheckSpy],
-    write: Callable[..., Any],
+    write: Callable[..., EditResult],
     position: int | None,
-    entry: dict[str, Any],
+    entry: dict[str, object],
     dry_run: bool,
 ) -> None:
     """対象のエントリの外の行が変わる書き込みは断る（異常系）。"""
@@ -518,7 +523,7 @@ def test_write_entry_when_layout_not_kept(
 )
 def test_delete_entry(
     make_index: Callable[..., Path],
-    locks: Any,
+    locks: IndexLocks,
     position: int,
     rule: str,
     expected: str,
@@ -542,7 +547,7 @@ def test_delete_entry(
     assert len(parse_index(after)[1]) == 2
 
 
-def test_delete_entry_when_only_entry(make_index: Callable[..., Path], locks: Any) -> None:
+def test_delete_entry_when_only_entry(make_index: Callable[..., Path], locks: IndexLocks) -> None:
     """唯一のエントリを削除すると `rules:` だけが残る（正常系）。"""
     from rule_inject.features.index import entry_revs
     from rule_inject.features.index.edit import delete_entry
@@ -559,7 +564,7 @@ def test_delete_entry_when_only_entry(make_index: Callable[..., Path], locks: An
     assert parse_index(after)[1] == []
 
 
-def test_delete_entry_when_rev_mismatch(make_index: Callable[..., Path], locks: Any) -> None:
+def test_delete_entry_when_rev_mismatch(make_index: Callable[..., Path], locks: IndexLocks) -> None:
     """バージョンが合わなければ削除しない（異常系）。"""
     from rule_inject.features.index.edit import delete_entry
     from rule_inject.shared.errors import IndexEditError
@@ -584,7 +589,7 @@ def test_delete_entry_when_rev_mismatch(make_index: Callable[..., Path], locks: 
 )
 def test_delete_entry_when_hook_unreadable(
     make_index: Callable[..., Path],
-    locks: Any,
+    locks: IndexLocks,
     text: str,
     line: str,
 ) -> None:
@@ -603,7 +608,7 @@ def test_delete_entry_when_hook_unreadable(
     assert index.read_text(encoding="utf-8") == text
 
 
-def test_delete_entry_when_crlf(make_index: Callable[..., Path], locks: Any) -> None:
+def test_delete_entry_when_crlf(make_index: Callable[..., Path], locks: IndexLocks) -> None:
     """CRLF の索引の改行を保って削除する（正常系）。"""
     from rule_inject.features.index import entry_revs
     from rule_inject.features.index.edit import delete_entry

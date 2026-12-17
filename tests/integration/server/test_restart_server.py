@@ -6,7 +6,13 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from mcp.types import CallToolResult
+    from tests.integration.server.conftest import FakeDevDocs, RunningServer
+    from tests.json_tree import JsonTree
+
 
 # 偽の project-index が応答を返却するまでの秒数（check_indexes を処理中のままにする時間）
 SLOW_DEV_DOCS_SEC = 10
@@ -15,12 +21,12 @@ CALL_START_SEC = 1
 
 
 def _slow_server(
-    start_server: Callable[..., Any],
-    start_fake_dev_docs: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
+    start_fake_dev_docs: Callable[..., FakeDevDocs],
     make_index: Callable[..., Path],
     config_text: Callable[..., str],
     project_dir: Path,
-) -> Any:
+) -> RunningServer:
     """タグのパターンを持つ索引と、応答の遅い偽の project-index を指した設定ファイルで、サーバーを起動する。"""
     fake = start_fake_dev_docs(
         {"total_count": 1, "groups": [{"value": "python", "count": 1}]}, delay=SLOW_DEV_DOCS_SEC
@@ -35,30 +41,30 @@ def _slow_server(
 
 
 def _call_in_background(
-    server: Any, name: str, **arguments: Any
-) -> tuple[threading.Thread, list[Any]]:
+    server: RunningServer, name: str, **arguments: object
+) -> tuple[threading.Thread, list[CallToolResult]]:
     """別の接続でツールを呼ぶスレッドを始め、スレッドと結果を入れるリストを返却する。"""
-    results: list[Any] = []
+    results: list[CallToolResult] = []
     thread = threading.Thread(target=lambda: results.append(server.call(name, **arguments)))
     thread.start()
     return thread, results
 
 
 def test_normal(
-    start_server: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
     config_text: Callable[..., str],
-    wait_restarted: Callable[..., dict[str, Any]],
+    wait_restarted: Callable[..., JsonTree],
 ) -> None:
     """応答を返却し、処理中の呼び出しの終わりを待ってから待ち受けを閉じ、同じプロセスで再起動する（正常系）。"""
     # 準備
     server = start_server(config_text)
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     # 実行
     result = server.call("restart_server")
     after = wait_restarted(server, before["started_at"])
     # 検証
-    assert result.structured_content["restarting"] is True
-    assert result.structured_content["pid"] == before["pid"]
+    assert cast("JsonTree", result.structured_content)["restarting"] is True
+    assert cast("JsonTree", result.structured_content)["pid"] == before["pid"]
     assert after["pid"] == before["pid"]
     assert after["port"] == before["port"]
     assert after["started_at"] > before["started_at"]
@@ -66,17 +72,17 @@ def test_normal(
 
 
 def test_normal_when_call_in_flight(
-    start_server: Callable[..., Any],
-    start_fake_dev_docs: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
+    start_fake_dev_docs: Callable[..., FakeDevDocs],
     make_index: Callable[..., Path],
     config_text: Callable[..., str],
     project_dir: Path,
-    wait_restarted: Callable[..., dict[str, Any]],
+    wait_restarted: Callable[..., JsonTree],
 ) -> None:
     """処理中の呼び出しの応答を返却し終えてから待ち受けを閉じる（正常系）。"""
     # 準備
     server = _slow_server(start_server, start_fake_dev_docs, make_index, config_text, project_dir)
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     thread, results = _call_in_background(
         server, "check_indexes", project_dir=str(project_dir), format="json"
     )
@@ -86,25 +92,25 @@ def test_normal_when_call_in_flight(
     thread.join()
     after = wait_restarted(server, before["started_at"])
     # 検証
-    assert restarted.structured_content["restarting"] is True
+    assert cast("JsonTree", restarted.structured_content)["restarting"] is True
     assert results[0].is_error is False
-    assert results[0].structured_content["tag_check"]["state"] == "checked"
+    assert cast("JsonTree", results[0].structured_content)["tag_check"]["state"] == "checked"
     assert after["started_at"] > before["started_at"]
 
 
 def test_error_when_restart_in_progress(
-    start_server: Callable[..., Any],
-    start_fake_dev_docs: Callable[..., Any],
+    start_server: Callable[..., RunningServer],
+    start_fake_dev_docs: Callable[..., FakeDevDocs],
     make_index: Callable[..., Path],
     config_text: Callable[..., str],
     project_dir: Path,
-    wait_restarted: Callable[..., dict[str, Any]],
-    text_of: Callable[[Any], str],
+    wait_restarted: Callable[..., JsonTree],
+    text_of: Callable[[CallToolResult], str],
 ) -> None:
     """処理中の呼び出しを待つ間の 2 回目の再起動を断る（異常系）。"""
     # 準備
     server = _slow_server(start_server, start_fake_dev_docs, make_index, config_text, project_dir)
-    before = server.call("get_server_status").structured_content
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
     thread, _ = _call_in_background(
         server, "check_indexes", project_dir=str(project_dir), format="json"
     )
@@ -121,6 +127,6 @@ def test_error_when_restart_in_progress(
     assert "再起動の途中" in text_of(second)
     assert listed.is_error is True
     assert "再起動の途中" in text_of(listed)
-    assert status.structured_content["restarting"] is True
+    assert cast("JsonTree", status.structured_content)["restarting"] is True
     assert server.stderr_text().count("Uvicorn running on") == 2
     assert after["started_at"] > before["started_at"]

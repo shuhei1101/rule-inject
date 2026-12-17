@@ -4,15 +4,21 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from rule_inject.features.index import load_indexes
 
+if TYPE_CHECKING:
+    from jsonschema.protocols import Validator
+    from tests.json_tree import JsonTree
+
+    from rule_inject.shared.json_types import JsonObject
+
 
 @pytest.fixture(scope="module")
-def validator() -> Any:
+def validator() -> Validator:
     """同梱の索引の JSON Schema から作った検証器（読み込みは 1 回だけ）。"""
     from rule_inject.features.index.check import load_validator
 
@@ -24,7 +30,7 @@ def test_load_validator() -> None:
     from rule_inject.features.index.check import load_validator
 
     # 準備
-    document: dict[str, Any] = {
+    document: JsonObject = {
         "default_on": ["write"],
         "rules": [
             {
@@ -52,7 +58,7 @@ def test_load_validator() -> None:
     assert list(validator.iter_errors(document)) == []
 
 
-def test_check_index_when_missing(tmp_path: Path, validator: Any) -> None:
+def test_check_index_when_missing(tmp_path: Path, validator: Validator) -> None:
     """無い索引を hook_error で返却する（正常系）。"""
     from rule_inject.features.index.check import check_index
 
@@ -70,7 +76,7 @@ def test_check_index_when_missing(tmp_path: Path, validator: Any) -> None:
 def test_check_index_text(
     tmp_path: Path,
     rule_file: Callable[..., Path],
-    validator: Any,
+    validator: Validator,
 ) -> None:
     """問題の無い索引では問題を返却しない（正常系）。"""
     from rule_inject.features.index.check import check_index_text
@@ -84,7 +90,7 @@ def test_check_index_text(
     assert result.problems == ()
 
 
-def test_check_index_text_when_unparsable(tmp_path: Path, validator: Any) -> None:
+def test_check_index_text_when_unparsable(tmp_path: Path, validator: Validator) -> None:
     """フックが読めない索引はその理由だけを返却する（正常系）。"""
     from rule_inject.features.index.check import check_index_text
 
@@ -101,7 +107,7 @@ def test_check_index_text_when_unparsable(tmp_path: Path, validator: Any) -> Non
 def test_check_index_text_when_violation(
     tmp_path: Path,
     rule_file: Callable[..., Path],
-    validator: Any,
+    validator: Validator,
 ) -> None:
     """JSON Schema への違反を全て並べる（正常系）。"""
     from rule_inject.features.index import entry_revs
@@ -121,7 +127,7 @@ def test_check_index_text_when_violation(
     assert [problem.rev for problem in result.problems] == list(revs)
 
 
-def test_check_index_text_when_missing_rule(tmp_path: Path, validator: Any) -> None:
+def test_check_index_text_when_missing_rule(tmp_path: Path, validator: Validator) -> None:
     """ルールの場所にファイルが無いエントリを返却し、無効のエントリは確認しない（正常系）。"""
     from rule_inject.features.index.check import check_index_text
 
@@ -135,7 +141,7 @@ def test_check_index_text_when_missing_rule(tmp_path: Path, validator: Any) -> N
     assert result.problems[0].reason == "/nonexistent/a.md"
 
 
-def test_check_index_text_when_skipped(tmp_path: Path, validator: Any) -> None:
+def test_check_index_text_when_skipped(tmp_path: Path, validator: Validator) -> None:
     """フックが読み飛ばすエントリを返却し、場所は確認しない（正常系）。"""
     from rule_inject.features.index import read_index_text
     from rule_inject.features.index.check import check_index_text
@@ -233,7 +239,7 @@ def test_new_problems_when_hook_error() -> None:
 def test_check_change(
     tmp_path: Path,
     rule_file: Callable[..., Path],
-    validator: Any,
+    validator: Validator,
 ) -> None:
     """新しく出た問題を行で返却する（正常系）。"""
     from rule_inject.features.index import entry_revs
@@ -261,7 +267,7 @@ def test_check_change(
 def test_check_entry(
     tmp_path: Path,
     rule_file: Callable[..., Path],
-    validator: Any,
+    validator: Validator,
 ) -> None:
     """問題の無いエントリでは問題を返却しない（正常系）。"""
     from rule_inject.features.index.check import check_entry
@@ -275,13 +281,13 @@ def test_check_entry(
     assert problems == ()
 
 
-def test_check_entry_when_violation(tmp_path: Path, validator: Any) -> None:
+def test_check_entry_when_violation(tmp_path: Path, validator: Validator) -> None:
     """スキーマの違反をエントリの中の場所で返却する（正常系）。"""
     from rule_inject.features.index.check import check_entry, check_index_text
 
     # 準備
     index_path = str(tmp_path / "index.yaml")
-    entry = {"rule": "/nonexistent/a.md", "paths": []}
+    entry: JsonObject = {"rule": "/nonexistent/a.md", "paths": []}
     # 実行
     problems = check_entry(index_path, entry, {}, validator=validator)
     # 検証
@@ -300,7 +306,7 @@ def test_check_entry_when_violation(tmp_path: Path, validator: Any) -> None:
     assert violations[0].reason == expected.reason
 
 
-def test_check_entry_when_missing_rule(tmp_path: Path, validator: Any) -> None:
+def test_check_entry_when_missing_rule(tmp_path: Path, validator: Validator) -> None:
     """ルールの場所にファイルが無いエントリを返却する（正常系）。"""
     from rule_inject.features.index.check import check_entry
 
@@ -325,7 +331,7 @@ def test_check_entry_when_missing_rule(tmp_path: Path, validator: Any) -> None:
     ],
 )
 def test_check_entry_when_skipped(
-    tmp_path: Path, validator: Any, entry: dict[str, Any], text: str
+    tmp_path: Path, validator: Validator, entry: dict[str, object], text: str
 ) -> None:
     """フックが読み飛ばすエントリを返却する（正常系）。"""
     from rule_inject.features.index import read_index_text
@@ -342,7 +348,7 @@ def test_check_entry_when_skipped(
     assert problems[0].reason == expected_reason
 
 
-def test_check_entry_when_variable_unresolved(tmp_path: Path, validator: Any) -> None:
+def test_check_entry_when_variable_unresolved(tmp_path: Path, validator: Validator) -> None:
     """展開できない変数参照のエントリでは問題を返却しない（正常系）。"""
     from rule_inject.features.index.check import check_entry
 
@@ -354,7 +360,7 @@ def test_check_entry_when_variable_unresolved(tmp_path: Path, validator: Any) ->
     assert problems == ()
 
 
-def test_check_entry_when_hook_error(tmp_path: Path, validator: Any) -> None:
+def test_check_entry_when_hook_error(tmp_path: Path, validator: Validator) -> None:
     """フックが読み込めないエントリはその理由だけを返却する（正常系）。"""
     from rule_inject.features.index.check import check_entry
 
@@ -367,12 +373,12 @@ def test_check_entry_when_hook_error(tmp_path: Path, validator: Any) -> None:
     assert problems[0].location == "$"
 
 
-def test_load_validator_when_entry_keys(validator: Any) -> None:
+def test_load_validator_when_entry_keys(validator: Validator) -> None:
     """同梱の Schema のエントリのキーがキーの定義と一致する（正常系）。"""
     from rule_inject.features.index.types import ENTRY_KEYS, READ_BY_KEYS, READ_TOOL_KEYS
 
     # 準備
-    entry = validator.schema["$defs"]["entry"]
+    entry = cast("JsonTree", validator.schema)["$defs"]["entry"]
     # 検証
     assert set(entry["properties"]) == set(ENTRY_KEYS)
     assert entry["required"] == ["rule"]
