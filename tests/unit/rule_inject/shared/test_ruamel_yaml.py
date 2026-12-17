@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
@@ -104,11 +106,11 @@ def test_set_block_style() -> None:
     yaml_format = YamlFormat()
     document = load_yaml("k: []\n", yaml_format)
     assert isinstance(document, CommentedMap)
-    node = document["k"]
+    node = cast("object", document["k"])
     assert isinstance(node, CommentedSeq)
     # 実行
     set_block_style(node)
-    node.append("a")
+    cast("list[str]", node).append("a")
     # 検証
     assert dump_yaml(document, yaml_format) == "k:\n- a\n"
 
@@ -133,7 +135,7 @@ def test_item_line() -> None:
     # 準備
     document = load_yaml("rules:\n  - a\n  # c\n  - b\n", YamlFormat())
     assert isinstance(document, CommentedMap)
-    rules = document["rules"]
+    rules = cast("object", document["rules"])
     assert isinstance(rules, CommentedSeq)
     # 実行
     result = item_line(rules, 1)
