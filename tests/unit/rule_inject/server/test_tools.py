@@ -187,23 +187,23 @@ def test_project_settings_when_project_matched(
     server_env: Callable[..., dict[str, str]],
 ) -> None:
     """`project_dir` で `projects[].match` を照合する（正常系）。"""
-    from rule_inject.server.tools import _project_settings
+    from rule_inject.server.tools import project_settings
 
     # 準備
     env = server_env("projects:\n  - match: /home/user/project\n    indexes:\n      - rules.yaml\n")
     # 実行
-    settings = _project_settings("/home/user/project", env)
+    settings = project_settings("/home/user/project", env)
     # 検証
     assert settings.indexes[-1] == "/home/user/project/rules.yaml"
 
 
 def test_project_settings_when_relative() -> None:
     """相対パスを拒む（異常系）。"""
-    from rule_inject.server.tools import _project_settings
+    from rule_inject.server.tools import project_settings
 
     # 実行・検証
     with pytest.raises(ToolError):
-        _project_settings("project", {})
+        project_settings("project", {})
 
 
 def test_editable_index_when_symlink(
