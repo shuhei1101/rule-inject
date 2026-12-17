@@ -12,7 +12,7 @@ constants:
   - name: MIGRATIONS
     title: 移し替えの手順の並び
     container: features/migrate/service.py
-    summary: '`migrations/` のモジュールを、バージョンの古い順に並べたもの'
+    summary: '`migrations/` のモジュールを、バージョンの古い順に並べたもの（`tuple[MigrationStep, ...]`。モジュールを `types.MigrationStep` として扱う）'
     entries:
       - key: '0'
         value: '`migrations.v0_2_3`'

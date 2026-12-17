@@ -60,15 +60,15 @@ functions:
       type: CallToolResult
       description: '`respond(ListRulesResult, format)`'
     process: |-
-      1. `_project_settings(project_dir, env)` で設定を読み込む
+      1. `project_settings(project_dir, env)` で設定を読み込む
       2. `settings.indexes` を順に `read_index` で読み込む。`IndexReadError` は `unreadable_indexes` に、状態が `effective` のエントリは `RuleEntry`（パターンと `read_tool`・`name` は `raw` のまま、`rule` と `on` は `entry` の値）に、`skipped` は `skipped_entries` に、`disabled` は `disabled_entries` に入れる
       3. 有効なエントリの `int(cursor or 0)` 番目から `limit` 件を取り、`cursor` があるときは `unreadable_indexes`・`skipped_entries`・`disabled_entries` を空にする
       4. `fit_page` で応答が `MAX_RESPONSE_CHARS` に収まる件数まで末尾から切り、残りがあれば `next_cursor` に次の位置を入れる
       5. `respond` で返却する
     exceptions:
       - name: ToolError
-        condition: '`_project_settings` が送出する'
-        message: '`_project_settings` と同じ'
+        condition: '`project_settings` が送出する'
+        message: '`project_settings` と同じ'
     unit_tests:
       - name: test_list_rules_when_paged
         case: 正常
@@ -141,13 +141,13 @@ functions:
       description: '`respond(SearchRulesResult, format)`'
     process: |-
       1. `path` と `tool_name` が両方ある・どちらも無い、`path` があって `operation` が無い、`path` が絶対パスでないときは `ToolError`（引き渡し方）
-      2. `_project_settings(project_dir, env)` で設定を読み込み、`list_rules` の手順 2 と同じく索引を読み込む
+      2. `project_settings(project_dir, env)` で設定を読み込み、`list_rules` の手順 2 と同じく索引を読み込む
       3. 有効なエントリを 1 件ずつ、`path` のときは `match_path([entry], path, operation)`、ツールのときは `match_tool([entry], tool_name, arguments or {})`（操作の種別は `mcp`）で適用し、ヒットしたエントリの索引と位置を、ルールの場所ごとに初めてヒットした順でまとめる。`blocking` はまとめたエントリの `MatchedRule.blocking` のどれかが真か
       4. `respond` で返却する
     exceptions:
       - name: ToolError
-        condition: 手順 1 の引数の組み合わせの誤り、または `_project_settings` が送出する
-        message: 指定の方法。`_project_settings` のときはその理由
+        condition: 手順 1 の引数の組み合わせの誤り、または `project_settings` が送出する
+        message: 指定の方法。`project_settings` のときはその理由
     unit_tests:
       - name: test_search_rules_when_same_rule
         case: 正常
@@ -161,7 +161,7 @@ functions:
         condition: '`path` と `tool_name` の両方、どちらも無し、`operation` 無しの `path`、相対パスの `path`（パラメータ展開）'
         mock: なし
         expected: ToolError
-        exception: 手順 1 の引数の組み合わせの誤り、または `_project_settings` が送出する
+        exception: 手順 1 の引数の組み合わせの誤り、または `project_settings` が送出する
   - name: write_index_entry
     title: エントリの書き込み
     container: server/tools.py
@@ -230,12 +230,12 @@ functions:
       description: '`respond(WriteEntryResult, "json")`'
     process: |-
       1. `position` があって `expected_rev` が無い、`position` が無いのに `remove_keys` がある、`entry` と `remove_keys` に同じキーがあるときは `ToolError`（引き渡し方）
-      2. `_project_settings(project_dir, env)` で設定を読み込み、`_editable_index(index, settings)` で書き込む索引を決める
+      2. `project_settings(project_dir, env)` で設定を読み込み、`_editable_index(index, settings)` で書き込む索引を決める
       3. `write_entry` を呼ぶ。`IndexEditError` は `ToolError`（`{path}: {reason}`）
       4. `output` を `{index} の rules[{position}] を書き込みました`（`dry_run` のときは `…を書き込まずに確認しました`）にして返却する
     exceptions:
       - name: ToolError
-        condition: 手順 1 の誤り、または `_project_settings`・`_editable_index` が送出する、または `write_entry` が `IndexEditError` を送出する
+        condition: 手順 1 の誤り、または `project_settings`・`_editable_index` が送出する、または `write_entry` が `IndexEditError` を送出する
         message: インターフェース定義「エントリの書き込み」の例外の補足
     unit_tests:
       - name: test_write_index_entry_when_invalid_arguments
@@ -244,7 +244,7 @@ functions:
         condition: '`expected_rev` 無しの `position`、`position` 無しの `remove_keys`、`entry` と `remove_keys` の同じキー（パラメータ展開）'
         mock: '`write_entry`（呼ばれないことを確認する）'
         expected: ToolError
-        exception: 手順 1 の誤り、または `_project_settings`・`_editable_index` が送出する、または `write_entry` が `IndexEditError` を送出する
+        exception: 手順 1 の誤り、または `project_settings`・`_editable_index` が送出する、または `write_entry` が `IndexEditError` を送出する
   - name: delete_index_entry
     title: エントリの削除
     container: server/tools.py
@@ -299,15 +299,15 @@ functions:
       3. `output` を `{index} の rules[{position}] を削除しました`（`dry_run` のときは `…を削除せずに確認しました`）にして返却する
     exceptions:
       - name: ToolError
-        condition: '`_project_settings`・`_editable_index` が送出する、または `delete_entry` が `IndexEditError` を送出する'
+        condition: '`project_settings`・`_editable_index` が送出する、または `delete_entry` が `IndexEditError` を送出する'
         message: インターフェース定義「エントリの削除」の例外の補足
-  - name: _project_settings
+  - name: project_settings
     title: プロジェクトの設定
     container: server/tools.py
     usecase: 共通
     summary: '`project_dir` を `CLAUDE_PROJECT_DIR` として、フックと同じ規則で設定を読み込む。ツールの呼び出しのたびに再読込する'
     kind: 関数
-    scope: internal
+    scope: public
     args:
       - name: project_dir
         type: str
@@ -360,7 +360,7 @@ functions:
         type: Settings
         required: true
         passing: positional
-        description: '`_project_settings` の戻り値'
+        description: '`project_settings` の戻り値'
     returns:
       type: str
       description: シンボリックリンクを解いた索引の場所
@@ -385,4 +385,31 @@ functions:
         mock: なし
         expected: ToolError（読み込む索引の場所を含む）
         exception: 設定ファイルで読み込む索引でない
+  - name: configured_config_path
+    title: 設定ファイルの場所
+    container: server/tools.py
+    usecase: 共通
+    summary: サーバーが読み込んだ設定ファイルの場所を返却する。`RULE_INJECT_CONFIG` が無いときは `None`
+    kind: 関数
+    scope: public
+    args:
+      - name: env
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: サーバーを起動した環境変数に、ツールの引数 `session_env` を重ねた環境変数
+    returns:
+      type: str | None
+      description: '`~` を展開した `RULE_INJECT_CONFIG` の値。無いか空なら `None`'
+    process: 1. `CONFIG_ENV` の値が空でなければ `~` を展開して返却し、無ければ `None` を返却する
 lead: ルールの一覧・検索・エントリの書き込み・削除のツールを定め、索引を扱うツールを修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `project_settings`（`check_tools.py` から呼ぶ公開の関数） | project_settings・設定・load_settings | `tools._project_settings`（同じ処理の非公開の関数） | 既存を広げる。非公開の名前を他のモジュールから参照すると `reportPrivateUsage` になるため、公開にする |
+    | `configured_config_path`（`check_tools.py`・`record_tools.py` から呼ぶ公開の関数） | config_path・設定ファイルの場所・RULE_INJECT_CONFIG | `tools._config_path`（同じ処理の非公開の関数）・`settings.config_path`（環境変数が無いときも既定のパスを返却する）・`admin_tools._read_config_path`（ファイルが無いときに `None` を返却する） | 既存を広げる。`tools._config_path` を公開にする。`settings.config_path`・`admin_tools._read_config_path` は環境変数が無いときの値が違うため使用しない |
+
+    <!-- /table -->
