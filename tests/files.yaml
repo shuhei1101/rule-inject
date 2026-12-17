@@ -662,6 +662,16 @@ files:
     related:
       - to: src/rule_inject/shared/settings.py
         type: tests
+  - path: unit/rule_inject/shared/test_ruamel_yaml.py
+    name: ruamel.yaml の型の付いた関数の単体テスト
+    description: ruamel.yaml の読み込み・書き込みと行番号・書式の操作の振る舞いを確認する単体テストで、ruamel.yaml を包む関数を修正したときに実行する。
+    tags:
+      - topic:YAML
+      - tool:ruamel-yaml
+      - tool:pytest
+    related:
+      - to: src/rule_inject/shared/ruamel_yaml.py
+        type: tests
   - path: unit/rule_inject/shared/test_settings_yaml.py
     name: 設定ファイルの YAML の読み取りの単体テスト
     description: 設定ファイルの YAML の読み取りの振る舞いを確認する単体テストで、設定ファイルの YAML の読み取りを修正したときに実行する。
