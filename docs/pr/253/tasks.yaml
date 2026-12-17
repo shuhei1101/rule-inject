@@ -1,0 +1,102 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書のある既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: basedpyright・ruff の既存の検査の設定を追加するだけで、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作とシナリオの流れを変えない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: MCP のツール・フック・コマンドの入出力を変えない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーの構成を変えない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を持たない
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: モジュールの構成と関数の入出力を変えない。bool の引数をキーワード専用にして設計書の引数の記載方法が変わる場合は、ドキュメント修正で追随する
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: ドキュメント修正
+    status: todo
+    note: テスト実行方法（TP-122-1）の TL-4、外部ライブラリ basedpyright（LIB-122-7）の設定のカタログ、引数の記載方法が変わる場合のモジュール構成（MOD-122-37・MOD-122-38）
+  - process: 単体テスト作成
+    status: skipped
+    reason: 振る舞いを変えないため追加する単体テストが無い。既存のテストの型注釈と bool の引数の修正は実装で行い、既存の単体テストが通ることで確認する
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'
+  - process: 実装
+    status: todo
+    note: pyproject.toml の設定、テストの引数の型注釈、src とテストの bool の位置引数の修正、ベースラインと per-file-ignores の更新
+  - process: 結合テスト作成
+    status: skipped
+    reason: 振る舞いを変えないため追加する結合テストが無い。既存の結合テストの実行で確認する
+    updated_by: planner
+    updated_at: '2026-12-17T14:13:35.642505+00:00'

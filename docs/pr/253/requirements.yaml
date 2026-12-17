@@ -1,0 +1,33 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-4.yaml
+    impact: run_only
+    detail: pyproject.toml の検査の設定を変えるため、クローンからサーバーを起動して接続できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-20.yaml
+    impact: run_only
+    detail: 索引のチェックのツールの bool の引数をキーワード専用にするため、続きの位置と返る問題の中身が変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: lint の層（TL-4）の説明・前提に追加した検査を記載し、git grep の抑止の検査の行単位の検出を reportAny にも適用する
+    status: todo
+  - page: docs/library/LIB-122-7.yaml
+    new: false
+    change: 設定のカタログに reportAny・reportImplicitOverride・reportUnreachable・reportMissingTypeStubs と確認したバージョン・日付を記載する
+    status: todo
+scope_out:
+  - item: TypeScript の tsconfig・typescript-eslint・eslint-suppressions.json の設定
+    reason: リポジトリに TypeScript のコードと package.json が無い（docs/_theme/assets/ の配布用の .js だけ）
+    plan: none
+  - item: Python の最低のバージョン（requires-python・pythonVersion）を規約の 3.14 へ上げること
+    reason: フックを利用者の python3 で動かすために 3.12 にしており、#245 でも変えないと決定した
+    plan: none
+  - item: マージ済みの作業 PR の反映作業・実測のスクリプト（docs/pr/**）の bool の位置引数の修正
+    reason: 過去の作業の記録で再実行しないため、per-file-ignores に記録して修正しない
+    plan: none
+  - item: ベースラインに記録した既存の違反（reportExplicitAny・reportUnknown* など）の解消
+    reason: 要望は既存の違反を減る方向にしか動かないように記録することまでで、解消は記録した後の作業になる
+    plan: to_file
