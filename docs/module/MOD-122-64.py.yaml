@@ -30,7 +30,7 @@ functions:
       description: 終了コード。検査したときは違反の有無によらず 0
     process: |-
       1. `argparse` で必須の `--index` を読み取る（無ければ `argparse` が使用方法を標準エラーへ出力し、終了コード 2 で終わる）
-      2. 標準入力を `YAML(typ="safe")` で読み込む。`YAMLError` か、値がマップでないときは標準エラーへ理由を出力し、`FAILURE_EXIT_CODE` を返却する
+      2. 標準入力を `load_yaml`（`YamlFormat(typ="safe")`）で読み込む。`YAMLError` か、値がマップでないときは標準エラーへ理由を出力し、`FAILURE_EXIT_CODE` を返却する
       3. `--index` を作業ディレクトリからの絶対パスにし、`check_entry(index_path, entry, os.environ, validator=load_validator())` で確認する
       4. 問題ごとに `{"path": location, "rule": reason}` の配列を `json.dumps(..., ensure_ascii=False)` で標準出力へ出力し、`0` を返却する
     unit_tests:
