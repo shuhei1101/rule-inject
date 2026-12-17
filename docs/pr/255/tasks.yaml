@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-17T14:49:11.593364+00:00'
   - process: モジュール構成設計
     status: done
-    note: 移し替えの手順の型 MigrationStep（MOD-122-18・MOD-122-17）と、tools.py の project_settings・configured_config_path の公開（MOD-122-43・MOD-122-38）を記載した。そのほかの違反は関数の中で値を絞って修正し、関数の入出力を変えない
+    note: 移し替えの手順の型 MigrationStep（MOD-122-18・MOD-122-17）と、tools.py の project_settings・configured_config_path の公開（MOD-122-43・MOD-122-38・MOD-122-36）を記載した。実装の工程で ruamel.yaml の型が未知のため各モジュールでは違反を解消できないと分かり、ruamel.yaml を包む shared/ruamel_yaml.py（MOD-255-1）を追加して呼ぶ側（MOD-122-11・MOD-122-12・MOD-122-8・MOD-122-64・MOD-203-1・MOD-122-17）と LIB-122-4 を修正した
     updated_by: planner
     updated_at: '2026-12-17T14:53:08.171398+00:00'
   - process: ドキュメント修正
@@ -90,10 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T14:49:11.593364+00:00'
   - process: 単体テスト作成
-    status: skipped
-    reason: 振る舞いを変えないため追加する単体テストが無い。既存のテストの型の修正は実装で行い、既存の単体テストが通ることで確認する
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-17T14:49:11.593364+00:00'
+    updated_at: '2026-12-17T15:09:07.817564+00:00'
+    note: 実装の途中で ruamel.yaml を包む shared/ruamel_yaml.py（MOD-255-1）を追加する設計にしたため、その単体テストを作る。MOD-122-11 の test_round_trip_yaml も load_yaml・dump_yaml を使用するよう修正する
   - process: 実装
     status: todo
   - process: 結合テスト作成
