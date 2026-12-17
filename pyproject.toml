@@ -56,6 +56,8 @@ select = [
     "E", "F", "I", "B", "UP", "SIM", "RUF",
     "N", "PLC2701",   # 命名と、他モジュールの _ 付きシンボルの import
     "ANN", "TC",      # 型注釈と TYPE_CHECKING
+    "PGH003",   # 規則の無い type: ignore
+    "FBT",   # bool の位置引数
     "C901", "PLR2004",   # 複雑度とマジックナンバー
     "G004", "T20", "LOG",   # logger への f-string・print・logging の使い方
     "BLE001", "TRY002", "TRY400", "EM",   # 例外の捕まえ方・投げ方・出し方
@@ -84,8 +86,9 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # テストの assert と期待値の数値は許可する。テストはサーバー・git・フックを固定の引数の子プロセスとして起動し、非公開の関数・モジュールを直接確認する
 "tests/**" = ["S101", "PLR2004", "S603", "S607", "PLC2701"]
-# 反映作業・実測のスクリプトは print で結果を出力し、固定の引数で git・uv・サーバーを起動し、ローカルの URL を開き、同じフォルダの共通の処理（`_common` など）を import する
-"docs/pr/**" = ["T20", "S603", "S607", "S310", "PLC2701"]
+# 反映作業・実測のスクリプトは print で結果を出力し、固定の引数で git・uv・サーバーを起動し、ローカルの URL を開き、同じフォルダの共通の処理（`_common` など）を import する。
+# マージ済みの作業の記録で再実行しないため、bool の位置引数は修正しない
+"docs/pr/**" = ["T20", "S603", "S607", "S310", "PLC2701", "FBT"]
 # CLI の入口は標準出力・標準エラーへ結果とエラーを出力する。logger はログを書き込めないときに標準エラーへ出す
 "hooks/run.py" = ["T20"]
 "src/rule_inject/features/index/check/cli.py" = ["T20"]
@@ -149,6 +152,10 @@ reportExplicitAny = "error"   # 型引数の中を含む明示した Any
 reportIgnoreCommentWithoutRule = "error"
 reportUnnecessaryTypeIgnoreComment = "error"
 enableTypeIgnoreComments = false   # `# type: ignore` を抑止として扱わない
+reportAny = "error"   # ライブラリなどから流れ込む Any
+reportImplicitOverride = "error"
+reportUnreachable = "error"
+reportMissingTypeStubs = "error"
 extraPaths = ["src"]
 
 [tool.ty.environment]

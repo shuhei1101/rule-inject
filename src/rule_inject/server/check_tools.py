@@ -52,7 +52,7 @@ CURSOR_KEYS = (
 )
 
 
-def _encode_scan_cursor(cursor: ScanCursor, project_dir: str, include_global: bool) -> str:
+def _encode_scan_cursor(cursor: ScanCursor, project_dir: str, *, include_global: bool) -> str:
     """続きの位置と、呼び出しの `project_dir`・`include_global` を、1 つの不透明な文字列にする。"""
     payload = {
         "project_dir": project_dir,
@@ -90,7 +90,7 @@ def _entry_key(value: JsonValue) -> tuple[str, int, str] | None:
     return None
 
 
-def _decode_scan_cursor(cursor: str, project_dir: str, include_global: bool) -> ScanCursor:
+def _decode_scan_cursor(cursor: str, project_dir: str, *, include_global: bool) -> ScanCursor:
     """`_encode_scan_cursor` の文字列を続きの位置に戻し、呼び出しの `project_dir`・`include_global` と合うかを確認する。"""
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
@@ -208,7 +208,9 @@ async def check_indexes(
     """プロジェクトで読む索引ごとに、フックが読めない理由・JSON Schema への違反・ルールの場所にファイルが無いエントリ・`paths` の該当しないエントリ・使用されていないタグのパターンを返却する。"""
     settings = _project_settings(project_dir, env)
     scan_cursor = (
-        _decode_scan_cursor(cursor, project_dir, include_global) if cursor is not None else None
+        _decode_scan_cursor(cursor, project_dir, include_global=include_global)
+        if cursor is not None
+        else None
     )
     reports: list[IndexReport] = []
     # フックが読めた索引（使用されていないタグのパターンは `global` と `project` の全てを確認する）
@@ -269,7 +271,7 @@ async def check_indexes(
         for report in reports
     )
     next_cursor = (
-        _encode_scan_cursor(scan.next_cursor, project_dir, include_global)
+        _encode_scan_cursor(scan.next_cursor, project_dir, include_global=include_global)
         if scan.next_cursor is not None
         else None
     )
