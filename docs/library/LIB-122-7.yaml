@@ -103,7 +103,7 @@ catalogs:
       - name: reportMissingTypeStubs
         kind: 設定のキー
         purpose: '`py.typed` も型スタブも無いライブラリの import を違反にする'
-        description: '`"error"` を明示して有効にする。basedpyright が同梱する typeshed の型スタブを持つライブラリは違反にならない。'
+        description: '`strict` で `error` になる。knowledge の標準テンプレートに合わせて `"error"` を明示する。basedpyright が同梱する typeshed の型スタブを持つライブラリは違反にならない。'
         verification_state: verified
         verified_at: '2026-12-17T23:40:00+09:00'
       - name: reportMatchNotExhaustive
@@ -141,7 +141,7 @@ used_in:
 verification:
   state: 済
   date: '2026-12-08'
-  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した。2026-12-17 に 1.40.2 で、`reportAny`・`reportImplicitOverride`・`reportUnreachable`・`reportMissingTypeStubs` を `"error"` にすると、`json.loads` の戻り値・`@override` の無い上書き・`isinstance` で到達しない分岐・型スタブの無い `pycparser` の import をそれぞれ検知し、`strict` だけで `StrEnum` を網羅しない `match` を `reportMatchNotExhaustive` で検知することを確認した'
+  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した。2026-12-17 に 1.40.2 で、`reportAny`・`reportImplicitOverride`・`reportUnreachable` を `"error"` にすると、`json.loads` の戻り値・`@override` の無い上書き・`isinstance` で到達しない分岐をそれぞれ検知し、`strict` だけで型スタブの無い `pycparser` の import を `reportMissingTypeStubs` で、`StrEnum` を網羅しない `match` を `reportMatchNotExhaustive` で検知することを確認した'
 tags:
   - name: tool:basedpyright
     main: true

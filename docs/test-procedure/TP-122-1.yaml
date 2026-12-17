@@ -47,7 +47,7 @@ layers:
     description: |-
       ruff で linter・formatter の check を、basedpyright と ty で型検査を、`git grep` で理由の無い `Any` の抑止を、import-linter で依存の向きを検査し、mdmark check で `docs/`・`docs/guide/` の文書を点検する。型検査と依存の向きの検査はプロジェクト全体（反映作業のスクリプトを含む）に実行する。
       basedpyright は `--baselinemode=lock` で実行し、ベースラインに無い違反と、違反が減ったのにベースラインを更新していないときに失敗する。
-      basedpyright は明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き・到達しないコード・型スタブの無い import を、ruff は規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）を検出する。
+      basedpyright は明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き・到達しないコード・型スタブの無い import・`Literal`・`StrEnum` を網羅しない `match` を、ruff は規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）を検出する。
     prerequisites:
       - 検査の設定は `pyproject.toml` の `[tool.ruff]`・`[tool.basedpyright]`・`[tool.ty]`・`[tool.importlinter]` が持つ。basedpyright のベースラインは `.basedpyright/baseline.json`
       - '`[tool.basedpyright]` は `enableTypeIgnoreComments = false` にし、`# type: ignore` を basedpyright の抑止として扱わない'
