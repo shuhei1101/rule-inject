@@ -37,12 +37,39 @@ data_models:
       - name: DESCRIPTION
         type: str
         description: '`steps` に並べる手順の説明'
+    methods:
       - name: applies
-        type: Callable[[MutableMapping[str, object]], bool]
-        description: 設定ファイルの値にこの手順を適用するかを返却する関数
+        title: 適用の判定
+        container: features/migrate/types.py
+        usecase: 端末をセットアップする
+        summary: 設定ファイルの値にこの手順を適用するかを返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: data
+            type: MutableMapping[str, object]
+            required: true
+            passing: positional
+            description: 設定ファイルの値
+        returns:
+          type: bool
+          description: 適用するか
       - name: apply
-        type: Callable[[MutableMapping[str, object]], dict[str, str]]
-        description: 設定ファイルの値を書き換え、`env` へ移す環境変数の名前と値を返却する関数
+        title: 手順の適用
+        container: features/migrate/types.py
+        usecase: 端末をセットアップする
+        summary: 設定ファイルの値を書き換え、`env` へ移す環境変数の名前と値を返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: data
+            type: MutableMapping[str, object]
+            required: true
+            passing: positional
+            description: 設定ファイルの値
+        returns:
+          type: dict[str, str]
+          description: '`env` へ移す環境変数の名前と値'
 classes:
   - name: SettingsNewerError
     title: 設定が新しい誤り

@@ -98,3 +98,40 @@ functions:
         mock: なし
         expected: どちらも `PromptLoadError`（構造が違う旨の `reason`）
         exception: 部品・`texts[]` の要素の構造が違う
+  - name: _part_texts
+    title: 部品の構造の確認
+    container: server/prompts.py
+    usecase: 共通
+    summary: 部品が辞書で、`texts[]` の要素が文字列の `text` を持つ辞書かを確認し、部品と `texts[]` の要素を返却する
+    kind: 関数
+    scope: internal
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: プロンプトファイルの場所（誤りの文面に使用する）
+      - name: raw_part
+        type: object
+        required: true
+        passing: positional
+        description: '`parts[]` の要素'
+    returns:
+      type: tuple[Mapping[str, object], list[Mapping[str, str]]]
+      description: 部品と、`texts[]` の要素
+    process: |-
+      1. 部品が辞書で、`texts[]`（無ければ空）の全ての要素が文字列の `text` を持つ辞書なら、部品と `texts[]` の要素を返却する
+      2. それ以外は `PromptLoadError(str(path), "部品か texts[] の要素の構造が違います")` を送出する
+    exceptions:
+      - name: PromptLoadError
+        condition: 部品が辞書でない、または `texts[]` の要素が文字列の `text` を持つ辞書でない
+        message: 部品か texts[] の要素の構造が違います
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_part_texts`（実装で追加した非公開の関数） | part・texts・部品・構造 | `shared/prompts.py` の部品の読み取り（フックのプロンプトファイルを標準ライブラリで行ごとに読み取る。入力と出力が違う） | 別途新規作成する。`load_prompt` の中で値を型で絞ると分岐が増えて複雑度（`C901`）の上限を超えるため、部品の確認を分ける |
+
+    <!-- /table -->

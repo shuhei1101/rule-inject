@@ -48,6 +48,18 @@ data_models:
         type: bool
         default: 'False'
         description: マップ・リストをブロック形式で書き込むか（`YAML.default_flow_style = False`）
+  - name: _FlowStyle
+    title: リストの書式の属性
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    role: Protocol
+    summary: '`CommentedSeq.fa` のうち、`set_flow_style`・`set_block_style` だけを持つ型（`typing.Protocol`。モジュールの中だけで使用する）。`fa` は型が未知のため、この型へ `cast` してから呼ぶ'
+  - name: _LineCol
+    title: 行と列の属性
+    container: shared/ruamel_yaml.py
+    usecase: 索引のエントリを編集する
+    role: Protocol
+    summary: '`CommentedMap.lc`・`CommentedSeq.lc` のうち、`key`・`item`（行と列の組を返却する）だけを持つ型（`typing.Protocol`。モジュールの中だけで使用する）。`lc` は型が未知のため、この型へ `cast` してから呼ぶ'
 functions:
   - name: load_yaml
     title: 読み込み
@@ -316,5 +328,6 @@ notes:
     | --- | --- | --- | --- |
     | `YamlFormat`・`YamlIndent`・`load_yaml`・`dump_yaml` | YAML・ruamel・round_trip・load・dump・indent | `features/index/edit/_yaml.round_trip_yaml`（round-trip の `YAML` を作るが、`load`・`dump` の型を決定できない）・各モジュールの `YAML(typ="safe").load` | 別途新規作成する。ruamel.yaml の `load`・`dump`・`indent` は型が `Any`・未知で、呼ぶたびに `reportAny`・`reportUnknownMemberType` になる。API の型は知識のため 1 回目から共通化し（規約『設計原則』の `dedup-01`）、`features` の機能どうしは import しないため `shared` に配置する。`round_trip_yaml` は `YamlFormat` を返却するように変える |
     | `guess_indent`・`set_flow_style`・`set_block_style`・`key_line`・`item_line`・`insert_key` | guess_indent・flow_style・block_style・lc.key・lc.item・insert | `edit/service.py`・`edit/_yaml.py`・`migrate/service.py` が ruamel.yaml を直接呼ぶ箇所だけで、型の付いた関数は無い | 別途新規作成する。理由は `load_yaml` と同じ |
+    | `_FlowStyle`・`_LineCol`（実装で追加した非公開の型） | Protocol・fa・lc・Format・LineCol | ruamel.yaml の `Format`・`LineCol`（型注釈が無く、メソッドの戻り値が未知）・`clone.RunCommand`・`guidance.types.GuidedRule`（別の役割の Protocol） | 別途新規作成する。`node.fa.set_flow_style` のように属性を 2 階層たどると 1 階層目の未知の型で違反になるため、1 階層目をこの型へ `cast` する |
 
     <!-- /table -->

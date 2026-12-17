@@ -16,6 +16,11 @@ constants:
     entries:
       - key: '0'
         value: '`migrations.v0_2_3`'
+  - name: YAML_FORMAT
+    title: 設定ファイルの書式
+    container: features/migrate/service.py
+    summary: コメントと引用符を残して読み取り・書き込む round-trip の書式（字下げと行の長さは ruamel.yaml の既定）
+    value: '`YamlFormat(preserve_quotes=True)`'
 functions:
   - name: plan_migration
     title: 手順の算出
@@ -141,8 +146,34 @@ functions:
       type: str
       description: '`{major}.{minor}.{patch}`'
     process: 1. `importlib.metadata.version(PACKAGE_NAME)` を返却する
+  - name: _values
+    title: 設定の値のマップ
+    container: features/migrate/service.py
+    usecase: 端末をセットアップする
+    summary: round-trip で読み取ったマップを、キーと値の型を付けたマップとして扱う
+    kind: 関数
+    scope: internal
+    args:
+      - name: data
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: 読み取った設定ファイルの値
+    returns:
+      type: MutableMapping[str, object]
+      description: 同じマップ（`cast` だけで複製しない）
+    process: 1. `data` を `MutableMapping[str, object]` として返却する
 notes:
   手順とバージョンの関係: |-
     設定ファイルの `version` は、規約『YAML』の `config-file-05` のとおり最後に移し替えたツールのバージョンにし、手順の適用は `version` と比べず、手順の `applies` が設定の中身から判定する。
     手順を出す release のバージョンを、手順を記載する時点で決めなくてよい。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `YAML_FORMAT`（実装で追加した定数） | YamlFormat・preserve_quotes・round_trip | `edit/_yaml.round_trip_yaml`（索引の書式。字下げと行の長さを索引に合わせるため意味が違う） | 別途新規作成する。`_load` と `apply_migration` の書き込みで同じ書式を使用するため、定数にする |
+    | `_values`（実装で追加した非公開の関数） | MutableMapping・CommentedMap・cast | 無い | 別途新規作成する。`CommentedMap` はキーと値の型が未知で、`get`・手順への引き渡しが違反になるため |
+
+    <!-- /table -->
 lead: 設定ファイルに適用する移し替えの手順の算出と適用の関数を定め、設定の移し替えの流れを修正するときに参照する。
