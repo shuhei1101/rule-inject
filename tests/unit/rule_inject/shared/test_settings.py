@@ -293,7 +293,7 @@ def test_load_settings_when_not_utf8(tmp_path: Path) -> None:
         pytest.param("/w/repo2", False, id="prefix_only"),
     ],
 )
-def test_matches_project_when_absolute(current_dir: str, expected: bool) -> None:
+def test_matches_project_when_absolute(*, current_dir: str, expected: bool) -> None:
     """絶対パスはそのパスと配下に照合する（正常系）。"""
     # 実行
     result = _matches_project("/w/repo", current_dir)
@@ -308,7 +308,7 @@ def test_matches_project_when_absolute(current_dir: str, expected: bool) -> None
         pytest.param("/w/other", False, id="other_name"),
     ],
 )
-def test_matches_project_when_name(current_dir: str, expected: bool) -> None:
+def test_matches_project_when_name(*, current_dir: str, expected: bool) -> None:
     """プロジェクト名はフォルダ名で照合する（正常系）。"""
     # 実行
     result = _matches_project("repo", current_dir)
@@ -324,7 +324,7 @@ def test_matches_project_when_name(current_dir: str, expected: bool) -> None:
         pytest.param("feat", False, id="worktree_name"),
     ],
 )
-def test_matches_project_when_worktree(match: str, expected: bool) -> None:
+def test_matches_project_when_worktree(*, match: str, expected: bool) -> None:
     """worktree は本体で照合する（正常系）。"""
     # 実行
     result = _matches_project(match, "/w/repo/.claude/worktrees/feat")

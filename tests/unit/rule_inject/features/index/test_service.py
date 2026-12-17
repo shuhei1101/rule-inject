@@ -695,7 +695,7 @@ def test_match_read_tool_when_duplicate(make_entry: Callable[..., Any]) -> None:
         pytest.param({"a": [1, {"b": True, "d": 3}], "c": 2}, False, id="object_key_added"),
     ],
 )
-def test_json_matches(actual: Any, expected: bool) -> None:
+def test_json_matches(*, actual: Any, expected: bool) -> None:
     """型を区別して入れ子まで照合する（正常系）。"""
     # 準備
     written: JsonValue = {"a": [1, {"b": True}], "c": 2}
@@ -715,7 +715,7 @@ def test_json_matches(actual: Any, expected: bool) -> None:
         pytest.param([], "a", False, id="actual_not_array"),
     ],
 )
-def test_json_matches_when_array_contained(written: Any, actual: Any, expected: bool) -> None:
+def test_json_matches_when_array_contained(*, written: Any, actual: Any, expected: bool) -> None:
     """配列は要素を全て含むかで照合する（正常系）。"""
     # 実行
     result = _json_matches(written, actual)
@@ -761,7 +761,7 @@ def test_glob_match_when_single_star() -> None:
         pytest.param("/a/b.js", False, id="not_matched"),
     ],
 )
-def test_glob_match_when_braces(path: str, expected: bool) -> None:
+def test_glob_match_when_braces(*, path: str, expected: bool) -> None:
     """波括弧の候補を選ぶ（正常系）。"""
     # 実行
     result = _glob_match("**/*.{ts,tsx}", path)
@@ -1103,7 +1103,7 @@ def test_entry_matches_path(make_entry: Callable[..., Any]) -> None:
         pytest.param("re:yth", "python", True, id="regex_partial"),
     ],
 )
-def test_match_arg_pattern(source: str, value: str, expected: bool) -> None:
+def test_match_arg_pattern(*, source: str, value: str, expected: bool) -> None:
     """glob は全体、正規表現は部分に照合する（正常系）。"""
     from rule_inject.features.index.service import match_arg_pattern
 
@@ -1292,6 +1292,7 @@ def test_excluded_by_args_when_no_values(
     ],
 )
 def test_excluded_by_args_when_tree_values(
+    *,
     index_conditions: Callable[..., tuple[ArgCondition, ...]],
     values: list[JsonValue],
     expected: bool,

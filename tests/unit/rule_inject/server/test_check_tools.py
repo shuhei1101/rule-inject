@@ -438,9 +438,9 @@ def test_decode_scan_cursor() -> None:
         unmatched=(("/i/rules.yaml", 1, "3f9a1c0b2d4e"),),
         fingerprint="abc123",
     )
-    encoded = _encode_scan_cursor(cursor, "/p", False)
+    encoded = _encode_scan_cursor(cursor, "/p", include_global=False)
     # 実行
-    result = _decode_scan_cursor(encoded, "/p", False)
+    result = _decode_scan_cursor(encoded, "/p", include_global=False)
     # 検証
     assert result == cursor
 
@@ -457,7 +457,7 @@ def test_decode_scan_cursor_when_mismatched() -> None:
         unmatched=(("/i/rules.yaml", 1, "3f9a1c0b2d4e"),),
         fingerprint="abc123",
     )
-    encoded = _encode_scan_cursor(cursor, "/p", False)
+    encoded = _encode_scan_cursor(cursor, "/p", include_global=False)
     # 実行・検証
     with pytest.raises(ToolError, match="cursor"):
-        _decode_scan_cursor(encoded, "/p", True)
+        _decode_scan_cursor(encoded, "/p", include_global=True)
