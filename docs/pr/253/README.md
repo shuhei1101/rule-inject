@@ -10,7 +10,7 @@
 
 - `strict`・`reportExplicitAny`・`enableTypeIgnoreComments = false`・`--baselinemode=lock`・`.basedpyright/baseline.json` は [#241](https://github.com/shuhei1101/rule-inject/issues/241)（作業 PR [#245](https://github.com/shuhei1101/rule-inject/pull/245)）で導入済み
 - `pyproject.toml` の `[tool.basedpyright]` に `reportAny`・`reportImplicitOverride`・`reportUnreachable` が無く（`strict` で有効にならない）、標準テンプレートが明示する `reportMissingTypeStubs`（`strict` で `error`）も記載が無い。ruff の `select` に `PGH003`・`FBT` が無い
-- ベースラインに `reportMissingParameterType` 37 件・`reportUnknown*` 約 700 件が入っており、多くはテストの関数と fixture の型の無い引数から広がっている
+- ベースラインに `reportMissingParameterType` 37 件・`reportUnknown*` 約 700 件が入っている。実装の工程で確認すると、`reportMissingParameterType` は全てマージ済みの作業 PR の反映作業・実測のスクリプト（`docs/pr/`）にあり、`reportUnknown*` も多くがそこにあった。テストの関数と fixture の引数は既に型を持っていた
 
 ## 計画書
 
