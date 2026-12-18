@@ -1,0 +1,25 @@
+$ uv run pytest tests/unit -v
+   Building rule-inject @ file:///home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-lint-split-complex-functions
+      Built rule-inject @ file:///home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-lint-split-complex-functions
+Uninstalled 1 package in 1ms
+Installed 1 package in 0.74ms
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-lint-split-complex-functions/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-lint-split-complex-functions
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 684 items / 1 error
+
+==================================== ERRORS ====================================
+_________ ERROR collecting tests/unit/rule_inject/hooks/test_runner.py _________
+ImportError while importing test module '/home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-lint-split-complex-functions/tests/unit/rule_inject/hooks/test_runner.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/rule_inject/hooks/test_runner.py:13: in <module>
+    from rule_inject.hooks._runner import (
+E   ImportError: cannot import name 'index_failure_notice' from 'rule_inject.hooks._runner' (/home/shuhei2441/repo/rule-inject/.claude/worktrees/refactor-lint-split-complex-functions/src/rule_inject/hooks/_runner.py)
+=========================== short test summary info ============================
+ERROR tests/unit/rule_inject/hooks/test_runner.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 1.38s ===============================
