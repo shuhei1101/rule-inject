@@ -1,0 +1,1 @@
+# per-file-ignores に記録した src/ の C901 を、関数を分けて解消する
