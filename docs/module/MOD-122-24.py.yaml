@@ -200,6 +200,60 @@ functions:
     process: |-
       1. `log_settings_failure(component, error, env, session_id)` でログへ書き込み、ログのファイルの場所を受け取る
       2. `build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログのファイルの場所)` を返却する
+  - name: index_failure_notice
+    title: 索引の読み込みの失敗の通知
+    container: hooks/_runner.py
+    usecase: 共通
+    summary: 読み込めない索引とスキップしたエントリをログへ書き込み、通知の文を返却する
+    kind: 関数
+    scope: public
+    side_effects: ログのファイルへ失敗ごとに 1 行追記する
+    args:
+      - name: component
+        type: Component
+        required: true
+        passing: positional
+        description: 出した元
+      - name: failures
+        type: Sequence[IndexReadError]
+        required: true
+        passing: positional
+        description: '`load_indexes` の `failures`'
+      - name: log_folder
+        type: Path
+        required: true
+        passing: positional
+        description: ログのフォルダ（`settings.log_dir`）
+      - name: log_path
+        type: Path
+        required: true
+        passing: positional
+        description: 通知の文に記載するログのファイルの場所
+      - name: session_id
+        type: str | None
+        required: true
+        passing: positional
+        description: フックの入力の session_id
+    returns:
+      type: str | None
+      description: '`additionalContext` に記載する通知の文。失敗が無ければ None'
+    process: |-
+      1. `failures` が空なら None を返却する
+      2. 失敗ごとに `write_log(log_folder, component=component, operation=LogOperation.READ_INDEX, reason=失敗の reason, session_id=session_id, path=失敗の path)` を記載する
+      3. `build_failure_notice(INDEX_FAILURE, failures, log_path)` を返却する
+    unit_tests:
+      - name: test_index_failure_notice
+        case: 正常
+        summary: 失敗をログへ書き込んで通知の文を返却する
+        condition: '`IndexReadError` 2 件と一時フォルダの `log_folder`、`Component.RULE_GUIDE`'
+        mock: なし
+        expected: 'ログに `operation: read_index` が 2 行（各失敗の `path`・`reason`・`session_id`）、戻り値が `build_failure_notice(INDEX_FAILURE, failures, log_path)` と同じ'
+      - name: test_index_failure_notice_when_none
+        case: 正常
+        summary: 失敗が無ければ何も書き込まない
+        condition: 空の `failures`
+        mock: なし
+        expected: None、`log_folder` にログのファイルが無い
 lead: フックに共通の標準入出力・想定外の例外・ログ・設定ファイルの誤りの扱いを定め、フックの共通処理を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-
@@ -207,6 +261,7 @@ notes:
     | --- | --- | --- | --- |
     | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
     | `HookPayloadBase`・`SessionStartPayload` | session_id・source・SessionStart・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
+    | `index_failure_notice` | load_indexes・failures・INDEX_FAILURE・索引の失敗・通知 | `rule_guide.py` の `guide_rules` と `search_guide.py` の `search_guide` の中の同じ処理（失敗ごとの `write_log` と `build_failure_notice(INDEX_FAILURE, ...)`）・`settings_failure_notice`（設定ファイルの失敗の通知） | 既存を広げる（索引を読み込めないときのログと通知は 2 つのフックで意味が同じ知識で、違うのは出した元だけ。`settings_failure_notice` と同じく `component` を引数にして `_runner.py` に 1 か所で持つ） |
 data_models:
   - name: HookPayloadBase
     title: フックの入力の共通部分

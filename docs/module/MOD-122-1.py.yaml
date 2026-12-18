@@ -54,11 +54,11 @@ functions:
       type: list[str]
       description: 実在するファイルの絶対パス（出てきた順、重なりなし）
     process: |-
-      1. 単語に分ける前にコマンドの文字列を先頭から走査し、引用符の状態を追う（二重引用符の中の `\"` / `\\` はエスケープとして解釈し、一重引用符の中の `\` は文字どおり）。引用符の外の行継続（`\` + 改行）は空白に置き換える。引用符の外で、先頭か空白・区切りの記号の直後にある `#` から行末まではコメントとして捨てる（改行は残す）。引用符の中の `*` / `?` / `[` と、引用符の外で `\` の直後にある `*` / `?` / `[`（`\` ごと）は、`glob.escape` の形式（`[*]` / `[?]` / `[[]`）に置き換える
+      1. 単語に分ける前にコマンドの文字列を先頭から走査し（引用符の中の文字は `_protect_quoted`、引用符の外の `\` の直後の文字は `_protect_escaped` で置き換える）、引用符の状態を追う（二重引用符の中の `\"` / `\\` はエスケープとして解釈し、一重引用符の中の `\` は文字どおり）。引用符の外の行継続（`\` + 改行）は空白に置き換える。引用符の外で、先頭か空白・区切りの記号の直後にある `#` から行末まではコメントとして捨てる（改行は残す）。引用符の中の `*` / `?` / `[` と、引用符の外で `\` の直後にある `*` / `?` / `[`（`\` ごと）は、`glob.escape` の形式（`[*]` / `[?]` / `[[]`）に置き換える
       2. `shlex`（`posix=True`、`punctuation_chars` は `();<>|&` と改行、`whitespace` は空白・タブ・CR、`whitespace_split=True`）で単語に分ける。引用符が閉じていないなどで分けられなければ空を返却する
       3. `&&` / `||` / `;` / `|` / 改行など記号だけの単語で区切る。`<<` の次の単語（先頭の `-` を除外する）をヒアドキュメントの終わりの単語とし、次の改行から、その単語だけの区切りまでの単語を捨てる
       4. 区切ったコマンドを順に確認する。`cd {フォルダ}` は以降の基準を動かす。フォルダが `*` / `?` / `[` を含むときは手順 7 と同じく `glob.glob` で解き、ヒットしたフォルダが 1 つのときだけそれを基準にする（それ以外は基準を動かさない）
-      5. `for {変数} in {単語の並び}` の区切りは、変数と単語の並びをループのスタックに追加する。`while` / `until` の区切りも、変数を持たないループとして追加する。`do` で始まる区切りは `do` を除外した残りをコマンドとして扱う。`done` だけの区切りでスタックの最後を降ろす
+      5. `_loop_segment` でループの区切りを扱う。`for {変数} in {単語の並び}` の区切りは、変数と単語の並びをループのスタックに追加する。`while` / `until` の区切りも、変数を持たないループとして追加する。`do` で始まる区切りは `do` を除外した残りをコマンドとして扱う。`done` だけの区切りでスタックの最後を降ろす
       6. 先頭の単語のベース名が `commands` にあれば、`-` で始まらない引数を読み込む対象にする。引数がスタックのいずれかの変数の `$変数` / `${変数}` なら、その単語の並びを引数の代わりに読み込む対象にする
       7. 読み込む対象の単語のうち `*` / `?` / `[` を含むものは、基準から解いたパターンを `glob.glob`（`recursive=False`）に適用し、ヒットしたものを名前の順に並べる。含まない単語は基準から解く
       8. 実在するファイルだけを、出てきた順に重なりなしで残す
@@ -289,6 +289,84 @@ functions:
         condition: 実在するファイル 105 行、`limit=100`
         mock: なし
         expected: '`paths` が先頭 100 件、`unchecked` が 5'
+  - name: _protect_quoted
+    title: 引用符の中の文字の置き換え
+    container: features/command/service.py
+    usecase: 共通
+    summary: 引用符の中の 1 文字を、閉じる引用符・二重引用符の中のエスケープ・glob の文字の順に確認して置き換える
+    kind: 関数
+    scope: internal
+    args:
+      - name: char
+        type: str
+        required: true
+        passing: positional
+        description: 今の文字
+      - name: following
+        type: str
+        required: true
+        passing: positional
+        description: 次の文字（末尾なら空）
+      - name: quote
+        type: str
+        required: true
+        passing: positional
+        description: 開いている引用符（`'` か `"`）
+    returns:
+      type: tuple[str, int, str]
+      description: 追加する文字列・進める文字数・その後の引用符の状態（閉じたら空）
+    process: |-
+      1. `char` が `quote` なら `(char, 1, "")`
+      2. `quote` が `"` で `char` が `\` で `following` が `DOUBLE_QUOTE_ESCAPED` にあれば `(char + following, 2, quote)`
+      3. `char` が `GLOB_CHARS` にあれば `(f"[{char}]", 1, quote)`
+      4. それ以外は `(char, 1, quote)`
+  - name: _protect_escaped
+    title: 引用符の外のエスケープの置き換え
+    container: features/command/service.py
+    usecase: 共通
+    summary: 引用符の外の `\` とその直後の文字を、行継続は空白、glob の文字は文字どおり、他はそのままに置き換える
+    kind: 関数
+    scope: internal
+    args:
+      - name: following
+        type: str
+        required: true
+        passing: positional
+        description: '`\` の直後の文字（末尾なら空）'
+    returns:
+      type: str
+      description: '`\` と直後の文字の 2 文字を置き換えた文字列'
+    process: |-
+      1. `following` が改行なら空白 1 文字
+      2. `following` が `GLOB_CHARS` にあれば `f"[{following}]"`
+      3. それ以外は `\` + `following`
+  - name: _loop_segment
+    title: ループの区切りの扱い
+    container: features/command/service.py
+    usecase: 共通
+    summary: ループの始まり・終わりの区切りをループのスタックへ反映し、コマンドとして確認する区切りを返却する
+    kind: 関数
+    scope: internal
+    side_effects: '`loops` へループを追加する・最後を降ろす'
+    args:
+      - name: segment
+        type: list[str]
+        required: true
+        passing: positional
+        description: 記号だけの単語で区切った 1 つのコマンドの単語
+      - name: loops
+        type: list[Loop]
+        required: true
+        passing: positional
+        description: ループのスタック
+    returns:
+      type: list[str] | None
+      description: コマンドとして確認する単語。ループの始まり・終わりだけの区切りは None
+    process: |-
+      1. 先頭が `do` なら除外し、残りが空なら None
+      2. 先頭が `for` か `LOOP_COMMANDS` にあれば `_start_loop(segment)` を `loops` に追加して None
+      3. 先頭が `done` なら `loops` の最後を降ろして（空なら何もしない）None
+      4. それ以外は区切りを返却する
 data_models:
   - name: ResultPaths
     title: 検索の結果から取得したパス
@@ -304,3 +382,9 @@ data_models:
         type: int
         description: 上限を超えて照合しない実在するファイルの件数
 lead: Bash のコマンドから読み込むファイルのパスと、検索のコマンドの結果に出た実在するファイルを取り出す関数を定め、コマンドの解析を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_protect_quoted`・`_protect_escaped` | protect・escape・glob・引用符 | `_protect_literals`（この 2 つを呼ぶ元）・`glob.escape` | 別に新規作成する（`glob.escape` は文字列全体を置き換え、引用符の状態と行継続を扱わない） |
+    | `_loop_segment` | loop・for・done・ループ | `_start_loop`（ループの始まりから変数と単語の並びを作る）・`_loop_words` | 別に新規作成する（どちらもスタックの操作と `do`・`done` の区切りを受け持たない。`_start_loop` は中で使用する） |

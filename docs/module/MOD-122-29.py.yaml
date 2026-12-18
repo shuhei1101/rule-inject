@@ -32,10 +32,10 @@ functions:
       2. 結果の行と基準を決める。`find_tool(tool_name)`（`_tools.py`）の `result` が `search`（Grep・Glob）なら `tool_response`（`SearchResponse`）の `filenames` と `content` の各行、基準は `cwd`。`stdout`（Bash）なら `search_output_base(command, cwd)`（`command` は `BashInput` の値）が None なら None、あれば `tool_response`（`BashResponse`）の `stdout` の各行とその基準。扱いが無いか `result` が None のツールは None
       3. `extract_result_paths(lines, base)` で照合するパスを取得する。無ければ None
       4. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込み、`build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログの場所)` を additionalContext にして返却する（照合しない）。以降の記録フォルダは `settings.state_dir`、ログのフォルダは `settings.log_dir`
-      5. `load_indexes(settings.indexes, env)` で索引を読み込む。読み込めない索引とスキップしたエントリはログ（`read_index`）と通知の文に回す
+      5. `load_indexes(settings.indexes, env)` で索引を読み込む。読み込めない索引とスキップしたエントリは、`index_failure_notice(Component.SEARCH_GUIDE, ...)`（`_runner.py`）でログ（`read_index`）と通知の文に回す
       6. パスごとに `match_path(entries, path, "read")` で適用し、`merge_matched` でルールの場所ごとに 1 件へまとめる（出た順。`read_tools` も合わせる）
-      7. `read_record` の既読の行で `current_read_locations` が返却する場所と、`read_guided` の案内済みを除く。読み込めない記録は空として扱い、ログ（`read_record`）と通知の文に回す
-      8. 残ったルールがあれば `build_search_guidance(rules, unchecked=...)` で案内にし、`shown` を `append_guided` で案内済みにする。書き込めなければログ（`write_record`）と通知の文に回す
+      7. `_excluded_locations` で、`read_record` の既読の行で `current_read_locations` が返却する場所と、`read_guided` の案内済みを除く。読み込めない記録は空として扱い、ログ（`read_record`）と通知の文に回す
+      8. 残ったルールがあれば `build_search_guidance(rules, unchecked=...)` で案内にし、`_record_guided` で `shown` を `append_guided` で案内済みにする。書き込めなければログ（`write_record`）と通知の文に回す
       9. 案内と通知を `hookSpecificOutput.additionalContext`（`hookEventName: PostToolUse`）にする。どちらも無ければ None
     unit_tests:
       - name: test_search_guide
@@ -86,4 +86,112 @@ functions:
         condition: '`**/*.py`・`read_tool` に `tool: mcp__docs__search_docs` を持つエントリ、`tool_response.filenames` に実在する `.py`'
         mock: なし（索引と記録フォルダは一時ファイル）
         expected: 'additionalContext の 1 行目が `SEARCH_HEADER`、2 行目が `READ_TOOL_NOTE`、パスの次の行が `  ツール: mcp__docs__search_docs {}`'
+  - name: _excluded_locations
+    title: 既読と案内済みの場所
+    container: hooks/search_guide.py
+    usecase: 検索の結果に出たファイルのルールの案内を受ける
+    summary: ヒットしたルールの場所のうち、そのセッションで既読か案内済みの場所を返却する
+    kind: 関数
+    scope: internal
+    side_effects: 記録が読み込めなければログへ書き込み、`notices` に通知の文を追加する
+    args:
+      - name: locations
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: ヒットしたルールの場所
+      - name: folder
+        type: Path
+        required: true
+        passing: keyword
+        description: 記録フォルダ（`settings.state_dir`）
+      - name: session_id
+        type: str
+        required: true
+        passing: keyword
+        description: 形式を確認した session_id
+      - name: log_folder
+        type: Path
+        required: true
+        passing: keyword
+        description: ログのフォルダ
+      - name: log_path
+        type: Path
+        required: true
+        passing: keyword
+        description: 通知の文に記載するログのファイルの場所
+      - name: notices
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 通知の文の並び（失敗の通知を追加する）
+    returns:
+      type: set[str]
+      description: 既読か案内済みの場所
+    process: |-
+      1. `locations` が空なら空を返却する
+      2. `current_read_locations(read_record(folder, session_id), locations)` と `read_guided(folder, session_id)` を合わせた場所を返却する（読んだ後に本文が変わったルールは既読にしない）
+      3. どちらかが `RecordReadError` ならその記録を空として扱い、`_log_record_failure` でログ（`read_record`）へ書き込み、既読なら `RECORD_READ_FAILURE`、案内済みなら `GUIDED_READ_FAILURE` の `build_failure_notice(..., [例外], log_path)` を `notices` に追加する
+  - name: _record_guided
+    title: 案内した場所の記録
+    container: hooks/search_guide.py
+    usecase: 検索の結果に出たファイルのルールの案内を受ける
+    summary: 案内に記載した場所を案内済みにし、書き込めなければ通知の分を除いた字数に案内を再度収める
+    kind: 関数
+    scope: internal
+    side_effects: 案内済みの記録へ場所を追記する。書き込めなければログへ書き込み、`notices` に通知の文を追加する
+    args:
+      - name: guidance
+        type: Guidance | None
+        required: true
+        passing: positional
+        description: '`_build` が組み立てた案内'
+      - name: rules
+        type: Sequence[MatchedRule]
+        required: true
+        passing: positional
+        description: 案内するルール
+      - name: unchecked
+        type: int
+        required: true
+        passing: positional
+        description: 上限を超えて照合しないファイルの件数
+      - name: folder
+        type: Path
+        required: true
+        passing: keyword
+        description: 記録フォルダ
+      - name: session_id
+        type: str
+        required: true
+        passing: keyword
+        description: 形式を確認した session_id
+      - name: log_folder
+        type: Path
+        required: true
+        passing: keyword
+        description: ログのフォルダ
+      - name: log_path
+        type: Path
+        required: true
+        passing: keyword
+        description: 通知の文に記載するログのファイルの場所
+      - name: notices
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 通知の文の並び
+    returns:
+      type: Guidance | None
+      description: 出す案内（書き込めなかったときは組み立て直した案内）
+    process: |-
+      1. `guidance` が None か `guidance.shown` が空なら、`guidance` をそのまま返却する
+      2. `append_guided(folder, session_id, guidance.shown)` で案内済みにし、`guidance` を返却する
+      3. `RecordWriteError` なら、`_log_record_failure` でログ（`write_record`）へ書き込み、`build_failure_notice(GUIDED_WRITE_FAILURE, [例外], log_path)` を `notices` に追加して、`_build(rules, unchecked, notices)` を返却する
 lead: 検索の結果に出たファイルにヒットする未読のルールを案内するフックの処理を定め、検索結果の案内を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_excluded_locations` | 既読・案内済み・read_record・read_guided・除外 | `rule_guide.py` の `_exclude_read`・`_exclude_guided`（この PR で分ける） | 別に新規作成する（ルール案内は既読と案内済みを別の時点で除き、記録が読み込めないときに止めない案内にする。入力と出力が違う） |
+    | `_record_guided` | append_guided・案内済み・記録 | `rule_guide.py` の `_record_guided`（この PR で分ける） | 別に新規作成する（案内を組み立て直す `_build` がモジュールごとに違う。見た目の同じコードは 2 か所で、共通化する 3 か所目にならない） |
