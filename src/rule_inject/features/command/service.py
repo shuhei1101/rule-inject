@@ -61,6 +61,27 @@ class ResultPaths:
     unchecked: int
 
 
+def _protect_quoted(char: str, following: str, quote: str) -> tuple[str, int, str]:
+    """引用符の中の 1 文字を置き換え、追加する文字列・進める文字数・その後の引用符の状態を返却する。"""
+    # 閉じる引用符、二重引用符の中のエスケープ、glob の文字の順に確認する
+    if char == quote:
+        return char, 1, ""
+    if quote == DOUBLE_QUOTE and char == ESCAPE_CHAR and following in DOUBLE_QUOTE_ESCAPED:
+        return char + following, 2, quote
+    if char in GLOB_CHARS:
+        return f"[{char}]", 1, quote
+    return char, 1, quote
+
+
+def _protect_escaped(following: str) -> str:
+    """引用符の外の `\\` と直後の文字を、行継続は空白、glob の文字は文字どおり、他はそのままに置き換える。"""
+    if following == NEWLINE:
+        return " "
+    if following in GLOB_CHARS:
+        return f"[{following}]"
+    return ESCAPE_CHAR + following
+
+
 def _protect_literals(command: str) -> str:
     """行継続とコメントを除き、引用符の中と `\\` の直後の glob の文字を文字どおりに扱うようにする。"""
     protected: list[str] = []
@@ -72,27 +93,10 @@ def _protect_literals(command: str) -> str:
         # 進める文字数の既定は 1 文字
         step = 1
         if quote:
-            # 引用符の中: 閉じる引用符、二重引用符の中のエスケープ、glob の文字の順に確認する
-            if char == quote:
-                quote = ""
-                protected.append(char)
-            elif (
-                quote == DOUBLE_QUOTE and char == ESCAPE_CHAR and following in DOUBLE_QUOTE_ESCAPED
-            ):
-                protected.append(char + following)
-                step = 2
-            elif char in GLOB_CHARS:
-                protected.append(f"[{char}]")
-            else:
-                protected.append(char)
+            text, step, quote = _protect_quoted(char, following, quote)
+            protected.append(text)
         elif char == ESCAPE_CHAR:
-            # 引用符の外のエスケープ: 行継続は空白、glob の文字は文字どおり、他はそのまま
-            if following == NEWLINE:
-                protected.append(" ")
-            elif following in GLOB_CHARS:
-                protected.append(f"[{following}]")
-            else:
-                protected.append(char + following)
+            protected.append(_protect_escaped(following))
             step = 2
         elif char in QUOTE_CHARS:
             quote = char
@@ -224,6 +228,25 @@ def _argument_paths(segment: list[str], base: str, loops: list[Loop]) -> list[st
     return paths
 
 
+def _loop_segment(segment: list[str], loops: list[Loop]) -> list[str] | None:
+    """ループの始まり・終わりをスタックへ反映し、コマンドとして確認する単語を返却する（ループだけの区切りは None）。"""
+    # `do` の残りを 1 つのコマンドとして確認する
+    if segment[0] == DO_COMMAND:
+        segment = segment[1:]
+        if not segment:
+            return None
+    head = segment[0]
+    # ループの始まりは変数と単語の並びを追加し、終わりで降ろす
+    if head == FOR_COMMAND or head in LOOP_COMMANDS:
+        loops.append(_start_loop(segment))
+        return None
+    if head == DONE_COMMAND:
+        if loops:
+            loops.pop()
+        return None
+    return segment
+
+
 def extract_read_paths(command: str, cwd: Path, commands: frozenset[str]) -> list[str]:
     """コマンドの文字列から、指定のコマンドが読む実在するファイルの絶対パスを返却する。"""
     segments = _command_segments(command)
@@ -232,22 +255,11 @@ def extract_read_paths(command: str, cwd: Path, commands: frozenset[str]) -> lis
     base = str(cwd)
     loops: list[Loop] = []
     found: list[str] = []
-    for segment in segments:
-        # `do` の残りを 1 つのコマンドとして確認する
-        if segment[0] == DO_COMMAND:
-            segment = segment[1:]
-            if not segment:
-                continue
-        head = segment[0]
-        # ループの始まりは変数と単語の並びを追加し、終わりで降ろす
-        if head == FOR_COMMAND or head in LOOP_COMMANDS:
-            loops.append(_start_loop(segment))
+    for raw_segment in segments:
+        segment = _loop_segment(raw_segment, loops)
+        if segment is None:
             continue
-        if head == DONE_COMMAND:
-            if loops:
-                loops.pop()
-            continue
-        name = os.path.basename(head)
+        name = os.path.basename(segment[0])
         # cd は以降のコマンドの相対パスの基準を動かす
         if name == CD_COMMAND:
             base = _moved_base(segment, base)

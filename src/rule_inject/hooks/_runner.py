@@ -4,14 +4,19 @@
 import json
 import os
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Required, TextIO, TypedDict, cast
 
-from rule_inject.features.guidance import build_failure_notice
+from rule_inject.features.guidance import INDEX_FAILURE, build_failure_notice
 from rule_inject.features.record.service import is_valid_session_id
-from rule_inject.shared.errors import PromptLoadError, SettingsReadError, describe
+from rule_inject.shared.errors import (
+    IndexReadError,
+    PromptLoadError,
+    SettingsReadError,
+    describe,
+)
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.paths import default_log_dir
@@ -103,6 +108,28 @@ def settings_failure_notice(
     """設定ファイルを読めなかったことをログへ書き込み、場所と理由とログの場所を記載した通知の文を返却する。"""
     log_path = log_settings_failure(component, error, env, session_id)
     return build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], log_path)
+
+
+def index_failure_notice(
+    component: Component,
+    failures: Sequence[IndexReadError],
+    log_folder: Path,
+    log_path: Path,
+    session_id: str | None,
+) -> str | None:
+    """読み込めない索引とスキップしたエントリをログへ書き込み、通知の文を返却する（失敗が無ければ None）。"""
+    if not failures:
+        return None
+    for failure in failures:
+        write_log(
+            log_folder,
+            component=component,
+            operation=LogOperation.READ_INDEX,
+            reason=failure.reason,
+            session_id=session_id,
+            path=failure.path,
+        )
+    return build_failure_notice(INDEX_FAILURE, failures, log_path)
 
 
 def _log_folder(env: Mapping[str, str]) -> Path:

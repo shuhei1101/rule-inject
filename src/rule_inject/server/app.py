@@ -6,6 +6,7 @@ from pathlib import Path
 from types import FunctionType
 from typing import Annotated, Literal, cast
 
+from jsonschema.protocols import Validator
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations
 from pydantic import Field, WithJsonSchema
@@ -63,13 +64,86 @@ def build_server(
     server = MCPServer(
         SERVER_NAME, instructions=load_prompt(clone, f"mcp/{SERVER_NAME}/instructions")
     )
+    read_only = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+    # 再起動はプロセスを入れ替えるが、設定や記録を失わせないため破壊的にしない
+    restartable = ToolAnnotations(destructive_hint=False, open_world_hint=False)
+    destructive = ToolAnnotations(destructive_hint=True, open_world_hint=False)
+    # 状態の確認は再起動の途中でも応答し、再起動は begin_restart が自分で断るため、包まずに登録する
+    get_server_status, restart_server = _unguarded_tools(
+        env, control=control, clone=clone, run_command=run_command
+    )
+    for function, annotations in ((get_server_status, read_only), (restart_server, restartable)):
+        server.add_tool(
+            function,
+            description=_describe(clone, function),
+            annotations=annotations,
+            structured_output=False,
+        )
+    # それ以外は、再起動の途中なら断り、処理中の数を数える。索引のエントリの書き換え・削除、記録の削除、クローンの更新は破壊的にする
+    guarded_tools: list[tuple[FunctionType, ToolAnnotations]] = [
+        *(
+            (function, read_only)
+            for function in _read_only_tools(
+                env,
+                validator=validator,
+                scan_time_limit=scan_time_limit,
+                dev_docs_timeout=dev_docs_timeout,
+            )
+        ),
+        *(
+            (function, destructive)
+            for function in _destructive_tools(
+                env,
+                validator=validator,
+                locks=locks,
+                control=control,
+                clone=clone,
+                run_command=run_command,
+            )
+        ),
+    ]
+    for function, annotations in guarded_tools:
+        server.add_tool(
+            control.guard(function),
+            description=_describe(clone, function),
+            annotations=annotations,
+            structured_output=False,
+        )
+    return server
 
-    def describe(function: FunctionType) -> str:
-        """ツールの description を、ツールの名前の _ を - にしたプロンプトファイルから読み込む。"""
-        return load_prompt(clone, f"mcp/{SERVER_NAME}/tools/{function.__name__.replace('_', '-')}")
 
-    # 依存（env・validator・locks・scan_time_limit・dev_docs_timeout・control・clone・run_command）を閉じ込め、引数をツールの引数だけにした関数を登録する
-    # （partial で引き渡すと、依存の引数がツールの引数の Schema に残るため）
+def _describe(clone: Path, function: FunctionType) -> str:
+    """ツールの description を、ツールの名前の _ を - にしたプロンプトファイルから読み込む。"""
+    return load_prompt(clone, f"mcp/{SERVER_NAME}/tools/{function.__name__.replace('_', '-')}")
+
+
+# 依存を閉じ込め、引数をツールの引数だけにした関数を作る（partial で引き渡すと、依存の引数がツールの引数の Schema に残るため）
+
+
+def _unguarded_tools(
+    env: Mapping[str, str], *, control: ServerControl, clone: Path, run_command: RunCommand
+) -> tuple[FunctionType, FunctionType]:
+    """再起動の途中も受け付ける `get_server_status` と `restart_server` のツール関数を作る。"""
+
+    def get_server_status() -> CallToolResult:
+        return admin_tools.get_server_status(env=env, control=control, clone=clone, run=run_command)
+
+    async def restart_server() -> CallToolResult:
+        return await admin_tools.restart_server(control=control)
+
+    unguarded: tuple[FunctionType, FunctionType] = (get_server_status, restart_server)
+    return unguarded
+
+
+def _read_only_tools(
+    env: Mapping[str, str],
+    *,
+    validator: Validator,
+    scan_time_limit: float,
+    dev_docs_timeout: float,
+) -> list[FunctionType]:
+    """`readOnlyHint: true` で包んで登録するツール関数を、登録する順に作る。"""
+
     def list_rules(
         project_dir: str,
         limit: Annotated[int, LIST_LIMIT_FIELD] = tools.DEFAULT_LIST_LIMIT,
@@ -125,6 +199,45 @@ def build_server(
             dev_docs_timeout=dev_docs_timeout,
         )
 
+    def get_read_records(
+        session_id: str | None = None,
+        limit: Annotated[int, LIST_LIMIT_FIELD] = tools.DEFAULT_LIST_LIMIT,
+        cursor: Annotated[str | None, CURSOR_FIELD] = None,
+        format: ResponseFormat = "markdown",
+        session_env: dict[str, str] | None = None,
+    ) -> CallToolResult:
+        return record_tools.get_read_records(
+            session_id=session_id,
+            limit=limit,
+            cursor=cursor,
+            format=format,
+            env=_session_environment(env, session_env),
+        )
+
+    def reload_settings(project_dir: str | None = None) -> CallToolResult:
+        return admin_tools.reload_settings(project_dir=project_dir, env=env)
+
+    functions: list[FunctionType] = [
+        list_rules,
+        search_rules,
+        check_indexes,
+        get_read_records,
+        reload_settings,
+    ]
+    return functions
+
+
+def _destructive_tools(
+    env: Mapping[str, str],
+    *,
+    validator: Validator,
+    locks: IndexLocks,
+    control: ServerControl,
+    clone: Path,
+    run_command: RunCommand,
+) -> list[FunctionType]:
+    """`destructiveHint: true` で包んで登録するツール関数を、登録する順に作る。"""
+
     def write_index_entry(
         *,
         project_dir: str,
@@ -169,21 +282,6 @@ def build_server(
             locks=locks,
         )
 
-    def get_read_records(
-        session_id: str | None = None,
-        limit: Annotated[int, LIST_LIMIT_FIELD] = tools.DEFAULT_LIST_LIMIT,
-        cursor: Annotated[str | None, CURSOR_FIELD] = None,
-        format: ResponseFormat = "markdown",
-        session_env: dict[str, str] | None = None,
-    ) -> CallToolResult:
-        return record_tools.get_read_records(
-            session_id=session_id,
-            limit=limit,
-            cursor=cursor,
-            format=format,
-            env=_session_environment(env, session_env),
-        )
-
     def delete_read_records(
         session_id: str, session_env: dict[str, str] | None = None
     ) -> CallToolResult:
@@ -191,64 +289,15 @@ def build_server(
             session_id=session_id, env=_session_environment(env, session_env)
         )
 
-    def get_server_status() -> CallToolResult:
-        return admin_tools.get_server_status(env=env, control=control, clone=clone, run=run_command)
-
-    def reload_settings(project_dir: str | None = None) -> CallToolResult:
-        return admin_tools.reload_settings(project_dir=project_dir, env=env)
-
-    async def restart_server() -> CallToolResult:
-        return await admin_tools.restart_server(control=control)
-
     async def update_server() -> CallToolResult:
         return await admin_tools.update_server(
             env=env, control=control, clone=clone, run=run_command
         )
 
-    read_only = ToolAnnotations(read_only_hint=True, open_world_hint=False)
-    # 再起動はプロセスを入れ替えるが、設定や記録を失わせないため破壊的にしない
-    restartable = ToolAnnotations(destructive_hint=False, open_world_hint=False)
-    destructive = ToolAnnotations(destructive_hint=True, open_world_hint=False)
-    # 状態の確認は再起動の途中でも応答し、再起動は begin_restart が自分で断るため、包まずに登録する
-    server.add_tool(
-        get_server_status,
-        description=describe(get_server_status),
-        annotations=read_only,
-        structured_output=False,
-    )
-    server.add_tool(
-        restart_server,
-        description=describe(restart_server),
-        annotations=restartable,
-        structured_output=False,
-    )
-    # それ以外は、再起動の途中なら断り、処理中の数を数える
-    guarded_tools: list[FunctionType] = [
-        list_rules,
-        search_rules,
-        check_indexes,
-        get_read_records,
-        reload_settings,
-    ]
-    for function in guarded_tools:
-        server.add_tool(
-            control.guard(function),
-            description=describe(function),
-            annotations=read_only,
-            structured_output=False,
-        )
-    # 索引のエントリの書き換え・削除、記録の削除、クローンの更新は破壊的にする
-    destructive_tools: list[FunctionType] = [
+    functions: list[FunctionType] = [
         write_index_entry,
         delete_index_entry,
         delete_read_records,
         update_server,
     ]
-    for destructive_function in destructive_tools:
-        server.add_tool(
-            control.guard(destructive_function),
-            description=describe(destructive_function),
-            annotations=destructive,
-            structured_output=False,
-        )
-    return server
+    return functions
