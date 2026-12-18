@@ -95,7 +95,10 @@ tasks:
     updated_at: '2026-12-18T02:41:28.792757+00:00'
     note: MOD-122-24 に追加した公開の index_failure_notice の単体テスト（test_index_failure_notice・test_index_failure_notice_when_none）を作る。非公開の補助の関数は元の関数の既存の単体テストで確認する
   - process: 実装
-    status: todo
+    status: done
+    note: 6 関数を設計書どおり補助の関数に分け、索引の読み込みの失敗の通知を hooks/_runner.py の index_failure_notice にまとめ、pyproject.toml の per-file-ignores から src/ の C901 の 5 行を除いた。既存の結合テストのうち変更したファイルを参照する 189 件も実行した
+    updated_by: planner
+    updated_at: '2026-12-18T02:48:36.758525+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 振る舞いを変えないため追加する結合テストが無い。既存の結合テストを実装の後に実行して確認する
