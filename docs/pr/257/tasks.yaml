@@ -80,18 +80,20 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T02:21:01.514836+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 6 関数から分ける非公開の補助の関数を MOD-122-1・MOD-122-12・MOD-122-27・MOD-122-29・MOD-122-37 の functions に記載し、元の関数の処理の手順から参照する
+    status: done
+    note: 6 関数から分ける非公開の補助の関数を MOD-122-1・MOD-122-12・MOD-122-27・MOD-122-29・MOD-122-37 に記載した。2 つのフックが同じ処理で持つ索引の読み込みの失敗の通知を MOD-122-24 の index_failure_notice にまとめた
+    updated_by: planner
+    updated_at: '2026-12-18T02:32:51.284517+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 更新ドキュメントが無い。補助の関数を記載するモジュール構成の設計書はモジュール構成設計で修正する
     updated_by: planner
     updated_at: '2026-12-18T02:21:01.514836+00:00'
   - process: 単体テスト作成
-    status: skipped
-    reason: 振る舞いを変えないため、元の関数の既存の単体テストで確認する
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-18T02:21:01.514836+00:00'
+    updated_at: '2026-12-18T02:32:51.284517+00:00'
+    note: MOD-122-24 に追加した公開の index_failure_notice の単体テスト（test_index_failure_notice・test_index_failure_notice_when_none）を作る。非公開の補助の関数は元の関数の既存の単体テストで確認する
   - process: 実装
     status: todo
   - process: 結合テスト作成
