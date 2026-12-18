@@ -257,49 +257,29 @@ def write_entry(
         rules_created = position is None and (
             cast("Mapping[str, object]", data).get(RULES_KEY) is None or not rules
         )
-        before_range: tuple[int, int] | None = None
         if position is None:
-            if rules_created:
-                data[RULES_KEY] = rules
-                # 書き込む前の内容に `rules` のキーの行があれば、その行も対象の範囲に含める
-                if RULES_KEY in before_data:
-                    rules_line = key_line(before_data, RULES_KEY)
-                    before_range = (rules_line, rules_line)
-            set_block_style(rules)
-            written_position = len(rules)
-            cast("list[object]", rules).append(_new_entry(entry))
+            written_position, before_range = _append_entry(
+                data, rules, entry, before_data=before_data, rules_created=rules_created
+            )
         else:
             _check_target(index_path, before, rules, position, expected_rev or "")
             written_position = position
-            target = cast("CommentedMap", rules[position])
-            # 引き渡されたキーは、あればその場で、無ければ `ENTRY_KEY_ORDER` の並びの位置に書き込む。`remove_keys` のキーは削除する
-            for key, value in entry.items():
-                if key in target:
-                    target[key] = to_yaml_value(key, value)
-                else:
-                    insert_key(
-                        target, _insert_position(target, key), key, to_yaml_value(key, value)
-                    )
-            for key in remove_keys:
-                cast("dict[str, object]", target).pop(key, None)
+            _update_entry(cast("CommentedMap", rules[position]), entry, remove_keys)
             before_range = _entry_line_range(before_lines, before_data, position)
         after = _dump(yaml, data)
         # 書式を保てたかを確認する。書き込んだエントリの外の行が変わるときは書き込まない
         after_lines = after.splitlines()
         after_data = _load(round_trip_yaml(), index_path, after)
-        after_range = _entry_line_range(after_lines, after_data, written_position)
-        if rules_created:
-            after_range = (key_line(after_data, RULES_KEY), after_range[1])
-        elif position is None:
-            # 新規作成したエントリは、直前のコメントを含めない（前のエントリの後ろのコメントは、書き込む前から外の行）
-            entry_start = item_line(cast("CommentedSeq", after_data[RULES_KEY]), written_position)
-            after_range = (entry_start, after_range[1])
+        after_range = _written_range(
+            after_lines,
+            after_data,
+            written_position,
+            appended=position is None,
+            rules_created=rules_created,
+        )
         _check_layout(index_path, before_lines, before_range, after_lines, after_range)
         # 書き込んだ後の索引がフックの読み取りで読めないときは、バージョンを持たせない（チェックが理由を返却する）
-        try:
-            rev: str | None = entry_revs(after)[written_position]
-        except ValueError:
-            rev = None
+        rev = _entry_rev(after, written_position)
         problems = check_change(index_path, before, after, rev)
         if problems:
             lines = "\n".join(problems)
@@ -317,6 +297,67 @@ def write_entry(
             written=not dry_run,
             diff=diff,
         )
+
+
+def _append_entry(
+    data: CommentedMap,
+    rules: CommentedSeq,
+    entry: Mapping[str, JsonValue],
+    *,
+    before_data: CommentedMap,
+    rules_created: bool,
+) -> tuple[int, tuple[int, int] | None]:
+    """`rules` の末尾に新しいエントリを追加し、書き込んだ位置と書き込む前の内容の対象の範囲を返却する。"""
+    before_range: tuple[int, int] | None = None
+    if rules_created:
+        data[RULES_KEY] = rules
+        # 書き込む前の内容に `rules` のキーの行があれば、その行も対象の範囲に含める
+        if RULES_KEY in before_data:
+            rules_line = key_line(before_data, RULES_KEY)
+            before_range = (rules_line, rules_line)
+    set_block_style(rules)
+    written_position = len(rules)
+    cast("list[object]", rules).append(_new_entry(entry))
+    return written_position, before_range
+
+
+def _update_entry(
+    target: CommentedMap, entry: Mapping[str, JsonValue], remove_keys: Sequence[str]
+) -> None:
+    """引き渡されたキーを、あればその場で、無ければ `ENTRY_KEY_ORDER` の並びの位置に書き込み、`remove_keys` のキーを削除する。"""
+    for key, value in entry.items():
+        if key in target:
+            target[key] = to_yaml_value(key, value)
+        else:
+            insert_key(target, _insert_position(target, key), key, to_yaml_value(key, value))
+    for key in remove_keys:
+        cast("dict[str, object]", target).pop(key, None)
+
+
+def _written_range(
+    lines: Sequence[str],
+    data: CommentedMap,
+    position: int,
+    *,
+    appended: bool,
+    rules_created: bool,
+) -> tuple[int, int]:
+    """書き込んだ後の内容で、書式を保てたかの確認から除く対象の行の範囲を返却する。"""
+    start, end = _entry_line_range(lines, data, position)
+    if rules_created:
+        return key_line(data, RULES_KEY), end
+    if appended:
+        # 新規作成したエントリは、直前のコメントを含めない（前のエントリの後ろのコメントは、書き込む前から外の行）
+        return item_line(cast("CommentedSeq", data[RULES_KEY]), position), end
+    return start, end
+
+
+def _entry_rev(after: str, position: int) -> str | None:
+    """書き込んだ後の内容のフックの読み取りでの、書き込んだ位置のエントリのバージョンを返却する（読めなければ None）。"""
+    try:
+        return entry_revs(after)[position]
+    except ValueError:
+        return None
 
 
 def _is_content_line(line: str) -> bool:

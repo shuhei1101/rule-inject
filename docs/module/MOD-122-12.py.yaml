@@ -65,10 +65,10 @@ functions:
     process: |-
       1. `locks.lock_for(index_path)` の中で以下をする
       2. 索引を UTF-8 で改行を変えずに読み込み、最初の改行が `\r\n` ならそれを記録して全て `\n` にそろえる（以降の「書き込む前の内容」はそろえた内容）。`guess_indent` が字下げ `ind` とリストの字下げ `bsi` を推定できたら、`round_trip_yaml()` の書式の字下げを `YamlIndent(mapping=ind - bsi, sequence=ind, offset=bsi)` にしてから `load_yaml` で読み込む。読み込めない・YAML として解釈できない・最上位がマップでないときは `IndexEditError`
-      3. `position` が無いとき: `rules` が無いか、値が空（`None`）か空のフロー形式のリスト（`[]`）なら、ブロックのリストにする。`entry` のキーを `ENTRY_KEY_ORDER` の順に `to_yaml_value` で値にした `CommentedMap` を `rules` の末尾に追加し、その位置を書き込んだ位置にする
-      4. `position` があるとき: `rules` のエントリの数以上なら `IndexEditError`（位置が無い旨とエントリの数）。`entry_revs(書き込む前の内容)[position]` が `expected_rev` と違えば `IndexEditError`（今のバージョンと、一覧を再取得してから再度呼び出す旨）。`entry_revs` が ValueError を送出したときは `IndexEditError`（フックの読み取りが読み込めずバージョンを確認されない旨、その理由、索引を手で修正する旨）。`entry` のキーを `to_yaml_value` で置き換え（既にあるキーはその場で、無いキーは `ENTRY_KEY_ORDER` でそのキーより前のキーのうち最後のものの後ろ、並びに無いキーは末尾に追加）、`remove_keys` のキーを削除する
-      5. 書き込んだ後の内容を文字列へ書き出し、`entry_revs(書き込んだ後の内容)[書き込んだ位置]` をバージョンにする。ValueError のときはバージョンを `None` にする（`check_change` がフックの読み取りの失敗を返却する）。round-trip で読み込んだマップは書き換えにだけ使用し、バージョンの元にしない
-         - 書式を保てたかを確認する。対象の範囲は `delete_entry` の手順 2 と同じ規則で求める。書き込んだ後の内容では、書き込んだ後の内容を再読込した書き込んだ位置のエントリの範囲（`rules` を作らない新規作成は、始まりを新しいエントリの先頭の行にする。前のエントリの後ろのコメント行は外の行）。書き込む前の内容では、`position` があればそのエントリの範囲で、無ければ空。手順 3 で `rules` を作った・ブロックにしたときは、両方の範囲に `rules` のキーの行を含める
+      3. `position` が無いとき（`_append_entry`）: `rules` が無いか、値が空（`None`）か空のフロー形式のリスト（`[]`）なら、ブロックのリストにする。`entry` のキーを `ENTRY_KEY_ORDER` の順に `to_yaml_value` で値にした `CommentedMap` を `rules` の末尾に追加し、その位置を書き込んだ位置にする
+      4. `position` があるとき: `rules` のエントリの数以上なら `IndexEditError`（位置が無い旨とエントリの数）。`entry_revs(書き込む前の内容)[position]` が `expected_rev` と違えば `IndexEditError`（今のバージョンと、一覧を再取得してから再度呼び出す旨）。`entry_revs` が ValueError を送出したときは `IndexEditError`（フックの読み取りが読み込めずバージョンを確認されない旨、その理由、索引を手で修正する旨）。`_update_entry` で `entry` のキーを `to_yaml_value` で置き換え（既にあるキーはその場で、無いキーは `ENTRY_KEY_ORDER` でそのキーより前のキーのうち最後のものの後ろ、並びに無いキーは末尾に追加）、`remove_keys` のキーを削除する
+      5. 書き込んだ後の内容を文字列へ書き出し、`entry_revs(書き込んだ後の内容)[書き込んだ位置]` をバージョンにする（`_entry_rev`）。ValueError のときはバージョンを `None` にする（`check_change` がフックの読み取りの失敗を返却する）。round-trip で読み込んだマップは書き換えにだけ使用し、バージョンの元にしない
+         - 書式を保てたかを確認する。対象の範囲は `delete_entry` の手順 2 と同じ規則で求める。書き込んだ後の内容では、書き込んだ後の内容を再読込した書き込んだ位置のエントリの範囲（`_written_range`。`rules` を作らない新規作成は、始まりを新しいエントリの先頭の行にする。前のエントリの後ろのコメント行は外の行）。書き込む前の内容では、`position` があればそのエントリの範囲で、無ければ空。手順 3 で `rules` を作った・ブロックにしたときは、両方の範囲に `rules` のキーの行を含める
          - それぞれから対象の範囲の行を除いた行の並びが違えば `IndexEditError`（索引の書式を保って書き込めない旨、最初に違った書き込む前の行の番号（`parse_index` と同じ 1 始まりの `{番号}行目`）、索引を手で修正する旨）。`dry_run` のときも同じ
       6. `check_change(index_path, 書き込む前の内容, 書き込んだ後の内容, バージョン)` が行を返却したら `IndexEditError`（書き込んだ後の索引がチェックに通らない旨と、その行を全て）。`dry_run` のときも同じ
       7. 書き込む前と書き込んだ後の unified diff（前後 3 行、ファイル名は索引のファイル名）を作る
@@ -276,4 +276,149 @@ functions:
       - name: IndexEditError
         condition: 一時ファイルを書き込めない・置き換えられない
         message: path は索引の場所、reason は `describe(exc)`
+  - name: _append_entry
+    title: エントリの末尾への追加
+    container: features/index/edit/service.py
+    usecase: 索引のエントリを編集する
+    summary: '`rules` の末尾に新しいエントリを追加し、書き込んだ位置と書き込む前の内容の対象の範囲を返却する'
+    kind: 関数
+    scope: internal
+    side_effects: '`data` と `rules` を書き換える'
+    args:
+      - name: data
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: 書き込む索引の最上位のマップ
+      - name: rules
+        type: CommentedSeq
+        required: true
+        passing: positional
+        description: '`data` の `rules`（無いか空のときは `_entries` が作った空のリスト）'
+      - name: entry
+        type: Mapping[str, JsonValue]
+        required: true
+        passing: positional
+        description: 書き込むキーと値
+      - name: before_data
+        type: CommentedMap
+        required: true
+        passing: keyword
+        description: 書き込む前の内容を `round_trip_yaml()` で読み込んだマップ（行の番号を求める）
+      - name: rules_created
+        type: bool
+        required: true
+        passing: keyword
+        description: '`rules` が無いか、値が空か空のフロー形式のリストか'
+    returns:
+      type: tuple[int, tuple[int, int] | None]
+      description: 書き込んだ位置と、書き込む前の内容の対象の範囲（`rules` のキーの行。範囲が無ければ None）
+    process: |-
+      1. `rules_created` なら `data` の `rules` を `rules` にし、`before_data` に `rules` のキーがあれば、その行 `key_line(before_data, RULES_KEY)` を始まりと終わりにした範囲にする
+      2. `set_block_style(rules)` でブロックのリストにする
+      3. 追加する前の `rules` の数を書き込んだ位置にし、`_new_entry(entry)` を末尾に追加する
+      4. 書き込んだ位置と範囲を返却する
+  - name: _update_entry
+    title: エントリのキーの書き換え
+    container: features/index/edit/service.py
+    usecase: 索引のエントリを編集する
+    summary: 位置で指したエントリへ引き渡されたキーを書き込み、`remove_keys` のキーを削除する
+    kind: 関数
+    scope: internal
+    side_effects: '`target` を書き換える'
+    args:
+      - name: target
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: 書き換えるエントリ
+      - name: entry
+        type: Mapping[str, JsonValue]
+        required: true
+        passing: positional
+        description: 書き込むキーと値
+      - name: remove_keys
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 削除するキー
+    returns:
+      type: None
+      description: '-'
+    process: |-
+      1. `entry` のキーごとに、`target` にあればその場で `to_yaml_value(key, value)` に置き換え、無ければ `insert_key(target, _insert_position(target, key), key, to_yaml_value(key, value))` で `ENTRY_KEY_ORDER` の並びの位置に追加する
+      2. `remove_keys` のキーを `target` から削除する（無いキーは無視する）
+  - name: _written_range
+    title: 書き込んだ後の対象の範囲
+    container: features/index/edit/service.py
+    usecase: 索引のエントリを編集する
+    summary: 書き込んだ後の内容で、書式を保てたかの確認から除く対象の行の範囲を返却する
+    kind: 関数
+    scope: internal
+    args:
+      - name: lines
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 書き込んだ後の内容の行
+      - name: data
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: 書き込んだ後の内容を `round_trip_yaml()` で再読込したマップ
+      - name: position
+        type: int
+        required: true
+        passing: positional
+        description: 書き込んだ位置
+      - name: appended
+        type: bool
+        required: true
+        passing: keyword
+        description: 末尾に新規作成したか
+      - name: rules_created
+        type: bool
+        required: true
+        passing: keyword
+        description: '`rules` を作った・ブロックにしたか'
+    returns:
+      type: tuple[int, int]
+      description: 始まりと終わりの行の番号（終わりを含む。0 始まり）
+    process: |-
+      1. `_entry_line_range(lines, data, position)` を範囲にする
+      2. `rules_created` なら、始まりを `key_line(data, RULES_KEY)` にする
+      3. そうでなく `appended` なら、始まりを `item_line(data の rules, position)`（新しいエントリの先頭の行。前のエントリの後ろのコメント行を含めない）にする
+      4. 範囲を返却する
+  - name: _entry_rev
+    title: 書き込んだエントリのバージョン
+    container: features/index/edit/service.py
+    usecase: 索引のエントリを編集する
+    summary: 書き込んだ後の内容のフックの読み取りでの、書き込んだ位置のエントリのバージョンを返却する
+    kind: 関数
+    scope: internal
+    args:
+      - name: after
+        type: str
+        required: true
+        passing: positional
+        description: 書き込んだ後の内容
+      - name: position
+        type: int
+        required: true
+        passing: positional
+        description: 書き込んだ位置
+    returns:
+      type: str | None
+      description: バージョン。フックの読み取りが読み込めなければ None
+    process: |-
+      1. `entry_revs(after)[position]` を返却する
+      2. `entry_revs` が ValueError を送出したら None を返却する（`check_change` がフックの読み取りの失敗を返却する）
 lead: 索引のエントリの書き込み・削除と、索引のファイルの置き換えの関数を定め、エントリの編集を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_append_entry` | append・追加・新規作成・エントリ | `_new_entry`（新しいエントリの `CommentedMap` を作る）・`set_block_style` | 別に新規作成する（`_new_entry` は値を作るだけで、`rules` への追加と範囲を受け持たない。`_new_entry` は中で使用する） |
+    | `_update_entry` | update・書き換え・キー | `insert_key`・`_insert_position` | 別に新規作成する（どちらもキー 1 つの追加で、キーの並びの書き換えと削除を受け持たない。中で使用する） |
+    | `_written_range` | range・範囲・行 | `_entry_line_range`（`delete_entry` と共用） | 別に新規作成する（書き込みだけが持つ始まりの補正を `_entry_line_range` へ広げると、削除に要らない分岐用の引数が増える） |
+    | `_entry_rev` | rev・バージョン | `entry_revs`（`features/index/service.py`） | 別に新規作成する（`entry_revs` は全てのエントリの一覧を返却し、ValueError を None にする扱いは書き込みだけが持つ） |

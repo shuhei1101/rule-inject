@@ -14,7 +14,6 @@ from rule_inject.features.guidance import (
     GUIDANCE_LIMIT,
     GUIDED_READ_FAILURE,
     GUIDED_WRITE_FAILURE,
-    INDEX_FAILURE,
     RECORD_READ_FAILURE,
     Guidance,
     build_failure_notice,
@@ -35,7 +34,12 @@ from rule_inject.features.record import (
     read_guided,
     read_record,
 )
-from rule_inject.hooks._runner import HookOutput, PreToolUseOutput, settings_failure_notice
+from rule_inject.hooks._runner import (
+    HookOutput,
+    PreToolUseOutput,
+    index_failure_notice,
+    settings_failure_notice,
+)
 from rule_inject.hooks._tools import (
     BashInput,
     FilePathInput,
@@ -145,57 +149,113 @@ def guide_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | Non
     notices: list[str] = []
     # 読めない索引と読み飛ばしたエントリは、ログと通知の文に回して、読めたエントリでの案内は続ける
     loaded = load_indexes(settings.indexes, env)
-    for failure in loaded.failures:
-        write_log(
-            log_folder,
-            component=Component.RULE_GUIDE,
-            operation=LogOperation.READ_INDEX,
-            reason=failure.reason,
-            session_id=session_id,
-            path=failure.path,
-        )
-    if loaded.failures:
-        notices.append(build_failure_notice(INDEX_FAILURE, loaded.failures, log_path))
-    matched = _match(hook_input, loaded.entries)
-    # そのセッションで読んだルールを除く（読んだ後に本文が変わったルールは未読のまま残す）。記録が読めなければ止めずに理由を通知する
-    already_read: frozenset[str] = frozenset()
-    record_failed = False
-    if session_id is not None and matched:
-        try:
-            already_read = current_read_locations(
-                read_record(folder, session_id), [rule.location for rule in matched]
-            )
-        except RecordReadError as exc:
-            record_failed = True
-            _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
-            notices.append(build_failure_notice(RECORD_READ_FAILURE, [exc], log_path))
-    unread = [rule for rule in matched if rule.location not in already_read]
-    if record_failed:
-        # 既読か分からないため、止めずに案内する
-        unread = [dataclasses.replace(rule, blocking=False) for rule in unread]
-    # 止めるルールが無いときは、このセッションで案内済みの場所を除く（読めなければ未案内として扱う）
+    index_notice = index_failure_notice(
+        Component.RULE_GUIDE, loaded.failures, log_folder, log_path, session_id
+    )
+    if index_notice is not None:
+        notices.append(index_notice)
+    unread = _exclude_read(
+        _match(hook_input, loaded.entries),
+        folder=folder,
+        session_id=session_id,
+        log_folder=log_folder,
+        log_path=log_path,
+        notices=notices,
+    )
+    # 止めるルールが無いときは、このセッションで案内済みの場所を除き、案内した場所を案内済みにする
     track_guided = bool(unread) and not any(rule.blocking for rule in unread)
-    if session_id is not None and track_guided:
-        try:
-            guided = read_guided(folder, session_id)
-        except RecordReadError as exc:
-            guided = frozenset[str]()
-            _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
-            notices.append(build_failure_notice(GUIDED_READ_FAILURE, [exc], log_path))
-        unread = [rule for rule in unread if rule.location not in guided]
+    if track_guided:
+        unread = _exclude_guided(
+            unread,
+            folder=folder,
+            session_id=session_id,
+            log_folder=log_folder,
+            log_path=log_path,
+            notices=notices,
+        )
     if not unread and not notices:
         return None
     guidance = _build(unread, notices)
-    # 止めない案内に記載した場所だけを案内済みにする。書き込めなければ案内は出して理由を通知する
-    if session_id is not None and track_guided and guidance is not None and guidance.shown:
-        try:
-            append_guided(folder, session_id, guidance.shown)
-        except RecordWriteError as exc:
-            _log_record_failure(log_folder, LogOperation.WRITE_RECORD, session_id, exc)
-            notices.append(build_failure_notice(GUIDED_WRITE_FAILURE, [exc], log_path))
-            # 通知の分を除いた字数に、案内を再度収める
-            guidance = _build(unread, notices)
+    if track_guided:
+        guidance = _record_guided(
+            guidance,
+            unread,
+            folder=folder,
+            session_id=session_id,
+            log_folder=log_folder,
+            log_path=log_path,
+            notices=notices,
+        )
     return _output(guidance, unread, notices)
+
+
+def _exclude_read(
+    matched: Sequence[MatchedRule],
+    *,
+    folder: Path,
+    session_id: str | None,
+    log_folder: Path,
+    log_path: Path,
+    notices: list[str],
+) -> list[MatchedRule]:
+    """そのセッションで読んだルールを除き、記録が読めなければ止めない案内にして理由を通知する。"""
+    if session_id is None or not matched:
+        return list(matched)
+    # 読んだ後に本文が変わったルールは未読のまま残す
+    try:
+        already_read = current_read_locations(
+            read_record(folder, session_id), [rule.location for rule in matched]
+        )
+    except RecordReadError as exc:
+        _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
+        notices.append(build_failure_notice(RECORD_READ_FAILURE, [exc], log_path))
+        # 既読か分からないため、止めずに案内する
+        return [dataclasses.replace(rule, blocking=False) for rule in matched]
+    return [rule for rule in matched if rule.location not in already_read]
+
+
+def _exclude_guided(
+    unread: Sequence[MatchedRule],
+    *,
+    folder: Path,
+    session_id: str | None,
+    log_folder: Path,
+    log_path: Path,
+    notices: list[str],
+) -> list[MatchedRule]:
+    """このセッションで案内済みの場所のルールを除く（記録が読めなければ未案内として扱う）。"""
+    if session_id is None:
+        return list(unread)
+    try:
+        guided = read_guided(folder, session_id)
+    except RecordReadError as exc:
+        _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
+        notices.append(build_failure_notice(GUIDED_READ_FAILURE, [exc], log_path))
+        return list(unread)
+    return [rule for rule in unread if rule.location not in guided]
+
+
+def _record_guided(
+    guidance: Guidance | None,
+    unread: Sequence[MatchedRule],
+    *,
+    folder: Path,
+    session_id: str | None,
+    log_folder: Path,
+    log_path: Path,
+    notices: list[str],
+) -> Guidance | None:
+    """止めない案内に記載した場所だけを案内済みにする。書き込めなければ理由を通知し、案内を収め直す。"""
+    if session_id is None or guidance is None or not guidance.shown:
+        return guidance
+    try:
+        append_guided(folder, session_id, guidance.shown)
+    except RecordWriteError as exc:
+        _log_record_failure(log_folder, LogOperation.WRITE_RECORD, session_id, exc)
+        notices.append(build_failure_notice(GUIDED_WRITE_FAILURE, [exc], log_path))
+        # 通知の分を除いた字数に、案内を再度収める
+        return _build(unread, notices)
+    return guidance
 
 
 def _build(unread: Sequence[MatchedRule], notices: Sequence[str]) -> Guidance | None:

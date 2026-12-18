@@ -29,12 +29,12 @@ functions:
       description: '止める案内（permissionDecision: deny）・止めない案内（additionalContext）・なし'
     process: |-
       1. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込み、`build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログの場所)` を additionalContext にして返却する（照合しない）。以降の記録フォルダは `settings.state_dir`、ログのフォルダは `settings.log_dir`
-      2. `load_indexes(settings.indexes, env)` で索引を読み込む。読み込めない索引とスキップしたエントリはログ（`read_index`）と通知の文に回す
+      2. `load_indexes(settings.indexes, env)` で索引を読み込む。読み込めない索引とスキップしたエントリは、`index_failure_notice(Component.RULE_GUIDE, ...)`（`_runner.py`）でログ（`read_index`）と通知の文に回す
       3. `find_tool(tool_name)`（`_tools.py`）の `operation` で操作の種別を、`target` で対象を決める（扱いが無いか `operation` が None のツールは照合しない。`operation` が `mcp` は `match_tool(entries, tool_name, tool_input)`、`target` が `command` は `BashInput` の `command` の `extract_read_paths(READ_COMMANDS)`、`grep_path` は `GrepInput` のファイルを指す `path`、`file_path` / `notebook_path` は `FilePathInput` / `NotebookEditInput` のそのキーの値）。パスごとの `match_path` の結果は `merge_matched` でルールの場所ごとに 1 件へまとめる（`read_tools` も合わせる）。操作の種別が `read` で対象のパスがあれば、`_exempt_rule_reads` に引き渡す
-      4. ヒットしたルールから、`read_record` の既読の行で `current_read_locations` が返却する場所を除く（本文が変わったルールは未読のまま残る）。記録が読み込めなければログ（`read_record`）と通知の文に回し、止めない（`dataclasses.replace(rule, blocking=False)` で `read_tools` は保つ）
+      4. `_exclude_read` で、ヒットしたルールから `read_record` の既読の行で `current_read_locations` が返却する場所を除く（本文が変わったルールは未読のまま残る）。記録が読み込めなければログ（`read_record`）と通知の文に回し、止めない（`dataclasses.replace(rule, blocking=False)` で `read_tools` は保つ）
       5. 止めるルールがあれば deny と `build_guidance` を返却する（案内済みにはしない）
-      6. 止めるルールが無ければ、`read_guided` の案内済みを除く。読み込めなければ未案内として扱い、ログ（`read_record`）と通知の文に回す
-      7. 残ったルールを `build_guidance` で案内にし、`shown` を `append_guided` で案内済みにする。書き込めなければログ（`write_record`）と通知の文に回す
+      6. 止めるルールが無ければ、`_exclude_guided` で `read_guided` の案内済みを除く。読み込めなければ未案内として扱い、ログ（`read_record`）と通知の文に回す
+      7. 残ったルールを `build_guidance` で案内にし、`_record_guided` で `shown` を `append_guided` で案内済みにする。書き込めなければログ（`write_record`）と通知の文に回す
       8. 案内と通知を additionalContext にする（どちらも無ければ None）
     unit_tests:
       - name: test_handle_when_blocked
@@ -196,4 +196,154 @@ functions:
       4. 残りを返却する
     refs:
       - IF-122-14#constraints[ルールのファイルを読む操作]
+  - name: _exclude_read
+    title: 既読のルールの除外
+    container: hooks/rule_guide.py
+    usecase: 未読のルールの案内を受ける
+    summary: ヒットしたルールからそのセッションで既読のルールを除き、記録が読み込めなければ止めない案内にする
+    kind: 関数
+    scope: internal
+    side_effects: 記録が読み込めなければログへ書き込み、`notices` に通知の文を追加する
+    args:
+      - name: matched
+        type: Sequence[MatchedRule]
+        required: true
+        passing: positional
+        description: 照合でヒットしたルール
+      - name: folder
+        type: Path
+        required: true
+        passing: keyword
+        description: 記録フォルダ（`settings.state_dir`）
+      - name: session_id
+        type: str | None
+        required: true
+        passing: keyword
+        description: 形式を確認した session_id（形式に合わなければ None）
+      - name: log_folder
+        type: Path
+        required: true
+        passing: keyword
+        description: ログのフォルダ
+      - name: log_path
+        type: Path
+        required: true
+        passing: keyword
+        description: 通知の文に記載するログのファイルの場所
+      - name: notices
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 通知の文の並び（失敗の通知を追加する）
+    returns:
+      type: list[MatchedRule]
+      description: 既読を除いたルール
+    process: |-
+      1. `session_id` が None か `matched` が空なら、`matched` をそのまま返却する
+      2. `current_read_locations(read_record(folder, session_id), ルールの場所)` が返却する場所のルールを除いて返却する（本文が変わったルールは未読のまま残る）
+      3. `RecordReadError` なら、`_log_record_failure` でログ（`read_record`）へ書き込み、`build_failure_notice(RECORD_READ_FAILURE, [例外], log_path)` を `notices` に追加し、`matched` を全て `dataclasses.replace(rule, blocking=False)` にして返却する（`read_tools` は保つ）
+  - name: _exclude_guided
+    title: 案内済みのルールの除外
+    container: hooks/rule_guide.py
+    usecase: 未読のルールの案内を受ける
+    summary: 止めない案内にするルールから、そのセッションで案内済みのルールを除く
+    kind: 関数
+    scope: internal
+    side_effects: 案内済みの記録が読み込めなければログへ書き込み、`notices` に通知の文を追加する
+    args:
+      - name: unread
+        type: Sequence[MatchedRule]
+        required: true
+        passing: positional
+        description: 未読のルール（止めるルールを含まない）
+      - name: folder
+        type: Path
+        required: true
+        passing: keyword
+        description: 記録フォルダ
+      - name: session_id
+        type: str | None
+        required: true
+        passing: keyword
+        description: 形式を確認した session_id
+      - name: log_folder
+        type: Path
+        required: true
+        passing: keyword
+        description: ログのフォルダ
+      - name: log_path
+        type: Path
+        required: true
+        passing: keyword
+        description: 通知の文に記載するログのファイルの場所
+      - name: notices
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 通知の文の並び
+    returns:
+      type: list[MatchedRule]
+      description: 案内済みを除いたルール
+    process: |-
+      1. `session_id` が None なら、`unread` をそのまま返却する
+      2. `read_guided(folder, session_id)` の場所のルールを除いて返却する
+      3. `RecordReadError` なら未案内として扱い（`unread` をそのまま返却する）、`_log_record_failure` でログ（`read_record`）へ書き込み、`build_failure_notice(GUIDED_READ_FAILURE, [例外], log_path)` を `notices` に追加する
+  - name: _record_guided
+    title: 案内した場所の記録
+    container: hooks/rule_guide.py
+    usecase: 未読のルールの案内を受ける
+    summary: 止めない案内に記載した場所を案内済みにし、書き込めなければ通知の分を除いた字数に案内を再度収める
+    kind: 関数
+    scope: internal
+    side_effects: 案内済みの記録へ場所を追記する。書き込めなければログへ書き込み、`notices` に通知の文を追加する
+    args:
+      - name: guidance
+        type: Guidance | None
+        required: true
+        passing: positional
+        description: '`_build` が組み立てた案内'
+      - name: unread
+        type: Sequence[MatchedRule]
+        required: true
+        passing: positional
+        description: 案内するルール
+      - name: folder
+        type: Path
+        required: true
+        passing: keyword
+        description: 記録フォルダ
+      - name: session_id
+        type: str | None
+        required: true
+        passing: keyword
+        description: 形式を確認した session_id
+      - name: log_folder
+        type: Path
+        required: true
+        passing: keyword
+        description: ログのフォルダ
+      - name: log_path
+        type: Path
+        required: true
+        passing: keyword
+        description: 通知の文に記載するログのファイルの場所
+      - name: notices
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 通知の文の並び
+    returns:
+      type: Guidance | None
+      description: 出す案内（書き込めなかったときは組み立て直した案内）
+    process: |-
+      1. `session_id` が None、`guidance` が None、`guidance.shown` が空のどれかなら、`guidance` をそのまま返却する
+      2. `append_guided(folder, session_id, guidance.shown)` で案内済みにし、`guidance` を返却する
+      3. `RecordWriteError` なら、`_log_record_failure` でログ（`write_record`）へ書き込み、`build_failure_notice(GUIDED_WRITE_FAILURE, [例外], log_path)` を `notices` に追加して、`_build(unread, notices)` を返却する
 lead: ツールの呼び出しの前に操作の対象にヒットする未読のルールを案内するフックの処理を定め、ルール案内を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_exclude_read` | 既読・read_record・current_read_locations・除外 | `search_guide.py` の `_excluded_locations`（この PR で分ける） | 別に新規作成する（検索結果の案内は既読と案内済みをまとめて除き、記録が読み込めないときに止めない案内にする扱いを持たない。入力と出力が違う） |
+    | `_exclude_guided` | 案内済み・read_guided・除外 | 同上 | 別に新規作成する（同上） |
+    | `_record_guided` | append_guided・案内済み・記録 | `search_guide.py` の `_record_guided`（この PR で分ける） | 別に新規作成する（案内を組み立て直す `_build` がモジュールごとに違う。見た目の同じコードは 2 か所で、共通化する 3 か所目にならない） |

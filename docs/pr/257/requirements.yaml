@@ -1,0 +1,31 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: run_only
+    detail: ルール案内と読むコマンドのパスの取り出しの関数を分けるため、操作の対象にヒットする未読のルールの案内と止め方が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: run_only
+    detail: 読むコマンドのパスの取り出しの関数を分けるため、コマンドで読んだルールが既読として記録されることが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: run_only
+    detail: 検索結果の案内の関数を分けるため、検索の結果に出たファイルのルールの案内が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: エントリの書き込みの関数を分けるため、作成・編集と対象以外の行・エラーの文面が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-6.yaml
+    impact: run_only
+    detail: サーバーの組み立ての関数を分けるため、接続時の作業の決まりと、登録されるツールの一覧・入力の Schema が変わらないことを確認する
+    depends_on: []
+scope_out:
+  - item: マージ済みの作業 PR の反映作業のスクリプト（docs/pr/186・201・52）の per-file-ignores の C901
+    reason: 過去の作業の記録で再実行しないため、修正しない（#255 と同じ扱い）
+    plan: none
+docs: []

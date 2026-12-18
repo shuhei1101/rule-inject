@@ -72,7 +72,7 @@ functions:
     process: |-
       1. `validator = load_validator()`、`locks = IndexLocks()`、`check = partial(check_change, env=env, validator=validator)` を作る
       2. `MCPServer(SERVER_NAME, instructions=load_prompt(clone, f"mcp/{SERVER_NAME}/instructions"))` を作る（`PromptLoadError` はそのまま送出する）
-      3. 各ツールを、依存（`env`・`validator`・`locks`・`check`・`scan_time_limit`・`dev_docs_timeout`・`control`・`clone`・`run_command`）を閉じ込めて引数をツールの引数だけにした関数で `add_tool(..., description=..., structured_output=False)` する（`partial` で引き渡すと依存の引数がツールの引数の Schema に残るため）。`description` はツールのプロンプトファイル `mcp/{SERVER_NAME}/tools/{ツールの名前の _ を - にした名前}` を `load_prompt` で読み込んだ文で、ツール関数には docstring を記載しない。`check_indexes`・`restart_server`・`update_server` は `async def` で閉じ込める。bool の引数を持つ `check_indexes`・`write_index_entry`・`delete_index_entry` は、引数を全てキーワード専用（先頭に `*`）にする。`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` はツールの引数に `session_env: dict[str, str] | None = None` を持ち、`_session_environment(env, session_env)` の環境変数を `env` として引き渡す（`write_index_entry` の `check_change` も、その環境変数で `partial(check_change, env=..., validator=validator)` を作って引き渡す）。`search_rules` の `arguments` と `write_index_entry` の `entry` は、型を `JsonObject` にし、`JSON_OBJECT_SCHEMA` と `Field(title=...)` で公開する入力の Schema を `{"type": "object", "additionalProperties": true, "title": ...}` に固定する（`JsonValue` を `$ref` で公開しない）。`annotations` は、各ツールのインターフェース定義の `read_only`・`destructive` のとおりにする。`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`get_server_status`・`reload_settings` が `readOnlyHint: true`、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` が `destructiveHint: true`、`restart_server` が `destructiveHint: false` で、全て `openWorldHint: false`
+      3. 各ツールを、登録の扱いごとに `_unguarded_tools`（`get_server_status`・`restart_server`）・`_read_only_tools`（`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`reload_settings`）・`_destructive_tools`（`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server`）で作り、この順に、依存（`env`・`validator`・`locks`・`check`・`scan_time_limit`・`dev_docs_timeout`・`control`・`clone`・`run_command`）を閉じ込めて引数をツールの引数だけにした関数で `add_tool(..., description=..., structured_output=False)` する（`partial` で引き渡すと依存の引数がツールの引数の Schema に残るため）。`description` は `_describe` でツールのプロンプトファイル `mcp/{SERVER_NAME}/tools/{ツールの名前の _ を - にした名前}` を `load_prompt` で読み込んだ文で、ツール関数には docstring を記載しない。`check_indexes`・`restart_server`・`update_server` は `async def` で閉じ込める。bool の引数を持つ `check_indexes`・`write_index_entry`・`delete_index_entry` は、引数を全てキーワード専用（先頭に `*`）にする。`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` はツールの引数に `session_env: dict[str, str] | None = None` を持ち、`_session_environment(env, session_env)` の環境変数を `env` として引き渡す（`write_index_entry` の `check_change` も、その環境変数で `partial(check_change, env=..., validator=validator)` を作って引き渡す）。`search_rules` の `arguments` と `write_index_entry` の `entry` は、型を `JsonObject` にし、`JSON_OBJECT_SCHEMA` と `Field(title=...)` で公開する入力の Schema を `{"type": "object", "additionalProperties": true, "title": ...}` に固定する（`JsonValue` を `$ref` で公開しない）。`annotations` は、各ツールのインターフェース定義の `read_only`・`destructive` のとおりにする。`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`get_server_status`・`reload_settings` が `readOnlyHint: true`、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` が `destructiveHint: true`、`restart_server` が `destructiveHint: false` で、全て `openWorldHint: false`
       4. `get_server_status` と `restart_server` を除くツールを `control.guard` で包んでから登録する（再起動の途中は断り、処理中の数を数える）。`restart_server` は `begin_restart` が自分で断る
       5. サーバーを返却する
     unit_tests:
@@ -165,4 +165,138 @@ functions:
         condition: '`session_env` が None'
         mock: なし
         expected: '`env` と同じ'
+  - name: _unguarded_tools
+    title: 包まずに登録するツールの作成
+    container: server/app.py
+    usecase: MCPサーバーを常駐させる
+    summary: 再起動の途中も受け付ける `get_server_status` と `restart_server` を、依存を閉じ込めたツール関数にする
+    kind: 関数
+    scope: internal
+    args:
+      - name: env
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: サーバーを起動した環境変数
+      - name: control
+        type: ServerControl
+        required: true
+        passing: keyword
+        description: サーバーの稼働の状態
+      - name: clone
+        type: Path
+        required: true
+        passing: keyword
+        description: クローンの直下
+      - name: run_command
+        type: RunCommand
+        required: true
+        passing: keyword
+        description: コマンドの実行
+    returns:
+      type: tuple[FunctionType, FunctionType]
+      description: '`get_server_status`・`restart_server` の順のツール関数'
+    process: 1. `admin_tools.get_server_status(env=env, control=control, clone=clone, run=run_command)` を呼ぶ引数の無い `get_server_status` と、`admin_tools.restart_server(control=control)` を呼ぶ引数の無い `async def restart_server` を作って返却する
+  - name: _read_only_tools
+    title: 読み取りのツールの作成
+    container: server/app.py
+    usecase: MCPサーバーを常駐させる
+    summary: '`readOnlyHint: true` で `control.guard` で包んで登録するツールを、依存を閉じ込めたツール関数にする'
+    kind: 関数
+    scope: internal
+    args:
+      - name: env
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: サーバーを起動した環境変数
+      - name: validator
+        type: Validator
+        required: true
+        passing: keyword
+        description: '`load_validator()` の検証'
+      - name: scan_time_limit
+        type: float
+        required: true
+        passing: keyword
+        description: '`check_indexes` がプロジェクトのファイルを辿る時間の上限（秒）'
+      - name: dev_docs_timeout
+        type: float
+        required: true
+        passing: keyword
+        description: '`check_indexes` の project-index への問い合わせの待ち時間の上限（秒）'
+    returns:
+      type: list[FunctionType]
+      description: '`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`reload_settings` の順のツール関数'
+    process: 1. `build_server` の手順 3 の引数・`session_env`・Schema の決まりで、`tools.list_rules`・`tools.search_rules`・`check_tools.check_indexes`（`async def`）・`record_tools.get_read_records`・`admin_tools.reload_settings` を呼ぶツール関数を作り、この順に返却する
+  - name: _destructive_tools
+    title: 破壊的なツールの作成
+    container: server/app.py
+    usecase: MCPサーバーを常駐させる
+    summary: '`destructiveHint: true` で `control.guard` で包んで登録するツールを、依存を閉じ込めたツール関数にする'
+    kind: 関数
+    scope: internal
+    args:
+      - name: env
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: サーバーを起動した環境変数
+      - name: validator
+        type: Validator
+        required: true
+        passing: keyword
+        description: '`load_validator()` の検証'
+      - name: locks
+        type: IndexLocks
+        required: true
+        passing: keyword
+        description: 索引ごとのロック
+      - name: control
+        type: ServerControl
+        required: true
+        passing: keyword
+        description: サーバーの稼働の状態
+      - name: clone
+        type: Path
+        required: true
+        passing: keyword
+        description: クローンの直下
+      - name: run_command
+        type: RunCommand
+        required: true
+        passing: keyword
+        description: コマンドの実行
+    returns:
+      type: list[FunctionType]
+      description: '`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` の順のツール関数'
+    process: 1. `build_server` の手順 3 の引数・`session_env`・Schema の決まりで、`tools.write_index_entry`（`check_change` はセッションの環境変数で作った `partial(check_change, env=..., validator=validator)`）・`tools.delete_index_entry`・`record_tools.delete_read_records`・`admin_tools.update_server`（`async def`）を呼ぶツール関数を作り、この順に返却する
+  - name: _describe
+    title: ツールの description の読み込み
+    container: server/app.py
+    usecase: MCPサーバーを常駐させる
+    summary: ツールの description を、ツールの名前の _ を - にしたプロンプトファイルから読み込む
+    kind: 関数
+    scope: internal
+    args:
+      - name: clone
+        type: Path
+        required: true
+        passing: positional
+        description: クローンの直下
+      - name: function
+        type: FunctionType
+        required: true
+        passing: positional
+        description: ツール関数
+    returns:
+      type: str
+      description: ツールの description
+    process: 1. `load_prompt(clone, f"mcp/{SERVER_NAME}/tools/{function.__name__ の _ を - にした名前}")` を返却する（`PromptLoadError` はそのまま送出する）
 lead: MCP サーバーを組み立てるコンポジションルートとツール・接続時の instructions の登録を定め、ツールや instructions を追加するときや依存を差し替えるときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_unguarded_tools`・`_read_only_tools`・`_destructive_tools` | tool・add_tool・ツールの登録・guard | `server/tools.py`・`check_tools.py`・`record_tools.py`・`admin_tools.py` のツールの本体 | 別に新規作成する（本体は依存を引数で受ける。依存を閉じ込めて引数をツールの引数だけにするのはコンポジションルートの役割で、本体は中で呼ぶ） |
+    | `_describe` | describe・description・load_prompt | `load_prompt`（`server/prompts.py`） | 別に新規作成する（`load_prompt` は id で読み込み、ツールの名前から id を作る扱いを持たない。中で使用する） |

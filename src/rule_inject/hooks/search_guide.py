@@ -12,7 +12,6 @@ from rule_inject.features.guidance import (
     GUIDANCE_LIMIT,
     GUIDED_READ_FAILURE,
     GUIDED_WRITE_FAILURE,
-    INDEX_FAILURE,
     RECORD_READ_FAILURE,
     Guidance,
     build_failure_notice,
@@ -27,7 +26,7 @@ from rule_inject.features.record import (
     read_guided,
     read_record,
 )
-from rule_inject.hooks._runner import HookOutput, settings_failure_notice
+from rule_inject.hooks._runner import HookOutput, index_failure_notice, settings_failure_notice
 from rule_inject.hooks._tools import (
     BashInput,
     BashResponse,
@@ -122,53 +121,91 @@ def search_guide(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | No
     notices: list[str] = []
     # 読めない索引と読み飛ばしたエントリは、ログと通知の文に回して、読めたエントリでの案内は続ける
     loaded = load_indexes(settings.indexes, env)
-    for failure in loaded.failures:
-        write_log(
-            log_folder,
-            component=Component.SEARCH_GUIDE,
-            operation=LogOperation.READ_INDEX,
-            reason=failure.reason,
-            session_id=session_id,
-            path=failure.path,
-        )
-    if loaded.failures:
-        notices.append(build_failure_notice(INDEX_FAILURE, loaded.failures, log_path))
+    index_notice = index_failure_notice(
+        Component.SEARCH_GUIDE, loaded.failures, log_folder, log_path, session_id
+    )
+    if index_notice is not None:
+        notices.append(index_notice)
     # 読む操作として該当するルールを、場所ごとに 1 件へまとめる（出た順。参照するツールも合わせる）
     matched_rules = merge_matched(
         [rule for path in found.paths for rule in match_path(loaded.entries, path, "read")]
     )
-    matched = [rule.location for rule in matched_rules]
-    # 既読と案内済みを除く（読んだ後に本文が変わったルールは既読にしない）。読めない記録は空として扱い、理由を通知する
-    excluded: set[str] = set()
-    if matched:
-
-        def read_current(directory: Path, session: str) -> frozenset[str]:
-            """既読の記録のうち、今の本文のハッシュの組がある場所を返却する。"""
-            return current_read_locations(read_record(directory, session), matched)
-
-        for read, summary in (
-            (read_current, RECORD_READ_FAILURE),
-            (read_guided, GUIDED_READ_FAILURE),
-        ):
-            try:
-                excluded |= read(folder, session_id)
-            except RecordReadError as exc:
-                _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
-                notices.append(build_failure_notice(summary, [exc], log_path))
+    excluded = _excluded_locations(
+        [rule.location for rule in matched_rules],
+        folder=folder,
+        session_id=session_id,
+        log_folder=log_folder,
+        log_path=log_path,
+        notices=notices,
+    )
     remaining = [rule for rule in matched_rules if rule.location not in excluded]
-    guidance = _build(remaining, found.unchecked, notices)
-    # 案内に記載した場所だけを案内済みにする。書き込めなければ案内は出して理由を通知する
-    if guidance is not None and guidance.shown:
-        try:
-            append_guided(folder, session_id, guidance.shown)
-        except RecordWriteError as exc:
-            _log_record_failure(log_folder, LogOperation.WRITE_RECORD, session_id, exc)
-            notices.append(build_failure_notice(GUIDED_WRITE_FAILURE, [exc], log_path))
-            # 通知の分を除いた字数に、案内を再度収める
-            guidance = _build(remaining, found.unchecked, notices)
+    guidance = _record_guided(
+        _build(remaining, found.unchecked, notices),
+        remaining,
+        found.unchecked,
+        folder=folder,
+        session_id=session_id,
+        log_folder=log_folder,
+        log_path=log_path,
+        notices=notices,
+    )
     text = NOTICE_SEPARATOR.join(
         part for part in (guidance.text if guidance else "", *notices) if part
     )
     if not text:
         return None
     return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}
+
+
+def _excluded_locations(
+    locations: Sequence[str],
+    *,
+    folder: Path,
+    session_id: str,
+    log_folder: Path,
+    log_path: Path,
+    notices: list[str],
+) -> set[str]:
+    """既読と案内済みの場所を返却する（読んだ後に本文が変わったルールは既読にしない）。読めない記録は空として扱い、理由を通知する。"""
+    excluded: set[str] = set()
+    if not locations:
+        return excluded
+
+    def read_current(directory: Path, session: str) -> frozenset[str]:
+        """既読の記録のうち、今の本文のハッシュの組がある場所を返却する。"""
+        return current_read_locations(read_record(directory, session), locations)
+
+    for read, summary in (
+        (read_current, RECORD_READ_FAILURE),
+        (read_guided, GUIDED_READ_FAILURE),
+    ):
+        try:
+            excluded |= read(folder, session_id)
+        except RecordReadError as exc:
+            _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
+            notices.append(build_failure_notice(summary, [exc], log_path))
+    return excluded
+
+
+def _record_guided(
+    guidance: Guidance | None,
+    rules: Sequence[MatchedRule],
+    unchecked: int,
+    *,
+    folder: Path,
+    session_id: str,
+    log_folder: Path,
+    log_path: Path,
+    notices: list[str],
+) -> Guidance | None:
+    """案内に記載した場所だけを案内済みにする。書き込めなければ理由を通知し、案内を再度収める。"""
+    if guidance is None or not guidance.shown:
+        return guidance
+    try:
+        append_guided(folder, session_id, guidance.shown)
+    except RecordWriteError as exc:
+        _log_record_failure(log_folder, LogOperation.WRITE_RECORD, session_id, exc)
+        notices.append(build_failure_notice(GUIDED_WRITE_FAILURE, [exc], log_path))
+        # 通知の分を除いた字数に、案内を再度収める
+        return _build(rules, unchecked, notices)
+    return guidance

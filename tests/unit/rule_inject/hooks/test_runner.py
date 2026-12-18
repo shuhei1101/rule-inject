@@ -9,8 +9,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from rule_inject.hooks._runner import HookOutput, log_settings_failure, run_hook
-from rule_inject.shared.errors import PromptLoadError, SettingsReadError
+from rule_inject.features.guidance import INDEX_FAILURE, build_failure_notice
+from rule_inject.hooks._runner import (
+    HookOutput,
+    index_failure_notice,
+    log_settings_failure,
+    run_hook,
+)
+from rule_inject.shared.errors import IndexReadError, PromptLoadError, SettingsReadError
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component
 
@@ -234,3 +240,45 @@ def test_log_settings_failure(
     assert logged[0]["operation"] == "read_settings"
     assert logged[0]["path"] == "/c/settings.yaml"
     assert "FileNotFoundError" in logged[0]["reason"]
+
+
+def test_index_failure_notice(
+    tmp_path: Path,
+    session_id: str,
+    read_logs_in: Callable[[Path], list[JsonTree]],
+) -> None:
+    """失敗をログへ書き込んで通知の文を返却する（正常系）。"""
+    # 準備
+    log_folder = tmp_path / "logs"
+    log_path = log_folder / "20261218_rule-inject.log"
+    failures = [
+        IndexReadError("/p/a.yaml", "FileNotFoundError: 無い"),
+        IndexReadError("/p/b.yaml", "YAMLError: 解釈できない"),
+    ]
+    # 実行
+    result = index_failure_notice(
+        Component("rule_guide"), failures, log_folder, log_path, session_id
+    )
+    # 検証
+    assert result == build_failure_notice(INDEX_FAILURE, failures, log_path)
+    logged = read_logs_in(log_folder)
+    assert [line["operation"] for line in logged] == ["read_index", "read_index"]
+    assert [line["path"] for line in logged] == ["/p/a.yaml", "/p/b.yaml"]
+    assert [line["reason"] for line in logged] == [
+        "FileNotFoundError: 無い",
+        "YAMLError: 解釈できない",
+    ]
+    assert all(line["session_id"] == session_id for line in logged)
+
+
+def test_index_failure_notice_when_none(tmp_path: Path, session_id: str) -> None:
+    """失敗が無ければ何も書き込まない（正常系）。"""
+    # 準備
+    log_folder = tmp_path / "logs"
+    # 実行
+    result = index_failure_notice(
+        Component("rule_guide"), [], log_folder, log_folder / "x.log", session_id
+    )
+    # 検証
+    assert result is None
+    assert not log_folder.exists()
