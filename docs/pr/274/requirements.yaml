@@ -12,12 +12,16 @@ use_cases:
 docs:
   - page: docs/guide/索引の書式.md
     new: false
-    change: 「project-index の書き込みで検査する」に、エントリの書き換えと削除を直コミットする方法（配信元の direct_commit の設定、端末の設定の sources[].direct_commit で許可する作業場所、コミットするブランチのワークツリー、write_docs・delete_docs の commit の指定、project-index の『配信元と権限』へのリンク）と、新規作成の方法を追加する
-    status: todo
+    change: 「エントリを直コミットする」を追加し、必要な設定（配信元の direct_commit、端末の設定の sources[].direct_commit、コミットするブランチのワークツリー）、書き換え・削除・新規作成の方法、project-index の『配信元と権限』『文書のMCP』へのリンクを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:30.801303+00:00'
   - page: docs/guide/MCPツール.md
     new: false
     change: write_index_entry・delete_index_entry に、索引のファイルのみを書き換えてコミットしないことと、直コミットの方法の参照先を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:30.801303+00:00'
 scope_out:
   - item: 索引を配信しないリポジトリ（aituber・mindstella・gui-support・voice-paste・shuhdev-gateway・media-transcript）への、索引の配信と直コミットの設定の依頼
     reason: 別のリポジトリの作業で、今回公開ドキュメントに追加する設定の説明を前提にする
