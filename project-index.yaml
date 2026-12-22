@@ -461,7 +461,7 @@ nav:
             - page: architecture
             - page: nonfunctional
             - {page: layout, title: フォルダ構成}
-            - page: config
+            - {page: config, title: 設定}
             - page: dev_command
             - page: test_procedure
         - group: シナリオ
@@ -539,14 +539,18 @@ nav:
             - auto: {document: interface}
         - group: データ
           items:
-            - page: er/ER-122-2
-            - page: er/ER-122-1
-            - page: data/DATA-181-2
-            - page: data/DATA-181-3
-            - page: data/DATA-181-4
-            - page: data/DATA-181-1
-            - auto: {document: er}
-            - auto: {document: data}
+            - group: ER 図
+              items:
+                - page: er/ER-122-2
+                - page: er/ER-122-1
+                - auto: {document: er}
+            - group: データの設計書
+              items:
+                - page: data/DATA-181-2
+                - page: data/DATA-181-3
+                - page: data/DATA-181-4
+                - page: data/DATA-181-1
+                - auto: {document: data}
         - group: モジュール構成（プラグイン）
           items:
             - group: フック
