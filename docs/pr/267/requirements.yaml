@@ -22,6 +22,9 @@ scope_out:
   - item: モジュール構成の設計書の title からサブシステム名・分類名の前置きを除外する
     reason: v14.1.0 のスキーマは物理ファイルの名前のみにする決まりだが、#266 の終了条件はデータ・設定・ER 図に限られる。除外すると service.py・types.py など同じ名前の設計書が複数になり、検索と用語の照合で見分けられなくなるため、見分ける方法を先に決める必要がある
     plan: to_file
+  - item: rules.yaml の knowledge の文書を指す 9 エントリの read_tool への outside_scope の追加
+    reason: 規約『ルール索引への登録』から外れているが、#266 の要望は索引の書式のエントリへの追加のみを求めている
+    plan: '#268'
 docs:
   - page: docs/architecture/ARCH-122-1.yaml
     new: false

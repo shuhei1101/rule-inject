@@ -1,0 +1,52 @@
+$ uv run ruff check .
+All checks passed!
+終了コード: 0
+
+$ uv run ruff format --check .
+588 files already formatted
+終了コード: 0
+
+$ uv run ty check
+All checks passed!
+終了コード: 0
+
+$ uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 72 files, 229 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+終了コード: 0
+
+$ ! git grep -nP '#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*\breport(?:Explicit)?Any\b[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$' -- '*.py'
+終了コード: 0
+
+$ uv run basedpyright --baselinemode=lock
+0 errors, 0 warnings, 0 notes
+終了コード: 0
+
+$ cd docs && npx -y github:shuhei1101/mdmark#develop check
+ずれ 0 件
+終了コード: 0
+
+$ cd docs/guide && npx -y github:shuhei1101/mdmark#develop check
+ずれ 0 件
+終了コード: 0
+
