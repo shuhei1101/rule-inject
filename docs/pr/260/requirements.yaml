@@ -1,0 +1,81 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-11.yaml
+    impact: changed
+    detail: 圧縮が続くセッションで再び参照したルールを、次の圧縮の後は止めずに案内する状態にする（要件の案 A の場合）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: changed
+    detail: 圧縮の後に再び参照したことがあるルールは、操作を止める種別でも止めずに案内する（要件の案 A の場合）
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-14.yaml
+    impact: changed
+    detail: 既読の記録を削除すると、止めずに案内する状態も消え、止める案内に戻る
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-21.yaml
+    impact: changed
+    detail: 保持期間を過ぎたセッションの掃除の対象に、止めずに案内するルールの記録を追加する（データ設計で新規の記録を持つと決めた場合）
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: run_only
+    detail: 既読にする条件は変えないが、案内の文面と既読の記録の変更が壊しうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: 最初の圧縮の後に止められ、ルールを参照してから再試行して通る流れは変わらないが、圧縮の後の案内の変更が壊しうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-24.yaml
+    impact: run_only
+    detail: 記録を削除して案内を再度受ける流れは変わらないが、削除する記録の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: none
+    detail: 検索結果の案内は元から操作を止めない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-15.yaml
+    impact: none
+    detail: 確認で返却する既読の記録の中身は変えない
+    depends_on: []
+docs:
+  - page: docs/guide/コアコンセプト-ルールの案内.md
+    new: false
+    change: '`## 案内` と `## 圧縮での破棄` に、圧縮が続くセッションで止めずに案内する条件を追加し、`## 既読の記録` に案内の引数と違う呼び出しが既読にならない場合を追加する'
+    status: todo
+  - page: docs/guide/MCPの結果の書式.md
+    new: false
+    change: '`## 既読にならない結果` に、属性の無い全文でない結果が案内の引数と一致しない呼び出しでは既読にならないことを追加する'
+    status: todo
+  - page: docs/guide/MCPツール.md
+    new: false
+    change: '`delete_read_records` が削除する記録の説明を、変更後の記録に合わせる'
+    status: todo
+  - page: docs/guide/設定ファイル.md
+    new: false
+    change: '`global.state_dir` に配置する記録と削除の時期の説明を、変更後の記録に合わせる'
+    status: todo
+  - page: docs/scenario/index.yaml
+    new: false
+    change: SC-122-11 の行の概要を、変更後の振る舞いに合わせる（README.md も同じ）
+    status: todo
+  - page: docs/interface/index.yaml
+    new: false
+    change: IF-122-15 の行の概要を、変更後の振る舞いに合わせる（README.md も同じ）
+    status: todo
+scope_out:
+  - item: 自動の圧縮で PreCompact の破棄が実行されたか分からず、圧縮の後の通知が毎回出てログが無い事象（Issue の 2）
+    reason: 'PR #249 が PreCompact の破棄を廃止し、圧縮の後の削除に失敗した場合のみログを記載してから通知するように修正済み'
+    plan: none
+  - item: 自動の圧縮が 4〜29 分おきに起きること自体の抑制
+    reason: 圧縮の間隔は Claude Code とセッションの作業内容で決まり、rule-inject は変更できない。実例のセッションで knowledge の文書の参照はツールの結果の字数の約 19% で、残りはほかのツールの結果
+    plan: none
