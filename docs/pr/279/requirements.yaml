@@ -1,9 +1,6 @@
 scope_out:
-  - item: 時間切れ以外の失敗（0 以外の終了コード）の再試行
-    reason: 認証や引数の誤りなど、再試行しても回復しない失敗と区別できない。今回の事象は時間切れのみ
-    plan: none
   - item: push・workflow の起動・取り消し・削除の再試行
-    reason: 冪等でない操作は再試行しない（規約 dev-resource-values の derivation-01）。待ちの上限の引き上げのみを適用する
+    reason: 冪等でない操作は再試行しない（規約 dev-resource-values の derivation-01）。待ちの上限の引き上げのみを適用する。これらの操作で通信が失敗した場合は、引き続きテストが fail する
     plan: none
 use_cases: []
 docs: []
