@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-index-validate
+kind: guide
+name: project-index の書き込みで索引を検査する
+description: 配信元の設定に索引の行と検査のコマンドを追加し、違反するエントリの書き込みを拒否する手順と、コマンドの入出力を示し、索引を project-index で配信する際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:索引のチェック
+    main: true
+  - name: topic:ルール索引
+  - name: topic:スキーマ
+  - name: topic:違反
+  - name: topic:コマンド
+  - name: tool:project-index
+  - name: action:検査
+  - name: action:配信
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  索引を project-index の文書として配信し、書き込む前にエントリを検査します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "書き込みの検査で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        config[(project-index.yaml)]
+        cc[Claude Code]
+        pi[project-index のサーバー]
+        command[rule-inject-validate-entry]
+        index[(索引<br>rules.yaml)]
+      end
+
+      admin([索引の管理者])
+
+      user -->|索引と検査の行を追加する| config
+      user -->|エントリの書き込みを依頼する| cc
+      cc -->|書き込みのツールを呼び出す| pi
+      pi -->|設定を参照する| config
+      pi -->|エントリを検査する| command
+      pi -->|違反が無ければ書き込む| index
+      index ---|レビューする| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 検査の内容は、Rule Inject のツール `write_index_entry` と同じになる
+    - project-index の `write_docs` と、画面からの書き込みの両方が対象になる
+prerequisites:
+  - item: 検査のコマンド
+    description: '`rule-inject-validate-entry` が project-index のサーバーの PATH にある（[Rule Inject を導入する](id:guide-setup-install) のスキルが作成する）'
+  - item: 配信元
+    description: リポジトリを project-index の配信元に登録してある
+steps:
+  - body: |-
+      リポジトリの `project-index.yaml` に、索引を配信する行と、検査のコマンドの行を追加する。
+      `ref` には、使用している Rule Inject のバージョンのタグを指定する。
+
+      ```yaml
+      documents:
+        - id: rule_index
+          paths: [rules.yaml]
+          records: rules
+          schema:
+            source: rule-inject
+            path: src/rule_inject/features/index/check/index.schema.yaml
+            ref: v0.3.0
+          validators: [rule_index_entry]
+      validators:
+        - id: rule_index_entry
+          run: [rule-inject-validate-entry, --index, rules.yaml]
+      ```
+  - body: |-
+      Claude Code に、違反するエントリの追加を `dry_run` で依頼する。
+
+      ```text
+      project-index の write_docs で、rules.yaml に rule が "./missing.md" のエントリを追加する操作を、dry_run で実行してください
+      ```
+  - body: ルールのファイルが無いことを理由に、書き込みが拒否されることを確認する。
+tips:
+  - title: 設定を記載する場合の注意
+    body: |-
+      - `run` にはコマンド名を記載し、端末の絶対パスを記載しない
+      - `validators[].on` は記載しない（既定で書き込みの前に実行する）
+      - 索引が `rules.yaml` 以外の場合は、`paths` と `--index` の両方を変更する
+  - title: 違反になるエントリ
+    body: |-
+      - 索引のスキーマに一致しない
+      - `tools`・`read_by[].tools` のパターンが、`mcp__` で始まるツール名に一致しない
+      - `rule` の場所にファイルが無い
+      - `rule` が URL か、正規表現を解析できず、フックが除外する
+
+      `rule` の `!{名前}` を展開できないエントリは、違反にしません。
+      project-index のサーバーには、Claude Code のセッションの環境変数が届かないためです。
+      スキーマの違反は、行の `schema` の検査と重なり、2 件表示される場合があります。
+  - title: 検査のコマンドの入出力
+    body: |-
+      | 項目 | 内容 |
+      | --- | --- |
+      | `--index` | 索引のファイルの、配信元のフォルダからのパス。`rule` の相対パスを、このファイルのフォルダから解決する |
+      | 標準入力 | エントリ 1 件の YAML |
+      | 標準出力 | 違反の JSON の配列。`path` は箇所（全体の場合は `$`）、`rule` は理由。違反が無ければ `[]` |
+      | 終了コード | 検査した場合は `0`、標準入力を解析できない場合は `1`、`--index` が無い場合は `2` |
+
+      判定の詳細は [索引のエントリの検査](id:IF-122-24) を参照してください。
+troubleshooting:
+  - problem: 検査のコマンドが見つからないと表示される
+    solution: project-index のサーバーの PATH に、`uv tool dir --bin` のフォルダが無い。systemd のユニットの `Environment=PATH=` に追加し、サーバーを再起動する

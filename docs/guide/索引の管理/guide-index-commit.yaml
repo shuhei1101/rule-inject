@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-index-commit
+kind: guide
+name: 索引のエントリを直コミットする
+description: project-index の書き込みで、索引のエントリの追加・変更・削除を既定のブランチへのコミットとプッシュまで実行する設定と手順を示し、作業ブランチを作らずに索引を更新する際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:索引の編集
+    main: true
+  - name: topic:ルール索引
+  - name: topic:エントリ
+  - name: topic:commit
+  - name: tool:project-index
+  - name: tool:git
+  - name: action:書き込み
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  索引のエントリを変更し、既定のブランチへコミットとプッシュをするまでを、1 回の依頼で実行します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "直コミットで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        pi[project-index のサーバー]
+        config[(直コミットの許可<br>project-index.yaml と端末の設定)]
+        worktree[(既定のブランチの<br>ワークツリー)]
+      end
+
+      remote[(リモートのリポジトリ)]
+      admin([索引の管理者])
+
+      user -->|許可する種類と作業場所を記載する| config
+      user -->|エントリの変更を依頼する| cc
+      cc -->|コミットを指定して書き込む| pi
+      pi -->|許可を確認する| config
+      pi -->|検査して書き込み、コミットする| worktree
+      worktree -->|プッシュする| remote
+      remote ---|変更を確認する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    > [!WARNING]
+    > 直コミットは、レビューを経ずにリモートへプッシュします。
+    > レビューが必要なリポジトリでは、許可を設定しないでください。
+prerequisites:
+  - item: 書き込みの検査
+    description: 設定してある（[project-index の書き込みで索引を検査する](id:guide-index-validate)）
+  - item: ワークツリー
+    description: 既定のブランチを指すワークツリーが、`project-index.yaml` の `worktrees` に一致する場所にある
+steps:
+  - body: |-
+      リポジトリの `project-index.yaml` に、コミットするブランチと、許可する種類を記載する。
+
+      ```yaml
+      direct_commit:
+        branch: develop
+        kinds:
+          - rule_index
+      ```
+  - body: project-index の端末の設定で、配信元の `direct_commit.scope` に、直コミットを依頼する作業場所を記載する。書式は project-index の [配信元と権限](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E3%82%B3%E3%82%A2%E3%82%B3%E3%83%B3%E3%82%BB%E3%83%97%E3%83%88-%E9%85%8D%E4%BF%A1%E5%85%83%E3%81%A8%E6%A8%A9%E9%99%90.md) を参照する。
+  - body: |-
+      Claude Code に、エントリの追加を依頼する。
+
+      ```text
+      project-index の write_docs で、rules.yaml に、rule が "docs/rules/python.md"、paths が "src/**/*.py" のエントリを追加し、「docs: ルール索引に python.md のエントリを追加する」で直コミットしてください
+      ```
+  - body: リモートの既定のブランチに、コミットが追加されたことを確認する。
+tips:
+  - title: 追加の引数
+    body: |-
+      `kind` に `rule_index`、`new_path` に索引のパスを指定し、`id` は指定しません。
+      エントリは索引の末尾に追加されます。
+
+      ```json
+      {
+        "source": "{配信元の ID}",
+        "operations": [
+          {
+            "op": "create",
+            "kind": "rule_index",
+            "new_path": "rules.yaml",
+            "data": {"rule": "docs/rules/python.md", "paths": ["src/**/*.py"]}
+          }
+        ],
+        "commit": {"message": "docs: ルール索引に python.md のエントリを追加する"}
+      }
+      ```
+  - title: 変更と削除の引数
+    body: |-
+      変更には `write_docs` の `update`、削除には `delete_docs` を使用します。
+      `id` は `{索引のパス}#{エントリの位置}`（位置は 0 から始まる）で、`expected_version` には `search_docs` が返却する `version` を指定します。
+
+      ```json
+      {
+        "source": "{配信元の ID}",
+        "operations": [
+          {
+            "op": "update",
+            "id": "rules.yaml#0",
+            "expected_version": "{version}",
+            "set": {"paths": ["src/**/*.py"]}
+          }
+        ],
+        "commit": {"message": "docs: ルール索引のエントリの paths を変更する"}
+      }
+      ```
+
+      削除すると、後ろのエントリの位置が変わります。
+      続けて書き込む場合は、`search_docs` で再度取得してください。
+      削除では、検査のコマンドを実行しません。
+troubleshooting:
+  - problem: 直コミットが拒否される
+    solution: 許可が足りない。`project-index.yaml` の `direct_commit`・端末の設定の作業場所・既定のブランチを指すワークツリーがあるかを確認する
+  - problem: エントリの追加のみが拒否される
+    solution: project-index が v0.2.0 以前のバージョンである。更新してから、もう一度依頼する

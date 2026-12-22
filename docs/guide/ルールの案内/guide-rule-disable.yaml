@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-rule-disable
+kind: guide
+name: ルールの案内を停止する
+description: 索引のエントリを無効にして案内を停止する手順と、一部のファイルの除外・全案内の停止の方法を示し、不要な案内を減らす際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ルールの案内
+    main: true
+  - name: topic:エントリ
+  - name: topic:ルール索引
+  - name: topic:設定ファイル
+  - name: action:停止
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  索引のエントリを無効にし、1 つのルールの案内を停止します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "案内の停止で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        index[(索引<br>rules.yaml)]
+        hook[Rule Inject のフック]
+        cc[Claude Code]
+      end
+
+      admin([ルールの管理者])
+
+      user -->|エントリを無効にする| index
+      hook -->|有効なエントリのみを照合する| index
+      cc -->|操作の直前に呼び出す| hook
+      index ---|ルールを登録する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 無効にしたエントリは索引に残り、値を戻すと再び有効になる
+    - 変更は、次の操作から有効になる
+prerequisites:
+  - item: 登録済みのルール
+    description: 索引に登録してある（[ルールを索引に登録する](id:guide-rule-register)）
+steps:
+  - body: |-
+      索引を開き、停止するルールのエントリに `enabled: false` を追加する。
+
+      ```yaml
+      rules:
+        - rule: ./next.md
+          paths:
+            - "**/*.tsx"
+          enabled: false
+      ```
+  - body: |-
+      Claude Code に、有効なルールの一覧の表示を依頼する。
+
+      ```text
+      rule-inject の list_rules で、このプロジェクトのルールを一覧にしてください
+      ```
+  - body: 停止したルールが、無効のエントリの一覧に表示されることを確認する。
+tips:
+  - title: 案内を再開する
+    body: '`enabled: false` の行を削除してください。'
+  - title: 一部のファイルのみで停止する
+    body: |-
+      エントリの `exclude` に、適用しないファイルを記載してください。
+
+      ```yaml
+      rules:
+        - rule: ./python.md
+          paths:
+            - "**/*.py"
+          exclude:
+            - "**/tests/**"
+      ```
+  - title: 操作を停止せずに案内のみを表示する
+    body: |-
+      エントリの `on` から、停止しない操作の種別を除いてください。
+      `on: [write]` と記載すると、読み取りでは停止せず、書き込みの場合のみ停止します。
+  - title: 全ての案内を停止する
+    body: |-
+      設定ファイルの `global.indexes` と、使用するプロジェクトの `projects[].indexes` を空にしてください。
+
+      ```yaml
+      global:
+        indexes: []
+      projects:
+        - match: my-project
+          indexes: []
+      ```
+
+      `indexes` の行を削除した場合は、既定の場所にある索引で案内が表示されます。
+troubleshooting:
+  - problem: 無効にしたルールが案内される
+    solution: 同じルールを指す有効なエントリが、別の場所にある。`list_rules` の一覧で同じ場所のルールを探し、そのエントリも無効にする
+  - problem: '`enabled` を記載した後に、索引を読み込めないと表示される'
+    solution: 値が `true` / `false` 以外になっている。引用符を付けずに `false` と記載する

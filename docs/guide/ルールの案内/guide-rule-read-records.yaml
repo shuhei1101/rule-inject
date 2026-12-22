@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-rule-read-records
+kind: guide
+name: 既読の記録を確認・削除する
+description: セッションで参照済みのルールを MCP ツールで確認し、記録を削除して案内を最初から出す手順と、既読になる条件・圧縮での扱いを示し、案内の有無の理由を調べる際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:既読の記録
+    main: true
+  - name: topic:既読の履歴
+  - name: topic:既読
+  - name: topic:セッション
+  - name: topic:圧縮
+  - name: topic:保持期間
+  - name: topic:MCPツール
+  - name: action:確認
+  - name: action:削除
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  セッションで参照済みのルールを確認し、記録を削除して、ルールが再び案内されるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "既読の記録で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        server[MCP サーバー]
+        hook[Rule Inject のフック]
+        record[(既読の記録)]
+        rule[(ルールの本文)]
+      end
+
+      admin([ルールの管理者])
+
+      user -->|確認・削除を依頼する| cc
+      cc -->|確認・削除のツールを呼び出す| server
+      server -->|確認・削除する| record
+      cc -->|参照する| rule
+      hook -->|参照したルールを記録する| record
+      rule ---|更新する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 記録はセッションごとに分かれ、ルールの場所と、参照した時点の本文のハッシュを持つ
+    - 参照した後に本文が変わったルールは、未読として再び案内される
+prerequisites:
+  - item: MCP サーバー
+    description: 接続してある（[Rule Inject を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      Claude Code に、既読の記録を持つセッションの一覧を表示するように依頼する。
+
+      ```text
+      rule-inject の get_read_records で、セッションの一覧を表示してください
+      ```
+  - body: |-
+      更新時刻から確認するセッションを選び、既読のルールを表示するように、ID を指定して依頼する。
+
+      ```text
+      rule-inject の get_read_records で、セッション {セッション ID} の既読のルールを表示してください
+      ```
+  - body: |-
+      案内を最初から表示する場合は、記録の削除を依頼する。
+
+      ```text
+      rule-inject の delete_read_records で、セッション {セッション ID} の記録を削除してください
+      ```
+  - body: 削除したセッションで対象のファイルの編集を依頼し、ルールが再び案内されることを確認する。
+tips:
+  - title: 表示される状態の意味
+    body: |-
+      | `state` | 意味 | 次の操作での案内 |
+      | --- | --- | --- |
+      | `current` | 参照した時点と本文が同じ | 案内されない |
+      | `changed` | 参照した後に本文が変わった | 案内される |
+      | `missing` | ルールのファイルが無い | 索引の `rule` を修正する |
+
+      既読にしたツールと、最後に参照した時刻も表示されます。
+      ツールの引数と応答は、[既読の記録の確認](id:IF-122-10) と [既読の記録の削除](id:IF-122-9) を参照してください。
+  - title: 既読になる参照の方法
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 方法 | 既読になる条件 |
+      | --- | --- |
+      | Read | ファイルの先頭から末尾までを参照した場合。`offset`・`limit` で一部を参照した場合は含まない |
+      | Bash | `cat`・`bat`・`less`・`more` で参照した場合 |
+      | MCP ツール | 結果に全文の文書があるか、索引の `read_by`・`read_tool` に一致した場合 |
+
+      <!-- /table -->
+
+      同じ会話で返却済みのため本文を省いた結果では、既読になりません。
+      条件の詳細は [既読の記録](id:IF-122-16) を参照してください。
+  - title: 会話が圧縮された後の案内
+    body: |-
+      圧縮で本文が会話から失われるため、既読の記録も破棄し、ルールを再び案内します。
+      圧縮が続くセッションでは、同じルールで何度も操作が停止しないようにしています。
+
+      | ルールの状態 | 次の案内 |
+      | --- | --- |
+      | 1 回目の圧縮で破棄された | 操作を停止して案内する |
+      | 参照した後、2 回目以降の圧縮で破棄された | 停止せずに案内する |
+      | 2 回以上破棄された後に本文が変わった | 操作を停止して案内する |
+  - title: 記録ファイルの場所と保持期間
+    body: |-
+      記録は `${XDG_STATE_HOME:-~/.local/state}/rule-inject` に保存します。
+
+      <!-- table: {"kind": "data"} -->
+
+      | ファイル | 内容 | 圧縮の後 | `delete_read_records` |
+      | --- | --- | --- | --- |
+      | `{セッション ID}.txt` | 既読の記録 | 破棄する | 削除する |
+      | `{セッション ID}.guided.txt` | 停止せずに案内したルールの記録 | 破棄する | 削除する |
+      | `{セッション ID}.discarded.txt` | 圧縮で破棄したルールの記録 | 保持する | 削除する |
+      | `{セッション ID}.history.jsonl` | 参照するたびに追加する履歴 | 保持する | 保持する |
+
+      <!-- /table -->
+
+      最後の追加から 30 日を過ぎたファイルは、セッションの開始時に削除します。
+      フォルダと日数は、[設定ファイルを変更する](id:guide-setup-settings) の手順で変更できます。
+troubleshooting:
+  - problem: 圧縮の後に、記録を破棄できなかったと表示される
+    solution: 記録ファイルに書き込めない。表示された場所のファイルの権限を確認し、手動で削除する
+  - problem: 履歴を記録できなかったと表示される
+    solution: 履歴のファイルに書き込めない。ルールは既読になっているため、操作は続けられる。表示された場所の権限と空き容量を確認する
+  - problem: セッションの一覧が空になる
+    solution: ルールを参照したセッションが無いか、設定ファイルの `global.state_dir` が変わっている。`reload_settings` で保存先のフォルダを確認する

@@ -1,0 +1,143 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-server-run
+kind: guide
+name: MCP サーバーを手動で常駐させる
+description: ローカルのクローンから MCP サーバーを systemd のユーザーユニットで常駐させる手順と、前面での起動・ポートの変更・自動起動の動作を示し、スキルを使用せずにサーバーを管理する際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:MCPサーバー
+    main: true
+  - name: topic:常駐
+  - name: topic:起動
+  - name: topic:ユニット
+  - name: topic:ポート
+  - name: topic:環境変数
+  - name: tool:systemd
+  - name: tool:uv
+  - name: action:起動
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  ローカルのクローンから、MCP サーバーを systemd のユーザーユニットで常駐させます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "手動での常駐で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        unit[systemd のユーザーユニット]
+        clone[(Rule Inject のクローン)]
+        server[MCP サーバー<br>127.0.0.1:8783]
+        cc[Claude Code]
+        hook[Rule Inject のフック]
+      end
+
+      github[(GitHub<br>Rule Inject のリポジトリ)]
+      admin([Rule Inject の管理者])
+
+      user -->|作成して有効にする| unit
+      user -->|クローンする| clone
+      unit -->|起動する| server
+      clone -->|コードを読み込む| server
+      cc -->|HTTP で接続する| server
+      hook -->|停止していれば起動を依頼する| unit
+      clone -->|更新を取得する| github
+      github ---|更新する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - スキル `global-setup` は、同じユニットを自動で作成する。この手順は、手動で管理する場合のみ使用する
+    - サーバーは端末に 1 つのみ常駐させ、複数のセッションで共有する
+    - ルールの案内はサーバーに依存しないため、停止中も動作する
+prerequisites:
+  - item: Rule Inject のクローン
+    description: '`~/repo/rule-inject` にある。別の場所の場合は、手順のパスを置き換える'
+  - item: uv
+    description: '`~/.local/bin/uv` にある。別の場所の場合は、手順のパスを置き換える'
+steps:
+  - body: |-
+      サーバーの依存を入れる。
+
+      ```bash
+      cd ~/repo/rule-inject
+      uv sync --extra server
+      ```
+  - body: |-
+      `~/.config/systemd/user/rule-inject.service` を作成する。
+
+      ```ini
+      [Unit]
+      Description=rule-inject MCP server
+
+      [Service]
+      WorkingDirectory=%h/repo/rule-inject
+      ExecStart=%h/.local/bin/uv run --extra server python -m rule_inject.server
+      Restart=on-failure
+      SuccessExitStatus=143
+
+      [Install]
+      WantedBy=default.target
+      ```
+  - body: |-
+      ユニットを有効にして起動する。
+
+      ```bash
+      systemctl --user daemon-reload
+      systemctl --user enable --now rule-inject.service
+      ```
+  - body: Claude Code で `/mcp` を実行して `rule-inject` へ再接続し、接続済みと表示されることを確認する。
+tips:
+  - title: 前面で起動する
+    body: |-
+      動作を確認する場合は、ターミナルで起動できます。
+      停止するには Ctrl+C を押してください。
+
+      ```bash
+      cd ~/repo/rule-inject
+      uv run --extra server python -m rule_inject.server
+      ```
+  - title: 停止の終了コード
+    body: SIGTERM で停止した場合の終了コードは 143 です。ユニットの `SuccessExitStatus=143` は、この終了を失敗として扱わないための指定です。
+  - title: ポートを変更する
+    body: |-
+      既定のポートは `8783` です。
+      環境変数 `RULE_INJECT_PORT` を、ユニットと Claude Code の両方に同じ値で指定してください。
+
+      ```ini
+      [Service]
+      Environment=RULE_INJECT_PORT=8790
+      ```
+
+      ```json
+      {
+        "env": {
+          "RULE_INJECT_PORT": "8790"
+        }
+      }
+      ```
+
+      `env` は `~/.claude/settings.json` に記載します。
+      変更した後に、`systemctl --user daemon-reload` と `systemctl --user restart rule-inject.service` を実行し、Claude Code を再起動してください。
+  - title: 設定ファイルと環境変数を合わせる
+    body: |-
+      設定ファイルを既定と違う場所に配置している場合は、ユニットの `Environment=` に、フックと同じ `RULE_INJECT_CONFIG` を指定してください。
+      索引の `rule` で `!{名前}` を使用している場合は、同じ名前の環境変数も指定してください。
+  - title: セッションの開始時に自動で起動する
+    body: |-
+      サーバーが応答せず、ユニットが有効な場合は、セッションの開始時にフックが起動を依頼します。
+      起動が最初の接続に間に合わないため、`/mcp` で再接続してください。
+      ユニットの名前が `rule-inject` と違う場合は、設定ファイルの `global.server_service` に指定してください。
+      `disable` にしたユニットは起動しません。
+  - title: 起動と停止の詳細
+    body: 待ち受けと終了の動作は [サーバーの起動](id:IF-122-6)、環境変数は [設定](id:CFG-122-1) を参照してください。
+troubleshooting:
+  - problem: サーバーが起動してすぐに終了する
+    solution: ポートが使用中か、設定ファイルを読み込めない。`journalctl --user -u rule-inject` で理由を確認し、ポートか設定ファイルを修正する
+  - problem: ポートを変更した後に、Claude Code が接続できない
+    solution: ユニットと Claude Code の `RULE_INJECT_PORT` が違うか、再起動していない。同じ値にして、両方を再起動する

@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-setup-install
+kind: guide
+name: Rule Inject を導入する
+description: プラグインを入れ、スキルで端末の設定と MCP サーバーを用意する手順と、更新・再実行の方法を示し、Rule Inject を初めて導入する際と更新する際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:セットアップ手順
+    main: true
+  - name: topic:プラグイン
+  - name: topic:MCPサーバー
+  - name: topic:設定ファイル
+  - name: tool:claude-code
+  - name: action:インストール
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  Claude Code に Rule Inject のプラグインを入れ、端末の設定と MCP サーバーを用意します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "導入で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        plugin[プラグイン rule-inject<br>フックとスキル]
+        settings[(設定ファイル)]
+        server[MCP サーバー]
+        clone[(Rule Inject のクローン)]
+      end
+
+      github[(GitHub<br>Rule Inject のリポジトリ)]
+      admin([Rule Inject の管理者])
+
+      user -->|プラグインを入れ、スキルを実行する| cc
+      user -->|クローンする| clone
+      cc -->|プラグインを取得する| github
+      cc -->|読み込む| plugin
+      plugin -->|作成する| settings
+      plugin -->|起動する| server
+      clone -->|コードを読み込む| server
+      github ---|プラグインを更新する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - ルールの案内はプラグインのフックが実行し、MCP サーバーが停止していても動作する
+    - MCP サーバーは、有効なルールの検索と、索引のチェック・編集に使用する
+    - プラグインはルールを同梱しない。案内の対象は、利用者が索引に登録したルールのみになる
+prerequisites:
+  - item: OS
+    description: Linux か WSL（macOS と、WSL を使用しない Windows は対象外）
+  - item: '`python3`'
+    description: 3.12 以上が端末に入っている（フックが端末の `python3` で動作する）
+  - item: uv
+    description: 端末に入っている（MCP サーバーの起動に使用する）
+  - item: Rule Inject のクローン
+    description: '`git clone https://github.com/shuhei1101/rule-inject` で端末に取得してある'
+steps:
+  - body: |-
+      Claude Code で、マーケットプレイスを登録する。
+
+      ```text
+      /plugin marketplace add shuhei1101/rule-inject
+      ```
+  - body: |-
+      プラグインを入れる。
+
+      ```text
+      /plugin install rule-inject@rule-inject
+      ```
+  - body: |-
+      端末をセットアップするスキルを実行し、質問にはクローンのパスなどを回答する。
+
+      ```text
+      /rule-inject:global-setup
+      ```
+  - body: スキルの結果に Claude Code の再起動が案内された場合は、再起動する。
+  - body: '`/mcp` を実行して `rule-inject` へ再接続し、接続済みと表示されることを確認する。'
+tips:
+  - title: 続けてルールを登録する
+    body: |-
+      導入した時点では、案内するルールがありません。
+      [ルールを索引に登録する](id:guide-rule-register) に進んでください。
+  - title: スキル global-setup が用意するもの
+    body: |-
+      - 端末の設定ファイル。以前のバージョンの設定がある場合は、確認してから今の構造へ移す
+      - MCP サーバーを起動する systemd のユーザーユニット
+      - 索引を検査するコマンド `rule-inject-validate-entry`。`uv tool dir --bin` のフォルダに、クローンの `.venv` へのリンクとして作成する
+
+      `claude mcp add` で `rule-inject` を登録済みの端末では、確認してから登録を削除します。
+      最後に、MCP サーバーへの接続とフックの動作を確認し、作成したものと結果を表示します。
+      設定ファイルと環境変数のキーは [設定](id:CFG-122-1) を参照してください。
+  - title: スキル global-setup の引数
+    body: |-
+      引数で指定しなかった値は、スキルが質問します。
+
+      | 引数 | 内容 |
+      | --- | --- |
+      | `--clone` | MCP サーバーを起動するクローンのパス |
+      | `--config` | 設定ファイルのパス。既定と違う場合は、`~/.claude/settings.json` の `env` に `RULE_INJECT_CONFIG` を記載する |
+      | `--index` | 新規作成する設定ファイルの `global.indexes` に記載する索引のパス |
+      | `--service` | systemd のユーザーユニットのサービス名（既定は `rule-inject`） |
+      | `--yes`・`--no` | 設定を移すか、登録を削除するかの確認への回答 |
+  - title: 新しいバージョンに更新する
+    body: |-
+      マーケットプレイスを更新した後に、スキル `global-setup` をもう一度実行してください。
+
+      ```text
+      /plugin marketplace update rule-inject
+      ```
+
+      MCP サーバーのクローンは、[MCP サーバーを再起動・更新する](id:guide-server-update) の手順で更新します。
+      再インストールと端末の移行の後にも、`global-setup` を実行してください。
+troubleshooting:
+  - problem: 「フックには Python 3.12 以上が要ること」とバージョンが表示され、ルールが案内されない
+    solution: 端末の `python3` が 3.12 より古い。3.12 以上を入れ、`python3 --version` で確認する
+  - problem: '`/mcp` で `rule-inject` に接続できない'
+    solution: MCP サーバーが起動していない。`systemctl --user status rule-inject` で状態を確認し、停止していれば `systemctl --user start rule-inject` で起動して、`/mcp` で再接続する
+  - problem: project-index から索引を検査するコマンドが見つからない
+    solution: project-index のサーバーの PATH に、`uv tool dir --bin` のフォルダが無い。systemd のユニットの `Environment=PATH=` に追加し、サーバーを再起動する
