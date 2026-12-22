@@ -58,6 +58,36 @@ use_cases:
     impact: run_only
     detail: 既読にする条件は変えないが、エントリの照合の条件の追加が壊しうる
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-7.yaml
+    impact: run_only
+    detail: 索引を登録する流れは変わらないが、結果に示す索引のチェックへの違反の追加が壊しうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-24.yaml
+    impact: run_only
+    detail: 記録を削除して案内を再度受ける流れは変わらないが、止める案内の照合の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-11.yaml
+    impact: run_only
+    detail: 圧縮で記録を捨てる流れは変わらないが、前提の既読と案内済みの記録を作る照合の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-13.yaml
+    impact: run_only
+    detail: 設定の場所の決め方は変わらないが、設定で指した索引の読み込みと照合の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: run_only
+    detail: 検索結果の案内の流れは変わらないが、共有する索引の読み込みと、Bash の検索の前に走るコマンドの照合が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-18.yaml
+    impact: run_only
+    detail: セットアップの流れは変わらないが、配置した検査のコマンドの実行への違反の追加が壊しうる
+    depends_on: []
 docs:
   - page: docs/guide/索引の書式.md
     new: false
@@ -102,6 +132,10 @@ docs:
   - page: content/prompts/mcp/rule-inject/tools/search-rules.yaml
     new: false
     change: 検索の対象に Bash のコマンドを追加する
+    status: todo
+  - page: content/prompts/mcp/rule-inject/tools/check-indexes.yaml
+    new: false
+    change: 確認する項目の列挙に、MCP ツール名にヒットしえない `tools` の確認を追加する
     status: todo
 scope_out:
   - item: 同じ名前のモジュール構成の設計書を見分ける方法を、knowledge の規約にする

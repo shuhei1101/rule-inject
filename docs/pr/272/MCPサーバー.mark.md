@@ -30,13 +30,14 @@
 | 実装 | [src/rule_inject/features/index/check/index.schema.yaml](https://github.com/shuhei1101/rule-inject/blob/develop/src/rule_inject/features/index/check/index.schema.yaml) | 索引の JSON Schema | 変更対象 |
 | 実装 | [src/rule_inject/features/index/edit/_yaml.py](https://github.com/shuhei1101/rule-inject/blob/develop/src/rule_inject/features/index/edit/_yaml.py) | エントリの書き込みの書式 | 変更対象 |
 | 実装 | [content/prompts/mcp/rule-inject/tools/search-rules.yaml](https://github.com/shuhei1101/rule-inject/blob/develop/content/prompts/mcp/rule-inject/tools/search-rules.yaml) | `search_rules` の description（対象をパスか MCP のツールの呼び出しと記載） | 変更対象 |
+| 実装 | [content/prompts/mcp/rule-inject/tools/check-indexes.yaml](https://github.com/shuhei1101/rule-inject/blob/develop/content/prompts/mcp/rule-inject/tools/check-indexes.yaml) | `check_indexes` の description（確認する項目を列挙） | 変更対象 |
 | 実装 | [tests/integration/server/test_restart_server.py](https://github.com/shuhei1101/rule-inject/blob/develop/tests/integration/server/test_restart_server.py) | 再起動の結合テスト | ケースを追加 |
 
 ## 変更方針
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| 停止の待ちの数え方 | `track` で、`Mcp-Method` ヘッダーが `subscriptions/listen` の POST を数えない。ほかの POST は今までどおり、応答を送信し終えるまで数える | `mcp` 2.2.0 は、ヘッダーと要求本文の `method` が違う要求と、ヘッダーが重複した要求を拒否するため、ヘッダーだけで判別できる（SDK のコードで確認）。ヘッダーの無い POST は数える |
+| 停止の待ちの数え方 | `track` で、`Mcp-Method` ヘッダーが `subscriptions/listen` の POST を数えない。ほかの POST は今までどおり、応答を送信し終えるまで数える | `mcp` 2.2.0 は、ヘッダーと要求本文の `method` が違う要求と、ヘッダーが重複した要求を拒否するため、ヘッダーだけで判別できる（SDK のコードで確認）。検査の対象は、`initialize` のハンドシェイクを使用しないバージョンの要求。従来のバージョンの要求は検査されないが、SDK のクライアントは従来のバージョンで `subscriptions/listen` を送信しない。ヘッダーの無い POST は数える |
 | 残ったストリーム | 待ち受けを閉じた後、`GRACEFUL_SHUTDOWN_TIMEOUT`（3 秒）で切る | 値は変えない。2026-12-22 の停止でも、合図の 4 秒後に待ち受けを始めている |
 | 上限を過ぎたときのログ | 残った要求のメソッド名と件数を記載する | 数から除外する対象の漏れを、次の発生時に特定するため |
 | `search_rules` | `tool_name: Bash` と `arguments.command` を受け、フックと同じ照合（読むパスとコマンド）の結果を返却する | 引数のキーは追加しない |

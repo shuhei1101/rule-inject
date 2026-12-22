@@ -1,5 +1,5 @@
 MCP サーバーの更新:
-  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、停止の待ちの修正と、コマンドの照合に対応したツールを有効にする。稼働中のプロセスは修正前で、restart_server と update_server は上限の 356 秒まで待つため使用せず、取り込みと依存の同期の後に systemctl --user restart で再起動する。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して再起動する
+  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、停止の待ちの修正と、コマンドの照合に対応したツールを有効にする。稼働中のプロセスは修正前で、restart_server と update_server は上限の 356 秒まで待つため使用せず、取り込みと依存の同期の後に systemctl --user restart で再起動する。処理中のツール呼び出しは待たずに 3 秒で打ち切られるため、呼び出し元の再実行が要る。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して再起動する
   タグ: [再起動]
   実行者: planner
   時期: マージの後
