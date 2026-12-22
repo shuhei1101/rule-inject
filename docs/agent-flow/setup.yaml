@@ -19,7 +19,7 @@ steps:
       - `RULE_INJECT_CONFIG`、`${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml` の順にパスを決める
       - ファイルが無ければ `/rule-inject:global-setup` を案内して止まる。何も記載しない
   - name: 索引を確認する
-    body: '- 索引のファイルが無ければ、公開ドキュメント『索引の書式』を案内して止まる。何も記載しない'
+    body: '- 索引のファイルが無ければ、手順書『ルールを索引に登録する』（`${CLAUDE_PLUGIN_ROOT}/docs/guide/ルールの案内/guide-rule-register.yaml`）を案内して止まる。何も記載しない'
   - name: 別の場所の索引を登録する
     when: '`$index` を指定したとき'
     body: |-
