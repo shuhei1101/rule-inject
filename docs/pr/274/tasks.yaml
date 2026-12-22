@@ -36,7 +36,7 @@ tasks:
     updated_at: '2026-12-22T04:54:54.632551+00:00'
   - process: 単一ユースケース設計
     status: skipped
-    reason: 推奨の案 B は編集ツールの振る舞いとシナリオの流れを変えない。案 A を採用する場合は todo に戻す
+    reason: 編集ツールの振る舞いとシナリオの流れを変えない
     updated_by: planner
     updated_at: '2026-12-22T04:54:54.632551+00:00'
   - process: モック作成
@@ -51,7 +51,7 @@ tasks:
     updated_at: '2026-12-22T04:54:54.632551+00:00'
   - process: インターフェース定義設計
     status: done
-    note: 案 B で IF-122-2・IF-122-1 に制約「コミット」を追加した
+    note: IF-122-2・IF-122-1 に制約「コミット」を追加し、IF-122-6 の instructions の制約に直コミットの場合のツールを追加した
     updated_by: planner
     updated_at: '2026-12-22T04:59:10.096524+00:00'
   - process: エージェント・MCP サーバー設計
@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-22T04:54:54.632551+00:00'
   - process: モジュール構成設計
     status: skipped
-    reason: 推奨の案 B はクラス・関数の構成を変えない。案 A を採用する場合は todo に戻す
+    reason: クラス・関数の構成を変えない
     updated_by: planner
     updated_at: '2026-12-22T04:54:54.632551+00:00'
   - process: ドキュメント修正
@@ -89,14 +89,14 @@ tasks:
     note: MCPツール・索引の書式
   - process: 単体テスト作成
     status: skipped
-    reason: 推奨の案 B はツールの説明文のみを変える。説明文とプロンプトファイルの一致は、既存の test_build_server_descriptions が確認する。案 A を採用する場合は todo に戻す
+    reason: ツールの説明文と接続時の instructions の文面のみを変える。説明文とプロンプトファイルの一致は、既存の test_build_server_descriptions が確認する
     updated_by: planner
     updated_at: '2026-12-22T04:54:54.632551+00:00'
   - process: 実装
     status: todo
-    note: write_index_entry・delete_index_entry の説明文のプロンプトファイル
+    note: write_index_entry・delete_index_entry の説明文と接続時の instructions のプロンプトファイル
   - process: 結合テスト作成
     status: skipped
-    reason: 推奨の案 B は編集ツールの振る舞いを変えないため、追加する結合テストが無い。案 A を採用する場合は todo に戻す
+    reason: 編集ツールの振る舞いを変えないため、追加する結合テストが無い
     updated_by: planner
     updated_at: '2026-12-22T04:54:54.632551+00:00'
