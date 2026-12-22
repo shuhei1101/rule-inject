@@ -52,19 +52,27 @@ docs:
   - page: docs/guide/コアコンセプト-ルールの案内.md
     new: false
     change: '`## 案内` と `## 圧縮での破棄` に、圧縮が続くセッションで止めずに案内する条件と、止めない案内を圧縮ごとに 1 回出すことを追加する。`## 既読の記録` に案内の引数と違う呼び出しが既読にならない場合と、`delete_read_records` が破棄の記録も削除することを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
   - page: docs/guide/MCPの結果の書式.md
     new: false
     change: '`## 既読にならない結果` に、属性の無い全文でない結果が案内の引数と一致しない呼び出しでは既読にならないことを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
   - page: docs/guide/MCPツール.md
     new: false
     change: '`delete_read_records` が削除する記録の説明を、変更後の記録に合わせる'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
   - page: docs/guide/設定ファイル.md
     new: false
     change: '`global.state_dir` に配置する記録と削除の時期の説明を、変更後の記録に合わせる'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
   - page: docs/scenario/index.yaml
     new: false
     change: SC-122-11 の行の概要を、変更後の振る舞いに合わせる（README.md も同じ）
@@ -80,7 +88,9 @@ docs:
   - page: docs/guide/コアコンセプト-MCPサーバー.md
     new: false
     change: '`delete_read_records` の行の削除する記録に、破棄の記録を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
   - page: docs/data/index.yaml
     new: false
     change: 破棄の記録のデータの設計書の行を追加する（README.md も同じ）
@@ -90,7 +100,9 @@ docs:
   - page: src/files.yaml
     new: false
     change: '`features/record/service.py` と `hooks/work_rules.py` の行の概要文に、破棄の記録を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
 scope_out:
   - item: 自動の圧縮で PreCompact の破棄が実行されたか分からず、圧縮の後の通知が毎回出てログが無い事象（Issue の 2）
     reason: 'PR #249 が PreCompact の破棄を廃止し、圧縮の後の削除に失敗した場合のみログを記載してから通知するように修正済み'

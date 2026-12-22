@@ -1,15 +1,15 @@
 MCP サーバーの更新:
-  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、既読の記録の削除（delete_read_records）の変更を有効にする
+  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、既読の記録の削除（delete_read_records）の変更を有効にする。切り戻しは、実行の前のクローンの commit を ~/.local/state/rule-inject-reflection-260.before に残し、その commit へ戻して起動し直す
   タグ: [再起動]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   起動し直す対象: rule-inject.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: MCP サーバーの更新/疎通確認.py
+  実行: MCP サーバーの更新/実行.py
+  確認: MCP サーバーの更新/確認.py
+  切り戻し: MCP サーバーの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: MCP の get_server_status の commit が、この作業 PR のマージの commit を含む develop の HEAD で、started_at が実行の後の時刻になっている
+  確認方法: MCP の tools/list の delete_read_records の description に「破棄の記録」がある（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する。get_server_status の commit はクローンの値で、プロセスが更新前でも最新になる）
   状態: skipped
