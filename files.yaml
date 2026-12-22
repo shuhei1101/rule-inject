@@ -14,3 +14,149 @@ files:
     description: このリポジトリで作業するときに rule-inject が案内するルールのエントリを持つ索引で、案内するルールを追加・修正するときに参照する。
     tags:
       - topic:ルール索引
+  - path: .claude-plugin/plugin.json
+    name: プラグインの定義
+    description: Claude Code に読み込ませるプラグインの名前と説明を定め、プラグインの表示を変えるときに参照する。
+    tags:
+      - tool:claude-code
+    related:
+      - to: LIB-122-1
+        type: see_also
+      - to: NFR-122-1
+        type: see_also
+  - path: .claude-plugin/marketplace.json
+    name: マーケットプレイスの定義
+    description: このリポジトリをプラグインのマーケットプレイスとして登録するときの名前と掲載するプラグインを定め、プラグインの配布を変えるときに参照する。
+    tags:
+      - tool:claude-code
+    related:
+      - to: LIB-122-1
+        type: see_also
+      - to: NFR-122-1
+        type: see_also
+  - path: .github/workflows/test.yml
+    name: テストを実行する workflow
+    description: 単体・結合・非機能要件テストをランナーで実行し、依存のキャッシュを作成する workflow を定め、ランナーでの実行条件や上限を変えるときに参照する。
+    tags:
+      - topic:ci
+      - topic:ランナー
+      - topic:キャッシュ
+      - tool:github-actions
+      - tool:pytest
+    related:
+      - to: IF-273-1
+        type: implements
+      - to: TP-122-1
+        type: see_also
+      - to: LIB-273-1
+        type: see_also
+      - to: LIB-273-2
+        type: see_also
+  - path: .gitignore
+    name: Git で管理しないファイルのパターン
+    description: Git で管理しない生成物・キャッシュ・作業用のフォルダのパターンを定め、管理しないファイルを追加するときに参照する。
+    tags:
+      - topic:gitignore
+  - path: .mcp.json
+    name: 開発時に接続する MCP サーバーの設定
+    description: このリポジトリで作業するときに Claude Code が接続する MCP サーバーを定め、接続先やポートを変えるときに参照する。
+    tags:
+      - topic:MCPサーバー
+      - tool:claude-code
+      - tool:mcp
+  - path: .python-version
+    name: Python のバージョンの指定
+    description: uv が使用する Python のバージョンを指定し、開発で使用する Python を変えるときに参照する。
+    tags:
+      - topic:バージョン
+      - tool:uv
+  - path: ai-monitor-theme.yaml
+    name: 公開サイトの共通レイアウトの取り込み元
+    description: AI Monitor から取り込む公開サイトの共通レイアウトのバージョンと取り込み方法を定め、共通レイアウトを更新するときに参照する。
+    tags:
+      - topic:公開サイト
+      - topic:バージョン
+      - tool:ai-monitor
+  - path: ai-monitor-version.ini
+    name: 追従している AI Monitor のバージョン
+    description: このリポジトリが追従している AI Monitor の配布物のバージョンを持ち、配布物へ追従するときに参照する。
+    tags:
+      - topic:バージョン
+      - tool:ai-monitor
+  - path: docs/_config.yml
+    name: 公開サイトの Jekyll の設定
+    description: GitHub Pages で配信する公開サイトの URL・レイアウト・対象外にするページを定め、公開サイトの構成を変えるときに参照する。
+    tags:
+      - topic:公開サイト
+      - tool:github-pages
+    related:
+      - to: CMD-183-1
+        type: see_also
+  - path: docs/index.md
+    name: 公開サイトのトップページ
+    description: 公開サイトを開いたときに表示し、分類ごとのページへ案内するトップページで、分類の構成を変えるときに参照する。
+    tags:
+      - topic:公開サイト
+      - tool:github-pages
+  - path: docs/mdmark.config.yaml
+    name: 設計書の mdmark の設定
+    description: 公開ドキュメントを除いた文書の点検と書き出しの対象、図のノードと線の種類を定め、設計書から生成する Markdown の表示を変えるときに参照する。
+    tags:
+      - topic:設定ファイル
+      - tool:mdmark
+    related:
+      - to: TP-122-1
+        type: see_also
+  - path: mdmark.config.yaml
+    name: リポジトリ全体の mdmark の設定
+    description: リポジトリの文書の図で使用するノードと線の種類を定め、図の種類を追加するときに参照する。
+    tags:
+      - topic:設定ファイル
+      - tool:mdmark
+  - path: project-index.yaml
+    name: project-index の配信元の設定
+    description: 検索と配信の対象にする文書の種類・範囲・メタデータと、開発ドキュメントのタブを定め、配信する文書を追加・除外するときに参照する。
+    tags:
+      - topic:設定ファイル
+      - tool:project-index
+  - path: pyproject.toml
+    name: パッケージと開発ツールの設定
+    description: Python のパッケージの定義・依存と、lint・型検査・テストの設定を定め、依存や検査の規則を変えるときに参照する。
+    tags:
+      - topic:設定ファイル
+      - topic:依存
+      - topic:lint
+      - tool:uv
+      - tool:ruff
+      - tool:basedpyright
+      - tool:pytest
+  - path: schemas/common.schema.yaml
+    name: 用語集のスキーマが参照する共通の型
+    description: 用語集のスキーマが参照する本文・ID・公開範囲の型を定め、共通の型を変えるときに参照する。
+    tags:
+      - topic:スキーマ
+      - topic:型
+      - tool:jsonschema
+  - path: schemas/glossary.schema.yaml
+    name: 用語集のスキーマ
+    description: 用語集のキーと値の範囲を JSON Schema で定め、用語の項目を追加・変更するときに参照する。
+    tags:
+      - topic:スキーマ
+      - topic:用語
+      - tool:jsonschema
+    related:
+      - to: schemas/common.schema.yaml
+        type: see_also
+  - path: settings.sample.yaml
+    name: 設定ファイルのサンプル
+    description: 端末の設定ファイルのキーと既定値を例で示し、設定ファイルを新規作成するときや設定のキーを変えるときに参照する。
+    tags:
+      - topic:設定ファイル
+    related:
+      - to: CFG-122-1
+        type: see_also
+  - path: version.ini
+    name: rule-inject のバージョン
+    description: リリースする rule-inject のバージョンを持ち、リリースのバージョンを上げるときに参照する。
+    tags:
+      - topic:バージョン

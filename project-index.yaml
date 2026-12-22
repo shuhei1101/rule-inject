@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/c552062f75e45aa81587209ba0f86bcb67dc1bab/schemas/project-index.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/v0.2.0/schemas/project-index.schema.json
 version: "3"
 name: rule-inject
 worktrees: [".claude/worktrees/*"]
@@ -182,7 +182,10 @@ documents:
       ref: design-schemas/v14.1.0
     metadata:
       name: title
+      description: lead
       visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: layout
     title: フォルダ構成
     alias_type: doc
@@ -196,6 +199,8 @@ documents:
       name: title
       description: lead
       visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: dev_command
     title: 開発コマンド
     alias_type: doc
@@ -209,6 +214,8 @@ documents:
       name: title
       description: lead
       visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: glossary
     title: 用語集
     paths: ["docs/glossary/*.yaml"]
@@ -278,8 +285,9 @@ documents:
     records: files
     body_file: path
   - id: root
-    title: リポジトリの直下のファイル
+    title: リポジトリの設定と直下のファイル
     paths: [files.yaml]
+    exclude: [uv.lock, .basedpyright/baseline.json, "docs/_theme/**"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
