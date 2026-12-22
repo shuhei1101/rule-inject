@@ -10,6 +10,17 @@ layers:
       ```
     prerequisites:
       - MCP サーバーのテストは、`pyproject.toml` の任意の依存 `server`（`mcp`・`jsonschema`・`ruamel.yaml`）を使用する。同じ依存を `dev` グループにも追加し、`uv run` がインストールする
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        uv run pytest {単体テストファイルパス}
+        ```
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
+      ```
   - id: TL-2
     name: 結合テスト（バック）
     run_all: |-
@@ -36,16 +47,38 @@ layers:
         | 起動のコマンドから標準エラーに待ち受けの開始の行が出るまで | 1,000 回で p50 8.2 秒・p99 25.5 秒・p99.9 33.8 秒（待ち受けた 955 回。45 回は取り合いで終了） | [ポートの取り方の修正の実測](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/87/%E5%AE%9F%E6%B8%AC)（結合テストを 2 本並べて実行し続け、測る処理も 4 本並べた中。load average 9〜37 / 8 コア） |
 
         規約『資源の値の決め方』の「下流を待つタイムアウト」で、p99.9 の 33.8 秒 + その 50% の 16.9 秒 = 50.7 秒を切り上げて 51 秒。起動して失敗で終わるまでを待つ上限も、起動の時間を含むため同じ 51 秒にする。
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        uv run pytest {結合テストのパス}
+        ```
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
+      ```
   - id: TL-3
     name: 非機能要件テスト
     run_all: |-
       ```bash
       uv run pytest tests/nfr
       ```
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        uv run pytest {非機能要件テストファイルパス}
+        ```
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=nfr | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
+      ```
   - id: TL-4
     name: lint
     description: |-
-      ruff で linter・formatter の check を、basedpyright と ty で型検査を、`git grep` で理由の無い `Any` の抑止を、import-linter で依存の向きを検査し、mdmark check で `docs/`・`docs/guide/` の文書を点検する。型検査と依存の向きの検査はプロジェクト全体（`docs/pr/` を除く）に実行する。
+      ruff で linter・formatter の check を、basedpyright と ty で型検査を、`git grep` で理由の無い `Any` の抑止を、import-linter で依存の向きを検査し、mdmark check で `docs/`・`docs/guide/` の文書を点検する。`.github/workflows/` の workflow は、actionlint で検査し、`uses:` のバージョンが GitHub に実在するかを `gh api` で確認する。型検査と依存の向きの検査はプロジェクト全体（`docs/pr/` を除く）に実行する。
       `docs/pr/` のスクリプト（反映作業・実測）は、作業ブランチが `origin/develop` から追加・変更した `.py` のみを、ruff・basedpyright・ty・抑止の検査にパスを指定して検査する。マージ済みの作業 PR のスクリプトは、未実行の反映作業がレビュー時の内容のまま残るように検査しない。
       basedpyright は `--baselinemode=lock` で実行し、ベースラインに無い違反と、違反が減ったのにベースラインを更新していないときに失敗する。
       basedpyright は明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き・到達しないコード・型スタブの無い import・`Literal`・`StrEnum` を網羅しない `match` を、ruff は規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）を検出する。
@@ -57,10 +90,31 @@ layers:
       - mdmark check は Node 24 以降の `npx` で mdmark の develop の最新を参照する。固定するときは `#develop` をタグ（`#v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA に替える。タグに固定するときは `docs/mdmark.config.yaml`・`docs/guide/mdmark.config.yaml` の `version` も同じタグにする
       - '`docs/pr/` は ruff の `extend-exclude`・ty の `src.exclude`・basedpyright の `include`（`src`・`hooks`・`tests`）で全件実行の対象から除外する。パスを指定した検査には除外が適用されない'
       - 全件実行のコマンドは bash で実行する。検査するスクリプトは commit か `git add` をしてから実行する（Git が追跡していないファイルは対象に入らない）。移動・改名したファイルは対象に入らない
+      - '`gh` が認証済みである（`uses:` のバージョンの確認で GitHub の API を呼ぶ）'
     run_all: |-
       ```bash
-      (rc=0; p='#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*\breport(?:Explicit)?Any\b[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$'; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP "$p" -- '*.py' ':!docs/pr' || rc=1; b=$(git merge-base origin/develop HEAD) || rc=1; mapfile -d '' -t s < <(git diff -z -M --name-only --diff-filter=AM "$b" -- 'docs/pr/*.py'); if [ ${#s[@]} -gt 0 ]; then uv run ruff check "${s[@]}" || rc=1; uv run ruff format --check "${s[@]}" || rc=1; uv run basedpyright --baselinemode=lock "${s[@]}" || rc=1; uv run ty check "${s[@]}" || rc=1; ! git grep -nP "$p" -- "${s[@]}" || rc=1; fi; uv run lint-imports || rc=1; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; (cd docs/guide && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
+      (rc=0; p='#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*\breport(?:Explicit)?Any\b[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$'; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP "$p" -- '*.py' ':!docs/pr' || rc=1; b=$(git merge-base origin/develop HEAD) || rc=1; mapfile -d '' -t s < <(git diff -z -M --name-only --diff-filter=AM "$b" -- 'docs/pr/*.py'); if [ ${#s[@]} -gt 0 ]; then uv run ruff check "${s[@]}" || rc=1; uv run ruff format --check "${s[@]}" || rc=1; uv run basedpyright --baselinemode=lock "${s[@]}" || rc=1; uv run ty check "${s[@]}" || rc=1; ! git grep -nP "$p" -- "${s[@]}" || rc=1; fi; uv run lint-imports || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; (cd docs/guide && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
       ```
+    location: local
+  - id: TL-5
+    name: E2E テスト
+    description: pytest で、`entry` が `trigger` の workflow のインターフェース定義のフローごとに、検証用のブランチを push して本物の GitHub Actions で workflow を実行し、実行の結論・step ごとの結論・成果物を確認する。検証用のブランチと、テストが保存したキャッシュは、テストの後に削除する。
+    prerequisites:
+      - rule-inject の origin に push でき、`gh` が、workflow の起動とキャッシュの削除ができるアカウントで認証済みである
+      - 対象の workflow が develop にある（`workflow_dispatch` は既定のブランチにある workflow のみを起動できる）
+      - 副作用として、rule-inject のリポジトリへのブランチの push と workflow の実行が発生する
+    run_all: |-
+      ```bash
+      uv run pytest tests/e2e/workflow
+      ```
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        uv run pytest {E2E テストファイルパス}
+        ```
+    location: local
+    external_cost: GitHub Actions のランナー。public のリポジトリのため料金は発生しない
 notes:
   画面の起動: |-
     開発ドキュメントサーバー（dev-docs）の画面を、作業ブランチの `project-index.yaml` で開く。
@@ -118,3 +172,9 @@ tags:
   - name: tool:ruff
   - name: tool:basedpyright
   - name: action:実行
+  - name: topic:e2e
+  - name: topic:ci
+  - name: topic:ランナー
+  - name: tool:github-actions
+prerequisites:
+  - 実行場所が `runner` の層の「ランナーでの実行」は、`gh` 2.87.0 以上で認証し、作業ブランチを push してから実行する。`.github/workflows/test.yml` が develop に無い場合と、GitHub の障害などでランナーを使用できない場合は、手元の全件実行で実行する
