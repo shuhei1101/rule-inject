@@ -370,3 +370,146 @@ inject_when:
     - dev_docs_url
     - 設定ファイルのキー
     - ルール索引のキー
+notes:
+  索引の見本: |
+    ```yaml
+    default_on: [read, write, mcp, command]
+    rules:
+      - rule: ./python.md
+        paths:
+          - "**/*.py"
+        exclude:
+          - "**/tests/**"
+        on: [write]
+      - rule: ./github.md
+        tools:
+          - "mcp__*__create_*"
+        commands:
+          - "gh issue create*"
+      - rule: ./knowledge.md
+        tools:
+          - "re:__search_docs$"
+        args:
+          filter[kind]:
+            - rule
+          filter[tags]:
+            - "re:^python"
+        read_by:
+          - tools:
+              - "mcp__docs__get_doc"
+            args:
+              id:
+                - "re:^python"
+      - rule: ./design-docs.md
+        tools:
+          - "mcp__*__write_docs"
+        exclude_args:
+          source:
+            - "workspace-*"
+      - rule: ~/knowledge/docs/rule/python-core-naming.yaml
+        paths:
+          - "**/*.py"
+        name: python-core-naming
+        read_tool:
+          tool: mcp__plugin_project-index_project-index__search_docs
+          args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["python-core-naming"]}, "view": "full", "outside_scope": true}'
+          optional_args: '{"sections": ["命名"]}'
+      - rule: ./next.md
+        paths:
+          - "**/*.tsx"
+        enabled: false
+    ```
+  設定ファイルの見本: |
+    ```yaml
+    version: 0.2.3
+    global:
+      indexes:
+        - ~/rules/index.yaml
+    projects:
+      - match: my-project
+        indexes:
+          - rules/project.yaml
+    ```
+
+    全てのキーの例は [settings.sample.yaml](https://github.com/shuhei1101/rule-inject/blob/develop/settings.sample.yaml) にある。
+  操作の種別と対象のツール: |
+    `default_on`・`rules[].on` に記載する値と、対象のツールの対応は次のとおり。
+
+    | 値 | 対象 |
+    | --- | --- |
+    | `read` | Read、ファイルを指す Grep、Bash の読むコマンド |
+    | `write` | Edit、Write、NotebookEdit |
+    | `mcp` | MCP のツールの呼び出し |
+    | `command` | `rules[].commands` にヒットする Bash のコマンドの実行 |
+
+    1 回の Bash の呼び出しは、読むファイルを `read`、コマンドを `command` として別々に照合する。
+    `default_on` に `command` が無い索引で、コマンドの実行を止めるエントリには `on: [command]` を記載する。
+  パターンの記法: |
+    `re:` で始まるパターンは、残りを Python の正規表現として部分一致（`re.search`）で照合する。
+    文字列の全体に適用する場合は `^` と `$` を記載する。
+    `re:` で始まらないパターンは glob として読み込む。
+    引数の照合規則は、ルール案内の[引数の照合](id:IF-122-14#constraints[引数の照合])と[条件の木の照合](id:IF-122-14#constraints[条件の木の照合])に従う。
+  コマンドの照合の例: |
+    コマンドの区切り方と除く単語は、ルール案内の[コマンドの照合](id:IF-122-14#constraints[コマンドの照合])に従う。
+
+    | コマンド | `gh issue create*` | `*gh issue create*` |
+    | --- | --- | --- |
+    | `cd repo && gh issue create --title a` | ヒットする | ヒットする |
+    | `GH_TOKEN=x gh issue create` | ヒットする | ヒットする |
+    | `timeout 30 gh issue create` | ヒットしない | ヒットする |
+    | `bash -c "gh issue create"` | ヒットしない | ヒットする |
+    | `git commit -m "gh issue create を追加"` | ヒットしない | ヒットする |
+
+    操作を止めるエントリには、先頭に固定したパターンを記載する。
+  複数のエントリが同じルールにヒットした場合: |
+    - ルールは、解決した後の場所が同じものを 1 つとして数え、案内を 1 件にまとめる
+    - どれか 1 つのエントリでも操作を止めるなら止める
+    - `read_tool` は、重複を除いて全て案内に記載する
+  既読にする指定の使い分け: |
+    | 場面 | 使用するキー |
+    | --- | --- |
+    | ツールの結果が、文書の場所と範囲を記載する書式に従う | 指定は要らない（書式は既読の記録のインターフェース定義） |
+    | 書式に従わないツールの呼び出しで既読にする | `rules[].read_by`。結果に書式に従う文書がある呼び出しでは使用しない |
+    | ルールの必要な部分のみをツールで参照させる | `rules[].read_tool`。範囲を絞る引数は `optional_args`、どの文書を参照するかを決める引数は `args` に記載する |
+  索引のスキーマ: |
+    索引のキーと値の範囲は、JSON Schema 2020-12 を YAML で記載した `src/rule_inject/features/index/check/index.schema.yaml` が持つ。
+    索引のチェックとエントリの書き込みが、このスキーマで検査する。
+    フックはスキーマを使用せず、キー一覧にあるキーのみを読み込む。
+    スキーマが受け付ける範囲は、フックが受け付ける範囲より狭い。例えば `paths: []` はフックが読み込めるが、スキーマは要素を 1 つ以上求めるため違反になる。
+  変数参照の値の配置場所: |
+    `rules[].rule` の `!{名前}` は、同じ名前の環境変数の値に置き換わる。
+
+    - 値は `~/.claude/settings.json` の `env` か、Claude Code を起動する環境に指定する
+    - 空の値は空文字に置き換わる
+    - MCP サーバーは、プラグインのフックがツールの引数に入れた、呼び出したセッションの値で置き換える。フックを経由しない呼び出しでは、サーバーを起動した環境の値を使用する
+    - ルールの本文に記載した `!{名前}` は、[alias-inject](https://github.com/shuhei1101/alias-inject) が置き換える
+  環境変数を指定する環境: |
+    `RULE_INJECT_CONFIG`・`RULE_INJECT_PORT`・`RULE_INJECT_STATE_DIR` は、`~/.claude/settings.json` の `env` と、MCP サーバーを起動する環境の両方に同じ値を指定する。
+    プロジェクトの `.claude/settings.json` の `env` には記載しない。
+  設定ファイルの誤り: |
+    次のどれかに該当する場合は、設定ファイルの誤りとして扱う。
+
+    - `RULE_INJECT_CONFIG` が指すファイルが無い
+    - ファイルを読み込めない、または UTF-8・YAML として解析できない
+    - 知らないキーか、許可する範囲の外の値を持つ
+    - `match` を持たない `projects` の要素がある
+    - 廃止した `global.server_port` を持つ。理由に `global-setup` での移し替えを示す
+
+    誤りの場合の動作は次のとおり。
+
+    | 対象 | 動作 |
+    | --- | --- |
+    | 全てのフック | 設定ファイルを使用せず、既定値でも動作しない。索引を読み込まず、記録とログの掃除では何も削除しない。`read_settings` の失敗を既定のログのフォルダへ記録する |
+    | ルール案内のフック | 操作を止めずに、設定ファイルの場所と理由をコンテキストへ記載する |
+    | MCP サーバーの起動 | 待ち受けずに、標準エラーへ場所と理由を出力し、0 以外の終了コードで終わる |
+    | MCP のツールの呼び出し | `isError: true` で場所と理由を返却する |
+refs:
+  - to: IF-122-16
+    type: references
+    when: ツールの結果の文書を既読にする書式を確認する場合。
+  - to: ER-122-2
+    type: references
+    when: '`global.state_dir` に配置する記録ファイルの名前と構造を確認する場合。'
+  - to: ER-122-1
+    type: references
+    when: '`global.log_dir` に配置するログのファイル名と構造を確認する場合。'
