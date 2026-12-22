@@ -84,7 +84,7 @@ settings:
     type: list[Literal['read', 'write', 'mcp']]
     required: false
     default: 索引の `default_on`
-    description: 未読のときに操作を止める操作の種別。ヒットした操作がここに無ければ、止めずに案内する
+    description: 未読のときに操作を止める操作の種別。ヒットした操作がここに無ければ、止めずに案内する。今と同じ本文で圧縮の後に 2 回以上捨てられたルールは、ここにある操作でも止めずに案内する
     reload: immediate
     allowed: '`read`（Read・Bash での読み取り）/ `write`（Edit・Write）/ `mcp`（MCP のツールの呼び出し）'
     visibility: user
