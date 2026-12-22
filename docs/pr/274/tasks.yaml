@@ -1,0 +1,99 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書のある既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: プロジェクト全体の方針決めの依頼ではなく、索引の編集ツールに閉じる判断のため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: write_docs・delete_docs によるエントリの直コミットの検査は、着手時に dry_run で確認済み
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 推奨の案 B は編集ツールの振る舞いとシナリオの流れを変えない。案 A を採用する場合は todo に戻す
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーの接続とツールの構成を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼び出さない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を持たない
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: 推奨の案 B はクラス・関数の構成を変えない。案 A を採用する場合は todo に戻す
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: ドキュメント修正
+    status: todo
+    note: MCPツール・索引の書式
+  - process: 単体テスト作成
+    status: skipped
+    reason: 推奨の案 B はツールの説明文のみを変える。説明文とプロンプトファイルの一致は、既存の test_build_server_descriptions が確認する。案 A を採用する場合は todo に戻す
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'
+  - process: 実装
+    status: todo
+    note: write_index_entry・delete_index_entry の説明文のプロンプトファイル
+  - process: 結合テスト作成
+    status: skipped
+    reason: 推奨の案 B は編集ツールの振る舞いを変えないため、追加する結合テストが無い。案 A を採用する場合は todo に戻す
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:54.632551+00:00'

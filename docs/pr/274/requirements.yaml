@@ -1,0 +1,39 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: 編集のツールの説明文を変えるため、索引のエントリの作成・編集・削除が今までどおり動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: none
+    detail: 直コミットの前に行う検査は今のまま使用し、検査の内容を変えない
+    depends_on: []
+docs:
+  - page: docs/guide/索引の書式.md
+    new: false
+    change: 「project-index の書き込みで検査する」に、エントリの書き換えと削除を直コミットする方法（配信元の direct_commit の設定、write_docs・delete_docs の commit の指定）と、新規作成の方法を追加する
+    status: todo
+  - page: docs/guide/MCPツール.md
+    new: false
+    change: write_index_entry・delete_index_entry に、索引のファイルのみを書き換えてコミットしないことと、直コミットの方法の参照先を追加する
+    status: todo
+scope_out:
+  - item: 索引を配信しないリポジトリ（aituber・mindstella・gui-support・voice-paste・shuhdev-gateway・media-transcript）への、索引の配信と直コミットの設定の依頼
+    reason: 案 B を採用した場合の後続で、方式が決定しないと依頼の内容が決定しない
+    plan: to_file
+  - item: 索引を配信済みで直コミットの対象に無いリポジトリ（knowledge・dev-docs）への、direct_commit.kinds に rule_index を追加する依頼
+    reason: 案 B を採用した場合の後続で、方式が決定しないと依頼の内容が決定しない
+    plan: to_file
+  - item: ai-monitor・alias-inject の索引の直コミットの設定
+    reason: 索引の配信は shuhei1101/ai-monitor#3783・shuhei1101/alias-inject#143 で起票済み。直コミットの設定の追加は案 B を採用した場合の後続で、方式が決定しないと依頼の内容が決定しない
+    plan: to_file
+  - item: write_docs の create によるエントリの新規作成の対応
+    reason: project-index の不具合で、shuhei1101/project-index#402 が扱う
+    plan: none
+  - item: 公開ドキュメントへの、write_docs の create によるエントリの新規作成の追記
+    reason: shuhei1101/project-index#402 の完了と、今回追加する直コミットの説明を前提にする
+    plan: to_file
+  - item: ai-monitor の連絡ボードへの直コミットの適用
+    reason: Issue の本文で、shuhei1101/ai-monitor へ別に起票すると決めている
+    plan: none
