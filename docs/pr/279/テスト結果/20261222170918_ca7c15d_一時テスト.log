@@ -1,0 +1,153 @@
+# subprocess.run を差し替えて確認した一時のテスト（リポジトリには追加しない）
+"""一時のテスト: subprocess.run を差し替えて再試行を確認する。"""
+import subprocess, pytest
+from pathlib import Path
+from tests.e2e.workflow import conftest as c
+@pytest.fixture
+def fake(monkeypatch):
+    calls=[]; sleeps=[]; state={"timeouts":0,"rc":0,"out":"","side":None}
+    def run(args, **kw):
+        calls.append((args,kw["timeout"]))
+        if state["side"]: state["side"](args)
+        if len(calls)<=state["timeouts"]: raise subprocess.TimeoutExpired(args, kw["timeout"])
+        return subprocess.CompletedProcess(args,state["rc"],state["out"],"err")
+    monkeypatch.setattr(c.subprocess,"run",run); monkeypatch.setattr(c.time,"sleep",sleeps.append)
+    return calls,sleeps,state
+@pytest.mark.parametrize("n",[0,1,2])
+def test_recovers(fake,n):
+    calls,sleeps,st=fake; st["timeouts"]=n; st["out"]="ok"
+    assert c._read(["gh"]).stdout=="ok"; assert len(calls)==n+1; assert calls[0][1]==70
+    assert len(sleeps)==n and all(.5*2**i<=s<=1.5*2**i for i,s in enumerate(sleeps))
+def test_three_timeouts_raise(fake):
+    calls,sleeps,st=fake; st["timeouts"]=9
+    with pytest.raises(subprocess.TimeoutExpired): c._read(["gh"])
+    assert len(calls)==3 and len(sleeps)==2
+def test_nonzero_retried_then_fails(fake):
+    calls,_,st=fake; st["rc"]=1
+    with pytest.raises(pytest.fail.Exception, match="err"): c._read(["gh"])
+    assert len(calls)==3
+def test_nonzero_recovers(fake):
+    calls,_,st=fake; st["rc"]=1
+    st["side"]=lambda a: st.update(rc=0) if len(calls)==2 else None
+    assert c._read(["gh"]).returncode==0 and len(calls)==2
+def test_visible(fake):
+    calls,_,st=fake; st["timeouts"]=2; c._wait_visible("1"); assert len(calls)==3
+    calls.clear(); st["timeouts"]=0; st["rc"]=1
+    with pytest.raises(pytest.fail.Exception): c._wait_visible("1")
+    assert len(calls)==c.VISIBLE_TRIES
+def test_dispatch_nonzero_once(fake):
+    calls,_,st=fake; st["rc"]=1
+    with pytest.raises(pytest.fail.Exception): c.workflow_dispatcher.__wrapped__()("b",{})
+    assert len(calls)==1
+def test_dispatch_and_cancel_not_retried(fake):
+    calls,_,st=fake; st["timeouts"]=9
+    d=c.workflow_dispatcher.__wrapped__(); k=c.run_canceller.__wrapped__()
+    for f in (lambda:d("b",{}),lambda:k("1")):
+        calls.clear()
+        with pytest.raises(subprocess.TimeoutExpired): f()
+        assert len(calls)==1
+def test_download_leftover(fake,tmp_path):
+    calls,_,st=fake; st["timeouts"]=2
+    def side(args):
+        f=Path(args[-1])/"test.log"
+        assert not f.exists(); f.parent.mkdir(); f.write_text(f"try{len(calls)}")
+    st["side"]=side
+    assert c.log_reader.__wrapped__(tmp_path)("5")=="try3"
+def test_cleanup(fake,tmp_path):
+    calls,_,st=fake; st["timeouts"]=99
+    fails=c._clean_up("b",tmp_path)
+    cmds=[a[0][:3] for a in calls]
+    assert cmds.count(["gh","run","list"])==3 and cmds.count(["gh","cache","list"])==3
+    assert cmds.count(["git","push","--no-verify"])==1 and cmds.count(["git","worktree","remove"])==1
+    assert len(fails)==4
+
+def test_warns_on_retry(fake):
+    calls,_,st=fake; st["rc"]=1
+    st["side"]=lambda a: st.update(rc=0) if len(calls)==2 else None
+    with pytest.warns(UserWarning, match=r"1/3 回目.*gh x が終了コード 1 で終わりました: err") as w: c._read(["gh","x"])
+    assert len(w)==1
+def test_warns_on_timeout(fake):
+    calls,_,st=fake; st["timeouts"]=2
+    with pytest.warns(UserWarning, match="timed out after 70 seconds") as w: c._read(["gh","x"])
+    assert len(w)==2
+def test_no_warning_on_success(fake, recwarn):
+    c._read(["gh","x"]); assert not recwarn.list
+def test_visible_warns_on_timeout(fake):
+    _,_,st=fake; st["timeouts"]=1
+    with pytest.warns(UserWarning, match="時間切れ") as w: c._wait_visible("1")
+    assert len(w)==1
+
+$ PYTHONPATH=. uv run pytest test_retry_b.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/.venv/bin/python
+rootdir: /tmp
+plugins: anyio-4.15.1, timeout-2.4.0
+collecting ... collected 15 items
+
+../../../../../../../tmp/test_retry_b.py::test_recovers[0] PASSED        [  6%]
+../../../../../../../tmp/test_retry_b.py::test_recovers[1] PASSED        [ 13%]
+../../../../../../../tmp/test_retry_b.py::test_recovers[2] PASSED        [ 20%]
+../../../../../../../tmp/test_retry_b.py::test_three_timeouts_raise PASSED [ 26%]
+../../../../../../../tmp/test_retry_b.py::test_nonzero_retried_then_fails PASSED [ 33%]
+../../../../../../../tmp/test_retry_b.py::test_nonzero_recovers PASSED   [ 40%]
+../../../../../../../tmp/test_retry_b.py::test_visible PASSED            [ 46%]
+../../../../../../../tmp/test_retry_b.py::test_dispatch_nonzero_once PASSED [ 53%]
+../../../../../../../tmp/test_retry_b.py::test_dispatch_and_cancel_not_retried PASSED [ 60%]
+../../../../../../../tmp/test_retry_b.py::test_download_leftover PASSED  [ 66%]
+../../../../../../../tmp/test_retry_b.py::test_cleanup PASSED            [ 73%]
+../../../../../../../tmp/test_retry_b.py::test_warns_on_retry PASSED     [ 80%]
+../../../../../../../tmp/test_retry_b.py::test_warns_on_timeout PASSED   [ 86%]
+../../../../../../../tmp/test_retry_b.py::test_no_warning_on_success PASSED [ 93%]
+../../../../../../../tmp/test_retry_b.py::test_visible_warns_on_timeout PASSED [100%]
+
+=============================== warnings summary ===============================
+test_retry_b.py::test_recovers[1]
+test_retry_b.py::test_recovers[2]
+test_retry_b.py::test_three_timeouts_raise
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: Command '['gh']' timed out after 70 seconds
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_recovers[2]
+test_retry_b.py::test_three_timeouts_raise
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: Command '['gh']' timed out after 70 seconds
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_nonzero_retried_then_fails
+test_retry_b.py::test_nonzero_recovers
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh が終了コード 1 で終わりました: err
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_nonzero_retried_then_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh が終了コード 1 で終わりました: err
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_visible
+  /tmp/test_retry_b.py:33: UserWarning: 時間切れのため再試行します: Command '['gh', 'api', 'repos/{owner}/{repo}/actions/runs/1?exclude_pull_requests=true']' timed out after 70 seconds
+    calls,_,st=fake; st["timeouts"]=2; c._wait_visible("1"); assert len(calls)==3
+
+test_retry_b.py::test_download_leftover
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:384: UserWarning: 1/3 回目が失敗したため再試行します: Command '['gh', 'run', 'download', '5', '-n', 'test-log', '-D', '/tmp/pytest-of-shuhei2441/pytest-513/test_download_leftover0/artifact-5']' timed out after 70 seconds
+    _check(_retry(_download))
+
+test_retry_b.py::test_download_leftover
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:384: UserWarning: 2/3 回目が失敗したため再試行します: Command '['gh', 'run', 'download', '5', '-n', 'test-log', '-D', '/tmp/pytest-of-shuhei2441/pytest-513/test_download_leftover0/artifact-5']' timed out after 70 seconds
+    _check(_retry(_download))
+
+test_retry_b.py::test_cleanup
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: Command '['gh', 'run', 'list', '--branch', 'b', '--json', 'databaseId,status', '--jq', '.[] | select(.status != "completed") | .databaseId']' timed out after 70 seconds
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_cleanup
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: Command '['gh', 'run', 'list', '--branch', 'b', '--json', 'databaseId,status', '--jq', '.[] | select(.status != "completed") | .databaseId']' timed out after 70 seconds
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_cleanup
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: Command '['gh', 'cache', 'list', '--ref', 'refs/heads/b', '--json', 'id', '--jq', '.[].id']' timed out after 70 seconds
+    result = _retry(lambda: _run(args, check=False))
+
+test_retry_b.py::test_cleanup
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: Command '['gh', 'cache', 'list', '--ref', 'refs/heads/b', '--json', 'id', '--jq', '.[].id']' timed out after 70 seconds
+    result = _retry(lambda: _run(args, check=False))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 15 passed, 15 warnings in 0.38s ========================

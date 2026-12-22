@@ -1,0 +1,83 @@
+# tests/e2e/workflow/conftest.py の再試行を、subprocess.run を差し替えて確認した一時のテスト（リポジトリには追加しない）
+"""一時のテスト: subprocess.run を差し替えて再試行を確認する。"""
+import subprocess, pytest
+from pathlib import Path
+from tests.e2e.workflow import conftest as c
+@pytest.fixture
+def fake(monkeypatch):
+    calls=[]; sleeps=[]; state={"timeouts":0,"rc":0,"out":"","side":None}
+    def run(args, **kw):
+        calls.append((args,kw["timeout"]))
+        if state["side"]: state["side"](args)
+        if len(calls)<=state["timeouts"]: raise subprocess.TimeoutExpired(args, kw["timeout"])
+        return subprocess.CompletedProcess(args,state["rc"],state["out"],"err")
+    monkeypatch.setattr(c.subprocess,"run",run); monkeypatch.setattr(c.time,"sleep",sleeps.append)
+    return calls,sleeps,state
+@pytest.mark.parametrize("n",[0,1,2])
+def test_recovers(fake,n):
+    calls,sleeps,st=fake; st["timeouts"]=n; st["out"]="ok"
+    assert c._read(["gh"]).stdout=="ok"; assert len(calls)==n+1; assert calls[0][1]==70
+    assert len(sleeps)==n and all(.5*2**i<=s<=1.5*2**i for i,s in enumerate(sleeps))
+def test_three_timeouts_raise(fake):
+    calls,sleeps,st=fake; st["timeouts"]=9
+    with pytest.raises(subprocess.TimeoutExpired): c._read(["gh"])
+    assert len(calls)==3 and len(sleeps)==2
+def test_nonzero_retried_then_fails(fake):
+    calls,_,st=fake; st["rc"]=1
+    with pytest.raises(pytest.fail.Exception, match="err"): c._read(["gh"])
+    assert len(calls)==3
+def test_nonzero_recovers(fake):
+    calls,_,st=fake; st["rc"]=1
+    st["side"]=lambda a: st.update(rc=0) if len(calls)==2 else None
+    assert c._read(["gh"]).returncode==0 and len(calls)==2
+def test_visible(fake):
+    calls,_,st=fake; st["timeouts"]=2; c._wait_visible("1"); assert len(calls)==3
+    calls.clear(); st["timeouts"]=0; st["rc"]=1
+    with pytest.raises(pytest.fail.Exception): c._wait_visible("1")
+    assert len(calls)==c.VISIBLE_TRIES
+def test_dispatch_nonzero_once(fake):
+    calls,_,st=fake; st["rc"]=1
+    with pytest.raises(pytest.fail.Exception): c.workflow_dispatcher.__wrapped__()("b",{})
+    assert len(calls)==1
+def test_dispatch_and_cancel_not_retried(fake):
+    calls,_,st=fake; st["timeouts"]=9
+    d=c.workflow_dispatcher.__wrapped__(); k=c.run_canceller.__wrapped__()
+    for f in (lambda:d("b",{}),lambda:k("1")):
+        calls.clear()
+        with pytest.raises(subprocess.TimeoutExpired): f()
+        assert len(calls)==1
+def test_download_leftover(fake,tmp_path):
+    calls,_,st=fake; st["timeouts"]=2
+    def side(args):
+        f=Path(args[-1])/"test.log"
+        assert not f.exists(); f.parent.mkdir(); f.write_text(f"try{len(calls)}")
+    st["side"]=side
+    assert c.log_reader.__wrapped__(tmp_path)("5")=="try3"
+def test_cleanup(fake,tmp_path):
+    calls,_,st=fake; st["timeouts"]=99
+    fails=c._clean_up("b",tmp_path)
+    cmds=[a[0][:3] for a in calls]
+    assert cmds.count(["gh","run","list"])==3 and cmds.count(["gh","cache","list"])==3
+    assert cmds.count(["git","push","--no-verify"])==1 and cmds.count(["git","worktree","remove"])==1
+    assert len(fails)==4
+
+$ PYTHONPATH=. uv run pytest test_retry279.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/.venv/bin/python
+rootdir: /tmp
+plugins: anyio-4.15.1, timeout-2.4.0
+collecting ... collected 11 items
+
+../../../../../../../tmp/test_retry279.py::test_recovers[0] PASSED       [  9%]
+../../../../../../../tmp/test_retry279.py::test_recovers[1] PASSED       [ 18%]
+../../../../../../../tmp/test_retry279.py::test_recovers[2] PASSED       [ 27%]
+../../../../../../../tmp/test_retry279.py::test_three_timeouts_raise PASSED [ 36%]
+../../../../../../../tmp/test_retry279.py::test_nonzero_retried_then_fails PASSED [ 45%]
+../../../../../../../tmp/test_retry279.py::test_nonzero_recovers PASSED  [ 54%]
+../../../../../../../tmp/test_retry279.py::test_visible PASSED           [ 63%]
+../../../../../../../tmp/test_retry279.py::test_dispatch_nonzero_once PASSED [ 72%]
+../../../../../../../tmp/test_retry279.py::test_dispatch_and_cancel_not_retried PASSED [ 81%]
+../../../../../../../tmp/test_retry279.py::test_download_leftover PASSED [ 90%]
+../../../../../../../tmp/test_retry279.py::test_cleanup PASSED           [100%]
+
+============================== 11 passed in 0.63s ==============================
