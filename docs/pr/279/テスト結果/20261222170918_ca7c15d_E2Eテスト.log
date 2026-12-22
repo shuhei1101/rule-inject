@@ -1,0 +1,85 @@
+commit ca7c15d83b402f004d678a3330f1e46849392cec
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=8139 uv run pytest tests/e2e/workflow --run-e2e --timeout 1968 -v --durations=0
+Running as unit: run-u3678.service; invocation ID: f7d645a3c41b4ba1bf4c8e56a3a7e6fd
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout
+configfile: pyproject.toml
+plugins: anyio-4.15.1, timeout-2.4.0
+timeout: 1968.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 14 items
+
+tests/e2e/workflow/test_test_yml.py::test_normal PASSED                  [  7%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given PASSED [ 14%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing PASSED [ 21%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job PASSED   [ 28%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored PASSED [ 35%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails PASSED   [ 42%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops PASSED [ 50%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer] PASSED [ 57%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside] PASSED [ 64%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent] PASSED [ 71%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character] PASSED [ 78%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails PASSED   [ 85%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails PASSED [ 92%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled PASSED    [100%]
+
+=============================== warnings summary ===============================
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh cache list --ref refs/heads/test-workflow/test_error_when_paths_invalid-outside-20261222170407-1a436ff0 --json id --jq .[].id が終了コード 1 で終わりました: X Failed to get caches: Get "https://api.github.com/repos/shuhei1101/rule-inject/actions/caches?per_page=30&sort=last_accessed_at&direction=desc&ref=refs%2Fheads%2Ftest-workflow%2Ftest_error_when_paths_invalid-outside-20261222170407-1a436ff0": dial tcp 20.27.177.116:443: i/o timeout
+  
+    result = _retry(lambda: _run(args, check=False))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================== slowest durations ===============================
+209.64s call     tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+99.15s call     tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+58.63s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+41.31s call     tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+41.22s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing
+37.55s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+36.90s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+35.75s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+33.81s call     tests/e2e/workflow/test_test_yml.py::test_normal
+33.39s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+32.14s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+30.35s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+29.05s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+27.73s call     tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails
+26.87s call     tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+6.65s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+6.29s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+5.47s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+5.28s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing
+5.07s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+4.66s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+4.58s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+4.37s teardown tests/e2e/workflow/test_test_yml.py::test_normal
+4.35s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+4.30s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+4.20s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+4.15s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+4.14s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails
+4.00s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+3.08s setup    tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+3.03s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+3.00s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+2.74s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+2.72s setup    tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+2.69s setup    tests/e2e/workflow/test_test_yml.py::test_normal
+2.63s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+2.62s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+2.54s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+
+(4 durations < 0.005s hidden.  Use -vv to show these durations.)
+================== 14 passed, 1 warning in 866.12s (0:14:26) ===================
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 14min 27.315s
+CPU time consumed: 18.335s
+Memory peak: 125.1M
+Memory swap peak: 0B
+exit 0

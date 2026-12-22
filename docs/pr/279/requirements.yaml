@@ -1,0 +1,6 @@
+scope_out:
+  - item: push・workflow の起動・取り消し・削除の再試行
+    reason: 冪等でない操作は再試行しない（規約 dev-resource-values の derivation-01）。待ちの上限の引き上げのみを適用する。これらの操作で通信が失敗した場合は、引き続きテストが fail する
+    plan: none
+use_cases: []
+docs: []

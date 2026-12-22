@@ -1,0 +1,1633 @@
+commit ca7c15d83b402f004d678a3330f1e46849392cec
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=8139 uv run pytest tests/e2e/workflow --run-e2e --timeout 1968 -v --durations=0
+Running as unit: run-u3608.service; invocation ID: 8ad25cad80fe4d0f841cd4ccd8367e0c
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout
+configfile: pyproject.toml
+plugins: anyio-4.15.1, timeout-2.4.0
+timeout: 1968.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 14 items
+
+tests/e2e/workflow/test_test_yml.py::test_normal FAILED                  [  7%]
+tests/e2e/workflow/test_test_yml.py::test_normal ERROR                   [  7%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given FAILED [ 14%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given ERROR  [ 14%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing FAILED [ 21%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing ERROR [ 21%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job FAILED   [ 28%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job ERROR    [ 28%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored FAILED [ 35%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored ERROR [ 35%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails FAILED   [ 42%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails ERROR    [ 42%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops FAILED [ 50%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops ERROR  [ 50%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer] FAILED [ 57%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer] ERROR [ 57%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside] FAILED [ 64%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside] ERROR [ 64%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent] FAILED [ 71%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent] ERROR [ 71%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character] FAILED [ 78%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character] ERROR [ 78%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails FAILED   [ 85%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails ERROR    [ 85%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails FAILED [ 92%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails ERROR [ 92%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled FAILED    [100%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled ERROR     [100%]
+
+==================================== ERRORS ====================================
+_______________________ ERROR at teardown of test_normal _______________________
+
+request = <SubRequest 'branch_factory' for <Function test_normal>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_normal0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_normal-20261222163724-518a6154 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB65:2EE3D:14EA78:2145A1:6B2A28C9 and timestamp 2026-12-22 07:37:46 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal-20261222163724-518a6154)
+E         
+E       assert not ['gh run list --branch test-workflow/test_normal-20261222163724-518a6154 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB65:2EE3D:14EA78:2145A1:6B2A28C9 and timestamp 2026-12-22 07:37:46 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal-20261222163724-518a6154)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+______________ ERROR at teardown of test_normal_when_paths_given _______________
+
+request = <SubRequest 'branch_factory' for <Function test_normal_when_paths_given>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_normal_when_paths_given0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_normal_when_paths_given-20261222163758-e82151d1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID BB60:DA199:17E707:2595D5:6B2A28DF and timestamp 2026-12-22 07:38:07 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_paths_given-20261222163758-e82151d1)
+E         
+E       assert not ['gh run list --branch test-workflow/test_normal_when_paths_given-20261222163758-e82151d1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID BB60:DA199:17E707:2595D5:6B2A28DF and timestamp 2026-12-22 07:38:07 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_paths_given-20261222163758-e82151d1)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_____________ ERROR at teardown of test_normal_when_cache_missing ______________
+
+request = <SubRequest 'branch_factory' for <Function test_normal_when_cache_missing>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_normal_when_cache_missing0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_normal_when_cache_missing-20261222163811-fe6afa3a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B63:2B990E:177FBF:253CAB:6B2A28EB and timestamp 2026-12-22 07:38:19 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_missing-20261222163811-fe6afa3a)
+E         
+E       assert not ['gh run list --branch test-workflow/test_normal_when_cache_missing-20261222163811-fe6afa3a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B63:2B990E:177FBF:253CAB:6B2A28EB and timestamp 2026-12-22 07:38:19 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_missing-20261222163811-fe6afa3a)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_______________ ERROR at teardown of test_normal_when_cache_job ________________
+
+request = <SubRequest 'branch_factory' for <Function test_normal_when_cache_job>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_normal_when_cache_job0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 1B61:3BFED:17A5AC:256AAD:6B2A28FA and timestamp 2026-12-22 07:38:34 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job-20261222163822-80bec303)
+E         
+E       assert not ['gh run list --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 1B61:3BFED:17A5AC:256AAD:6B2A28FA and timestamp 2026-12-22 07:38:34 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job-20261222163822-80bec303)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+___________ ERROR at teardown of test_normal_when_cache_job_restored ___________
+
+request = <SubRequest 'branch_factory' for <Function test_normal_when_cache_job_restored>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_normal_when_cache_job_res0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B62:C0FC7:17B6D2:258FC8:6B2A290C and timestamp 2026-12-22 07:38:52 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job_restored-20261222163841-72a2cf51)
+E         
+E       assert not ['gh run list --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B62:C0FC7:17B6D2:258FC8:6B2A290C and timestamp 2026-12-22 07:38:52 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job_restored-20261222163841-72a2cf51)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_______________ ERROR at teardown of test_error_when_test_fails ________________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_test_fails>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_test_fails0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_test_fails-20261222163858-f4487d8a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID AB60:C2318:1802C6:25EB49:6B2A2924 and timestamp 2026-12-22 07:39:16 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_test_fails-20261222163858-f4487d8a)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_test_fails-20261222163858-f4487d8a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID AB60:C2318:1802C6:25EB49:6B2A2924 and timestamp 2026-12-22 07:39:16 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_test_fails-20261222163858-f4487d8a)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+______________ ERROR at teardown of test_error_when_output_stops _______________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_output_stops>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_output_stops0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_output_stops-20261222163922-153442ee --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B61:C6628:17FCA7:25EB35:6B2A2932 and timestamp 2026-12-22 07:39:30 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_output_stops-20261222163922-153442ee)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_output_stops-20261222163922-153442ee --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B61:C6628:17FCA7:25EB35:6B2A2932 and timestamp 2026-12-22 07:39:30 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_output_stops-20261222163922-153442ee)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_______ ERROR at teardown of test_error_when_paths_invalid[other_layer] ________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_paths_invalid[other_layer]>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_paths_invalid_0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_paths_invalid-other_layer-20261222163937-b75adbc7 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B61:C6628:180FB9:260916:6B2A2940 and timestamp 2026-12-22 07:39:45 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-other_layer-20261222163937-b75adbc7)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_paths_invalid-other_layer-20261222163937-b75adbc7 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B61:C6628:180FB9:260916:6B2A2940 and timestamp 2026-12-22 07:39:45 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-other_layer-20261222163937-b75adbc7)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_________ ERROR at teardown of test_error_when_paths_invalid[outside] __________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_paths_invalid[outside]>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_paths_invalid_1')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_paths_invalid-outside-20261222163950-4f557226 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB60:6E0F4:1851D3:2661CD:6B2A294F and timestamp 2026-12-22 07:39:59 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-outside-20261222163950-4f557226)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_paths_invalid-outside-20261222163950-4f557226 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB60:6E0F4:1851D3:2661CD:6B2A294F and timestamp 2026-12-22 07:39:59 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-outside-20261222163950-4f557226)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+__________ ERROR at teardown of test_error_when_paths_invalid[parent] __________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_paths_invalid[parent]>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_paths_invalid_2')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_paths_invalid-parent-20261222164006-17faf2f1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID FB61:3BFED:182ADB:263D36:6B2A295D and timestamp 2026-12-22 07:40:13 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-parent-20261222164006-17faf2f1)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_paths_invalid-parent-20261222164006-17faf2f1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID FB61:3BFED:182ADB:263D36:6B2A295D and timestamp 2026-12-22 07:40:13 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-parent-20261222164006-17faf2f1)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+________ ERROR at teardown of test_error_when_paths_invalid[character] _________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_paths_invalid[character]>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_paths_invalid_3')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_paths_invalid-character-20261222164019-1ae9b4fb --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B63:341E84:185F1B:26783E:6B2A296B and timestamp 2026-12-22 07:40:27 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-character-20261222164019-1ae9b4fb)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_paths_invalid-character-20261222164019-1ae9b4fb --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B63:341E84:185F1B:26783E:6B2A296B and timestamp 2026-12-22 07:40:27 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-character-20261222164019-1ae9b4fb)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_______________ ERROR at teardown of test_error_when_sync_fails ________________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_sync_fails>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_sync_fails0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_sync_fails-20261222164032-3b989406 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB62:9C275:1835E1:2656C4:6B2A2978 and timestamp 2026-12-22 07:40:40 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_sync_fails-20261222164032-3b989406)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_sync_fails-20261222164032-3b989406 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB62:9C275:1835E1:2656C4:6B2A2978 and timestamp 2026-12-22 07:40:40 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_sync_fails-20261222164032-3b989406)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+_____________ ERROR at teardown of test_error_when_cache_job_fails _____________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_cache_job_fails>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_cache_job_fail0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B60:1EA7EC:186E46:26AABA:6B2A2986 and timestamp 2026-12-22 07:40:54 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cache_job_fails-20261222164044-70aa66e0)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B60:1EA7EC:186E46:26AABA:6B2A2986 and timestamp 2026-12-22 07:40:54 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cache_job_fails-20261222164044-70aa66e0)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+________________ ERROR at teardown of test_error_when_cancelled ________________
+
+request = <SubRequest 'branch_factory' for <Function test_error_when_cancelled>>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-487/test_error_when_cancelled0')
+
+    @pytest.fixture
+    def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[BranchFactory]:
+        """今の HEAD に変更を適用した検証用のブランチを push する関数を返却し、テストの後に削除する。"""
+        # parametrize の ID は、ブランチ名に使用できない文字を含む
+        test_name = re.sub(r"[^A-Za-z0-9_]+", "-", cast("str", request.node.name)).strip("-")  # pyright: ignore[reportUnknownMemberType] - FixtureRequest.node は型を持たない
+        created: dict[str, Path] = {}
+    
+        def _create(mutation: Mutation) -> str:
+            # 時刻と乱数を含め、同時に実行したテストと重ならない名前にする
+            suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
+            branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
+            worktree = tmp_path / f"worktree-{len(created)}"
+            _read(["git", "fetch", "origin", "develop"])
+            _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
+            created[branch] = worktree
+            # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
+            _run(["git", "checkout", "origin/develop", "--", *LOCK_FILES], worktree)
+            mutation(worktree)
+            _run(["git", "add", "--all"], worktree)
+            message = f"test: {test_name} の検証用の変更"
+            _run(["git", "commit", "--no-verify", "--allow-empty", "--message", message], worktree)
+            _run(["git", "push", "--no-verify", "origin", f"HEAD:refs/heads/{branch}"], worktree)
+            return branch
+    
+        yield _create
+        # 1 つの削除が失敗しても残りを削除し、最後にまとめて失敗にする
+        failures = [
+            failure
+            for branch, worktree in reversed(created.items())
+            for failure in _clean_up(branch, worktree)
+        ]
+>       assert not failures, "\n".join(failures)
+E       AssertionError: gh run list --branch test-workflow/test_error_when_cancelled-20261222164101-c5926597 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B60:1EA7EC:1881B8:26C9A2:6B2A2995 and timestamp 2026-12-22 07:41:09 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cancelled-20261222164101-c5926597)
+E         
+E       assert not ['gh run list --branch test-workflow/test_error_when_cancelled-20261222164101-c5926597 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B60:1EA7EC:1881B8:26C9A2:6B2A2995 and timestamp 2026-12-22 07:41:09 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cancelled-20261222164101-c5926597)\n']
+
+tests/e2e/workflow/conftest.py:274: AssertionError
+=================================== FAILURES ===================================
+_________________________________ test_normal __________________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02e825c0>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02e82a20>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02e83920>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02e83a60>
+
+    @pytest.mark.usefixtures("develop_cache")
+    def test_normal(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+    ) -> None:
+        """develop のキャッシュを復元し、層の全件が pass して成功で終わる（正常系）。"""
+        # 準備
+        branch = branch_factory(
+            lambda worktree: _replace_tests(worktree, {"tests/unit/test_probe.py": PASSING_TEST})
+        )
+    
+        # 実行
+        run_id = workflow_dispatcher(branch, {"layer": "unit"})
+>       result = run_waiter(run_id)
+                 ^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:331: in _wait
+    while (result := _view(run_id)).status != "completed":
+                     ^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:170: in _view
+    result = _read(["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:155: in _read
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'run', 'view', '51002011799', '--json', 'status,conclusion,jobs'], returncode=1, stdout='...-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs/51002011799?exclude_pull_requests=true)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh run view 51002011799 --json status,conclusion,jobs が終了コード 1 で終わりました: failed to get run: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB60:6E0F4:1796B7:253CF4:6B2A28C5 and timestamp 2026-12-22 07:37:41 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs/51002011799?exclude_pull_requests=true)
+
+tests/e2e/workflow/conftest.py:101: Failed
+_________________________ test_normal_when_paths_given _________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eec540>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eecfe0>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eed3a0>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eec7c0>
+
+    @pytest.mark.usefixtures("develop_cache")
+    def test_normal_when_paths_given(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+    ) -> None:
+        """指定した結合テストのみを実行して成功で終わる（正常系: 結合テストのパスを指定）。"""
+        # 準備
+        branch = branch_factory(
+            lambda worktree: _replace_tests(
+                worktree,
+                {
+                    "tests/integration/a/test_probe_a.py": PASSING_TEST,
+                    "tests/integration/b/test_probe_b.py": PASSING_TEST,
+                },
+            )
+        )
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": "integration", "paths": "tests/integration/a"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_normal_when_paths_given-20261...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_normal_when_paths_given-20261222163758-e82151d1 -f layer=integration -f paths=tests/integration/a が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID BB68:C2318:17A0C9:2550D3:6B2A28DB and timestamp 2026-12-22 07:38:03 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+________________________ test_normal_when_cache_missing ________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eecfe0>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eed3a0>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eed4e0>
+cache_lister = <function cache_lister.<locals>._list at 0x7f0d02eec9a0>
+
+    def test_normal_when_cache_missing(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        cache_lister: CacheLister,
+    ) -> None:
+        """依存をインストールしてテストを実行し、キャッシュを保存する（正常系: キャッシュが無い）。"""
+    
+        # 準備
+        def _mutate(worktree: Path) -> None:
+            _replace_tests(worktree, {"tests/nfr/test_probe.py": PASSING_TEST})
+            _change_cache_key(worktree)
+    
+        branch = branch_factory(_mutate)
+    
+        # 実行
+>       result = run_waiter(workflow_dispatcher(branch, {"layer": "nfr"}))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_normal_when_cache_missing-202...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_normal_when_cache_missing-20261222163811-fe6afa3a -f layer=nfr が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB68:6E0F4:17C277:258221:6B2A28E6 and timestamp 2026-12-22 07:38:15 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+__________________________ test_normal_when_cache_job __________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eedda0>
+push_run_finder = <function push_run_finder.<locals>._find at 0x7f0d02eed9e0>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eed940>
+cache_lister = <function cache_lister.<locals>._list at 0x7f0d02eecf40>
+
+    def test_normal_when_cache_job(
+        branch_factory: BranchFactory,
+        push_run_finder: PushRunFinder,
+        run_waiter: RunWaiter,
+        cache_lister: CacheLister,
+    ) -> None:
+        """push で、テストを実行せずに依存のキャッシュを保存する（正常系: キャッシュの作成）。"""
+        # 準備
+        digest = hashlib.sha256()
+    
+        def _mutate(worktree: Path) -> None:
+            _enable_push(worktree)
+            _change_cache_key(worktree)
+            # 変更後のファイルから、保存されるキーのハッシュを求める
+            for name in ("uv.lock", ".python-version"):
+                digest.update(hashlib.sha256((worktree / name).read_bytes()).digest())
+    
+        # 実行
+        branch = branch_factory(_mutate)
+>       result = run_waiter(push_run_finder(branch))
+                            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:204: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:312: in _find
+    result = _read([*args, "--json", "databaseId", "--jq", ".[].databaseId"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:155: in _read
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'run', 'list', '--workflow', 'test.yml', '--branch', 'test-workflow/test_normal_when_cach...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh run list --workflow test.yml --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB67:519D4:1734D2:24EEE2:6B2A28F6 and timestamp 2026-12-22 07:38:30 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+_____________________ test_normal_when_cache_job_restored ______________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eed300>
+push_run_finder = <function push_run_finder.<locals>._find at 0x7f0d02eeea20>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eecd60>
+
+    @pytest.mark.usefixtures("develop_cache")
+    def test_normal_when_cache_job_restored(
+        branch_factory: BranchFactory,
+        push_run_finder: PushRunFinder,
+        run_waiter: RunWaiter,
+    ) -> None:
+        """push でキャッシュを復元し、依存をインストールせずに終わる（正常系: キャッシュが残っている）。"""
+        # 実行
+        branch = branch_factory(_enable_push)
+>       result = run_waiter(push_run_finder(branch))
+                            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:312: in _find
+    result = _read([*args, "--json", "databaseId", "--jq", ".[].databaseId"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:155: in _read
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'run', 'list', '--workflow', 'test.yml', '--branch', 'test-workflow/test_normal_when_cach...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh run list --workflow test.yml --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB61:C6628:17C4B1:2592B8:6B2A2908 and timestamp 2026-12-22 07:38:48 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+__________________________ test_error_when_test_fails __________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eed800>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eedd00>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eed1c0>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eeee80>
+
+    @pytest.mark.usefixtures("develop_cache")
+    def test_error_when_test_fails(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+    ) -> None:
+        """テストが fail し、ログを保存して失敗で終わる（異常系: テストの fail）。"""
+        # 準備
+        branch = branch_factory(
+            lambda worktree: _replace_tests(worktree, {"tests/unit/test_probe.py": FAILING_TEST})
+        )
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": "unit"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:244: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_test_fails-2026122...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_test_fails-20261222163858-f4487d8a -f layer=unit が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B61:19081C:17D17C:25B33E:6B2A2920 and timestamp 2026-12-22 07:39:12 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+_________________________ test_error_when_output_stops _________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eef600>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eef1a0>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eef100>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eeef20>
+
+    @pytest.mark.usefixtures("develop_cache")
+    def test_error_when_output_stops(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+    ) -> None:
+        """テストの出力が止まり、テストを停止してログを保存し、失敗で終わる（異常系: 無出力の時間の超過）。"""
+        # 準備
+        branch = branch_factory(
+            lambda worktree: _replace_tests(worktree, {"tests/unit/test_probe.py": SILENT_TEST})
+        )
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": "unit"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:269: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_output_stops-20261...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_output_stops-20261222163922-153442ee -f layer=unit が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID AB60:C2318:18106F:260115:6B2A292E and timestamp 2026-12-22 07:39:27 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+__________________ test_error_when_paths_invalid[other_layer] __________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eefc40>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eee840>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eeea20>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eed260>
+layer = 'unit', paths = 'tests/integration/plugin'
+reason = 'paths は layer が integration の場合のみ指定できます'
+
+    @pytest.mark.usefixtures("develop_cache")
+    @pytest.mark.parametrize(
+        ("layer", "paths", "reason"),
+        [
+            pytest.param(
+                "unit",
+                "tests/integration/plugin",
+                "paths は layer が integration の場合のみ指定できます",
+                id="other_layer",
+            ),
+            pytest.param(
+                "integration",
+                "tests/unit",
+                "tests/integration/ の外のパスがあります",
+                id="outside",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/../unit",
+                ".. を含むパスがあります",
+                id="parent",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/*",
+                "使用できない文字があります",
+                id="character",
+            ),
+        ],
+    )
+    def test_error_when_paths_invalid(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+        layer: str,
+        paths: str,
+        reason: str,
+    ) -> None:
+        """paths が制限に合わず、テストを実行せずに失敗で終わる（異常系: パスの検証）。"""
+        # 準備
+        branch = branch_factory(lambda _: None)
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": layer, "paths": paths})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:323: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_paths_invalid-othe...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_paths_invalid-other_layer-20261222163937-b75adbc7 -f layer=unit -f paths=tests/integration/plugin が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB61:C6628:180A6E:2600E1:6B2A293C and timestamp 2026-12-22 07:39:41 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+____________________ test_error_when_paths_invalid[outside] ____________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eefce0>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eee3e0>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eeed40>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eee660>
+layer = 'integration', paths = 'tests/unit'
+reason = 'tests/integration/ の外のパスがあります'
+
+    @pytest.mark.usefixtures("develop_cache")
+    @pytest.mark.parametrize(
+        ("layer", "paths", "reason"),
+        [
+            pytest.param(
+                "unit",
+                "tests/integration/plugin",
+                "paths は layer が integration の場合のみ指定できます",
+                id="other_layer",
+            ),
+            pytest.param(
+                "integration",
+                "tests/unit",
+                "tests/integration/ の外のパスがあります",
+                id="outside",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/../unit",
+                ".. を含むパスがあります",
+                id="parent",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/*",
+                "使用できない文字があります",
+                id="character",
+            ),
+        ],
+    )
+    def test_error_when_paths_invalid(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+        layer: str,
+        paths: str,
+        reason: str,
+    ) -> None:
+        """paths が制限に合わず、テストを実行せずに失敗で終わる（異常系: パスの検証）。"""
+        # 準備
+        branch = branch_factory(lambda _: None)
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": layer, "paths": paths})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:323: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_paths_invalid-outs...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_paths_invalid-outside-20261222163950-4f557226 -f layer=integration -f paths=tests/unit が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB65:2EE3D:158C81:224AEB:6B2A294A and timestamp 2026-12-22 07:39:54 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+____________________ test_error_when_paths_invalid[parent] _____________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eec360>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eef240>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eed300>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eef920>
+layer = 'integration', paths = 'tests/integration/../unit'
+reason = '.. を含むパスがあります'
+
+    @pytest.mark.usefixtures("develop_cache")
+    @pytest.mark.parametrize(
+        ("layer", "paths", "reason"),
+        [
+            pytest.param(
+                "unit",
+                "tests/integration/plugin",
+                "paths は layer が integration の場合のみ指定できます",
+                id="other_layer",
+            ),
+            pytest.param(
+                "integration",
+                "tests/unit",
+                "tests/integration/ の外のパスがあります",
+                id="outside",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/../unit",
+                ".. を含むパスがあります",
+                id="parent",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/*",
+                "使用できない文字があります",
+                id="character",
+            ),
+        ],
+    )
+    def test_error_when_paths_invalid(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+        layer: str,
+        paths: str,
+        reason: str,
+    ) -> None:
+        """paths が制限に合わず、テストを実行せずに失敗で終わる（異常系: パスの検証）。"""
+        # 準備
+        branch = branch_factory(lambda _: None)
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": layer, "paths": paths})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:323: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_paths_invalid-pare...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_paths_invalid-parent-20261222164006-17faf2f1 -f layer=integration -f paths=tests/integration/../unit が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID CB60:3E1552:185C15:266AE6:6B2A295A and timestamp 2026-12-22 07:40:10 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+___________________ test_error_when_paths_invalid[character] ___________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eecfe0>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eeca40>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eefb00>
+log_reader = <function log_reader.<locals>._read_log at 0x7f0d02eefce0>
+layer = 'integration', paths = 'tests/integration/*', reason = '使用できない文字があります'
+
+    @pytest.mark.usefixtures("develop_cache")
+    @pytest.mark.parametrize(
+        ("layer", "paths", "reason"),
+        [
+            pytest.param(
+                "unit",
+                "tests/integration/plugin",
+                "paths は layer が integration の場合のみ指定できます",
+                id="other_layer",
+            ),
+            pytest.param(
+                "integration",
+                "tests/unit",
+                "tests/integration/ の外のパスがあります",
+                id="outside",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/../unit",
+                ".. を含むパスがあります",
+                id="parent",
+            ),
+            pytest.param(
+                "integration",
+                "tests/integration/*",
+                "使用できない文字があります",
+                id="character",
+            ),
+        ],
+    )
+    def test_error_when_paths_invalid(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        log_reader: LogReader,
+        layer: str,
+        paths: str,
+        reason: str,
+    ) -> None:
+        """paths が制限に合わず、テストを実行せずに失敗で終わる（異常系: パスの検証）。"""
+        # 準備
+        branch = branch_factory(lambda _: None)
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": layer, "paths": paths})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:323: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_paths_invalid-char...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_paths_invalid-character-20261222164019-1ae9b4fb -f layer=integration -f paths=tests/integration/* が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B61:C6628:184829:265FF9:6B2A2967 and timestamp 2026-12-22 07:40:23 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+__________________________ test_error_when_sync_fails __________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02eee8e0>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02eec860>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02eef1a0>
+artifact_lister = <function artifact_lister.<locals>._list at 0x7f0d02eed260>
+
+    def test_error_when_sync_fails(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        run_waiter: RunWaiter,
+        artifact_lister: ArtifactLister,
+    ) -> None:
+        """依存をインストールできず、テストを実行せずに失敗で終わる（異常系: 依存のインストールの失敗）。"""
+        # 準備
+        branch = branch_factory(_break_lock)
+    
+        # 実行
+>       run_id = workflow_dispatcher(branch, {"layer": "unit"})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:345: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_sync_fails-2026122...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_sync_fails-20261222164032-3b989406 -f layer=unit が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B60:343D1E:18C190:26EB0E:6B2A2974 and timestamp 2026-12-22 07:40:36 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+_______________________ test_error_when_cache_job_fails ________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02df40e0>
+push_run_finder = <function push_run_finder.<locals>._find at 0x7f0d02df4040>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02df42c0>
+cache_lister = <function cache_lister.<locals>._list at 0x7f0d02df4400>
+
+    def test_error_when_cache_job_fails(
+        branch_factory: BranchFactory,
+        push_run_finder: PushRunFinder,
+        run_waiter: RunWaiter,
+        cache_lister: CacheLister,
+    ) -> None:
+        """push で依存をインストールできず、キャッシュを保存せずに失敗で終わる（異常系: キャッシュの作成の失敗）。"""
+    
+        # 準備
+        def _mutate(worktree: Path) -> None:
+            _enable_push(worktree)
+            _break_lock(worktree)
+    
+        # 実行
+        branch = branch_factory(_mutate)
+>       result = run_waiter(push_run_finder(branch))
+                            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:372: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:312: in _find
+    result = _read([*args, "--json", "databaseId", "--jq", ".[].databaseId"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:155: in _read
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'run', 'list', '--workflow', 'test.yml', '--branch', 'test-workflow/test_error_when_cache...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh run list --workflow test.yml --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 1B61:3BFED:185D6F:268E27:6B2A2983 and timestamp 2026-12-22 07:40:51 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+__________________________ test_error_when_cancelled ___________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7f0d02df4180>
+workflow_dispatcher = <function workflow_dispatcher.<locals>._dispatch at 0x7f0d02df4ae0>
+step_waiter = <function step_waiter.<locals>._wait at 0x7f0d02df4d60>
+run_waiter = <function run_waiter.<locals>._wait at 0x7f0d02df4f40>
+run_canceller = <function run_canceller.<locals>._cancel at 0x7f0d02df4860>
+artifact_lister = <function artifact_lister.<locals>._list at 0x7f0d02df5120>
+
+    @pytest.mark.usefixtures("develop_cache")
+    def test_error_when_cancelled(
+        branch_factory: BranchFactory,
+        workflow_dispatcher: WorkflowDispatcher,
+        step_waiter: StepWaiter,
+        run_waiter: RunWaiter,
+        run_canceller: RunCanceller,
+        artifact_lister: ArtifactLister,
+    ) -> None:
+        """同じブランチ・同じ層の後の実行に取り消され、取り消しまでのログを保存して終わる（異常系: 後の実行による取り消し）。"""
+        # 準備
+        branch = branch_factory(
+            lambda worktree: _replace_tests(worktree, {"tests/unit/test_probe.py": SILENT_TEST})
+        )
+>       first_id = workflow_dispatcher(branch, {"layer": "unit"})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:395: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:296: in _dispatch
+    result = _run(["gh", "workflow", "run", WORKFLOW, "--ref", branch, *fields])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:122: in _run
+    return _check(result) if check else result
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = CompletedProcess(args=['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_cancelled-20261222...hub-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)\n')
+
+    def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+        """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+        if result.returncode != 0:
+>           pytest.fail(_describe_failure(result))
+E           Failed: gh workflow run test.yml --ref test-workflow/test_error_when_cancelled-20261222164101-c5926597 -f layer=unit が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB60:6E0F4:18AEFA:26F2C4:6B2A2990 and timestamp 2026-12-22 07:41:04 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+
+tests/e2e/workflow/conftest.py:101: Failed
+=============================== warnings summary ===============================
+tests/e2e/workflow/test_test_yml.py::test_normal
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run view 51002011799 --json status,conclusion,jobs が終了コード 1 で終わりました: failed to get run: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B61:19081C:17574D:24F0FD:6B2A28C3 and timestamp 2026-12-22 07:37:39 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs/51002011799?exclude_pull_requests=true)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run view 51002011799 --json status,conclusion,jobs が終了コード 1 で終わりました: failed to get run: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID CB61:B0606:177BC1:251D82:6B2A28C4 and timestamp 2026-12-22 07:37:40 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs/51002011799?exclude_pull_requests=true)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal-20261222163724-518a6154 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B64:A9FC7:175EDF:24F9F3:6B2A28C6 and timestamp 2026-12-22 07:37:42 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal-20261222163724-518a6154)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal-20261222163724-518a6154 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB65:3C859D:16E323:247D1E:6B2A28C7 and timestamp 2026-12-22 07:37:43 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal-20261222163724-518a6154)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_paths_given-20261222163758-e82151d1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 8B60:39695C:1731F7:24DF5D:6B2A28DB and timestamp 2026-12-22 07:38:03 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_paths_given-20261222163758-e82151d1)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_paths_given-20261222163758-e82151d1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B63:341E84:179F93:25493E:6B2A28DC and timestamp 2026-12-22 07:38:05 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_paths_given-20261222163758-e82151d1)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_cache_missing-20261222163811-fe6afa3a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 1B62:2F52E2:177866:252CBD:6B2A28E7 and timestamp 2026-12-22 07:38:15 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_missing-20261222163811-fe6afa3a)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_cache_missing-20261222163811-fe6afa3a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 6B61:228F51:175F97:25153C:6B2A28E8 and timestamp 2026-12-22 07:38:16 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_missing-20261222163811-fe6afa3a)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --workflow test.yml --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB64:A9FC7:179A92:25579D:6B2A28F2 and timestamp 2026-12-22 07:38:27 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --workflow test.yml --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB60:343D1E:18162B:25DC89:6B2A28F4 and timestamp 2026-12-22 07:38:28 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID CB60:3E1552:17D4BC:259741:6B2A28F7 and timestamp 2026-12-22 07:38:31 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job-20261222163822-80bec303)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_cache_job-20261222163822-80bec303 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 4B60:DA199:180970:25CB9D:6B2A28F8 and timestamp 2026-12-22 07:38:32 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job-20261222163822-80bec303)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --workflow test.yml --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB63:2B990E:17A202:2572FB:6B2A2904 and timestamp 2026-12-22 07:38:45 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --workflow test.yml --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB68:6E0F4:17ED39:25C54B:6B2A2906 and timestamp 2026-12-22 07:38:46 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B60:1EA7EC:17BE30:25998D:6B2A2908 and timestamp 2026-12-22 07:38:48 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job_restored-20261222163841-72a2cf51)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_normal_when_cache_job_restored-20261222163841-72a2cf51 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB60:343D1E:18334C:260A4A:6B2A290A and timestamp 2026-12-22 07:38:50 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_normal_when_cache_job_restored-20261222163841-72a2cf51)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_test_fails-20261222163858-f4487d8a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB6A:AC81E:1856F4:263F95:6B2A2920 and timestamp 2026-12-22 07:39:13 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_test_fails-20261222163858-f4487d8a)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_test_fails-20261222163858-f4487d8a --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B64:39397D:17D70F:25BC5F:6B2A2922 and timestamp 2026-12-22 07:39:14 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_test_fails-20261222163858-f4487d8a)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_output_stops-20261222163922-153442ee --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 4B60:DA199:1852F6:263F6E:6B2A292F and timestamp 2026-12-22 07:39:27 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_output_stops-20261222163922-153442ee)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_output_stops-20261222163922-153442ee --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID BB61:135FB4:17D43B:25B641:6B2A2930 and timestamp 2026-12-22 07:39:28 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_output_stops-20261222163922-153442ee)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-other_layer-20261222163937-b75adbc7 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID FB60:39695C:17B2F6:25ABEA:6B2A293D and timestamp 2026-12-22 07:39:41 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-other_layer-20261222163937-b75adbc7)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-other_layer-20261222163937-b75adbc7 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B60:1EA7EC:180B3C:260FD0:6B2A293E and timestamp 2026-12-22 07:39:42 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-other_layer-20261222163937-b75adbc7)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-outside-20261222163950-4f557226 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB60:343D1E:188AD4:2693CB:6B2A294B and timestamp 2026-12-22 07:39:55 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-outside-20261222163950-4f557226)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-outside-20261222163950-4f557226 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 1B60:39695C:17C741:25CC25:6B2A294C and timestamp 2026-12-22 07:39:56 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-outside-20261222163950-4f557226)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-parent-20261222164006-17faf2f1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B61:19081C:181E59:262CF0:6B2A295A and timestamp 2026-12-22 07:40:10 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-parent-20261222164006-17faf2f1)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-parent-20261222164006-17faf2f1 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB60:6E0F4:1863FB:267E01:6B2A295B and timestamp 2026-12-22 07:40:11 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-parent-20261222164006-17faf2f1)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-character-20261222164019-1ae9b4fb --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B61:19081C:183012:264979:6B2A2968 and timestamp 2026-12-22 07:40:24 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-character-20261222164019-1ae9b4fb)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_paths_invalid-character-20261222164019-1ae9b4fb --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 1B64:35DD34:7AA662:C19F72:6B2A2969 and timestamp 2026-12-22 07:40:25 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_paths_invalid-character-20261222164019-1ae9b4fb)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_sync_fails-20261222164032-3b989406 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 8B61:3BFED:18496F:266E25:6B2A2974 and timestamp 2026-12-22 07:40:36 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_sync_fails-20261222164032-3b989406)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_sync_fails-20261222164032-3b989406 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID BB61:135FB4:182AE1:264399:6B2A2976 and timestamp 2026-12-22 07:40:38 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_sync_fails-20261222164032-3b989406)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --workflow test.yml --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 5B61:B0606:186D9F:269FDE:6B2A2980 and timestamp 2026-12-22 07:40:48 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --workflow test.yml --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --event push --json databaseId --jq .[].databaseId が終了コード 1 で終わりました: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB68:6E0F4:189ADB:26D33E:6B2A2982 and timestamp 2026-12-22 07:40:50 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/workflows/test.yml)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 6B60:6E0F4:189D8B:26D7CC:6B2A2984 and timestamp 2026-12-22 07:40:52 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cache_job_fails-20261222164044-70aa66e0)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_cache_job_fails-20261222164044-70aa66e0 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B61:C6628:1872EE:26A19B:6B2A2985 and timestamp 2026-12-22 07:40:53 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cache_job_fails-20261222164044-70aa66e0)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 1/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_cancelled-20261222164101-c5926597 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 9B60:1EA7EC:187B81:26C007:6B2A2991 and timestamp 2026-12-22 07:41:05 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cancelled-20261222164101-c5926597)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-e2e-retry-gh-read-timeout/tests/e2e/workflow/conftest.py:154: UserWarning: 2/3 回目が失敗したため再試行します: gh run list --branch test-workflow/test_error_when_cancelled-20261222164101-c5926597 --json databaseId,status --jq .[] | select(.status != "completed") | .databaseId が終了コード 1 で終わりました: failed to get runs: HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 6B60:6E0F4:18B10D:26F655:6B2A2992 and timestamp 2026-12-22 07:41:06 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/rule-inject/actions/runs?per_page=20&exclude_pull_requests=true&branch=test-workflow%2Ftest_error_when_cancelled-20261222164101-c5926597)
+  
+    result = _retry(lambda: _run(args, check=False))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================== slowest durations ===============================
+18.35s call     tests/e2e/workflow/test_test_yml.py::test_normal
+16.29s call     tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+14.57s teardown tests/e2e/workflow/test_test_yml.py::test_normal
+9.12s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+8.68s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+8.40s call     tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+8.31s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+8.21s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails
+8.19s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+7.61s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing
+7.61s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+7.46s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+7.35s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+7.26s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+7.21s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+7.19s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+7.12s teardown tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job
+6.82s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+6.25s teardown tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+5.79s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+5.73s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+5.58s call     tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails
+5.25s call     tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+5.15s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+5.12s call     tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing
+5.11s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+5.04s call     tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+5.01s call     tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+2.70s setup    tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+2.55s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+2.49s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails
+2.45s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops
+2.44s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled
+2.44s setup    tests/e2e/workflow/test_test_yml.py::test_normal
+2.42s setup    tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given
+2.35s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+2.32s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+2.30s setup    tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+
+(4 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+ERROR tests/e2e/workflow/test_test_yml.py::test_normal - AssertionError: gh r...
+ERROR tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given - Ass...
+ERROR tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing - A...
+ERROR tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job - Asser...
+ERROR tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails - Asser...
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops - Ass...
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails - Asser...
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails - ...
+ERROR tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled - Assert...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal - Failed: gh run view...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given - Fa...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing - ...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job - Fail...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails - Fail...
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_output_stops - Fa...
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[other_layer]
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[outside]
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[parent]
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_paths_invalid[character]
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_sync_fails - Fail...
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_cancelled - Faile...
+============ 14 failed, 36 warnings, 14 errors in 244.71s (0:04:04) ============
+Finished with result: exit-code
+Main processes terminated with: code=exited/status=1
+Service runtime: 4min 5.244s
+CPU time consumed: 13.322s
+Memory peak: 1.0M
+Memory swap peak: 0B
+exit 1
