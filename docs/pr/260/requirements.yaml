@@ -93,3 +93,6 @@ scope_out:
   - item: 自動の圧縮が 4〜29 分おきに起きること自体の抑制
     reason: 圧縮の間隔は Claude Code とセッションの作業内容で決まり、rule-inject は変更できない。実例のセッションで knowledge の文書の参照はツールの結果の字数の約 19% で、残りはほかのツールの結果
     plan: none
+  - item: '`docs/layout/LAY-173-1.yaml` の設計書の検証の違反 3 件（`mdmark.config.yaml`・`docs/_theme/assets/app.js`・`docs/_theme/assets/style.css` がどのエントリにも該当しない）'
+    reason: knowledge の規約『フォルダ構成』からの逸脱で、この PR の変更の前からあり、今回の要望に含まれない
+    plan: '#263'
