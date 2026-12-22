@@ -916,8 +916,7 @@ functions:
       description: 今と同じ本文で `REPEATED_DISCARD_COUNT` 回以上捨てられた場所
     process: |-
       1. `entries` の行の数を、場所とハッシュの組ごとに数え、`REPEATED_DISCARD_COUNT` 行以上ある組のみを残す
-      2. `locations` のうち、残した組に場所があるもののみ、今の本文のハッシュを `hash_locations` で取る（ほかの場所はファイルを読み込まない）
-      3. 場所と今のハッシュの組が、残した組にある場所を返却する。ハッシュを取れない場所は含めない
+      2. 残した組と `locations` を `current_read_locations` に引き渡し、場所と今のハッシュの組が残した組にある場所を返却する（残した組に場所が無いファイルは読み込まず、ハッシュを取れない場所は含めない）
     unit_tests:
       - name: test_repeatedly_discarded_locations
         case: 正常
@@ -947,4 +946,4 @@ notes:
     | `read_discarded` | 読み込み・read_record・list_read_entries | `list_read_entries`・`read_record`・`read_guided` | 別に新規作成する（読み込むファイルが違い、`read_record` は重なりを落とす集合のため行の数を数えられない。ファイルの読み込みと行の分解は内部の関数を共用する） |
     | `append_discarded` | 追記・append_record・append_guided | `append_record`・`append_guided` | 別に新規作成する（書き込むファイルが違い、重なりを除く。追記は内部の関数を共用する） |
     | `delete_discarded` | 削除・delete_record・delete_guided | `delete_record`・`delete_guided` | 別に新規作成する（削除するファイルが違う。削除は内部の関数を共用する） |
-    | `repeatedly_discarded_locations` | 本文のハッシュ・current_read_locations・list_rule_states・件数 | `current_read_locations`・`list_rule_states` | 別に新規作成する（`current_read_locations` は組があるかのみを判定し、行の数を数えない。今の本文のハッシュは `hash_locations` を使用する） |
+    | `repeatedly_discarded_locations` | 本文のハッシュ・current_read_locations・list_rule_states・件数 | `current_read_locations`・`list_rule_states` | 別に新規作成する（`current_read_locations` は組があるかのみを判定し、行の数を数えない。行の数で絞った後の今の本文との比較に `current_read_locations` を使用する） |
