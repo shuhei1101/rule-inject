@@ -60,7 +60,7 @@ docs:
     status: todo
   - page: docs/test-procedure/TP-122-1.yaml
     new: false
-    change: lint の mdmark の点検の対象を、変更後の docs/guide/ に合わせる
+    change: lint の mdmark の点検の対象を変更後の docs/guide/ に合わせ、型検査の対象に scripts/ を追加する
     status: todo
   - page: docs/guide/導入/index.yaml
     new: true
@@ -117,6 +117,10 @@ docs:
   - page: docs/guide/MCPサーバー/guide-server-update.yaml
     new: true
     change: MCP サーバーを再起動・更新する手順書を作る
+    status: todo
+  - page: docs/library/LIB-122-4.yaml
+    new: false
+    change: ruamel.yaml の使用箇所（used_in）に scripts/guide_markdown.py を追加する
     status: todo
 scope_out:
   - item: ai-monitor（使い方の 2 ページと LIB-3038-37）と knowledge（claude-mcp-docs-server・dev-rule-index-registration・guide-setup-apply-rule-index）にある、削除するページと公開サイトへのリンクの修正
