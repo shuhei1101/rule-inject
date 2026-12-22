@@ -371,7 +371,7 @@ entries:
     content_types: [tool_config]
   - type: file
     name: files.yaml
-    contents: リポジトリの直下と、管理用の YAML を持たないフォルダ（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/`）のファイルの名前・概要文・タグ
+    contents: リポジトリの直下と、管理用の YAML を持たないフォルダ（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/`）にあるファイルの名前・概要文・タグ
     content_types: [file_list]
   - type: file
     name: rules.yaml
@@ -496,5 +496,5 @@ notes:
     | `uv.lock`・`.basedpyright/baseline.json` | ツールが生成する |
     | `docs/_theme/` | AI Monitor からコピーするファイルと生成物で、このリポジトリでは編集しない |
     | `docs/guide/` の `README.md`・`はじめに.md`・`使用方法.md`・`リファレンス.md` | `index.yaml` と `files.yml` から生成する目次で、原本を検索できる |
-    | `docs/guide/mdmark.config.yaml` | `docs/guide/files.yml` は公開サイトの目次の原本で、公開しない設定ファイルの行を持たない |
+    | `docs/guide/mdmark.config.yaml` | `docs/guide/files.yml` は公開サイト目次の原本で、公開しない設定ファイルの行を持たない |
     | `docs/pr/` のログ・スクリプト・画像など | 作業の記録で、決定した内容は設計書と PR ドキュメントの Markdown から検索できる |
