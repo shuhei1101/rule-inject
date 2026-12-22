@@ -3,25 +3,36 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 from pydantic import Field
 
+from rule_inject.features.command import (
+    READ_COMMANDS,
+    command_texts,
+    extract_read_paths,
+    reads_only,
+)
 from rule_inject.features.index import (
+    match_bash,
     match_path,
     match_tool,
     read_index,
+    rule_locations,
 )
 from rule_inject.features.index.edit import IndexLocks, delete_entry, write_entry
 from rule_inject.features.index.edit.types import CheckChange
 from rule_inject.features.index.types import (
+    BASH_TOOL_NAME,
     OPERATIONS,
     EntryOutcome,
     IndexContent,
     IndexEntry,
+    MatchedRule,
     Operation,
 )
 from rule_inject.server._format import fit_page, respond
@@ -115,6 +126,7 @@ def _rule_entry(content: IndexContent, outcome: EntryOutcome, entry: IndexEntry)
         tools=list(raw.get("tools", [])),
         args=dict(raw.get("args", {})),
         exclude_args=dict(raw.get("exclude_args", {})),
+        commands=list(raw.get("commands", [])),
         on=[operation for operation in OPERATIONS if operation in entry.on],
         read_by=list(raw.get("read_by", [])),
         read_tool=raw.get("read_tool"),
@@ -185,6 +197,7 @@ def _search_arguments_error(
     path: str | None,
     operation: Literal["read", "write"] | None,
     tool_name: str | None,
+    arguments: JsonObject | None,
 ) -> ToolError | None:
     """検索の引数の組み合わせの誤りを、引き渡し方を添えた ToolError にする。誤りが無ければ None。"""
     if (path is None) == (tool_name is None):
@@ -193,7 +206,39 @@ def _search_arguments_error(
         return ToolError("path を指定するときは operation（read か write）も指定してください")
     if path is not None and not os.path.isabs(path):
         return ToolError(f"path は絶対パスで指定してください: {path}")
+    if tool_name == BASH_TOOL_NAME and not isinstance((arguments or {}).get("command"), str):
+        return ToolError(
+            "tool_name に Bash を指定するときは arguments.command にコマンドを文字列で指定してください"
+        )
     return None
+
+
+def _entry_matcher(
+    entries: Sequence[IndexEntry],
+    *,
+    project_dir: str,
+    path: str | None,
+    operation: Literal["read", "write"] | None,
+    tool_name: str,
+    arguments: JsonObject,
+) -> tuple[Operation, Callable[[IndexEntry], list[MatchedRule]]]:
+    """検索の引数から、照合に使用する操作の種別と、エントリ 1 件を照合する関数を決める。"""
+    # パスでの検索
+    if path is not None and operation is not None:
+        return operation, lambda entry: match_path([entry], path, operation)
+    # Bash のコマンドでの検索（`command` が文字列であることは確認済み）
+    if tool_name == BASH_TOOL_NAME:
+        command = str(arguments["command"])
+        # コマンドの解析は 1 回だけ行い、ルールのファイルを読む操作は読む索引の全てのルールの場所で判定する
+        read_paths = extract_read_paths(command, Path(project_dir), READ_COMMANDS)
+        texts = command_texts(command)
+        only_reads = reads_only(command, READ_COMMANDS)
+        rules = rule_locations(entries)
+        return "command", lambda entry: match_bash(
+            [entry], read_paths=read_paths, texts=texts, reads_only=only_reads, rules=rules
+        )
+    # MCP のツールの呼び出しでの検索
+    return "mcp", lambda entry: match_tool([entry], tool_name, arguments)
 
 
 def search_rules(
@@ -206,13 +251,26 @@ def search_rules(
     format: ResponseFormat = "markdown",
     env: Mapping[str, str],
 ) -> CallToolResult:
-    """ファイルのパスと操作の種別か MCP のツールの呼び出しを受け、フックと同じ照合で該当するルールを返却する。"""
-    error = _search_arguments_error(project_dir, path, operation, tool_name)
+    """ファイルのパスと操作の種別か、MCP のツール・Bash の呼び出しを受け、フックと同じ照合で該当するルールを返却する。"""
+    error = _search_arguments_error(project_dir, path, operation, tool_name, arguments)
     if error is not None:
         raise error
     settings = project_settings(project_dir, env)
     contents, unreadable = _read_indexes(settings, env)
-    used_operation: Operation = operation if path is not None and operation else "mcp"
+    entries = [
+        outcome.entry
+        for content in contents
+        for outcome in content.outcomes
+        if outcome.status == "effective" and outcome.entry is not None
+    ]
+    used_operation, match_entry = _entry_matcher(
+        entries,
+        project_dir=project_dir,
+        path=path,
+        operation=operation,
+        tool_name=tool_name or "",
+        arguments=arguments or {},
+    )
     # 有効なエントリを 1 件ずつ照合し、ルールの場所ごとに初めて該当した順でまとめる
     blocking: dict[str, bool] = {}
     refs: dict[str, list[EntryRef]] = {}
@@ -220,11 +278,7 @@ def search_rules(
         for outcome in content.outcomes:
             if outcome.status != "effective" or outcome.entry is None:
                 continue
-            if path is not None:
-                matched = match_path([outcome.entry], path, used_operation)
-            else:
-                matched = match_tool([outcome.entry], tool_name or "", arguments or {})
-            for rule in matched:
+            for rule in match_entry(outcome.entry):
                 blocking[rule.location] = blocking.get(rule.location, False) or rule.blocking
                 refs.setdefault(rule.location, []).append(
                     EntryRef(index=content.path, position=outcome.position)

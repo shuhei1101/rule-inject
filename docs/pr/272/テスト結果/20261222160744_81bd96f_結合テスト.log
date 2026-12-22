@@ -1,0 +1,538 @@
+# ランナーで実行（TP-122-1 の結合テスト（バック）の層の run_runner、layer=integration、並列数 1、実行した commit は 611240f）
+# paths: tests/integration/plugin/test_fill_config.py tests/integration/plugin/test_record_read.py tests/integration/plugin/test_rule_guide.py tests/integration/plugin/test_search_guide.py tests/integration/server/test_check_indexes.py tests/integration/server/test_delete_index_entry.py tests/integration/server/test_get_server_status.py tests/integration/server/test_list_rules.py tests/integration/server/test_restart_server.py tests/integration/server/test_search_rules.py tests/integration/server/test_server_start.py tests/integration/server/test_update_server.py tests/integration/server/test_validate_entry.py tests/integration/server/test_write_index_entry.py 
+test	Set up job	﻿2026-12-22T07:05:48.4710587Z Current runner version: '2.338.2'
+test	Set up job	2026-12-22T07:05:48.4735334Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-22T07:05:48.4736232Z Hosted Compute Agent
+test	Set up job	2026-12-22T07:05:48.4736816Z Version: 20261207.648
+test	Set up job	2026-12-22T07:05:48.4737862Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-22T07:05:48.4738651Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-22T07:05:48.4739403Z Worker ID: {ede494b2-1e54-493a-b64a-a161d80f2251}
+test	Set up job	2026-12-22T07:05:48.4740131Z Region: westus3
+test	Set up job	2026-12-22T07:05:48.4740672Z Cloud: Azure
+test	Set up job	2026-12-22T07:05:48.4741239Z ##[endgroup]
+test	Set up job	2026-12-22T07:05:48.4742697Z ##[group]Operating System
+test	Set up job	2026-12-22T07:05:48.4743363Z Ubuntu
+test	Set up job	2026-12-22T07:05:48.4743972Z 26.04.1
+test	Set up job	2026-12-22T07:05:48.4744487Z LTS
+test	Set up job	2026-12-22T07:05:48.4745030Z ##[endgroup]
+test	Set up job	2026-12-22T07:05:48.4745625Z ##[group]Runner Image
+test	Set up job	2026-12-22T07:05:48.4746250Z Image: ubuntu-26.04
+test	Set up job	2026-12-22T07:05:48.4746866Z Version: 20261214.36.1
+test	Set up job	2026-12-22T07:05:48.4748269Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-22T07:05:48.4750458Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+test	Set up job	2026-12-22T07:05:48.4751415Z ##[endgroup]
+test	Set up job	2026-12-22T07:05:48.4752580Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-22T07:05:48.4754640Z Contents: read
+test	Set up job	2026-12-22T07:05:48.4755374Z Metadata: read
+test	Set up job	2026-12-22T07:05:48.4755964Z ##[endgroup]
+test	Set up job	2026-12-22T07:05:48.4758309Z Secret source: Actions
+test	Set up job	2026-12-22T07:05:48.4759280Z Cache mode: write
+test	Set up job	2026-12-22T07:05:48.4759988Z Prepare workflow directory
+test	Set up job	2026-12-22T07:05:48.5215309Z Prepare all required actions
+test	Set up job	2026-12-22T07:05:48.5283385Z Getting action download info
+test	Set up job	2026-12-22T07:05:48.9866663Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-22T07:05:49.1154616Z Download action repository 'astral-sh/setup-uv@v10.4.2' (SHA:36300bab3f61b84e19f32b6bd26b7897f3c7e951)
+test	Set up job	2026-12-22T07:05:49.7469740Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+test	Set up job	2026-12-22T07:05:49.8257690Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-22T07:05:49.9935223Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-22T07:05:50.0836240Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-22T07:05:50.0837392Z with:
+test	ブランチを取得する	2026-12-22T07:05:50.0837911Z   repository: shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T07:05:50.0841977Z   token: ***
+test	ブランチを取得する	2026-12-22T07:05:50.0842452Z   ssh-strict: true
+test	ブランチを取得する	2026-12-22T07:05:50.0842933Z   ssh-user: git
+test	ブランチを取得する	2026-12-22T07:05:50.0843416Z   persist-credentials: true
+test	ブランチを取得する	2026-12-22T07:05:50.0843949Z   clean: true
+test	ブランチを取得する	2026-12-22T07:05:50.0844440Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-22T07:05:50.0845013Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-22T07:05:50.0845494Z   fetch-tags: false
+test	ブランチを取得する	2026-12-22T07:05:50.0845990Z   show-progress: true
+test	ブランチを取得する	2026-12-22T07:05:50.0846511Z   lfs: false
+test	ブランチを取得する	2026-12-22T07:05:50.0846960Z   submodules: false
+test	ブランチを取得する	2026-12-22T07:05:50.0847569Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-22T07:05:50.0848154Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-22T07:05:50.0849021Z env:
+test	ブランチを取得する	2026-12-22T07:05:50.0849507Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-22T07:05:50.0850108Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:50.1840222Z Syncing repository: shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T07:05:50.1842332Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-22T07:05:50.1843192Z Working directory is '/home/runner/work/rule-inject/rule-inject'
+test	ブランチを取得する	2026-12-22T07:05:50.1844388Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-22T07:05:50.1853077Z git version 2.56.1
+test	ブランチを取得する	2026-12-22T07:05:50.1875105Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:50.1885849Z Temporarily overriding HOME='/home/runner/work/_temp/9207a459-396a-4d27-9ee9-7fe39276c7b2' before making global git config changes
+test	ブランチを取得する	2026-12-22T07:05:50.1888489Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-22T07:05:50.1890838Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rule-inject/rule-inject
+test	ブランチを取得する	2026-12-22T07:05:50.1955487Z Deleting the contents of '/home/runner/work/rule-inject/rule-inject'
+test	ブランチを取得する	2026-12-22T07:05:50.1958268Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-22T07:05:50.1960152Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:50.1961149Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-22T07:05:50.1965954Z [command]/usr/bin/git init /home/runner/work/rule-inject/rule-inject
+test	ブランチを取得する	2026-12-22T07:05:50.2085266Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-22T07:05:50.2086490Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-22T07:05:50.2087933Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-22T07:05:50.2088815Z hint: call:
+test	ブランチを取得する	2026-12-22T07:05:50.2089277Z hint:
+test	ブランチを取得する	2026-12-22T07:05:50.2089847Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-22T07:05:50.2090534Z hint:
+test	ブランチを取得する	2026-12-22T07:05:50.2091176Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-22T07:05:50.2100049Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-22T07:05:50.2101579Z hint:
+test	ブランチを取得する	2026-12-22T07:05:50.2102133Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-22T07:05:50.2102673Z hint:
+test	ブランチを取得する	2026-12-22T07:05:50.2103367Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-22T07:05:50.2104739Z Initialized empty Git repository in /home/runner/work/rule-inject/rule-inject/.git/
+test	ブランチを取得する	2026-12-22T07:05:50.2110604Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T07:05:50.2162198Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:50.2163853Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-22T07:05:50.2165678Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-22T07:05:50.2199864Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:50.2205804Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-22T07:05:50.2206963Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-22T07:05:50.2208685Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-22T07:05:50.2239959Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-22T07:05:50.2640064Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-22T07:05:50.2645448Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-22T07:05:50.2677388Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-22T07:05:50.2938943Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-22T07:05:50.2943508Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-22T07:05:50.2983033Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-22T07:05:50.3252562Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-22T07:05:50.3289997Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path /home/runner/work/_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	ブランチを取得する	2026-12-22T07:05:50.3323316Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	ブランチを取得する	2026-12-22T07:05:50.3361972Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	ブランチを取得する	2026-12-22T07:05:50.3394490Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	ブランチを取得する	2026-12-22T07:05:50.3423236Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:50.3424087Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-22T07:05:50.3432823Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +611240fdb8098bdfcf44fe9842a4a9b91f279ef2:refs/remotes/origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T07:05:51.2321407Z From https://github.com/shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T07:05:51.2325954Z  * [new ref]         611240fdb8098bdfcf44fe9842a4a9b91f279ef2 -> origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T07:05:51.2334247Z [command]/usr/bin/git branch --list --remote origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T07:05:51.2362481Z   origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T07:05:51.2373066Z [command]/usr/bin/git rev-parse refs/remotes/origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T07:05:51.2396784Z 611240fdb8098bdfcf44fe9842a4a9b91f279ef2
+test	ブランチを取得する	2026-12-22T07:05:51.2403091Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:51.2405058Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-22T07:05:51.2407471Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:51.2408518Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-22T07:05:51.2466110Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-22T07:05:51.2498693Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-22T07:05:51.2580745Z [command]/usr/bin/git checkout --progress --force -B feat/index/command-guidance-and-restart-wait refs/remotes/origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T07:05:51.3631429Z Switched to a new branch 'feat/index/command-guidance-and-restart-wait'
+test	ブランチを取得する	2026-12-22T07:05:51.3638444Z branch 'feat/index/command-guidance-and-restart-wait' set up to track 'origin/feat/index/command-guidance-and-restart-wait'.
+test	ブランチを取得する	2026-12-22T07:05:51.3648564Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T07:05:51.3701620Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-22T07:05:51.3727476Z 611240fdb8098bdfcf44fe9842a4a9b91f279ef2
+test	uv をインストールする	﻿2026-12-22T07:05:51.4197136Z ##[group]Run astral-sh/setup-uv@v10.4.2
+test	uv をインストールする	2026-12-22T07:05:51.4198567Z with:
+test	uv をインストールする	2026-12-22T07:05:51.4199447Z   enable-cache: false
+test	uv をインストールする	2026-12-22T07:05:51.4200726Z   activate-environment: false
+test	uv をインストールする	2026-12-22T07:05:51.4202031Z   no-project: false
+test	uv をインストールする	2026-12-22T07:05:51.4203337Z   working-directory: /home/runner/work/rule-inject/rule-inject
+test	uv をインストールする	2026-12-22T07:05:51.4204918Z   require-checksums: false
+test	uv をインストールする	2026-12-22T07:05:51.4214774Z   github-token: ***
+test	uv をインストールする	2026-12-22T07:05:51.4217484Z   cache-dependency-glob: **/*requirements*.txt
+test	uv をインストールする	**/*requirements*.in
+test	uv をインストールする	**/*constraints*.txt
+test	uv をインストールする	**/*constraints*.in
+test	uv をインストールする	**/pyproject.toml
+test	uv をインストールする	**/uv.lock
+test	uv をインストールする	**/*.py.lock
+test	uv をインストールする	
+test	uv をインストールする	2026-12-22T07:05:51.4220451Z   restore-cache: true
+test	uv をインストールする	2026-12-22T07:05:51.4221456Z   save-cache: auto
+test	uv をインストールする	2026-12-22T07:05:51.4222408Z   prune-cache: false
+test	uv をインストールする	2026-12-22T07:05:51.4223397Z   cache-python: false
+test	uv をインストールする	2026-12-22T07:05:51.4224446Z   ignore-nothing-to-cache: false
+test	uv をインストールする	2026-12-22T07:05:51.4225641Z   ignore-empty-workdir: false
+test	uv をインストールする	2026-12-22T07:05:51.4226808Z   download-from-astral-mirror: true
+test	uv をインストールする	2026-12-22T07:05:51.4228300Z   add-problem-matchers: true
+test	uv をインストールする	2026-12-22T07:05:51.4229385Z   quiet: false
+test	uv をインストールする	2026-12-22T07:05:51.4230338Z   resolution-strategy: highest
+test	uv をインストールする	2026-12-22T07:05:51.4231427Z env:
+test	uv をインストールする	2026-12-22T07:05:51.4232321Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv をインストールする	2026-12-22T07:05:51.4233483Z ##[endgroup]
+test	uv をインストールする	2026-12-22T07:05:51.5994952Z Trying to find version for uv in: /home/runner/work/rule-inject/rule-inject/uv.toml
+test	uv をインストールする	2026-12-22T07:05:51.5999478Z Could not find file: /home/runner/work/rule-inject/rule-inject/uv.toml
+test	uv をインストールする	2026-12-22T07:05:51.6003799Z Trying to find version for uv in: /home/runner/work/rule-inject/rule-inject/pyproject.toml
+test	uv をインストールする	2026-12-22T07:05:51.6008803Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv をインストールする	2026-12-22T07:05:51.6015410Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+test	uv をインストールする	2026-12-22T07:05:51.6822504Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv をインストールする	2026-12-22T07:05:51.9020255Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/01584a34-39bb-4944-b86d-4b6e199a5490 -f /home/runner/work/_temp/a07f311b-2c39-43cf-bb2c-09cb3e234e46
+test	uv をインストールする	2026-12-22T07:05:52.1075931Z Added /home/runner/.local/bin to the path
+test	uv をインストールする	2026-12-22T07:05:52.1079825Z Added /opt/hostedtoolcache/uv/0.14.0/x86_64 to the path
+test	uv をインストールする	2026-12-22T07:05:52.1083289Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+test	uv をインストールする	2026-12-22T07:05:52.1086623Z Added /home/runner/work/_temp/uv-python-dir to the path
+test	uv をインストールする	2026-12-22T07:05:52.1112555Z Successfully installed uv version 0.14.0
+test	uv のフォルダを取得する	﻿2026-12-22T07:05:52.2460418Z ##[group]Run echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2462164Z ^[[36;1mecho "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2463748Z ^[[36;1mecho "python=$(uv python dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2509615Z shell: /usr/bin/bash -e {0}
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2510646Z env:
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2511506Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2512907Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	uv のフォルダを取得する	2026-12-22T07:05:52.2514310Z ##[endgroup]
+test	依存のキャッシュを復元する	﻿2026-12-22T07:05:52.3645522Z ##[group]Run actions/cache@v6
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3646897Z with:
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3648669Z   path: .venv
+test	依存のキャッシュを復元する	/home/runner/.cache/uv
+test	依存のキャッシュを復元する	/home/runner/work/_temp/uv-python-dir
+test	依存のキャッシュを復元する	
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3652218Z   key: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3655490Z   enableCrossOsArchive: false
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3657454Z   fail-on-cache-miss: false
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3659135Z   lookup-only: false
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3660622Z   save-always: false
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3661559Z env:
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3662414Z   UV_PYTHON_PREFERENCE: only-managed
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3664125Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.3665659Z ##[endgroup]
+test	依存のキャッシュを復元する	2026-12-22T07:05:52.7110734Z Cache hit for: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	依存のキャッシュを復元する	2026-12-22T07:05:53.9587703Z Received 54525952 of 133059723 (41.0%), 51.9 MBs/sec
+test	依存のキャッシュを復元する	2026-12-22T07:05:54.5086184Z Received 133059723 of 133059723 (100.0%), 81.8 MBs/sec
+test	依存のキャッシュを復元する	2026-12-22T07:05:54.5089134Z Cache Size: ~127 MB (133059723 B)
+test	依存のキャッシュを復元する	2026-12-22T07:05:54.5133935Z [command]/usr/bin/tar -xf /home/runner/work/_temp/b86a413a-fef3-4730-b080-da7efaebb918/cache.tzst -P -C /home/runner/work/rule-inject/rule-inject --use-compress-program unzstd
+test	依存のキャッシュを復元する	2026-12-22T07:05:56.0667128Z Cache restored successfully
+test	依存のキャッシュを復元する	2026-12-22T07:05:56.0806020Z Cache restored from key: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	テストを実行する	﻿2026-12-22T07:05:56.1043797Z ##[group]Run : > test.log
+test	テストを実行する	2026-12-22T07:05:56.1044152Z ^[[36;1m: > test.log^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1044375Z ^[[36;1mfail() {^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1044601Z ^[[36;1m  echo "$1" | tee -a test.log^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1044881Z ^[[36;1m  exit 1^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1045085Z ^[[36;1m}^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1045271Z ^[[36;1m^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1045465Z ^[[36;1mtargets=("tests/$LAYER")^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1045760Z ^[[36;1mif [[ "$PATHS" =~ [^[:space:]] ]]; then^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1046095Z ^[[36;1m  if [ "$LAYER" != integration ]; then^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1046485Z ^[[36;1m    fail "paths は layer が integration の場合のみ指定できます: layer=$LAYER"^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1046855Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1047116Z ^[[36;1m  if ! [[ "$PATHS" =~ ^[A-Za-z0-9_./\ -]+$ ]]; then^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1047842Z ^[[36;1m    fail "paths に使用できない文字があります（使用できるのは英数字・_・.・/・-・空白）: $PATHS"^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1048206Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1048434Z ^[[36;1m  read -r -a targets <<< "$PATHS"^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1048778Z ^[[36;1m  for target in "${targets[@]}"; do^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1049064Z ^[[36;1m    case "$target" in^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1049359Z ^[[36;1m      *..*) fail "paths に .. を含むパスがあります: $target" ;;^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1049688Z ^[[36;1m      tests/integration/*) ;;^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1050035Z ^[[36;1m      *) fail "paths に tests/integration/ の外のパスがあります: $target" ;;^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1050378Z ^[[36;1m    esac^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1050598Z ^[[36;1m  done^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1051039Z ^[[36;1mfi^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1051230Z ^[[36;1m^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1051452Z ^[[36;1m# 停止するときに子プロセスも含めて停止できるように、別のセッションで実行する^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1051984Z ^[[36;1msetsid bash -c 'set -o pipefail; uv run --frozen pytest "$@" -v 2>&1 | tee -a test.log' _ "${targets[@]}" &^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1052540Z ^[[36;1mpid=$!^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1052748Z ^[[36;1msize=-1^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1052955Z ^[[36;1mchanged=$SECONDS^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1053219Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1053521Z ^[[36;1m  sleep 1^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1053755Z ^[[36;1m  current=$(stat -c %s test.log)^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1054048Z ^[[36;1m  if [ "$current" != "$size" ]; then^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1054337Z ^[[36;1m    size=$current^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1054585Z ^[[36;1m    changed=$SECONDS^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1054915Z ^[[36;1m  elif [ $((SECONDS - changed)) -gt "$OUTPUT_LIMIT_SEC" ]; then^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1055278Z ^[[36;1m    kill -KILL -- "-$pid"^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1055609Z ^[[36;1m    fail "出力が $OUTPUT_LIMIT_SEC 秒を超えて変わらないため、テストを停止しました"^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1055939Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1056132Z ^[[36;1mdone^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1056325Z ^[[36;1mwait "$pid"^[[0m
+test	テストを実行する	2026-12-22T07:05:56.1093119Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+test	テストを実行する	2026-12-22T07:05:56.1093484Z env:
+test	テストを実行する	2026-12-22T07:05:56.1093696Z   UV_PYTHON_PREFERENCE: only-managed
+test	テストを実行する	2026-12-22T07:05:56.1094051Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	テストを実行する	2026-12-22T07:05:56.1094405Z   LAYER: integration
+test	テストを実行する	2026-12-22T07:05:56.1096747Z   PATHS: tests/integration/plugin/test_fill_config.py tests/integration/plugin/test_record_read.py tests/integration/plugin/test_rule_guide.py tests/integration/plugin/test_search_guide.py tests/integration/server/test_check_indexes.py tests/integration/server/test_delete_index_entry.py tests/integration/server/test_get_server_status.py tests/integration/server/test_list_rules.py tests/integration/server/test_restart_server.py tests/integration/server/test_search_rules.py tests/integration/server/test_server_start.py tests/integration/server/test_update_server.py tests/integration/server/test_validate_entry.py tests/integration/server/test_write_index_entry.py 
+test	テストを実行する	2026-12-22T07:05:56.1099356Z   OUTPUT_LIMIT_SEC: 146
+test	テストを実行する	2026-12-22T07:05:56.1099593Z   PYTHONUNBUFFERED: 1
+test	テストを実行する	2026-12-22T07:05:56.1099819Z ##[endgroup]
+test	テストを実行する	2026-12-22T07:05:56.1795608Z    Building rule-inject @ file:///home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T07:05:56.4921638Z       Built rule-inject @ file:///home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T07:05:56.4943937Z Uninstalled 1 package in 0.36ms
+test	テストを実行する	2026-12-22T07:05:56.4953401Z Installed 1 package in 0.96ms
+test	テストを実行する	2026-12-22T07:05:58.2694142Z ============================= test session starts ==============================
+test	テストを実行する	2026-12-22T07:05:58.2713968Z platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /home/runner/work/rule-inject/rule-inject/.venv/bin/python
+test	テストを実行する	2026-12-22T07:05:58.2714937Z cachedir: .pytest_cache
+test	テストを実行する	2026-12-22T07:05:58.2715379Z rootdir: /home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T07:05:58.2715930Z configfile: pyproject.toml
+test	テストを実行する	2026-12-22T07:05:58.2716348Z plugins: anyio-4.15.1, timeout-2.4.0
+test	テストを実行する	2026-12-22T07:05:58.7307613Z collecting ... collected 215 items
+test	テストを実行する	2026-12-22T07:05:58.7315140Z 
+test	テストを実行する	2026-12-22T07:05:58.8312803Z tests/integration/plugin/test_fill_config.py::test_normal PASSED         [  0%]
+test	テストを実行する	2026-12-22T07:05:58.9041026Z tests/integration/plugin/test_fill_config.py::test_normal_when_env_absent PASSED [  0%]
+test	テストを実行する	2026-12-22T07:05:58.9756628Z tests/integration/plugin/test_fill_config.py::test_normal_when_tool_not_targeted PASSED [  1%]
+test	テストを実行する	2026-12-22T07:05:59.0470741Z tests/integration/plugin/test_fill_config.py::test_normal_when_input_unparsable PASSED [  1%]
+test	テストを実行する	2026-12-22T07:05:59.1186702Z tests/integration/plugin/test_fill_config.py::test_normal_when_index_has_variable PASSED [  2%]
+test	テストを実行する	2026-12-22T07:05:59.2374887Z tests/integration/plugin/test_fill_config.py::test_error_when_prompt_unreadable PASSED [  2%]
+test	テストを実行する	2026-12-22T07:05:59.3101739Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_read_tool PASSED [  3%]
+test	テストを実行する	2026-12-22T07:05:59.3824579Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_bash PASSED [  3%]
+test	テストを実行する	2026-12-22T07:05:59.4555425Z tests/integration/plugin/test_record_read.py::test_normal_when_not_rule PASSED [  4%]
+test	テストを実行する	2026-12-22T07:05:59.5295624Z tests/integration/plugin/test_record_read.py::test_error_when_record_unwritable PASSED [  4%]
+test	テストを実行する	2026-12-22T07:05:59.6021747Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_tool PASSED [  5%]
+test	テストを実行する	2026-12-22T07:05:59.6748531Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_not_matched PASSED [  5%]
+test	テストを実行する	2026-12-22T07:05:59.7473406Z tests/integration/plugin/test_record_read.py::test_normal_when_rule_is_url PASSED [  6%]
+test	テストを実行する	2026-12-22T07:05:59.8205502Z tests/integration/plugin/test_record_read.py::test_error_when_history_unwritable PASSED [  6%]
+test	テストを実行する	2026-12-22T07:05:59.8923498Z tests/integration/plugin/test_record_read.py::test_normal_when_read_partially PASSED [  6%]
+test	テストを実行する	2026-12-22T07:05:59.9650961Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_document PASSED [  7%]
+test	テストを実行する	2026-12-22T07:06:00.0395684Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_json_item PASSED [  7%]
+test	テストを実行する	2026-12-22T07:06:00.1121295Z tests/integration/plugin/test_record_read.py::test_normal_when_mcp_document_unclosed PASSED [  8%]
+test	テストを実行する	2026-12-22T07:06:00.1851579Z tests/integration/plugin/test_record_read.py::test_error_when_settings_unreadable PASSED [  8%]
+test	テストを実行する	2026-12-22T07:06:00.2569622Z tests/integration/plugin/test_record_read.py::test_normal_when_entry_disabled PASSED [  9%]
+test	テストを実行する	2026-12-22T07:06:00.3292929Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_entry_disabled PASSED [  9%]
+test	テストを実行する	2026-12-22T07:06:00.4020660Z tests/integration/plugin/test_record_read.py::test_normal_when_bash_entry_disabled PASSED [ 10%]
+test	テストを実行する	2026-12-22T07:06:00.4750680Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_read_tool_call PASSED [ 10%]
+test	テストを実行する	2026-12-22T07:06:00.5484468Z tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_args_unmatched[sections_differ] PASSED [ 11%]
+test	テストを実行する	2026-12-22T07:06:00.6210747Z tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_args_unmatched[sections_missing] PASSED [ 11%]
+test	テストを実行する	2026-12-22T07:06:00.6952026Z tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_array_contained PASSED [ 12%]
+test	テストを実行する	2026-12-22T07:06:00.8141656Z tests/integration/plugin/test_record_read.py::test_error_when_prompt_unreadable PASSED [ 12%]
+test	テストを実行する	2026-12-22T07:06:00.8880063Z tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_result_already_returned PASSED [ 13%]
+test	テストを実行する	2026-12-22T07:06:00.9630295Z tests/integration/plugin/test_record_read.py::test_normal_when_read_by_result_already_returned PASSED [ 13%]
+test	テストを実行する	2026-12-22T07:06:01.0366606Z tests/integration/plugin/test_record_read.py::test_normal_when_full_and_returned_documents_mixed PASSED [ 13%]
+test	テストを実行する	2026-12-22T07:06:01.1103278Z tests/integration/plugin/test_rule_guide.py::test_normal_when_blocked PASSED [ 14%]
+test	テストを実行する	2026-12-22T07:06:01.1835131Z tests/integration/plugin/test_rule_guide.py::test_normal_when_already_read PASSED [ 14%]
+test	テストを実行する	2026-12-22T07:06:01.2569759Z tests/integration/plugin/test_rule_guide.py::test_normal_when_not_blocked PASSED [ 15%]
+test	テストを実行する	2026-12-22T07:06:01.3297361Z tests/integration/plugin/test_rule_guide.py::test_normal_when_read_by_bash PASSED [ 15%]
+test	テストを実行する	2026-12-22T07:06:01.4029178Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_tool PASSED [ 16%]
+test	テストを実行する	2026-12-22T07:06:01.4753313Z tests/integration/plugin/test_rule_guide.py::test_normal_when_duplicate_entries PASSED [ 16%]
+test	テストを実行する	2026-12-22T07:06:01.5482233Z tests/integration/plugin/test_rule_guide.py::test_normal_when_excluded PASSED [ 17%]
+test	テストを実行する	2026-12-22T07:06:01.6270693Z tests/integration/plugin/test_rule_guide.py::test_normal_when_guidance_too_long PASSED [ 17%]
+test	テストを実行する	2026-12-22T07:06:01.6999326Z tests/integration/plugin/test_rule_guide.py::test_error_when_index_unreadable PASSED [ 18%]
+test	テストを実行する	2026-12-22T07:06:01.7738294Z tests/integration/plugin/test_rule_guide.py::test_error_when_record_unreadable PASSED [ 18%]
+test	テストを実行する	2026-12-22T07:06:01.8473744Z tests/integration/plugin/test_rule_guide.py::test_normal_when_read_by_grep PASSED [ 19%]
+test	テストを実行する	2026-12-22T07:06:01.9197393Z tests/integration/plugin/test_rule_guide.py::test_normal_when_already_guided PASSED [ 19%]
+test	テストを実行する	2026-12-22T07:06:02.0623097Z tests/integration/plugin/test_rule_guide.py::test_normal_when_blocked_twice PASSED [ 20%]
+test	テストを実行する	2026-12-22T07:06:02.1347924Z tests/integration/plugin/test_rule_guide.py::test_normal_when_default_index PASSED [ 20%]
+test	テストを実行する	2026-12-22T07:06:02.2070928Z tests/integration/plugin/test_rule_guide.py::test_normal_when_indexes_empty PASSED [ 20%]
+test	テストを実行する	2026-12-22T07:06:02.2806881Z tests/integration/plugin/test_rule_guide.py::test_normal_when_projects_matched PASSED [ 21%]
+test	テストを実行する	2026-12-22T07:06:02.3533296Z tests/integration/plugin/test_rule_guide.py::test_normal_when_worktree_matched PASSED [ 21%]
+test	テストを実行する	2026-12-22T07:06:02.4262607Z tests/integration/plugin/test_rule_guide.py::test_error_when_settings_unreadable PASSED [ 22%]
+test	テストを実行する	2026-12-22T07:06:02.4998830Z tests/integration/plugin/test_rule_guide.py::test_normal_when_rule_has_variable PASSED [ 22%]
+test	テストを実行する	2026-12-22T07:06:02.5740779Z tests/integration/plugin/test_rule_guide.py::test_error_when_rule_variable_unset PASSED [ 23%]
+test	テストを実行する	2026-12-22T07:06:02.6468593Z tests/integration/plugin/test_rule_guide.py::test_error_when_guided_record_unwritable PASSED [ 23%]
+test	テストを実行する	2026-12-22T07:06:02.7197636Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_match PASSED [ 24%]
+test	テストを実行する	2026-12-22T07:06:02.7926873Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_unmatched PASSED [ 24%]
+test	テストを実行する	2026-12-22T07:06:02.8689464Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_filter_tree_match PASSED [ 25%]
+test	テストを実行する	2026-12-22T07:06:02.9410772Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_filter_tree_negated PASSED [ 25%]
+test	テストを実行する	2026-12-22T07:06:03.0132613Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_excluded PASSED [ 26%]
+test	テストを実行する	2026-12-22T07:06:03.0864134Z tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_partly_excluded PASSED [ 26%]
+test	テストを実行する	2026-12-22T07:06:03.1601110Z tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_key_absent PASSED [ 26%]
+test	テストを実行する	2026-12-22T07:06:03.2336035Z tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_untraceable[element_without_key] PASSED [ 27%]
+test	テストを実行する	2026-12-22T07:06:03.3066073Z tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_untraceable[object_value] PASSED [ 27%]
+test	テストを実行する	2026-12-22T07:06:03.3800274Z tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_untraceable[no_values] PASSED [ 28%]
+test	テストを実行する	2026-12-22T07:06:03.4530559Z tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_tree_or_other_field PASSED [ 28%]
+test	テストを実行する	2026-12-22T07:06:03.5985147Z tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_regex PASSED [ 29%]
+test	テストを実行する	2026-12-22T07:06:03.6719401Z tests/integration/plugin/test_rule_guide.py::test_normal_when_regex_path PASSED [ 29%]
+test	テストを実行する	2026-12-22T07:06:03.7463050Z tests/integration/plugin/test_rule_guide.py::test_error_when_regex_unreadable PASSED [ 30%]
+test	テストを実行する	2026-12-22T07:06:03.8203426Z tests/integration/plugin/test_rule_guide.py::test_error_when_rule_is_url PASSED [ 30%]
+test	テストを実行する	2026-12-22T07:06:03.8958459Z tests/integration/plugin/test_rule_guide.py::test_normal_when_rule_changed_after_read PASSED [ 31%]
+test	テストを実行する	2026-12-22T07:06:03.9694868Z tests/integration/plugin/test_rule_guide.py::test_normal_when_entry_disabled PASSED [ 31%]
+test	テストを実行する	2026-12-22T07:06:04.0431862Z tests/integration/plugin/test_rule_guide.py::test_normal_when_disabled_and_enabled_entries PASSED [ 32%]
+test	テストを実行する	2026-12-22T07:06:04.1164980Z tests/integration/plugin/test_rule_guide.py::test_error_when_enabled_not_boolean PASSED [ 32%]
+test	テストを実行する	2026-12-22T07:06:04.1906425Z tests/integration/plugin/test_rule_guide.py::test_normal_when_blocked_with_read_tool PASSED [ 33%]
+test	テストを実行する	2026-12-22T07:06:04.2633596Z tests/integration/plugin/test_rule_guide.py::test_normal_when_not_blocked_with_read_tool PASSED [ 33%]
+test	テストを実行する	2026-12-22T07:06:04.3364810Z tests/integration/plugin/test_rule_guide.py::test_normal_when_read_tool_mixed PASSED [ 33%]
+test	テストを実行する	2026-12-22T07:06:04.4095300Z tests/integration/plugin/test_rule_guide.py::test_normal_when_read_tools_merged PASSED [ 34%]
+test	テストを実行する	2026-12-22T07:06:04.4827164Z tests/integration/plugin/test_rule_guide.py::test_error_when_read_tool_invalid PASSED [ 34%]
+test	テストを実行する	2026-12-22T07:06:04.5564205Z tests/integration/plugin/test_rule_guide.py::test_normal_when_reading_rule_itself PASSED [ 35%]
+test	テストを実行する	2026-12-22T07:06:04.6303961Z tests/integration/plugin/test_rule_guide.py::test_normal_when_reading_rules_matching_each_other PASSED [ 35%]
+test	テストを実行する	2026-12-22T07:06:04.7050199Z tests/integration/plugin/test_rule_guide.py::test_normal_when_reading_rule_itself_by_bash PASSED [ 36%]
+test	テストを実行する	2026-12-22T07:06:04.8274445Z tests/integration/plugin/test_rule_guide.py::test_error_when_prompt_unreadable PASSED [ 36%]
+test	テストを実行する	2026-12-22T07:06:04.9465297Z tests/integration/plugin/test_rule_guide.py::test_error_when_prompt_unreadable_non_blocking PASSED [ 37%]
+test	テストを実行する	2026-12-22T07:06:05.0196238Z tests/integration/plugin/test_rule_guide.py::test_normal_when_discarded_once PASSED [ 37%]
+test	テストを実行する	2026-12-22T07:06:05.0942550Z tests/integration/plugin/test_rule_guide.py::test_normal_when_discarded_twice PASSED [ 38%]
+test	テストを実行する	2026-12-22T07:06:05.1677499Z tests/integration/plugin/test_rule_guide.py::test_normal_when_rule_changed_after_discarded_twice PASSED [ 38%]
+test	テストを実行する	2026-12-22T07:06:05.2414066Z tests/integration/plugin/test_rule_guide.py::test_normal_when_discarded_twice_with_blocking_rule PASSED [ 39%]
+test	テストを実行する	2026-12-22T07:06:05.3160685Z tests/integration/plugin/test_rule_guide.py::test_error_when_discard_record_unreadable PASSED [ 39%]
+test	テストを実行する	2026-12-22T07:06:05.4075429Z tests/integration/plugin/test_rule_guide.py::test_normal_when_discard_record_large PASSED [ 40%]
+test	テストを実行する	2026-12-22T07:06:05.4803144Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_matched PASSED [ 40%]
+test	テストを実行する	2026-12-22T07:06:05.5536485Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_not_blocked PASSED [ 40%]
+test	テストを実行する	2026-12-22T07:06:05.6270331Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_already_read PASSED [ 41%]
+test	テストを実行する	2026-12-22T07:06:05.7011693Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_prefixed[assignment] PASSED [ 41%]
+test	テストを実行する	2026-12-22T07:06:05.7742421Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_prefixed[reserved_word] PASSED [ 42%]
+test	テストを実行する	2026-12-22T07:06:05.8481679Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[other_command] PASSED [ 42%]
+test	テストを実行する	2026-12-22T07:06:05.9215804Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[quoted] PASSED [ 43%]
+test	テストを実行する	2026-12-22T07:06:05.9943944Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[heredoc] PASSED [ 43%]
+test	テストを実行する	2026-12-22T07:06:06.0677387Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[heredoc_in_quotes] PASSED [ 44%]
+test	テストを実行する	2026-12-22T07:06:06.1407154Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[kept_prefix] PASSED [ 44%]
+test	テストを実行する	2026-12-22T07:06:06.2141218Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_regex PASSED [ 45%]
+test	テストを実行する	2026-12-22T07:06:06.2879604Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unsplittable PASSED [ 45%]
+test	テストを実行する	2026-12-22T07:06:06.3609528Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_and_path_matched PASSED [ 46%]
+test	テストを実行する	2026-12-22T07:06:06.5069616Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_reads_rule PASSED [ 46%]
+test	テストを実行する	2026-12-22T07:06:06.5802893Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_has_redirect_or_quoted_symbol[redirect] PASSED [ 46%]
+test	テストを実行する	2026-12-22T07:06:06.6543200Z tests/integration/plugin/test_rule_guide.py::test_normal_when_command_has_redirect_or_quoted_symbol[quoted_symbol] PASSED [ 47%]
+test	テストを実行する	2026-12-22T07:06:06.7280518Z tests/integration/plugin/test_search_guide.py::test_normal PASSED        [ 47%]
+test	テストを実行する	2026-12-22T07:06:06.8005723Z tests/integration/plugin/test_search_guide.py::test_normal_when_grep_content PASSED [ 48%]
+test	テストを実行する	2026-12-22T07:06:06.8733658Z tests/integration/plugin/test_search_guide.py::test_normal_when_glob PASSED [ 48%]
+test	テストを実行する	2026-12-22T07:06:06.9461338Z tests/integration/plugin/test_search_guide.py::test_normal_when_bash_search PASSED [ 49%]
+test	テストを実行する	2026-12-22T07:06:07.0189066Z tests/integration/plugin/test_search_guide.py::test_normal_when_ls PASSED [ 49%]
+test	テストを実行する	2026-12-22T07:06:07.0912557Z tests/integration/plugin/test_search_guide.py::test_normal_when_not_search PASSED [ 50%]
+test	テストを実行する	2026-12-22T07:06:07.1640960Z tests/integration/plugin/test_search_guide.py::test_normal_when_read_or_guided PASSED [ 50%]
+test	テストを実行する	2026-12-22T07:06:07.2434350Z tests/integration/plugin/test_search_guide.py::test_normal_when_too_many_paths PASSED [ 51%]
+test	テストを実行する	2026-12-22T07:06:07.3170435Z tests/integration/plugin/test_search_guide.py::test_error_when_index_unreadable PASSED [ 51%]
+test	テストを実行する	2026-12-22T07:06:07.3904761Z tests/integration/plugin/test_search_guide.py::test_error_when_guided_record_unwritable PASSED [ 52%]
+test	テストを実行する	2026-12-22T07:06:07.4636902Z tests/integration/plugin/test_search_guide.py::test_normal_when_rule_changed_after_read PASSED [ 52%]
+test	テストを実行する	2026-12-22T07:06:07.5371072Z tests/integration/plugin/test_search_guide.py::test_error_when_settings_unreadable PASSED [ 53%]
+test	テストを実行する	2026-12-22T07:06:07.6096912Z tests/integration/plugin/test_search_guide.py::test_normal_when_entry_disabled PASSED [ 53%]
+test	テストを実行する	2026-12-22T07:06:07.6829241Z tests/integration/plugin/test_search_guide.py::test_normal_with_read_tool PASSED [ 53%]
+test	テストを実行する	2026-12-22T07:06:07.8030083Z tests/integration/plugin/test_search_guide.py::test_error_when_prompt_unreadable PASSED [ 54%]
+test	テストを実行する	2026-12-22T07:06:09.0960839Z tests/integration/server/test_check_indexes.py::test_normal_when_no_violation PASSED [ 54%]
+test	テストを実行する	2026-12-22T07:06:09.1166785Z tests/integration/server/test_check_indexes.py::test_normal_when_schema_violated PASSED [ 55%]
+test	テストを実行する	2026-12-22T07:06:09.1344948Z tests/integration/server/test_check_indexes.py::test_normal_when_unreadable_by_hook PASSED [ 55%]
+test	テストを実行する	2026-12-22T07:06:09.1534726Z tests/integration/server/test_check_indexes.py::test_normal_when_rule_file_missing PASSED [ 56%]
+test	テストを実行する	2026-12-22T07:06:09.1710348Z tests/integration/server/test_check_indexes.py::test_error_when_project_dir_not_absolute PASSED [ 56%]
+test	テストを実行する	2026-12-22T07:06:09.1862069Z tests/integration/server/test_check_indexes.py::test_error_when_settings_unreadable PASSED [ 57%]
+test	テストを実行する	2026-12-22T07:06:09.2294913Z tests/integration/server/test_check_indexes.py::test_normal_when_paths_unmatched PASSED [ 57%]
+test	テストを実行する	2026-12-22T07:06:09.2721489Z tests/integration/server/test_check_indexes.py::test_normal_when_global_included PASSED [ 58%]
+test	テストを実行する	2026-12-22T07:06:10.1008658Z tests/integration/server/test_check_indexes.py::test_normal_when_scan_timed_out PASSED [ 58%]
+test	テストを実行する	2026-12-22T07:06:10.1411993Z tests/integration/server/test_check_indexes.py::test_normal_when_cursor_passed PASSED [ 59%]
+test	テストを実行する	2026-12-22T07:06:10.1805916Z tests/integration/server/test_check_indexes.py::test_normal_when_index_changed_since_cursor PASSED [ 59%]
+test	テストを実行する	2026-12-22T07:06:10.2328181Z tests/integration/server/test_check_indexes.py::test_error_when_cursor_invalid PASSED [ 60%]
+test	テストを実行する	2026-12-22T07:06:11.2106381Z tests/integration/server/test_check_indexes.py::test_normal_when_tag_pattern_unused PASSED [ 60%]
+test	テストを実行する	2026-12-22T07:06:12.2022046Z tests/integration/server/test_check_indexes.py::test_normal_when_exclude_args_tag_unused PASSED [ 60%]
+test	テストを実行する	2026-12-22T07:06:12.2277684Z tests/integration/server/test_check_indexes.py::test_normal_when_dev_docs_unreachable PASSED [ 61%]
+test	テストを実行する	2026-12-22T07:06:13.1888685Z tests/integration/server/test_check_indexes.py::test_normal_when_dev_docs_returns_nothing PASSED [ 61%]
+test	テストを実行する	2026-12-22T07:06:13.2105722Z tests/integration/server/test_check_indexes.py::test_normal_when_read_tool_name_missing PASSED [ 62%]
+test	テストを実行する	2026-12-22T07:06:13.2320046Z tests/integration/server/test_check_indexes.py::test_normal_when_read_tool_violates_schema PASSED [ 62%]
+test	テストを実行する	2026-12-22T07:06:13.5834559Z tests/integration/server/test_check_indexes.py::test_normal_when_tool_pattern_never_matches PASSED [ 63%]
+test	テストを実行する	2026-12-22T07:06:14.4789795Z tests/integration/server/test_delete_index_entry.py::test_normal PASSED  [ 63%]
+test	テストを実行する	2026-12-22T07:06:14.5192444Z tests/integration/server/test_delete_index_entry.py::test_normal_when_dry_run PASSED [ 64%]
+test	テストを実行する	2026-12-22T07:06:14.5578740Z tests/integration/server/test_delete_index_entry.py::test_normal_when_existing_problems_remain PASSED [ 64%]
+test	テストを実行する	2026-12-22T07:06:14.5731201Z tests/integration/server/test_delete_index_entry.py::test_error_when_project_dir_not_absolute PASSED [ 65%]
+test	テストを実行する	2026-12-22T07:06:14.5886074Z tests/integration/server/test_delete_index_entry.py::test_error_when_settings_unreadable PASSED [ 65%]
+test	テストを実行する	2026-12-22T07:06:14.6201890Z tests/integration/server/test_delete_index_entry.py::test_error_when_not_configured_index PASSED [ 66%]
+test	テストを実行する	2026-12-22T07:06:14.6366651Z tests/integration/server/test_delete_index_entry.py::test_error_when_index_unparsable PASSED [ 66%]
+test	テストを実行する	2026-12-22T07:06:14.6526339Z tests/integration/server/test_delete_index_entry.py::test_error_when_entry_not_found PASSED [ 66%]
+test	テストを実行する	2026-12-22T07:06:14.7306707Z tests/integration/server/test_delete_index_entry.py::test_error_when_rev_mismatch PASSED [ 67%]
+test	テストを実行する	2026-12-22T07:06:14.7474014Z tests/integration/server/test_delete_index_entry.py::test_error_when_hook_unreadable[invalid_on] PASSED [ 67%]
+test	テストを実行する	2026-12-22T07:06:14.9280367Z tests/integration/server/test_delete_index_entry.py::test_error_when_hook_unreadable[flow_rules] PASSED [ 68%]
+test	テストを実行する	2026-12-22T07:06:15.9693395Z tests/integration/server/test_get_server_status.py::test_normal PASSED   [ 68%]
+test	テストを実行する	2026-12-22T07:06:16.7944200Z tests/integration/server/test_get_server_status.py::test_normal_when_settings_unreadable PASSED [ 69%]
+test	テストを実行する	2026-12-22T07:06:17.1830284Z tests/integration/server/test_get_server_status.py::test_normal_when_not_git_clone PASSED [ 69%]
+test	テストを実行する	2026-12-22T07:06:18.0082158Z tests/integration/server/test_list_rules.py::test_normal PASSED          [ 70%]
+test	テストを実行する	2026-12-22T07:06:18.0274594Z tests/integration/server/test_list_rules.py::test_normal_when_some_entries_excluded PASSED [ 70%]
+test	テストを実行する	2026-12-22T07:06:18.0621170Z tests/integration/server/test_list_rules.py::test_normal_when_paged PASSED [ 71%]
+test	テストを実行する	2026-12-22T07:06:18.0775939Z tests/integration/server/test_list_rules.py::test_error_when_project_dir_not_absolute PASSED [ 71%]
+test	テストを実行する	2026-12-22T07:06:18.0934238Z tests/integration/server/test_list_rules.py::test_error_when_settings_unreadable PASSED [ 72%]
+test	テストを実行する	2026-12-22T07:06:18.1121213Z tests/integration/server/test_list_rules.py::test_normal_when_entry_has_read_tool PASSED [ 72%]
+test	テストを実行する	2026-12-22T07:06:18.1300439Z tests/integration/server/test_list_rules.py::test_normal_when_entry_has_name PASSED [ 73%]
+test	テストを実行する	2026-12-22T07:06:18.1481247Z tests/integration/server/test_list_rules.py::test_normal_when_entry_has_exclude_args PASSED [ 73%]
+test	テストを実行する	2026-12-22T07:06:18.3305316Z tests/integration/server/test_list_rules.py::test_normal_when_entry_has_commands PASSED [ 73%]
+test	テストを実行する	2026-12-22T07:06:20.4633303Z tests/integration/server/test_restart_server.py::test_normal PASSED      [ 74%]
+test	テストを実行する	2026-12-22T07:06:33.5618289Z tests/integration/server/test_restart_server.py::test_normal_when_call_in_flight PASSED [ 74%]
+test	テストを実行する	2026-12-22T07:06:46.6093248Z tests/integration/server/test_restart_server.py::test_error_when_restart_in_progress PASSED [ 75%]
+test	テストを実行する	2026-12-22T07:06:51.8247613Z tests/integration/server/test_restart_server.py::test_normal_when_subscription_open PASSED [ 75%]
+test	テストを実行する	2026-12-22T07:06:52.6488030Z tests/integration/server/test_search_rules.py::test_normal_when_searched_by_path PASSED [ 76%]
+test	テストを実行する	2026-12-22T07:06:52.6670864Z tests/integration/server/test_search_rules.py::test_normal_when_searched_by_tool PASSED [ 76%]
+test	テストを実行する	2026-12-22T07:06:52.7018730Z tests/integration/server/test_search_rules.py::test_normal_when_tool_args_excluded PASSED [ 77%]
+test	テストを実行する	2026-12-22T07:06:52.7195682Z tests/integration/server/test_search_rules.py::test_normal_when_no_rule_matched PASSED [ 77%]
+test	テストを実行する	2026-12-22T07:06:52.7350406Z tests/integration/server/test_search_rules.py::test_error_when_both_path_and_tool PASSED [ 78%]
+test	テストを実行する	2026-12-22T07:06:52.7504421Z tests/integration/server/test_search_rules.py::test_error_when_settings_unreadable PASSED [ 78%]
+test	テストを実行する	2026-12-22T07:06:52.7683182Z tests/integration/server/test_search_rules.py::test_normal_when_session_config_specified PASSED [ 79%]
+test	テストを実行する	2026-12-22T07:06:52.8594840Z tests/integration/server/test_search_rules.py::test_normal_when_searched_by_command PASSED [ 79%]
+test	テストを実行する	2026-12-22T07:06:53.0399283Z tests/integration/server/test_search_rules.py::test_error_when_command_missing PASSED [ 80%]
+test	テストを実行する	2026-12-22T07:06:54.0842204Z tests/integration/server/test_server_start.py::test_normal PASSED        [ 80%]
+test	テストを実行する	2026-12-22T07:06:55.1027035Z tests/integration/server/test_server_start.py::test_normal_when_stopped PASSED [ 80%]
+test	テストを実行する	2026-12-22T07:06:55.9206769Z tests/integration/server/test_server_start.py::test_error_when_port_in_use PASSED [ 81%]
+test	テストを実行する	2026-12-22T07:06:56.7386945Z tests/integration/server/test_server_start.py::test_error_when_settings_unreadable PASSED [ 81%]
+test	テストを実行する	2026-12-22T07:06:57.5566509Z tests/integration/server/test_server_start.py::test_error_when_removed_key PASSED [ 82%]
+test	テストを実行する	2026-12-22T07:06:59.0161214Z tests/integration/server/test_server_start.py::test_error_when_prompt_unreadable PASSED [ 82%]
+test	テストを実行する	2026-12-22T07:07:02.5493806Z tests/integration/server/test_update_server.py::test_normal PASSED       [ 83%]
+test	テストを実行する	2026-12-22T07:07:04.3506066Z tests/integration/server/test_update_server.py::test_normal_when_up_to_date PASSED [ 83%]
+test	テストを実行する	2026-12-22T07:07:06.7915213Z tests/integration/server/test_update_server.py::test_normal_when_migration_required PASSED [ 84%]
+test	テストを実行する	2026-12-22T07:07:08.6606782Z tests/integration/server/test_update_server.py::test_error_when_not_fast_forward PASSED [ 84%]
+test	テストを実行する	2026-12-22T07:07:10.4030644Z tests/integration/server/test_update_server.py::test_error_when_uncommitted_changes PASSED [ 85%]
+test	テストを実行する	2026-12-22T07:07:12.3397121Z tests/integration/server/test_update_server.py::test_error_when_command_failed PASSED [ 85%]
+test	テストを実行する	2026-12-22T07:07:12.4836407Z tests/integration/server/test_validate_entry.py::test_normal PASSED      [ 86%]
+test	テストを実行する	2026-12-22T07:07:12.6480146Z tests/integration/server/test_validate_entry.py::test_normal_when_schema_violated PASSED [ 86%]
+test	テストを実行する	2026-12-22T07:07:12.7927641Z tests/integration/server/test_validate_entry.py::test_normal_when_entry_has_name PASSED [ 86%]
+test	テストを実行する	2026-12-22T07:07:12.9578051Z tests/integration/server/test_validate_entry.py::test_normal_when_name_empty PASSED [ 87%]
+test	テストを実行する	2026-12-22T07:07:13.1045501Z tests/integration/server/test_validate_entry.py::test_normal_when_rule_file_missing PASSED [ 87%]
+test	テストを実行する	2026-12-22T07:07:13.2478426Z tests/integration/server/test_validate_entry.py::test_normal_when_entry_skipped_by_hook[rule: rules/python.md\npaths: ['re:[']\n-rules:\n  - rule: rules/python.md\n    paths:\n      - 're:['\n] PASSED [ 88%]
+test	テストを実行する	2026-12-22T07:07:13.3917413Z tests/integration/server/test_validate_entry.py::test_normal_when_entry_skipped_by_hook[rule: https://example.com/a.md\n-rules:\n  - rule: https://example.com/a.md\n] PASSED [ 88%]
+test	テストを実行する	2026-12-22T07:07:13.5344358Z tests/integration/server/test_validate_entry.py::test_normal_when_variable_unresolved PASSED [ 89%]
+test	テストを実行する	2026-12-22T07:07:13.6517460Z tests/integration/server/test_validate_entry.py::test_error_when_input_unparsable PASSED [ 89%]
+test	テストを実行する	2026-12-22T07:07:13.7685320Z tests/integration/server/test_validate_entry.py::test_error_when_index_missing PASSED [ 90%]
+test	テストを実行する	2026-12-22T07:07:13.9320651Z tests/integration/server/test_validate_entry.py::test_normal_when_tool_pattern_never_matches PASSED [ 90%]
+test	テストを実行する	2026-12-22T07:07:14.7665512Z tests/integration/server/test_write_index_entry.py::test_normal_when_entry_created PASSED [ 91%]
+test	テストを実行する	2026-12-22T07:07:14.8102045Z tests/integration/server/test_write_index_entry.py::test_normal_when_entry_updated PASSED [ 91%]
+test	テストを実行する	2026-12-22T07:07:14.8518904Z tests/integration/server/test_write_index_entry.py::test_normal_when_entry_disabled PASSED [ 92%]
+test	テストを実行する	2026-12-22T07:07:14.8752592Z tests/integration/server/test_write_index_entry.py::test_normal_when_dry_run PASSED [ 92%]
+test	テストを実行する	2026-12-22T07:07:14.9162444Z tests/integration/server/test_write_index_entry.py::test_normal_when_existing_problems_remain PASSED [ 93%]
+test	テストを実行する	2026-12-22T07:07:14.9345052Z tests/integration/server/test_write_index_entry.py::test_error_when_arguments_invalid PASSED [ 93%]
+test	テストを実行する	2026-12-22T07:07:14.9779677Z tests/integration/server/test_write_index_entry.py::test_error_when_settings_unreadable PASSED [ 93%]
+test	テストを実行する	2026-12-22T07:07:14.9943287Z tests/integration/server/test_write_index_entry.py::test_error_when_not_configured_index PASSED [ 94%]
+test	テストを実行する	2026-12-22T07:07:15.0111474Z tests/integration/server/test_write_index_entry.py::test_error_when_index_unparsable PASSED [ 94%]
+test	テストを実行する	2026-12-22T07:07:15.0284040Z tests/integration/server/test_write_index_entry.py::test_error_when_entry_not_found PASSED [ 95%]
+test	テストを実行する	2026-12-22T07:07:15.0797385Z tests/integration/server/test_write_index_entry.py::test_error_when_rev_mismatch PASSED [ 95%]
+test	テストを実行する	2026-12-22T07:07:15.1003846Z tests/integration/server/test_write_index_entry.py::test_error_when_check_failed PASSED [ 96%]
+test	テストを実行する	2026-12-22T07:07:15.1181415Z tests/integration/server/test_write_index_entry.py::test_error_when_hook_unreadable PASSED [ 96%]
+test	テストを実行する	2026-12-22T07:07:15.1554111Z tests/integration/server/test_write_index_entry.py::test_error_when_layout_not_kept PASSED [ 97%]
+test	テストを実行する	2026-12-22T07:07:15.2149525Z tests/integration/server/test_write_index_entry.py::test_normal_when_read_tool_written PASSED [ 97%]
+test	テストを実行する	2026-12-22T07:07:15.2564137Z tests/integration/server/test_write_index_entry.py::test_normal_when_entry_name_written PASSED [ 98%]
+test	テストを実行する	2026-12-22T07:07:15.2993590Z tests/integration/server/test_write_index_entry.py::test_normal_when_exclude_args_written PASSED [ 98%]
+test	テストを実行する	2026-12-22T07:07:15.3251734Z tests/integration/server/test_write_index_entry.py::test_normal_when_commands_written PASSED [ 99%]
+test	テストを実行する	2026-12-22T07:07:15.3467900Z tests/integration/server/test_write_index_entry.py::test_error_when_tool_pattern_never_matches[False] PASSED [ 99%]
+test	テストを実行する	2026-12-22T07:07:15.5922465Z tests/integration/server/test_write_index_entry.py::test_error_when_tool_pattern_never_matches[True] PASSED [100%]
+test	テストを実行する	2026-12-22T07:07:15.5923407Z 
+test	テストを実行する	2026-12-22T07:07:15.5923738Z ======================== 215 passed in 77.32s (0:01:17) ========================
+test	ログを成果物に保存する	﻿2026-12-22T07:07:16.6183976Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に保存する	2026-12-22T07:07:16.6184290Z with:
+test	ログを成果物に保存する	2026-12-22T07:07:16.6184486Z   name: test-log
+test	ログを成果物に保存する	2026-12-22T07:07:16.6184687Z   path: test.log
+test	ログを成果物に保存する	2026-12-22T07:07:16.6184899Z   if-no-files-found: ignore
+test	ログを成果物に保存する	2026-12-22T07:07:16.6185144Z   compression-level: 6
+test	ログを成果物に保存する	2026-12-22T07:07:16.6185368Z   overwrite: false
+test	ログを成果物に保存する	2026-12-22T07:07:16.6185587Z   include-hidden-files: false
+test	ログを成果物に保存する	2026-12-22T07:07:16.6185828Z   archive: true
+test	ログを成果物に保存する	2026-12-22T07:07:16.6186028Z env:
+test	ログを成果物に保存する	2026-12-22T07:07:16.6186228Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に保存する	2026-12-22T07:07:16.6186570Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	ログを成果物に保存する	2026-12-22T07:07:16.6186911Z ##[endgroup]
+test	ログを成果物に保存する	2026-12-22T07:07:16.7658666Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に保存する	2026-12-22T07:07:16.7663615Z Artifact name is valid!
+test	ログを成果物に保存する	2026-12-22T07:07:16.7664027Z Root directory input is valid!
+test	ログを成果物に保存する	2026-12-22T07:07:17.1138039Z Uploading artifact: test-log.zip
+test	ログを成果物に保存する	2026-12-22T07:07:17.1177874Z Beginning upload of artifact content to blob storage
+test	ログを成果物に保存する	2026-12-22T07:07:17.3498314Z Uploaded bytes 2838
+test	ログを成果物に保存する	2026-12-22T07:07:17.4035733Z Finished uploading artifact content to blob storage!
+test	ログを成果物に保存する	2026-12-22T07:07:17.4036795Z SHA256 digest of uploaded artifact is 5fbf64f307a854a9100370d1edd177c08387366a707b02deb26d94f3459423ac
+test	ログを成果物に保存する	2026-12-22T07:07:17.4037739Z Finalizing artifact upload
+test	ログを成果物に保存する	2026-12-22T07:07:17.8888834Z Artifact test-log successfully finalized. Artifact ID 17520823742
+test	ログを成果物に保存する	2026-12-22T07:07:17.8889838Z Artifact test-log has been successfully uploaded! Final size is 2838 bytes. Artifact ID is 17520823742
+test	ログを成果物に保存する	2026-12-22T07:07:17.8890878Z Artifact download URL: https://github.com/shuhei1101/rule-inject/actions/runs/50996608342/artifacts/17520823742
+test	Post 依存のキャッシュを復元する	﻿2026-12-22T07:07:17.9607029Z Post job cleanup.
+test	Post 依存のキャッシュを復元する	2026-12-22T07:07:18.0843889Z Cache hit occurred on the primary key python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f, not saving cache.
+test	Post uv をインストールする	﻿2026-12-22T07:07:18.1003689Z Post job cleanup.
+test	Post uv をインストールする	2026-12-22T07:07:18.2244358Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+test	Post ブランチを取得する	﻿2026-12-22T07:07:18.2395852Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-22T07:07:18.3251141Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-22T07:07:18.3298612Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-22T07:07:18.3335422Z Temporarily overriding HOME='/home/runner/work/_temp/c508dc4b-9fca-438d-89f0-49e9e3356b79' before making global git config changes
+test	Post ブランチを取得する	2026-12-22T07:07:18.3336835Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-22T07:07:18.3341472Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rule-inject/rule-inject
+test	Post ブランチを取得する	2026-12-22T07:07:18.3376973Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-22T07:07:18.3383040Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-22T07:07:18.3421987Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-22T07:07:18.3696498Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-22T07:07:18.3702795Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-22T07:07:18.3740065Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-22T07:07:18.4008702Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-22T07:07:18.4014872Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-22T07:07:18.4040176Z includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4041085Z includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4042128Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4043012Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4051089Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4074449Z /home/runner/work/_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4084371Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-cca8803d\-898e\-4208\-a0ca\-ea95655577c9\.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4120287Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4144867Z /home/runner/work/_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4154961Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-cca8803d\-898e\-4208\-a0ca\-ea95655577c9\.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4188021Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4211440Z /github/runner_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4219202Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-cca8803d\-898e\-4208\-a0ca\-ea95655577c9\.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4253648Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T07:07:18.4276649Z /github/runner_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4284152Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-cca8803d\-898e\-4208\-a0ca\-ea95655577c9\.config
+test	Post ブランチを取得する	2026-12-22T07:07:18.4318044Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-22T07:07:18.4606568Z Removing credentials config '/home/runner/work/_temp/git-credentials-cca8803d-898e-4208-a0ca-ea95655577c9.config'
+test	Complete job	﻿2026-12-22T07:07:18.4759989Z Cleaning up orphan processes

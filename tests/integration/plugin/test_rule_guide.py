@@ -50,6 +50,31 @@ def write_payload(
     return _make
 
 
+@pytest.fixture
+def command_index(write_index: Callable[..., Path]) -> Path:
+    """`gh issue create*` に該当するコマンドを止めるエントリを 1 つ持つ索引。"""
+    return write_index({"rule": RULE, "commands": ["gh issue create*"], "on": ["command"]})
+
+
+@pytest.fixture
+def run_command(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., dict[str, object]],
+) -> Callable[[str, Path], JsonTree | None]:
+    """Bash のコマンドの PreToolUse でルール案内を起動し、`hookSpecificOutput`（出力が無ければ None）を返却する関数。"""
+
+    def _run(command: str, index: Path) -> JsonTree | None:
+        """command を実行する前のフックを index で起動する。"""
+        payload = hook_payload("PreToolUse", tool_name="Bash", tool_input={"command": command})
+        completed = run_hook("rule_guide", payload, index=index)
+        assert completed.returncode == 0, completed.stderr
+        if completed.stdout == "":
+            return None
+        return cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+
+    return _run
+
+
 def test_normal_when_blocked(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     write_index: Callable[..., Path],
@@ -1441,3 +1466,184 @@ def test_normal_when_discard_record_large(
     assert output["permissionDecision"] == "deny"
     assert str(rule) in output["permissionDecisionReason"]
     assert completed.returncode == 0
+
+
+def test_normal_when_command_matched(
+    command_index: Path, run_command: Callable[[str, Path], JsonTree | None]
+) -> None:
+    """つないだコマンドの 1 つが `commands` の glob に該当すれば止める（正常系）。"""
+    # 実行
+    output = run_command("cd sub && gh issue create --body-file /tmp/a.md", command_index)
+    # 検証
+    assert output is not None
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+
+
+def test_normal_when_command_not_blocked(
+    state_dir: Path,
+    session_id: str,
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    run_command: Callable[[str, Path], JsonTree | None],
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """`on` に `command` が無いエントリは、コマンドを止めずに案内する（正常系）。"""
+    # 準備
+    index = make_index(
+        index_text({"rule": RULE, "commands": ["gh issue create*"]}, default_on=["write"])
+    )
+    # 実行
+    output = run_command("gh issue create --title a", index)
+    # 検証
+    assert output is not None
+    assert "permissionDecision" not in output
+    assert RULE in output["additionalContext"]
+    assert read_lines(state_dir / f"{session_id}.guided.txt") == [RULE]
+
+
+def test_normal_when_command_already_read(
+    write_index: Callable[..., Path],
+    run_command: Callable[[str, Path], JsonTree | None],
+    rule_file: Callable[..., Path],
+    write_record: Callable[..., Path],
+) -> None:
+    """該当するルールが既読なら、止めるエントリに該当するコマンドでも何も出さない（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = write_index({"rule": str(rule), "commands": ["gh issue create*"], "on": ["command"]})
+    write_record([f"{rule}\t{HASH_RULE}"])
+    # 実行・検証
+    assert run_command("cd sub && gh issue create --body-file /tmp/a.md", index) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("GH_TOKEN=x gh issue create", id="assignment"),
+        pytest.param("if true; then gh issue create; fi", id="reserved_word"),
+    ],
+)
+def test_normal_when_command_prefixed(
+    command_index: Path, run_command: Callable[[str, Path], JsonTree | None], command: str
+) -> None:
+    """環境変数の代入とシェルの予約語を除いてから照合する（正常系）。"""
+    # 実行
+    output = run_command(command, command_index)
+    # 検証
+    assert output is not None
+    assert output["permissionDecision"] == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("gh issue list", id="other_command"),
+        pytest.param('git commit -m "gh issue create を止める"', id="quoted"),
+        pytest.param("cat <<'EOF' > a.md\ngh issue create\nEOF", id="heredoc"),
+        pytest.param(
+            "git commit -m \"$(cat <<'EOF'\ngh issue create\nEOF\n)\"", id="heredoc_in_quotes"
+        ),
+        pytest.param("env A=1 gh issue create", id="kept_prefix"),
+    ],
+)
+def test_normal_when_command_unmatched(
+    command_index: Path, run_command: Callable[[str, Path], JsonTree | None], command: str
+) -> None:
+    """引用符やヒアドキュメントの中の文字列と、除かない前置きの後ろのコマンドにはヒットしない（正常系）。"""
+    # 実行・検証
+    assert run_command(command, command_index) is None
+
+
+def test_normal_when_command_regex(
+    write_index: Callable[..., Path], run_command: Callable[[str, Path], JsonTree | None]
+) -> None:
+    """`re:` で始まるパターンを、区切ったコマンドに部分一致で照合する（正常系）。"""
+    # 準備
+    index = write_index({"rule": RULE, "commands": ["re:^gh (issue|pr) create"], "on": ["command"]})
+    # 実行
+    output = run_command("git push && gh pr create --fill", index)
+    # 検証
+    assert output is not None
+    assert output["permissionDecision"] == "deny"
+
+
+def test_normal_when_command_unsplittable(
+    command_index: Path, run_command: Callable[[str, Path], JsonTree | None]
+) -> None:
+    """引用符が閉じていないコマンドは、入力の全体に照合する（正常系）。"""
+    # 実行
+    output = run_command('gh issue create --title "a', command_index)
+    # 検証
+    assert output is not None
+    assert output["permissionDecision"] == "deny"
+
+
+def test_normal_when_command_and_path_matched(
+    tmp_path: Path,
+    write_index: Callable[..., Path],
+    run_command: Callable[[str, Path], JsonTree | None],
+) -> None:
+    """読むパスとコマンドで該当したエントリを、ルールごとに 1 件へまとめる（正常系）。"""
+    # 準備
+    (tmp_path / "app.py").write_text("print()\n", encoding="utf-8")
+    index = write_index(
+        {"rule": RULE, "paths": ["**/*.py"], "on": ["write"]},
+        {"rule": RULE, "commands": ["gh issue create*"], "on": ["command"]},
+    )
+    # 実行
+    output = run_command("cat app.py && gh issue create", index)
+    # 検証
+    assert output is not None
+    assert output["permissionDecision"] == "deny"
+    assert output["permissionDecisionReason"].splitlines().count(f"- {RULE}") == 1
+
+
+def test_normal_when_command_reads_rule(
+    write_index: Callable[..., Path],
+    run_command: Callable[[str, Path], JsonTree | None],
+    rule_file: Callable[..., Path],
+) -> None:
+    """ルールのファイルだけを読むコマンドは止めず、ほかのコマンドを含むときは止める（正常系）。"""
+    # 準備
+    rule_a, rule_b = rule_file("a.md"), rule_file("b.md")
+    index = write_index(
+        {"rule": str(rule_a), "paths": ["**/*.py"], "on": ["read"]},
+        {"rule": str(rule_b), "commands": ["cat *", "gh issue create*"], "on": ["command"]},
+    )
+    # 実行
+    reading = run_command(f"cat {rule_a}", index)
+    creating = run_command(f"cat {rule_a} && gh issue create", index)
+    # 検証
+    assert reading is not None
+    assert "permissionDecision" not in reading
+    assert f"- {rule_b}" in reading["additionalContext"]
+    assert creating is not None
+    assert creating["permissionDecision"] == "deny"
+    assert f"- {rule_b}" in creating["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("gh pr merge 2>&1", id="redirect"),
+        pytest.param('gh issue create --title "a* b?"', id="quoted_symbol"),
+    ],
+)
+def test_normal_when_command_has_redirect_or_quoted_symbol(
+    make_index: Callable[..., Path],
+    run_command: Callable[[str, Path], JsonTree | None],
+    command: str,
+) -> None:
+    """リダイレクトの番号を除き、引用符の中の `*`・`?` は入力の文字のまま照合する（正常系）。"""
+    # 準備
+    index = make_index(
+        f"rules:\n  - rule: {RULE}\n"
+        "    commands: ['gh pr merge', 're:--title a\\* b\\?$']\n"
+        "    on: [command]\n"
+    )
+    # 実行
+    output = run_command(command, index)
+    # 検証
+    assert output is not None
+    assert output["permissionDecision"] == "deny"

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+import pytest
 from mcp.types import CallToolResult
 
 from rule_inject.features.index import load_indexes
@@ -553,3 +554,72 @@ def test_normal_when_exclude_args_written(
     ] == [("source", ["workspace-*"])]
     assert entry.tools == before_entry.tools
     assert entry.on == before_entry.on
+
+
+def test_normal_when_commands_written(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """`commands` を持つエントリを新規作成し、フックの読み取りでコマンドの条件として読める（正常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    new_rule = make_index("# new\n", "rules/new.md")
+    before = f'rules:\n  - rule: {rule}\n    paths: ["**/*.py"]\n'
+    index = make_index(before)
+    server = running_server(index)
+    # 実行
+    server.call(
+        "write_index_entry",
+        project_dir=str(project_dir),
+        index=str(index),
+        entry={"rule": str(new_rule), "on": ["command"], "commands": ["gh issue create*"]},
+    )
+    # 検証
+    after = index.read_text(encoding="utf-8")
+    assert after.startswith(before)
+    appended = after[len(before) :].splitlines()
+    assert len(appended) == 3
+    assert str(new_rule) in appended[0]
+    assert appended[1].startswith("    commands: [")
+    assert appended[1].endswith("]")
+    assert appended[2].startswith("    on: [")
+    entry = load_indexes([str(index)], {}).entries[-1]
+    assert [pattern.source for pattern in entry.commands] == ["gh issue create*"]
+    assert entry.on == frozenset({"command"})
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_error_when_tool_pattern_never_matches(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+    text_of: Callable[[CallToolResult], str],
+    *,
+    dry_run: bool,
+) -> None:
+    """照合されない `tools` を持つエントリを、理由つきで断る（異常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    index = make_index(f"rules:\n  - rule: {rule}\n")
+    before = index.read_bytes()
+    server = running_server(index)
+    # 実行
+    result = server.call(
+        "write_index_entry",
+        project_dir=str(project_dir),
+        index=str(index),
+        entry={
+            "rule": str(rule),
+            "tools": ["Bash"],
+            "args": {"command": ["gh issue create*"]},
+        },
+        dry_run=dry_run,
+    )
+    # 検証
+    assert result.is_error is True
+    text = text_of(result)
+    assert "rules[1].tools[0]" in text
+    assert "どの呼び出しにも照合されない" in text
+    assert "Bash のコマンドは commands に記載する" in text
+    assert index.read_bytes() == before

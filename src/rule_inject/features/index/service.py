@@ -1,12 +1,14 @@
-"""索引の読み込みと、パス・ツール名の照合。"""
+"""索引の読み込みと、パス・ツール名・Bash のコマンドの照合。"""
 
 from __future__ import annotations
 
+import dataclasses
 import fnmatch
 import hashlib
 import json
+import os
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
@@ -111,6 +113,7 @@ def _build_entry(raw: RawEntry, location: str, fallback_on: frozenset[Operation]
             for item in raw.get("read_by", ())
         ),
         read_tool=_build_read_tool(raw.get("read_tool")),
+        commands=_compile_patterns(raw.get("commands", ())),
     )
 
 
@@ -511,6 +514,52 @@ def match_tool(
         and not _excluded_by_args(entry.exclude_args, tool_input)
     ]
     return _merge(matched, "mcp")
+
+
+def match_command(entries: Sequence[IndexEntry], texts: Sequence[str]) -> list[MatchedRule]:
+    """コマンドの文字列のどれかが `commands` に該当するエントリをルールごとに 1 件へまとめる。"""
+    matched = [
+        entry
+        for entry in entries
+        if any(match_arg_pattern(pattern, text) for pattern in entry.commands for text in texts)
+    ]
+    return _merge(matched, "command")
+
+
+def exempt_rule_reads(
+    matched: Sequence[MatchedRule], targets: Sequence[str], rules: Collection[str]
+) -> list[MatchedRule]:
+    """読む対象と同じ場所のルールを除き、対象が全てルールのファイルなら残りを止めない案内にする。"""
+    # シンボリックリンクを解いた場所で比べる
+    real_targets = {os.path.realpath(target) for target in targets}
+    real_locations = {os.path.realpath(location) for location in rules}
+    # 読む対象と同じ場所のルールは案内しない（読んだ後に既読の記録が既読にする）
+    remaining = [rule for rule in matched if os.path.realpath(rule.location) not in real_targets]
+    # 対象が全てルールのファイルのとき: ほかにヒットしたルールは止めずに案内する（互いのファイルにヒットするルールも読める）
+    if real_targets <= real_locations:
+        return [dataclasses.replace(rule, blocking=False) for rule in remaining]
+    # ルールでないファイルも読むとき: 自身を除いた残りを照合した結果のまま返却する
+    return remaining
+
+
+def match_bash(
+    entries: Sequence[IndexEntry],
+    *,
+    read_paths: Sequence[str],
+    texts: Sequence[str],
+    reads_only: bool,
+    rules: Collection[str],
+) -> list[MatchedRule]:
+    """Bash の呼び出しを、読むパスとコマンドの両方で照合し、ルールごとに 1 件へまとめる。"""
+    path_matches = [rule for path in read_paths for rule in match_path(entries, path, "read")]
+    command_matches = match_command(entries, texts)
+    if read_paths:
+        # 読む操作は、ルールのファイル自身を読むことをそのルールの未読で止めない
+        path_matches = exempt_rule_reads(path_matches, read_paths, rules)
+        # 読むだけのコマンドは、コマンドで該当したルールも同じ扱いにする
+        if reads_only:
+            command_matches = exempt_rule_reads(command_matches, read_paths, rules)
+    return merge_matched([*path_matches, *command_matches])
 
 
 def match_read_by(

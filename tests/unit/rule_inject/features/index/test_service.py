@@ -16,6 +16,7 @@ from rule_inject.features.index import (
     match_tool,
     merge_matched,
     rule_locations,
+    service,
 )
 from rule_inject.features.index.service import (
     _argument_values,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
@@ -69,7 +70,7 @@ def test_load_indexes_when_on_missing(
     result = load_indexes([str(with_default), str(without_default)], {})
     # 検証
     assert result.entries[0].on == frozenset({"write"})
-    assert result.entries[1].on == frozenset({"read", "write", "mcp"})
+    assert result.entries[1].on == frozenset({"read", "write", "mcp", "command"})
 
 
 def test_load_indexes_when_unreadable(
@@ -1462,3 +1463,161 @@ def test_tree_exclusion_values_when_unconstrained(node: JsonValue) -> None:
     result = _tree_exclusion_values(node, "tags")
     # 検証
     assert result is None
+
+
+def test_read_index_text_when_commands() -> None:
+    """コマンドのパターンをコンパイルして読み込み、読み込めない正規表現のエントリはスキップする（正常系）。"""
+    from rule_inject.features.index import read_index_text
+
+    # 準備
+    text = (
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        '    commands: ["gh issue create*", "re:^gh pr"]\n'
+        "  - rule: /r/b.md\n"
+        '    commands: ["re:["]\n'
+        "  - rule: /r/c.md\n"
+    )
+    # 実行
+    first, second, third = read_index_text("/p/index.yaml", text, {}).outcomes
+    # 検証
+    assert first.status == "effective"
+    assert first.entry is not None
+    assert first.entry.commands == (
+        MatchPattern(source="gh issue create*", regex=None),
+        MatchPattern(source="re:^gh pr", regex=re.compile("^gh pr")),
+    )
+    assert second.status == "skipped"
+    assert "re:[" in (second.reason or "")
+    assert third.status == "effective"
+    assert third.entry is not None
+    assert third.entry.commands == ()
+
+
+def test_match_command(make_entry: Callable[..., IndexEntry]) -> None:
+    """文字列のどれか 1 つにヒットすれば適用する（正常系）。"""
+    # 準備
+    entries = [make_entry("/r/a.md", commands=["gh issue create*"], on=["command"])]
+    # 実行
+    result = service.match_command(entries, ["cd x", "gh issue create --body-file /tmp/a.md"])
+    # 検証
+    assert result == [MatchedRule(location="/r/a.md", blocking=True)]
+
+
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        pytest.param("gh pr create --fill", 1, id="matched"),
+        pytest.param("echo gh pr create", 0, id="not_at_start"),
+    ],
+)
+def test_match_command_when_regex(
+    make_entry: Callable[..., IndexEntry], text: str, count: int
+) -> None:
+    """正規表現は部分一致で照合する（正常系）。"""
+    # 準備
+    entries = [make_entry("/r/a.md", commands=["re:^gh (issue|pr) create"], on=["command"])]
+    # 実行・検証
+    assert len(service.match_command(entries, [text])) == count
+
+
+def test_match_command_when_not_blocking(make_entry: Callable[..., IndexEntry]) -> None:
+    """`on` に `command` が無ければ止めない（正常系）。"""
+    # 準備
+    entries = [make_entry("/r/a.md", commands=["gh issue create*"], on=["write"])]
+    # 実行
+    result = service.match_command(entries, ["gh issue create"])
+    # 検証
+    assert result == [MatchedRule(location="/r/a.md", blocking=False)]
+
+
+def test_match_command_when_not_matched(make_entry: Callable[..., IndexEntry]) -> None:
+    """`commands` を持たないエントリとヒットしない文字列は適用しない（正常系）。"""
+    # 準備
+    entries = [
+        make_entry("/r/a.md", paths=["**/*.py"]),
+        make_entry("/r/b.md", commands=["gh issue create*"]),
+    ]
+    # 実行・検証
+    assert service.match_command(entries, ["gh issue list"]) == []
+
+
+def test_match_bash(make_entry: Callable[..., IndexEntry]) -> None:
+    """パスとコマンドの両方でヒットした同じルールを 1 件にまとめる（正常系）。"""
+    # 準備
+    entries = [
+        make_entry("/r/a.md", paths=["**/*.py"], on=["write"]),
+        make_entry("/r/a.md", commands=["gh *"], on=["command"]),
+    ]
+    # 実行
+    result = service.match_bash(
+        entries,
+        read_paths=["/p/a.py"],
+        texts=["cat a.py", "gh issue create"],
+        reads_only=False,
+        rules=rule_locations(entries),
+    )
+    # 検証
+    assert result == [MatchedRule(location="/r/a.md", blocking=True)]
+
+
+@pytest.fixture
+def rule_reading_entries(
+    make_entry: Callable[..., IndexEntry], rule_file: Callable[..., Path]
+) -> list[IndexEntry]:
+    """読み込まれるルール A と、`cat` のコマンドにヒットするルール B のエントリ。"""
+    return [
+        make_entry(str(rule_file("a.md")), paths=["**/a.md"], on=["read"]),
+        make_entry(str(rule_file("b.md")), commands=["cat *"], on=["command"]),
+    ]
+
+
+def test_match_bash_when_reading_rule_only(rule_reading_entries: list[IndexEntry]) -> None:
+    """ルールのファイルだけを読み込むコマンドは、コマンドでヒットしたルールも止めない（正常系）。"""
+    # 準備
+    rule_a, rule_b = (entry.location for entry in rule_reading_entries)
+    # 実行
+    result = service.match_bash(
+        rule_reading_entries,
+        read_paths=[rule_a],
+        texts=[f"cat {rule_a}"],
+        reads_only=True,
+        rules=rule_locations(rule_reading_entries),
+    )
+    # 検証
+    assert result == [MatchedRule(location=rule_b, blocking=False)]
+
+
+def test_match_bash_when_other_command(rule_reading_entries: list[IndexEntry]) -> None:
+    """ほかのコマンドを含めば、コマンドでヒットしたルールで止める（正常系）。"""
+    # 準備
+    rule_a, rule_b = (entry.location for entry in rule_reading_entries)
+    # 実行
+    result = service.match_bash(
+        rule_reading_entries,
+        read_paths=[rule_a],
+        texts=[f"cat {rule_a}", "gh issue create"],
+        reads_only=False,
+        rules=rule_locations(rule_reading_entries),
+    )
+    # 検証
+    assert result == [MatchedRule(location=rule_b, blocking=True)]
+
+
+def test_match_bash_when_no_read_path(make_entry: Callable[..., IndexEntry]) -> None:
+    """読み込むパスが無ければコマンドだけで照合する（正常系）。"""
+    # 準備
+    entries = [
+        make_entry("/r/a.md", paths=["**"], on=["read"]),
+        make_entry("/r/b.md", commands=["gh issue create*"], on=["command"]),
+    ]
+    # 実行
+    result = service.match_bash(
+        entries,
+        read_paths=[],
+        texts=["gh issue create"],
+        reads_only=False,
+        rules=rule_locations(entries),
+    )
+    # 検証
+    assert result == [MatchedRule(location="/r/b.md", blocking=True)]

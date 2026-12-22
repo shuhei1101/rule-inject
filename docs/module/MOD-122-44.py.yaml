@@ -1,6 +1,6 @@
 id: MOD-122-44
 visibility: internal
-title: "MCP サーバー / サーバー / types.py"
+title: "types.py"
 enums:
   - name: ResponseFormat
     title: 応答の形式
@@ -92,6 +92,9 @@ data_models:
         type: str | None
         default: None
         description: 索引に記載したままの `name`。記載しないエントリは None
+      - name: commands
+        type: list[str]
+        description: 索引に記載したままの `commands`。記載しないエントリは空のリスト
   - name: IndexIssue
     title: 索引ごとの理由
     container: server/types.py

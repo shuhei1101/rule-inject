@@ -305,6 +305,40 @@ scenarios:
       - 応答のその索引の違反に、そのエントリの参照するツールの引数（`rules[0].read_tool.args`）の位置と理由が載っている
       - 応答のその索引に、フックが読めない理由が載っていない
     test: test_normal_when_read_tool_violates_schema
+  - name: 正常シナリオ（ツール名のパターンがどのMCPのツールにも該当しない）
+    setup:
+      - name: Mock
+        description: 違反が無いシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: 違反が無いシナリオと同じ
+      - name: 索引
+        description: MCP のツールでないツール名を `tools` に持つエントリと、MCP のツールにヒットする `tools` を持つエントリを 1 つずつ持ち、各 `rule` の場所にルールの本文がある YAML
+        notes: '例: `tools: ["Bash"]` と `tools: ["mcp__*__create_*"]`。どちらもフックは読め、値の型は索引の書式どおり'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: チェック（プロジェクトの直下）
+        SV->>CF: プロジェクトに該当する索引を取得する
+        CF-->>SV: 索引の場所
+        SV->>IDX: フックと同じ読み取りで読む
+        IDX-->>SV: 読めた
+        SV->>SV: ツール名のパターンが MCP のツールの名前にヒットしうるかを確認する
+        SV-->>CL: 違反（索引の場所・索引の中の場所・理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答の違反に、索引の場所と、ヒットしないパターンの索引の中の場所（例 `rules[0].tools[0]`）と、照合されない理由が載っている
+      - MCP のツールにヒットする `tools` を持つエントリは、違反に載っていない
+      - 索引のファイルが書き換わっていない
+    test: test_normal_when_tool_pattern_never_matches
 lead: Claude Code が MCP サーバーのチェックのツールで索引ごとの問題を受け取る流れを示し、索引のチェックを変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:
@@ -314,6 +348,6 @@ trigger: Claude Code がチェックのツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code に HTTP の MCP サーバーとして登録されている
   - サーバーは、ツールを呼んだセッションのフックと同じ設定ファイルを読む
-success_guarantee: 索引ごとに、まずフックと同じ読み取りで読み、読めたときだけ JSON Schema に照らす。違反は索引の場所・索引の中の場所・理由を持つ。
+success_guarantee: 索引ごとに、まずフックと同じ読み取りで読み、読めたときだけ JSON Schema に照らし、ツール名のパターンが MCP のツールの名前にヒットしうるかを確認する。違反は索引の場所・索引の中の場所・理由を持つ。
 minimal_guarantee: 索引とサーバーの状態を書き換えない。
 test_file: tests/e2e/単一ユースケース/test_check_indexes.py

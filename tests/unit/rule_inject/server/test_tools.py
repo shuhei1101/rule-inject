@@ -124,6 +124,8 @@ def test_search_rules_when_same_rule(
         pytest.param({}, id="neither"),
         pytest.param({"path": "/p/a.py"}, id="no_operation"),
         pytest.param({"path": "p/a.py", "operation": "write"}, id="relative_path"),
+        pytest.param({"tool_name": "Bash"}, id="bash_without_command"),
+        pytest.param({"tool_name": "Bash", "arguments": {"command": 1}}, id="bash_number_command"),
     ],
 )
 def test_search_rules_when_invalid_arguments(
@@ -299,3 +301,66 @@ def test_list_rules_when_every_entry_key(
     assert entry["exclude_args"] == {"source": ["workspace-*"]}
     assert entry["read_by"] == [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}]
     assert entry["read_tool"] == {"tool": "mcp__docs__search_docs", "args": '{"q": "a"}'}
+
+
+def test_search_rules_when_bash(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    indexes_env: Callable[..., dict[str, str]],
+) -> None:
+    """Bash のコマンドをパスとコマンドの両方で照合し、エントリの場所を全て返却する（正常系）。"""
+    from rule_inject.server.tools import search_rules
+
+    # 準備
+    (project_dir / "app.py").write_text("print()\n", encoding="utf-8")
+    index = make_index(
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        '    paths: ["**/*.py"]\n'
+        "    on: [write]\n"
+        "  - rule: /r/a.md\n"
+        '    commands: ["gh *"]\n'
+        "    on: [command]\n"
+    )
+    # 実行
+    result = search_rules(
+        project_dir=str(project_dir),
+        tool_name="Bash",
+        arguments={"command": "cat app.py && gh issue create"},
+        format="json",
+        env=indexes_env(index),
+    )
+    # 検証
+    content = cast("JsonTree", result.structured_content)
+    assert content["operation"] == "command"
+    assert len(content["matched"]) == 1
+    assert content["matched"][0]["blocking"] is True
+    assert [ref["position"] for ref in content["matched"][0]["entries"]] == [0, 1]
+
+
+def test_search_rules_when_bash_reads_rule(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    indexes_env: Callable[..., dict[str, str]],
+    rule_file: Callable[..., Path],
+) -> None:
+    """ほかの索引のルールを読み込むコマンドも、ルールのファイルを読み込む操作として扱う（正常系）。"""
+    from rule_inject.server.tools import search_rules
+
+    # 準備
+    rule_a, rule_b = rule_file("a.md"), rule_file("b.md")
+    first = make_index(f"rules:\n  - rule: {rule_a}\n    paths: ['**/a.md']\n", "first.yaml")
+    second = make_index(
+        f"rules:\n  - rule: {rule_b}\n    commands: ['cat *']\n    on: [command]\n", "second.yaml"
+    )
+    # 実行
+    result = search_rules(
+        project_dir=str(project_dir),
+        tool_name="Bash",
+        arguments={"command": f"cat {rule_a}"},
+        format="json",
+        env=indexes_env(first, second),
+    )
+    # 検証
+    matched = cast("JsonTree", result.structured_content)["matched"]
+    assert [(match["rule"], match["blocking"]) for match in matched] == [(str(rule_b), False)]

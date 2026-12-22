@@ -50,7 +50,7 @@ def test_normal(
         f"{tmp_path}/rules/p1.md",
         f"{tmp_path}/rules/p2.md",
     ]
-    assert content["entries"][0]["on"] == ["read", "write", "mcp"]
+    assert content["entries"][0]["on"] == ["read", "write", "mcp", "command"]
     assert content["entries"][1]["on"] == ["write"]
     assert content["total"] == 4
     assert content["next_cursor"] is None
@@ -226,3 +226,30 @@ def test_normal_when_entry_has_exclude_args(
     entries = cast("JsonTree", result.structured_content)["entries"]
     assert entries[0]["exclude_args"] == {"source": ["workspace-*"]}
     assert entries[1]["exclude_args"] == {}
+
+
+def test_normal_when_entry_has_commands(
+    tmp_path: Path,
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """`commands` は索引に記載したままの値を、記載しないエントリは空のリストを返却する（正常系）。"""
+    # 準備
+    index = make_index(
+        f"default_on: [write]\n"
+        f"rules:\n"
+        f"  - rule: {tmp_path}/rules/command.md\n"
+        f'    commands: ["gh issue create*"]\n'
+        f"    on: [command]\n"
+        f"  - rule: {tmp_path}/rules/plain.md\n"
+    )
+    server = running_server(index)
+    # 実行
+    result = server.call("list_rules", project_dir=str(project_dir), format="json")
+    # 検証
+    entries = cast("JsonTree", result.structured_content)["entries"]
+    assert [(entry["commands"], entry["on"]) for entry in entries] == [
+        (["gh issue create*"], ["command"]),
+        ([], ["write"]),
+    ]

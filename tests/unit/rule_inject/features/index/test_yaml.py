@@ -326,7 +326,8 @@ rules:
       kind: [rule]
     exclude_args:
       source: ["workspace-*"]
-    on: [read, write]
+    commands: ["gh issue create*"]
+    on: [read, write, command]
     read_by:
       - tools: [mcp__docs__get_doc]
         args:
@@ -362,3 +363,28 @@ def test_parse_index_when_every_entry_key() -> None:
     assert set(RawReadBy.__annotations__) == set(READ_BY_KEYS)
     assert tuple(entry.get("read_tool", {})) == READ_TOOL_KEYS
     assert set(RawReadTool.__annotations__) == set(READ_TOOL_KEYS)
+
+
+def test_parse_index_when_commands() -> None:
+    """`commands` のリストと、`on` の `command` を読み込む（正常系）。"""
+    # 準備
+    text = (
+        "rules:\n"
+        "  - rule: ./a.md\n"
+        '    commands: ["gh issue create*", "re:^gh pr"]\n'
+        "    on: [command]\n"
+        "  - rule: ./b.md\n"
+        "    commands:\n"
+        '      - "gh issue create*"\n'
+        '      - "re:^gh pr"\n'
+        "    on:\n"
+        "      - command\n"
+    )
+    # 実行
+    _, entries = parse_index(text)
+    # 検証
+    commands = ["gh issue create*", "re:^gh pr"]
+    assert entries == [
+        {"rule": "./a.md", "commands": commands, "on": ["command"]},
+        {"rule": "./b.md", "commands": commands, "on": ["command"]},
+    ]

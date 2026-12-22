@@ -20,7 +20,7 @@ class IndexProblem:
     kind: ProblemKind
     # 索引の中の場所。キーは `.`、リストの要素は `[位置]` で結ぶ。索引全体にかかるときは `$`
     location: str
-    # 理由（`violation` は `jsonschema` の `message`、`missing_rule`・`unmatched_path` は解いたルールの場所）
+    # 理由（`violation` は `jsonschema` の `message` かツール名のパターンの違反の文言、`missing_rule`・`unmatched_path` は解いたルールの場所）
     reason: str
     # 問題のあるエントリの位置。エントリに属さない問題は None
     position: int | None

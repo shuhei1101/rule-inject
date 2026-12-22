@@ -226,6 +226,7 @@ def index_text() -> Callable[..., str]:
         tools: Sequence[str] = (),
         args: Mapping[str, Sequence[str]] | None = None,
         exclude_args: Mapping[str, Sequence[str]] | None = None,
+        commands: Sequence[str] = (),
         on: Sequence[str] | None = None,
         default_on: Sequence[str] | None = None,
         read_by: Sequence[ReadByInput] = (),
@@ -237,7 +238,12 @@ def index_text() -> Callable[..., str]:
             lines.append(f"default_on: [{', '.join(default_on)}]")
         lines.extend(["rules:", f"  - rule: {rule}"])
         # 記載された条件だけをエントリに追加する
-        for key, values in (("paths", paths), ("exclude", exclude), ("tools", tools)):
+        for key, values in (
+            ("paths", paths),
+            ("exclude", exclude),
+            ("tools", tools),
+            ("commands", commands),
+        ):
             if values:
                 lines.append(f"    {key}:")
                 lines.extend(f'      - "{value}"' for value in values)
@@ -265,6 +271,7 @@ def make_entry() -> Callable[..., IndexEntry]:
         tools: Sequence[str] = (),
         args: Mapping[str, Sequence[str]] | None = None,
         exclude_args: Mapping[str, Sequence[str]] | None = None,
+        commands: Sequence[str] = (),
         on: Sequence[Operation] = ("read", "write", "mcp"),
         read_by: Sequence[ReadByInput] = (),
         read_tool: ReadTool | None = None,
@@ -300,6 +307,7 @@ def make_entry() -> Callable[..., IndexEntry]:
             tools=tuple(_pattern(source) for source in tools),
             args=_arg_conditions(args),
             exclude_args=_arg_conditions(exclude_args),
+            commands=tuple(_pattern(source) for source in commands),
             on=frozenset(on),
             read_by=tuple(
                 ReadByCondition(

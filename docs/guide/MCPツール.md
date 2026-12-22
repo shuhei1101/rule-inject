@@ -49,7 +49,7 @@
 | `output` | 文字列 | 索引の数と各一覧の件数の 1 行 |
 | `config_path` | 文字列 / `null` | 読んだ設定ファイルの場所。設定ファイルを読まなかったとき（`RULE_INJECT_CONFIG` が無く、既定のパスにファイルも無いとき）は `null` |
 | `indexes` | 文字列のリスト | 読む索引の場所。フックが読む順 |
-| `entries[]` | オブジェクトのリスト | 有効なエントリ。`index`・`position`・`rev`・`rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`name`（記載が無いエントリは `null`。`exclude_args` は空のマップ） |
+| `entries[]` | オブジェクトのリスト | 有効なエントリ。`index`・`position`・`rev`・`rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`name`（記載が無いエントリは `null`。`exclude_args` は空のマップ、`commands` は空のリスト） |
 | `unreadable_indexes[]` | オブジェクトのリスト | 読めない索引の `index` と `reason` |
 | `skipped_entries[]` | オブジェクトのリスト | 読み飛ばしたエントリの `index`・`position`・`rev`・`rule`・`reason` |
 | `disabled_entries[]` | オブジェクトのリスト | `enabled: false` のエントリの `index`・`position`・`rev`・`rule` |
@@ -65,7 +65,7 @@
 
 ## search_rules
 
-ファイルのパスと操作の種別か MCP のツールの呼び出しを受け、フックと同じ照合でヒットするルールを返却する。
+ファイルのパスと操作の種別か、MCP のツール・Bash の呼び出しを受け、フックと同じ照合でヒットするルールを返却する。
 既読の記録と破棄の記録は確認せず、全て未読とみなした結果を返却する。
 圧縮が続くセッションで繰り返し捨てられ、フックが止めずに案内するルールも、`blocking` は `true` になる。
 `enabled: false` のエントリは照合に使用しない。
@@ -74,14 +74,15 @@
 | --- | --- | --- | --- | --- |
 | `path` | 文字列 | - | ツールの呼び出しで検索する | 操作の対象のファイルの絶対パス。まだ無いパスも受ける。`tool_name` とどちらか 1 つだけ |
 | `operation` | `read` / `write` | - | なし | パスへの操作の種別。`path` を指定するときは必須。`read` は Read・Grep・Bash の読み取り、`write` は Edit・Write・NotebookEdit |
-| `tool_name` | 文字列 | - | パスで検索する | MCP のツールの完全名。`mcp__` で始まる。`path` とどちらか 1 つだけ。`mcp` として照合する |
-| `arguments` | オブジェクト | - | 引数を持たない呼び出しとして照合する | MCP のツールの引数。`tool_name` を指定するときだけ使用し、エントリの `args`・`exclude_args` と照合する |
+| `tool_name` | 文字列 | - | パスで検索する | MCP のツールの完全名（`mcp__` で始まる）か `Bash`。`path` とどちらか 1 つだけ。MCP のツールは `mcp`、`Bash` は読むファイルを `read`・コマンドを `command` として照合する |
+| `arguments` | オブジェクト | - | 引数を持たない呼び出しとして照合する | ツールの引数。`tool_name` を指定するときだけ使用する。MCP のツールの引数は、エントリの `args`・`exclude_args` と照合する。`Bash` では `command`（文字列）が必須で、コマンドは実行せず、相対パスは `project_dir` から解く |
 
 次の指定方法は `isError: true` になる。
 
 - `path` と `tool_name` の両方を指定する・どちらも指定しない
 - `path` を指定して `operation` を指定しない
 - `path` が絶対パスでない
+- `tool_name` が `Bash` で、`arguments.command` が無いか文字列でない
 
 <!-- table: {"kind": "data"} -->
 
@@ -90,18 +91,28 @@
 | `success` | 真偽値 | 照合できたか。ヒットするルールが無くても `true` |
 | `output` | 文字列 | ヒットしたルールの件数と、止めるルールの件数の 1 行 |
 | `config_path` | 文字列 / `null` | 読んだ設定ファイルの場所 |
-| `operation` | `read` / `write` / `mcp` | 照合に使用した操作の種別 |
+| `operation` | `read` / `write` / `mcp` / `command` | 照合に使用した操作の種別。`Bash` のときは `command` |
 | `matched[].rule` | 文字列 | ヒットしたルールの場所。同じ場所にヒットしたエントリは 1 件にまとめる |
-| `matched[].blocking` | 真偽値 | 未読のときに操作を止めるか。ヒットしたエントリのどれか 1 つでも `operation` が `on` に入っていれば `true` |
+| `matched[].blocking` | 真偽値 | 未読のときに操作を止めるか。ヒットしたエントリのどれか 1 つでも `operation` が `on` に入っていれば `true`。`Bash` のときは、読むファイルでヒットしたエントリは `read`、コマンドでヒットしたエントリは `command` で判定する |
 | `matched[].entries[]` | オブジェクトのリスト | ヒットしたエントリの `index` と `position` |
 | `unreadable_indexes[]` | オブジェクトのリスト | `list_rules` と同じ |
 | `skipped_entries[]` | オブジェクトのリスト | `list_rules` と同じ |
 
 <!-- /table -->
 
+Bash のコマンドで検索するときの引数の例:
+
+```json
+{
+  "project_dir": "/home/user/repo/app",
+  "tool_name": "Bash",
+  "arguments": {"command": "cd docs && gh issue create --title a"}
+}
+```
+
 ## check_indexes
 
-プロジェクトで読む索引ごとに、フックが読めない理由・JSON Schema への違反・`rule` の場所にファイルが無いエントリ・`paths` がプロジェクトのどのファイルにもヒットしないエントリ・project-index の使用中のどのタグにもヒットしないタグのパターンを返却する。
+プロジェクトで読む索引ごとに、フックが読めない理由・JSON Schema への違反・MCP のツール名にヒットしえない `tools` のパターン・`rule` の場所にファイルが無いエントリ・`paths` がプロジェクトのどのファイルにもヒットしないエントリ・project-index の使用中のどのタグにもヒットしないタグのパターンを返却する。
 索引の問題はエラーにせず応答に記載する。
 
 索引ごとに、フックと同じ読み取り、JSON Schema、`rule` の場所の実在の順に確認する。
@@ -130,7 +141,7 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 | `indexes[].index` | 文字列 | チェックした索引の場所。フックが読む順 |
 | `indexes[].origin` | `global` / `project` | 索引の出所。`global` は `global.indexes`（無ければユーザーの既定の索引）、`project` はヒットした `projects[].indexes` とプロジェクトの既定の配置場所の索引 |
 | `indexes[].hook_error` | 文字列 / `null` | フックがその索引を読めない理由。書式の誤りは行の番号を含む。読めたときは `null` |
-| `indexes[].violations[]` | オブジェクトのリスト | JSON Schema への違反の `location` と `reason` |
+| `indexes[].violations[]` | オブジェクトのリスト | JSON Schema への違反と、`mcp__` で始まるツール名にヒットしえない `tools`・`read_by[].tools` のパターンの `location` と `reason` |
 | `indexes[].missing_rules[]` | オブジェクトのリスト | ルールの場所にファイルが無いエントリの `position` と、解いた `rule` |
 | `indexes[].skipped_entries[]` | オブジェクトのリスト | フックが読み飛ばすエントリの `position` と `reason` |
 | `indexes[].unmatched_paths[]` | オブジェクトのリスト | `paths` がプロジェクトのどのファイルにもヒットしないエントリの `position`・`rev`・解いた `rule`。`origin` が `global` の索引は `include_global` が `true` のときだけ記載する |
@@ -141,6 +152,8 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 <!-- /table -->
 
 `violations[].location` は、キーを `.`、リストの要素を `[位置]` で結ぶ（例 `rules[0].read_by[1].tools`）。最上位の違反は `$`。
+
+- `tools`・`read_by[].tools` のパターンは、`mcp__` で始まるツール名にヒットしえないと決められるもの（例 `Bash`・`re:^Bash$`）だけを違反にし、`location` にパターンの位置（例 `rules[0].tools[0]`）を返却する。`reason` には、Bash のコマンドを `commands` に記載する旨を含む
 
 - `unmatched_paths` で確認するのは、有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）のうち `paths` を持つもの。`tools` だけのエントリは確認しない
 - ヒットするかは、フックと同じ照合（`paths` と `exclude`。`on` は問わない）を、`project_dir` の下のファイルの絶対パスに適用して決める
@@ -168,7 +181,7 @@ JSON Schema の場所は [索引の書式](索引の書式.md)。
 | 引数 | 型 | 必須 | 既定値 | 内容 |
 | --- | --- | --- | --- | --- |
 | `index` | 文字列 | ✓ | - | 書き込む索引の場所。絶対パスか `~` で始まるパス。設定ファイルで読む索引に限る |
-| `entry` | オブジェクト | ✓ | - | 書き込むキーと値。キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name`。`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る） |
+| `entry` | オブジェクト | ✓ | - | 書き込むキーと値。キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name`。`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る） |
 | `position` | 整数 | - | `rules` の末尾に新規作成する | 書き換えるエントリの位置。0 以上 |
 | `expected_rev` | 文字列 | - | なし | 書き換える前のエントリのバージョン。`position` を指定するときは必須 |
 | `remove_keys` | 文字列のリスト | - | キーを削除しない | エントリから削除するキー。`position` を指定するときだけ使用し、`entry` と同じキーは指定できない |
@@ -392,6 +405,7 @@ Claude Code の許可の設定で削除だけを止められるように、書�
 | `pid` | 整数 | 再起動した後も変わらないプロセス ID |
 | `restarting` | 真偽値 | 常に `true` |
 
+- 通知の購読（`subscriptions/listen`）は、クライアントが閉じるまで応答が終わらないため待たず、待ち受けを閉じた後に切る
 - 処理中の呼び出しを待つのは最大 356 秒。待つ間も待ち受けを続け、`get_server_status` 以外のツールの呼び出しは断る
 - 待ち受けを閉じた後に残った接続は 3 秒で切る。Claude Code の接続は切れるので、`/mcp` で再接続する
 - 環境変数は起動時の値を引き継ぐ。`RULE_INJECT_PORT`・`RULE_INJECT_CONFIG` を変えても、この再起動では変わらない

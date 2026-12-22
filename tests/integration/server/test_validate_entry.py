@@ -214,3 +214,30 @@ def test_error_when_index_missing(
     # 検証
     assert result.returncode == 2
     assert "--index" in result.stderr
+
+
+def test_normal_when_tool_pattern_never_matches(
+    source_dir: Path,
+    run_validate: Callable[..., subprocess.CompletedProcess[str]],
+) -> None:
+    """照合されない `tools` のパターンを違反として返却する（正常系）。"""
+    from rule_inject.features.index.check import check_index_text, load_validator
+
+    # 準備
+    checked = check_index_text(
+        str(source_dir / "rules.yaml"),
+        'rules:\n  - rule: rules/python.md\n    tools: ["Bash"]\n',
+        {},
+        validator=load_validator(),
+    )
+    expected = [
+        {"path": "tools[0]", "rule": problem.reason}
+        for problem in checked.problems
+        if problem.location == "rules[0].tools[0]"
+    ]
+    # 実行
+    result = run_validate('rule: rules/python.md\ntools: ["Bash"]\n', "--index", "rules.yaml")
+    # 検証
+    assert result.returncode == 0
+    assert len(expected) == 1
+    assert cast("JsonTree", json.loads(result.stdout)) == expected

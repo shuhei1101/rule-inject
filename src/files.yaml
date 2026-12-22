@@ -1,7 +1,7 @@
 files:
   - path: rule_inject/features/command/service.py
-    name: 読むコマンドのパスの取り出し
-    description: Bash のコマンドから読むファイルの絶対パスを取り出し、検索の結果の行からもパスを取得して、コマンドで読んだルールを既読と判定する処理を修正するときに参照する。
+    name: コマンドの解析
+    description: Bash のコマンドを区切り、読むファイルの絶対パスと索引のパターンに照合する文字列を取り出し、検索の結果の行からもパスを取得して、コマンドの区切り方や読み方の判定を修正するときに参照する。
     tags:
       - topic:既読の記録
       - topic:コマンドの解析
@@ -98,7 +98,7 @@ files:
         type: implements
   - path: rule_inject/features/index/check/service.py
     name: 索引のチェック
-    description: 索引をスキーマで検査して問題を並べ、書き込む前と後の問題を比べ、索引のチェックの判定を変えるときに参照する。
+    description: 索引をスキーマとツール名のパターンで検査して問題を並べ、書き込む前と後の問題を比べ、索引のチェックの判定を変えるときに参照する。
     tags:
       - topic:索引のチェック
       - tool:jsonschema
@@ -155,7 +155,7 @@ files:
         type: implements
   - path: rule_inject/features/index/service.py
     name: 索引の読み込みと照合
-    description: 索引を読み込んで操作の対象のパスやツール名にヒットするルールを照合し、ルールがヒットする条件を修正するときに参照する。
+    description: 索引を読み込んで操作の対象のパス・ツール名・コマンドにヒットするルールを照合し、ルールがヒットする条件を修正するときに参照する。
     tags:
       - topic:ルール索引
       - topic:ルールの案内
@@ -400,7 +400,7 @@ files:
         type: implements
   - path: rule_inject/server/control.py
     name: サーバーの稼働の状態
-    description: 処理中の呼び出しの数と再起動・更新の状態を持って再起動の停止を進め、再起動の待ちと断り方を修正するときに参照する。
+    description: 通知の購読を除いた処理中の要求の数と再起動・更新の状態を持って再起動の停止を進め、再起動の待ちと断り方を修正するときに参照する。
     tags:
       - topic:MCPサーバー
       - topic:起動

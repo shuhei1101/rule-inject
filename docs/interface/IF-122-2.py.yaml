@@ -554,6 +554,73 @@ flows:
       - 書き込みの前との差分が `exclude_args` のブロックのマップの行だけで、`tools` の後ろ・`on` の前に並んでいる
       - 索引を `load_indexes` で読むと、対象のエントリの `exclude_args` が指定した値で、`tools`・`on` は書き込みの前と同じ
     test: test_normal_when_exclude_args_written
+  - name: 正常系（コマンドのパターンを記載する）
+    summary: '`commands` を持つエントリを新規作成し、フックの読み取りでコマンドの条件として読める'
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: エントリを新規作成するフローと同じ
+      - name: 索引
+        description: エントリを 1 つ持つ
+        notes: 書き込みの前の内容を記録する
+      - name: 引数
+        description: '`entry: {rule: ..., commands: ["gh issue create*"], on: ["command"]}`（`position` なし）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as write_index_entry
+        participant IDX as 索引
+
+        C->>IF: index・entry（commands）
+        IF->>IDX: round-trip で読む
+        IDX-->>IF: 書式つきの内容
+        IF->>IF: 末尾に追加し、チェックする
+        IF->>IDX: 一時ファイルに書き込み、置き換える
+        IF-->>C: position・rev・diff
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書き込みの前との差分が追加したエントリの行だけで、`commands` が 1 行のフロー形式のリストになり、`on` の前に並んでいる
+      - 索引を `load_indexes` で読むと、追加したエントリの `commands` と `on` が指定した値
+    test: test_normal_when_commands_written
+  - name: 異常系（ツール名のパターンがどのMCPのツールにも該当しない・ToolError）
+    summary: 照合されない `tools` を持つエントリを、理由つきで断る
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: エントリを新規作成するフローと同じ
+      - name: 索引
+        description: エントリを 1 つ持つ
+        notes: 書き込みの前のバイト列を記録する
+      - name: 引数
+        description: '`entry` に `tools: ["Bash"]`・`args: {command: ["gh issue create*"]}` を指定し、`dry_run` を `false` と `true` で 1 回ずつ呼ぶ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as write_index_entry
+        participant IDX as 索引
+
+        C->>IF: index・entry（tools: Bash）
+        IF->>IDX: round-trip で読む
+        IDX-->>IF: 書式つきの内容
+        IF->>IF: 末尾に追加し、チェックする（違反）
+        IF-->>C: isError: true（違反の場所と理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どちらの結果も `isError: true` で、`rules[1].tools[0]` と、照合されない理由と、Bash のコマンドは `commands` に記載する旨が載っている'
+      - 索引のファイルが書き込みの前のバイト列のまま
+    test: test_error_when_tool_pattern_never_matches
 lead: 設定ファイルで読み込む索引へエントリを新規作成・書き換えするツールの入出力を定め、エントリの書き込みを修正するときに参照する。
 identifier: write_index_entry
 idempotent: false
@@ -578,7 +645,7 @@ request:
     required: true
     location: argument
     description: 書き込むキーと値
-    constraints: キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name`
+    constraints: キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name`
     notes: '`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る）'
   - name: position
     type: int
@@ -681,7 +748,7 @@ exceptions:
     condition: '`expected_rev` が今のエントリのバージョンと違う'
     notes: 今のバージョンと、一覧を再取得してから再度呼び出す旨を返却する
   - name: ToolError（書き込んだ後の索引がチェックに通らない）
-    condition: 書き込んだ後の索引をフックが読めない、または書き込む前の索引に無かった問題（JSON Schema の違反・ルールの場所にファイルが無いエントリ）が出る
+    condition: 書き込んだ後の索引をフックが読めない、または書き込む前の索引に無かった問題（JSON Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無いエントリ）が出る
     notes: 書き込まずに、新しく出た問題ごとの索引の中の場所と理由を返却する
   - name: ToolError（フックが読めない索引）
     condition: '`position` を指定し、索引が YAML としては読めるがフックの読み取りが読めない（エントリのバージョンを求められない）'
@@ -698,7 +765,7 @@ constraints:
     constraint: ロックの中で、索引を読む → バージョンを比べる → 変更を適用する前と後の内容をチェックする → 同じフォルダの一時ファイルに書き込み、索引と置き換える
     notes: フックは置き換えの前か後のどちらかの内容だけを読む。書き込まなかったときは索引のファイルを 1 バイトも変えない
   - item: チェック
-    constraint: インターフェース定義「索引のチェック」と同じ順と内容（フックと同じ読み取り → JSON Schema → ルールの場所の実在）で、書き込む前と書き込んだ後の索引を確認する。書き込んだ後にフックが読めないか、書き込む前に無かった問題が出るときだけ断る
+    constraint: インターフェース定義「索引のチェック」と同じ順と内容（フックと同じ読み取り → JSON Schema → ツール名のパターン → ルールの場所の実在）で、書き込む前と書き込んだ後の索引を確認する。書き込んだ後にフックが読めないか、書き込む前に無かった問題が出るときだけ断る
     notes: 問題はエントリのバージョンと理由で照らし合わせる（位置は新規作成・削除でずれるため）。書き換えたエントリの問題は、書き込む前に同じ理由があっても新しい問題として扱う。もとからある問題は、この書き込みで生じたものではないため書き込みを止めない
   - item: 書式の維持
     constraint: '`ruamel.yaml` の round-trip で読み込みと書き込みをし、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び・改行）を変えない。書き出した内容で対象のエントリの外の行が変わるときは書き込まない。新しく書き込む文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ（`tool`・`args`・`optional_args` の順。`args`・`optional_args` は単一引用符で囲んだ 1 行の文字列）、`name` は 1 行の文字列で記載する'

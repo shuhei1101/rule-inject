@@ -198,6 +198,46 @@ scenarios:
       - 1 回目の応答のヒットするルールが空
       - 2 回目の応答に、エントリのルールの場所と、MCP のツールの操作を止めるかが載っている
     test: test_normal_when_tool_args_excluded
+  - name: 正常シナリオ（Bashのコマンドで検索する）
+    setup:
+      - name: Mock
+        description: ファイルのパスで検索するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: ファイルのパスで検索するシナリオと同じ
+      - name: 索引
+        description: 同じコマンドのパターンを持ち、コマンドの実行を止めるエントリと、書く操作だけを止めるエントリを 1 つずつ持つ YAML
+        notes: 'ルールの場所は別々にする。例: パターン `gh issue create*`'
+      - name: 引数
+        description: プロジェクトの直下・ツール名 `Bash`・`command` を持つ引数を指定して 2 回呼ぶ。1 回目はパターンにヒットするコマンド、2 回目はヒットしないコマンドを指定する
+        notes: '例: `gh issue create --title a` と `gh issue list`。検索はコマンドを実行しない'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 検索（プロジェクトの直下・Bash・ヒットするコマンド）
+        SV->>CF: プロジェクトに該当する索引を取得する
+        CF-->>SV: 索引の場所
+        SV->>IDX: 索引を読み、コマンドに該当するエントリを検索する
+        IDX-->>SV: エントリ 2 つ
+        SV-->>CL: ルールの場所ごとの止めるか
+        CL->>SV: 検索（プロジェクトの直下・Bash・ヒットしないコマンド）
+        SV->>IDX: 索引を読み、コマンドに該当するエントリを検索する
+        IDX-->>SV: 該当するエントリが無い
+        SV-->>CL: 空の結果
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の応答に 2 つのルールの場所が載り、コマンドの実行を止めるエントリのルールは止める、書く操作だけを止めるエントリのルールは止めないと載っている
+      - 2 回目の応答のヒットするルールが空
+      - 1 回目と同じ設定ファイル・同じコマンドでルール案内のフックを起動した結果と、止めるルールが一致する
+    test: test_normal_when_searched_by_command
 lead: Claude Code が MCP サーバーの検索のツールで操作にヒットするルールと止めるかを受け取る流れを示し、ルールの検索を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:

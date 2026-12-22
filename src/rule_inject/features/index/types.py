@@ -11,7 +11,7 @@ from rule_inject.shared.errors import IndexReadError
 from rule_inject.shared.json_types import JsonValue
 
 # エントリの `on`・`default_on` と呼ばれた操作の種別
-type Operation = Literal["read", "write", "mcp"]
+type Operation = Literal["read", "write", "mcp", "command"]
 
 OPERATIONS = cast("tuple[Operation, ...]", get_args(cast("object", Operation.__value__)))
 # 索引を読んだときのエントリごとの扱い（照合に使用する・読み飛ばした・無効）
@@ -43,6 +43,7 @@ ENTRY_KEY_SPECS: tuple[EntryKeySpec, ...] = (
     EntryKeySpec(name="tools", kind="patterns"),
     EntryKeySpec(name="args", kind="args"),
     EntryKeySpec(name="exclude_args", kind="args"),
+    EntryKeySpec(name="commands", kind="patterns"),
     EntryKeySpec(name="on", kind="operations"),
     EntryKeySpec(name="read_by", kind="read_by"),
     EntryKeySpec(name="read_tool", kind="read_tool"),
@@ -66,6 +67,8 @@ READ_TOOL_KEYS = ("tool", "args", "optional_args")
 READ_TOOL_JSON_KEYS = ("args", "optional_args")
 # MCP のツールの完全名の頭
 MCP_TOOL_PREFIX = "mcp__"
+# コマンドを照合する組み込みのツールの名前
+BASH_TOOL_NAME = "Bash"
 
 
 class RawReadBy(TypedDict, total=False):
@@ -92,6 +95,7 @@ class RawEntry(TypedDict, total=False):
     tools: list[str]
     args: dict[str, list[str]]
     exclude_args: dict[str, list[str]]
+    commands: list[str]
     # `OPERATIONS` の値だけを読み込む
     on: list[str]
     read_by: list[RawReadBy]
@@ -179,6 +183,8 @@ class IndexEntry:
     read_by: tuple[ReadByCondition, ...]
     # ルールを参照する MCP のツールと引数。記載しないエントリは None
     read_tool: ReadTool | None = None
+    # 照合する Bash のコマンドのパターン（空ならコマンドでは照合しない）
+    commands: tuple[MatchPattern, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -233,10 +233,10 @@ def _pattern_map_lines(key: str, conditions: JsonTree | None, indent: str) -> li
 
 
 def _condition_lines(entry: JsonTree) -> list[str]:
-    """エントリの `paths`・`exclude`・`tools` のリストと、`args`・`exclude_args` のマップの行を返却する。"""
+    """エントリの `paths`・`exclude`・`tools`・`commands` のリストと、`args`・`exclude_args` のマップの行を返却する。"""
     lines: list[str] = []
     # 記載された条件だけをエントリに追加する
-    for key in ("paths", "exclude", "tools"):
+    for key in ("paths", "exclude", "tools", "commands"):
         values = entry.get(key)
         if values:
             lines.append(f"    {key}:")
@@ -273,7 +273,7 @@ def index_text() -> Callable[..., str]:
     """エントリの dict を並べた索引の YAML の文字列を返却する factory。"""
 
     def _text(*entries: Mapping[str, object], default_on: Sequence[str] | None = None) -> str:
-        """各エントリの rule・paths・exclude・tools・args・exclude_args・on・read_by・read_tool・enabled から索引の文字列を組み立てる。"""
+        """各エントリの rule・paths・exclude・tools・commands・args・exclude_args・on・read_by・read_tool・enabled から索引の文字列を組み立てる。"""
         lines: list[str] = []
         # 索引の既定の止める操作
         if default_on is not None:

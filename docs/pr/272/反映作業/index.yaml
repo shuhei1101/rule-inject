@@ -1,0 +1,29 @@
+MCP サーバーの更新:
+  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、停止の待ちの修正と、コマンドの照合に対応したツールを有効にする。稼働中のプロセスは修正前で、restart_server と update_server は上限の 356 秒まで待つため使用せず、取り込みと依存の同期の後に systemctl --user restart で再起動する。処理中のツール呼び出しは待たずに 3 秒で打ち切られるため、呼び出し元の再実行が要る。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して再起動する
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: rule-inject.service
+  可逆: true
+  疎通確認: MCP サーバーの更新/疎通確認.py
+  実行: MCP サーバーの更新/実行.py
+  確認: MCP サーバーの更新/確認.py
+  切り戻し: MCP サーバーの更新/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: MCP の tools/list の search_rules の description に、Bash のコマンドを検索できる旨がある（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
+  状態: skipped
+後続の着手の連絡:
+  説明: 'この作業 PR を含むバージョンのリリースの後に、shuhei1101/ai-monitor の Issue #4026 へ、gh issue create に照合して起票の決まりを案内するエントリを rules.global.yaml へ登録する後続に着手できる旨と、使用するキー（commands と on）をコメントする'
+  タグ: [Issue へのコメント, 他リポジトリ]
+  実行者: tester
+  時期: master へ入った後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 後続の着手の連絡/疎通確認.py
+  実行: 後続の着手の連絡/実行.py
+  確認: 後続の着手の連絡/確認.py
+  切り戻し: 後続の着手の連絡/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'shuhei1101/ai-monitor の Issue #4026 のコメントに、rule-inject の作業 PR #272 と後続に着手できる旨が載っている'
+  状態: skipped
