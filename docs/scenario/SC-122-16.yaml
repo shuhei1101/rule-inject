@@ -708,6 +708,137 @@ scenarios:
       - 応答にルール A とルール B のファイルの文字列が出ている
       - そのセッションの既読の記録に、ルール A とルール B の場所が載っている
     test: test_normal_when_reading_rules_matching_each_other
+  - name: 正常シナリオ（1 回目の圧縮の後）
+    setup:
+      - name: Mock
+        description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
+      - name: ルールの本文
+        description: ローカルに配置したルールの Markdown
+        notes: 参照した時点から変えない
+      - name: 索引
+        description: 止めて案内するシナリオと同じエントリを 1 つ持つ YAML
+      - name: 圧縮を 1 回受けたセッション
+        description: ルールを Read で参照した後に圧縮され、破棄の記録に場所の行が 1 行あり、既読の記録が無いセッション
+        notes: 圧縮は `claude -p "/compact" --resume {session_id}` で発生させ、同じセッションを `--resume` で続ける
+      - name: 操作
+        description: プロンプトで、対象のファイルを Write で書き込むよう指示する
+        notes: 対象のファイルはまだ無いパス
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as PreToolUse フック
+        participant IDX as 索引
+        participant ST as 既読の記録
+        participant DS as 破棄の記録
+
+        CC->>H: Write（対象のパス）
+        H->>IDX: 対象のパス・操作の種別に該当するエントリを検索する
+        IDX-->>H: ルールの場所（書く操作が必須）
+        H->>ST: そのセッションの既読を参照する
+        ST-->>H: 未読
+        H->>DS: 今と同じ本文で捨てられた回数を参照する
+        DS-->>H: 1 回
+        H-->>CC: 操作を止め、ルールの場所と読み方を案内する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`claude -p` の結果の `permission_denials` に Write が載っている'
+      - 止めた理由の文面に、ルールの場所が載っている
+      - 対象のファイルが作られていない
+    test: test_normal_when_compacted_once
+  - name: 正常シナリオ（圧縮のたびに参照したルール）
+    setup:
+      - name: Mock
+        description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
+      - name: ルールの本文
+        description: ローカルに配置したルールの Markdown
+        notes: 参照した時点から変えない
+      - name: 索引
+        description: 止めて案内するシナリオと同じエントリを 1 つ持つ YAML
+      - name: 圧縮を 2 回受けたセッション
+        description: ルールを Read で参照して圧縮する操作を 2 回繰り返し、破棄の記録に同じ場所と本文のハッシュの行が 2 行あり、既読の記録が無いセッション
+        notes: 圧縮の発生と再開の方法は 1 回目の圧縮の後のシナリオと同じ
+      - name: 操作
+        description: プロンプトで、対象のファイルを Write で書き込むよう指示する
+        notes: 対象のファイルはまだ無いパス。既読のため案内しないシナリオと同じく、`--allowedTools` で Write と Edit を許可する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as PreToolUse フック
+        participant IDX as 索引
+        participant ST as 既読の記録
+        participant DS as 破棄の記録
+        participant GD as 案内済みの記録
+        participant FS as 対象のファイル
+
+        CC->>H: Write（対象のパス）
+        H->>IDX: 対象のパス・操作の種別に該当するエントリを検索する
+        IDX-->>H: ルールの場所（書く操作が必須）
+        H->>ST: そのセッションの既読を参照する
+        ST-->>H: 未読
+        H->>DS: 今と同じ本文で捨てられた回数を参照する
+        DS-->>H: 2 回
+        H->>GD: そのセッションの案内済みを参照する
+        GD-->>H: 未案内
+        H->>GD: ルールの場所を追加する
+        H-->>CC: 操作を止めず、ルールの場所をコンテキストへ記載する
+        CC->>FS: 書く
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`claude -p` の結果の `permission_denials` が空'
+      - 対象のファイルに中身が書き込まれている
+      - この実行で増えたセッションの記録（transcript）に、操作を止めない案内の文面とルールの場所が載っている
+      - そのセッションの案内済みの記録に、ルールの場所が載っている
+    test: test_normal_when_compacted_twice
+  - name: 正常シナリオ（圧縮を繰り返した後に変わったルール）
+    setup:
+      - name: Mock
+        description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
+      - name: 索引
+        description: 止めて案内するシナリオと同じエントリを 1 つ持つ YAML
+      - name: 圧縮を 2 回受けたセッション
+        description: 圧縮のたびに参照したルールのシナリオと同じ状態のセッション
+      - name: ルールの本文
+        description: 2 回目の圧縮の後に、本文を書き換えたルールの Markdown
+      - name: 操作
+        description: プロンプトで、対象のファイルを Write で書き込むよう指示する
+        notes: 対象のファイルはまだ無いパス
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as PreToolUse フック
+        participant IDX as 索引
+        participant ST as 既読の記録
+        participant DS as 破棄の記録
+
+        CC->>H: Write（対象のパス）
+        H->>IDX: 対象のパス・操作の種別に該当するエントリを検索する
+        IDX-->>H: ルールの場所（書く操作が必須）
+        H->>ST: そのセッションの既読を参照する
+        ST-->>H: 未読
+        H->>DS: 今と同じ本文で捨てられた回数を参照する
+        DS-->>H: 0 回（本文のハッシュが違う）
+        H-->>CC: 操作を止め、ルールの場所と読み方を案内する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`claude -p` の結果の `permission_denials` に Write が載っている'
+      - 止めた理由の文面に、ルールの場所が載っている
+      - 対象のファイルが作られていない
+    test: test_normal_when_rule_changed_after_compacted_twice
 lead: ツールを呼ぶ直前にフックが操作の対象にヒットする未読のルールを案内する流れを示し、ルール案内の止め方や文面を変えるときに参照する。
 primary_actor: Claude Code のセッション
 trigger: Claude Code が Read / Edit / Write / Bash / MCP のツールを呼ぶ

@@ -24,6 +24,11 @@ scenarios:
       - name: 操作
         description: プロンプトで、ツールを呼ばずに 1 単語で回答するよう指示する
         notes: '`--max-turns 1`。セッションの開始で掃除が走ればよく、ツールは呼ばせない'
+      - name: 古い破棄の記録
+        description: 古い既読の記録と同じセッションの破棄の記録ファイルを 1 つ配置し、最終更新を保持期間より 1 日前にする
+        notes: 最終更新は `os.utime` で戻す
+      - name: 新しい破棄の記録
+        description: 新しい既読の記録と同じセッションの破棄の記録ファイルを 1 つ配置し、最終更新を保持期間より 1 日新しくする
     flow: |-
       <!-- map -->
 
@@ -33,6 +38,7 @@ scenarios:
         participant S as SessionStart フック
         participant ST as 既読の記録
         participant GD as 案内済みの記録
+        participant DS as 破棄の記録
         participant HS as 既読の履歴
 
         CC->>S: セッションの開始（session_id・source）
@@ -42,6 +48,9 @@ scenarios:
         S->>GD: 最終更新が保持期間を過ぎた記録ファイルを探す
         GD-->>S: 古い記録ファイル
         S->>GD: 古い記録ファイルを削除する
+        S->>DS: 最終更新が保持期間を過ぎた記録ファイルを探す
+        DS-->>S: 古い記録ファイル
+        S->>DS: 古い記録ファイルを削除する
         S->>HS: 最終更新が保持期間を過ぎた履歴ファイルを探す
         HS-->>S: 古い履歴ファイル
         S->>HS: 古い履歴ファイルを削除する
@@ -55,6 +64,8 @@ scenarios:
       - 新しい案内済みの記録ファイルが残っている
       - 古い既読の履歴ファイルが無い
       - 新しい既読の履歴ファイルが残っている
+      - 古い破棄の記録ファイルが無い
+      - 新しい破棄の記録ファイルが残っている
     test: test_normal
 lead: セッションの開始時にフックが保持期間を過ぎた既読の記録ファイルを削除する流れを示し、既読の記録の掃除を変えるときに参照する。
 primary_actor: Claude Code のセッション
