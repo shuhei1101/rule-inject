@@ -191,12 +191,15 @@ docs:
     updated_by: planner
     updated_at: '2026-12-22T12:01:26.941382+00:00'
 scope_out:
-  - item: ai-monitor（使い方の 2 ページと LIB-3038-37）と knowledge（claude-mcp-docs-server・dev-rule-index-registration・guide-setup-apply-rule-index）にある、削除するページと公開サイトへのリンクの修正
-    reason: 別のリポジトリの文書で、移動先のパスはこの作業 PR で決まる
-    plan: to_file
   - item: 変更履歴を YAML に移す変更
     reason: 規約の tab-01 は変更履歴の形式を定めておらず、AI Monitor のリリースの作業が docs/guide/変更履歴.md へ追記する
     plan: none
   - item: 「設計書」「規約」「はじめに」のタブの構成の変更
     reason: 'PR #284 で規約に合わせてあり、要望に含まれない'
     plan: none
+  - item: ai-monitor（使い方の 2 ページと LIB-3038-37）にある、削除するページと公開サイトへのリンクの修正
+    reason: 別のリポジトリの文書のため。shuhei1101/ai-monitor#4070 として起票した
+    plan: '#4070'
+  - item: knowledge（claude-mcp-docs-server・dev-rule-index-registration・guide-setup-apply-rule-index）にある、削除するページへのリンクの修正
+    reason: 別のリポジトリの文書のため。shuhei1101/knowledge#752 として起票した
+    plan: '#752'
