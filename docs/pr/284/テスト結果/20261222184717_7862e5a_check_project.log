@@ -15,66 +15,21 @@ rule-inject: 該当 141 件・返却した 0 件
 | nonfunctional | 1 |
 
 
-$ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "main_tags", "filter": {"field": "kind", "op": "eq", "values": ["architecture", "nonfunctional", "scenario", "interface", "module", "config", "er", "data", "external_api", "library"]}}
-rule-inject: 該当 141 件・返却した 0 件
-
-| 値 | 件数 |
-| --- | --- |
-| topic:MCPサーバー | 26 |
-| topic:既読の記録 | 16 |
-| topic:設定ファイル | 14 |
-| topic:フック | 12 |
-| topic:索引のチェック | 10 |
-| topic:ルールの案内 | 8 |
-| topic:索引の編集 | 8 |
-| topic:ルール索引 | 6 |
-| topic:ルール | 4 |
-| topic:ログ | 4 |
-| topic:文書 | 3 |
-| tool:ruamel-yaml | 2 |
-| topic:コマンドの解析 | 2 |
-| topic:セットアップ | 2 |
-| tool:basedpyright | 1 |
-| tool:claude-code | 1 |
-| tool:github-actions | 1 |
-| tool:jinja2 | 1 |
-| tool:jsonschema | 1 |
-| tool:mcp | 1 |
-| tool:project-index | 1 |
-| tool:pytest | 1 |
-| tool:sse-starlette | 1 |
-| tool:uv | 1 |
-| tool:uvicorn | 1 |
-| topic:JSON | 1 |
-| topic:YAML | 1 |
-| topic:testing | 1 |
-| topic:サブシステム | 1 |
-| topic:パス | 1 |
-| topic:プロンプト | 1 |
-| topic:作業の決まり | 1 |
-| topic:例外 | 1 |
-| topic:変数参照 | 1 |
-| topic:既読の履歴 | 1 |
-| topic:案内済みの記録 | 1 |
-| topic:破棄の記録 | 1 |
-| topic:非機能要件 | 1 |
-
-
 $ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "kind", "filter": {"and": [{"field": "kind", "op": "eq", "values": ["architecture", "nonfunctional", "scenario", "interface", "module", "config", "er", "data", "external_api", "library"]}, {"not": {"field": "main_tags", "op": "exists", "values": []}}]}}
 rule-inject: 該当 0 件・返却した 0 件
 
 
-$ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "kind", "filter": {"field": "tags", "op": "eq", "values": ["topic:索引の編集"]}}
-rule-inject: 該当 17 件・返却した 0 件
+$ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "kind", "filter": {"and": [{"field": "kind", "op": "eq", "values": ["architecture", "nonfunctional", "scenario", "interface", "module", "config", "er", "data", "external_api", "library"]}, {"field": "tags", "op": "eq", "values": ["topic:ルール"]}]}}
+rule-inject: 該当 56 件・返却した 0 件
 
 | 値 | 件数 |
 | --- | --- |
-| module | 5 |
-| src | 4 |
-| tests | 3 |
-| interface | 2 |
-| scenario | 2 |
-| library | 1 |
+| module | 25 |
+| scenario | 13 |
+| interface | 12 |
+| data | 4 |
+| architecture | 1 |
+| config | 1 |
 
 
 $ check_project {"path": "{worktree}/project-index.yaml"}

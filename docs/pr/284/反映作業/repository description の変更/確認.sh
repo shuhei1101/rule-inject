@@ -2,7 +2,7 @@
 set -eu
 
 REPO=shuhei1101/rule-inject
-NEW="Claude Code がファイルを触る前に、そのファイルに該当する未読のルールだけを案内し、ルールの読み忘れを防ぐプラグイン。"
+NEW="Claude Code がファイルを触る前に、そのファイルに該当する未読ルールのみを案内し、ルールの参照漏れを防ぐプラグイン。"
 
 CURRENT=$(gh repo view "$REPO" --json description -q .description)
 echo "観測した値: $CURRENT"
