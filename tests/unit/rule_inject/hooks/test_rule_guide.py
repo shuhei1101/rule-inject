@@ -790,3 +790,58 @@ def test_handle_when_not_blocking_with_discarded_unreadable(
     assert str(rule) in context
     assert str(discarded_file) not in context
     assert not log_folder.exists()
+
+
+def test_handle_when_bash_command(
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+) -> None:
+    """コマンドにヒットするルールで止める（正常系）。"""
+    # 準備
+    env = guide_env(index_text(RULE, commands=["gh issue create*"], on=["command"]))
+    payload = hook_payload(
+        "PreToolUse", tool_name="Bash", tool_input={"command": "cd x && gh issue create"}
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(result)
+    assert output.get("permissionDecision", "") == "deny"
+    assert RULE in output.get("permissionDecisionReason", "")
+
+
+def test_handle_when_bash_command_not_blocking(
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+) -> None:
+    """`on` に `command` が無ければ止めずに案内する（正常系）。"""
+    # 準備
+    env = guide_env(index_text(RULE, commands=["gh issue create*"], on=["write"]))
+    payload = hook_payload(
+        "PreToolUse", tool_name="Bash", tool_input={"command": "gh issue create"}
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(result)
+    assert "permissionDecision" not in output
+    assert RULE in output.get("additionalContext", "")
+
+
+def test_handle_when_bash_command_reads_rule(
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+) -> None:
+    """ルールのファイルだけを読み込むコマンドは、コマンドでヒットした自身のルールで止めない（正常系）。"""
+    # 準備
+    rule = rule_file("a.md")
+    env = guide_env(index_text(str(rule), commands=["cat *"], on=["command"]))
+    payload = hook_payload(
+        "PreToolUse", tool_name="Bash", tool_input={"command": "cat a.md"}, cwd=rule.parent
+    )
+    # 実行・検証
+    assert guide_rules(payload, env) is None

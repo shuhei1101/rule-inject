@@ -40,7 +40,8 @@ def test_load_validator() -> None:
                 "tools": ["mcp__*__create_*"],
                 "args": {"kind": ["rule"]},
                 "exclude_args": {"source": ["workspace-*"]},
-                "on": ["read", "write"],
+                "commands": ["gh issue create*"],
+                "on": ["read", "write", "command"],
                 "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}],
                 "read_tool": {
                     "tool": "mcp__docs__search_docs",
@@ -384,3 +385,88 @@ def test_load_validator_when_entry_keys(validator: Validator) -> None:
     assert entry["required"] == ["rule"]
     assert set(entry["properties"]["read_by"]["items"]["properties"]) == set(READ_BY_KEYS)
     assert set(entry["properties"]["read_tool"]["properties"]) == set(READ_TOOL_KEYS)
+
+
+def test_check_index_text_when_tool_pattern_unmatchable(
+    tmp_path: Path,
+    rule_file: Callable[..., Path],
+    validator: Validator,
+) -> None:
+    """MCP のツールにヒットしえないパターンを、場所と理由つきの違反にする（正常系）。"""
+    from rule_inject.features.index import entry_revs
+    from rule_inject.features.index.check import check_index_text
+
+    # 準備
+    rule = rule_file()
+    text = (
+        "rules:\n"
+        f"  - rule: {rule}\n"
+        '    tools: ["mcp__a__*", "Bash"]\n'
+        f"  - rule: {rule}\n"
+        "    read_by:\n"
+        '      - tools: ["Read"]\n'
+        "    enabled: false\n"
+    )
+    # 実行
+    result = check_index_text(str(tmp_path / "index.yaml"), text, {}, validator=validator)
+    # 検証
+    assert [(problem.kind, problem.location, problem.position) for problem in result.problems] == [
+        ("violation", "rules[0].tools[1]", 0),
+        ("violation", "rules[1].read_by[0].tools[0]", 1),
+    ]
+    assert [problem.rev for problem in result.problems] == list(entry_revs(text))
+    for problem, pattern in zip(result.problems, ("Bash", "Read"), strict=True):
+        assert problem.reason.startswith(f"{pattern} ")
+        assert "commands" in problem.reason
+
+
+def test_check_entry_when_tool_pattern_unmatchable(
+    tmp_path: Path,
+    rule_file: Callable[..., Path],
+    validator: Validator,
+) -> None:
+    """ツール名のパターンの違反をエントリの中の場所で返却する（正常系）。"""
+    from rule_inject.features.index.check import check_entry
+
+    # 準備
+    entry = {"rule": str(rule_file()), "tools": ["Bash"]}
+    # 実行
+    problems = check_entry(str(tmp_path / "index.yaml"), entry, {}, validator=validator)
+    # 検証
+    assert [(problem.kind, problem.location) for problem in problems] == [("violation", "tools[0]")]
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["Bash", "Ba*", "mcp_", "re:^Bash$", r"re:\ARead", "re:^mcpx"],
+)
+def test_matches_no_mcp_tool(source: str) -> None:
+    """ヒットしえないパターンは True（正常系）。"""
+    from rule_inject.features.index.check import service
+
+    # 実行・検証
+    assert service._matches_no_mcp_tool(source) is True  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "mcp__a__b",
+        "mcp__*",
+        "m*",
+        "*__write_docs",
+        "[mB]*",
+        "re:__create_",
+        "re:^mcp",
+        "re:^B?mcp__",
+        "re:^(Bash|mcp__x)",
+        "re:^Bash|mcp__",
+        "re:^.*",
+    ],
+)
+def test_matches_no_mcp_tool_when_matchable(source: str) -> None:
+    """ヒットしうるか決められないパターンは False（正常系）。"""
+    from rule_inject.features.index.check import service
+
+    # 実行・検証
+    assert service._matches_no_mcp_tool(source) is False  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
