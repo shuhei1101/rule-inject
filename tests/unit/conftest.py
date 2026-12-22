@@ -169,9 +169,10 @@ def unwritable() -> Iterator[Callable[[Path, int], Path]]:
         return path
 
     yield _apply
-    # 後始末で削除できるよう、権限を戻す
+    # 後始末で削除できるよう、権限を戻す（テストの対象が削除したファイルは除く）
     for path, original in reversed(changed):
-        path.chmod(original)
+        if path.exists():
+            path.chmod(original)
 
 
 @pytest.fixture
@@ -368,6 +369,20 @@ def write_guided(state_dir: Path, session_id: str) -> Callable[[Sequence[str]], 
         path = state_dir / f"{session_id}.guided.txt"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(f"{location}\n" for location in locations), encoding="utf-8")
+        return path
+
+    return _write
+
+
+@pytest.fixture
+def write_discarded(state_dir: Path, session_id: str) -> Callable[[Sequence[str]], Path]:
+    """破棄の記録ファイルを、行を 1 行ずつ書き込んで配置する factory（行は `{場所}\\t{ハッシュ}`）。"""
+
+    def _write(lines: Sequence[str]) -> Path:
+        """lines を 1 行ずつ、このセッションの破棄の記録ファイルに書き込む。"""
+        path = state_dir / f"{session_id}.discarded.txt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
         return path
 
     return _write

@@ -11,6 +11,9 @@ from rule_inject.hooks.work_rules import work_rules
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.prompts import load_hook_prompt
 
+HASH_A = "sha256:aaaa"
+HASH_B = "sha256:bbbb"
+
 
 def test_work_rules(
     hook_env: dict[str, str],
@@ -37,12 +40,14 @@ def test_work_rules_when_undeletable_after_compact(
     state_dir: Path,
     log_folder: Path,
     write_record: Callable[[Sequence[str]], Path],
+    write_discarded: Callable[[Sequence[str]], Path],
     unwritable: Callable[[Path, int], Path],
     read_logs_in: Callable[[Path], list[JsonObject]],
 ) -> None:
     """圧縮の後に削除できなかった記録を通知する（正常系）。"""
     # 準備
-    record_file = write_record(["/r/a.md"])
+    record_file = write_record([f"/r/a.md\t{HASH_A}"])
+    discarded_file = write_discarded([])
     unwritable(state_dir, 0o555)
     payload = hook_payload("SessionStart", source="compact")
     # 実行
@@ -56,6 +61,7 @@ def test_work_rules_when_undeletable_after_compact(
         "compact-leftover", {"record": str(record_file), "log": str(log_file)}
     )
     assert record_file.exists()
+    assert discarded_file.read_text(encoding="utf-8") == ""
     logged = read_logs_in(log_folder)
     assert len(logged) == 1
     assert logged[0]["operation"] == "delete_record"
@@ -126,10 +132,11 @@ def test_work_rules_when_compact(
     session_id: str,
     write_record: Callable[[Sequence[str]], Path],
     write_guided: Callable[[Sequence[str]], Path],
+    read_lines: Callable[[Path], list[str]],
 ) -> None:
-    """圧縮の後にそのセッションの既読の記録と案内済みの記録だけを削除する（正常系）。"""
+    """圧縮の後にそのセッションの既読の記録と案内済みの記録だけを削除し、捨てた既読の行を破棄の記録に残す（正常系）。"""
     # 準備
-    record_file = write_record(["/r/a.md"])
+    record_file = write_record([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}", f"/r/a.md\t{HASH_A}"])
     guided_file = write_guided(["/r/b.md"])
     history_file = state_dir / f"{session_id}.history.jsonl"
     history_file.write_text('{"location": "/r/a.md"}\n', encoding="utf-8")
@@ -147,6 +154,85 @@ def test_work_rules_when_compact(
     assert history_file.exists()
     assert other_record.exists()
     assert other_guided.exists()
+    assert read_lines(state_dir / f"{session_id}.discarded.txt") == [
+        f"/r/a.md\t{HASH_A}",
+        f"/r/b.md\t{HASH_B}",
+    ]
+
+
+def test_work_rules_when_compact_again(
+    hook_env: dict[str, str],
+    hook_payload: Callable[..., JsonObject],
+    write_record: Callable[[Sequence[str]], Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """前の圧縮の行を残したまま、捨てた既読の行を追記する（正常系）。"""
+    # 準備
+    write_record([f"/r/a.md\t{HASH_A}"])
+    discarded_file = write_discarded([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}"])
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    result = work_rules(payload, hook_env)
+    # 検証
+    assert result is None
+    assert read_lines(discarded_file) == [
+        f"/r/a.md\t{HASH_A}",
+        f"/r/b.md\t{HASH_B}",
+        f"/r/a.md\t{HASH_A}",
+    ]
+
+
+def test_work_rules_when_record_unreadable(
+    hook_env: dict[str, str],
+    hook_payload: Callable[..., JsonObject],
+    state_dir: Path,
+    session_id: str,
+    log_folder: Path,
+    write_record: Callable[[Sequence[str]], Path],
+    write_guided: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+    read_logs_in: Callable[[Path], list[JsonObject]],
+) -> None:
+    """既読の記録が読み込めなくても削除を続ける（正常系）。"""
+    # 準備
+    record_file = unwritable(write_record([f"/r/a.md\t{HASH_A}"]), 0o000)
+    guided_file = write_guided(["/r/b.md"])
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    result = work_rules(payload, hook_env)
+    # 検証
+    assert result is None
+    assert not record_file.exists()
+    assert not guided_file.exists()
+    assert not (state_dir / f"{session_id}.discarded.txt").exists()
+    logged = read_logs_in(log_folder)
+    assert [line["operation"] for line in logged] == ["read_record"]
+
+
+def test_work_rules_when_discarded_unwritable(
+    hook_env: dict[str, str],
+    hook_payload: Callable[..., JsonObject],
+    log_folder: Path,
+    write_record: Callable[[Sequence[str]], Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+    read_lines: Callable[[Path], list[str]],
+    read_logs_in: Callable[[Path], list[JsonObject]],
+) -> None:
+    """破棄の記録に書き込めなければログへ書き込む（正常系）。"""
+    # 準備
+    record_file = write_record([f"/r/a.md\t{HASH_A}"])
+    discarded_file = unwritable(write_discarded([f"/r/b.md\t{HASH_B}"]), 0o444)
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    result = work_rules(payload, hook_env)
+    # 検証
+    assert result is None
+    assert not record_file.exists()
+    assert read_lines(discarded_file) == [f"/r/b.md\t{HASH_B}"]
+    logged = read_logs_in(log_folder)
+    assert [line["operation"] for line in logged] == ["write_record"]
 
 
 def test_work_rules_when_session_id_invalid(

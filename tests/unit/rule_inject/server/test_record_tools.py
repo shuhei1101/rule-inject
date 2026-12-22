@@ -145,15 +145,17 @@ def test_delete_read_records(
     record_env: dict[str, str],
     write_record: Callable[[Sequence[str]], Path],
     write_guided: Callable[[Sequence[str]], Path],
+    write_discarded: Callable[[Sequence[str]], Path],
     write_session_record: Callable[..., Path],
 ) -> None:
-    """既読の記録と案内済みの記録を削除し、既読だった場所を返却する（正常系）。"""
+    """既読の記録・案内済みの記録・破棄の記録を削除し、既読だった場所を返却する（正常系）。"""
     from rule_inject.features.record import ReadMethod, append_history
     from rule_inject.server.record_tools import delete_read_records
 
     # 準備
     write_record([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_A}"])
     write_guided(["/r/a.md"])
+    write_discarded([f"/r/a.md\t{HASH_A}"])
     append_history(
         state_dir, session_id, ["/r/a.md", "/r/b.md"], method=ReadMethod.READ, tool="Read"
     )
@@ -164,6 +166,7 @@ def test_delete_read_records(
     assert cast("JsonTree", result.structured_content)["locations"] == ["/r/a.md", "/r/b.md"]
     assert not (state_dir / f"{session_id}.txt").exists()
     assert not (state_dir / f"{session_id}.guided.txt").exists()
+    assert not (state_dir / f"{session_id}.discarded.txt").exists()
     assert (state_dir / f"{session_id}.history.jsonl").exists()
     assert other.exists()
 
