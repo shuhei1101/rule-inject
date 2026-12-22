@@ -2,7 +2,7 @@
 
 Claude Code がファイルを触る前に、そのファイルに該当する未読ルールのみを案内し、ルールの参照漏れを防ぐプラグイン。
 
-[使い方](./docs/guide/) ・ [導入](./docs/guide/導入/guide-setup-install.yaml) ・ [変更履歴](./docs/guide/変更履歴.md)
+[使い方](./docs/guide/導入/guide-setup-install.yaml) ・ [導入](./docs/guide/導入/guide-setup-install.yaml) ・ [変更履歴](./docs/guide/変更履歴.md)
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ Claude Code で実行してください。
 
 | タブ | 内容 |
 | --- | --- |
-| [使い方](./docs/guide/) | 導入・ルールの案内・索引の管理・MCP サーバーの手順書 |
+| [使い方](./docs/guide/導入/guide-setup-install.yaml) | 導入・ルールの案内・索引の管理・MCP サーバーの手順書 |
 | [設計書](./docs/architecture/ARCH-122-1.yaml) | アーキテクチャ図・シナリオ・インターフェース定義などの設計書 |
 | [規約](./rules.yaml) | このリポジトリで適用するルールの索引 |
 | [リファレンス](./docs/config/CFG-122-1.yaml) | 設定ファイル・環境変数・索引のキーと、MCP ツール |
