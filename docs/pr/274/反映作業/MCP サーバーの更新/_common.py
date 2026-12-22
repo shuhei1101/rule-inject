@@ -17,7 +17,7 @@ MCP_URL = "http://127.0.0.1:8783/mcp"
 UV = "/home/shuhei2441/.local/bin/uv"
 BRANCH = "develop"
 # この作業のための ref（`FETCH_HEAD` を参照しない）
-REFLECTION_REF = "refs/reflection/rule-inject-server-update"
+REFLECTION_REF = "refs/reflection/rule-inject-server-update-274"
 # サーバーのユニットが環境変数 `RULE_INJECT_CONFIG` で指す設定ファイル（起動したセッションの値は使用しない）
 SERVER_CONFIG = "/home/shuhei2441/.config/rule-inject/settings.yaml"
 # サーバーは description を起動時に 1 回読む。この文字列があれば、作業 PR #274 を取り込んだ後に起動したプロセス
