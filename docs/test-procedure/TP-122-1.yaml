@@ -120,6 +120,7 @@ layers:
       - 対象の workflow が develop にある（`workflow_dispatch` は既定のブランチにある workflow のみを起動できる）
       - 副作用として、rule-inject のリポジトリへのブランチの push と workflow の実行が発生する
       - 誤実行を防ぐため、`--run-e2e` を必須にする。指定が無い場合は全て skip する（`tests/e2e/conftest.py` が定義する）
+      - develop に依存のキャッシュ（キーの接頭辞 `python-deps-`）がある。無い場合は、キャッシュの復元を確認するテストが、前提の不足を出力して fail する
     run_all: |-
       ```bash
       uv run pytest tests/e2e/workflow --run-e2e
@@ -185,7 +186,7 @@ notes:
     | 結合テスト（バック） | 0.79 GB | 13.3 秒 | 114.5 秒 |
     | 非機能要件テスト | 0.11 GB | 0.03 秒 | 8.1 秒 |
 
-    - メモリ: 測定値（ファイルのキャッシュを含む cgroup の `memory.peak`）の 2 倍以上になる値
+    - メモリ: 測定値（ファイルのキャッシュを含む cgroup の `memory.peak`）の 2 倍以上になる値。コマンドの終了後に表示される `Memory peak` は実際の最大値より小さいため、測定に使用しない
     - 1 件ごとの時間: 1 件の最長の 10 倍。10 秒に届かない層は 10 秒にする
     - 1 回の実行時間: 全体の 10 倍
 
