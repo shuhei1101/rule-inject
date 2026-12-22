@@ -1,0 +1,26 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-4.yaml
+    impact: run_only
+    detail: pyproject.toml の検査の設定を変えるため、クローンからサーバーを起動して接続できることを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: lint の層（TL-4）の全件実行から docs/pr/ を除外し、作業 PR が追加・変更した docs/pr/ のスクリプトをパスの指定で検査する説明とコマンドを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:20:42.700490+00:00'
+  - page: docs/library/LIB-122-7.yaml
+    new: false
+    change: 設定のカタログに include を追加し、パスの指定で上書きできることと、exclude に該当するファイルはパスを指定しても検査されないことを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:20:42.700490+00:00'
+scope_out:
+  - item: '#180・#102・#104 の反映作業のスクリプトの復元と再実行'
+    reason: '#180・#104 は #258 のユーザーの回答で不要に決着し、#102 は #267 で修正と実行を済ませたため、対応する作業が残っていない'
+    plan: none
+  - item: スクリプトを書き換えた場合に再レビューし、照合の基準 commit を更新する手順
+    reason: 手順と照合は ai-monitor が持つ。検査による書き換えはこの作業 PR で起きなくなるため、このリポジトリからは依頼しない
+    plan: none
