@@ -545,3 +545,40 @@ def test_normal_when_read_tool_violates_schema(
     assert report["violations"][0]["location"] == "rules[0].read_tool.args"
     assert report["violations"][0]["reason"]
     assert report["hook_error"] is None
+
+
+def test_normal_when_tool_pattern_never_matches(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """照合されない `tools`・`read_by[].tools` のパターンを、場所と理由つきの違反として返却する（正常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    index = make_index(
+        f"rules:\n"
+        f"  - rule: {rule}\n"
+        f'    tools: ["Bash"]\n'
+        f"  - rule: {rule}\n"
+        f'    tools: ["mcp__*__create_*", "re:^Bash$"]\n'
+        f"  - rule: {rule}\n"
+        f"    read_by:\n"
+        f'      - tools: ["Read"]\n'
+        f"  - rule: {rule}\n"
+        f'    tools: ["*__write_docs", "re:__create_", "re:^(Bash|mcp__x)", "re:^mcp", "re:^B?mcp__"]\n'
+    )
+    server = running_server(index)
+    # 実行
+    result = server.call("check_indexes", project_dir=str(project_dir), format="json")
+    # 検証
+    content = cast("JsonTree", result.structured_content)
+    violations = content["indexes"][0]["violations"]
+    assert [violation["location"] for violation in violations] == [
+        "rules[0].tools[0]",
+        "rules[1].tools[1]",
+        "rules[2].read_by[0].tools[0]",
+    ]
+    for violation in violations:
+        assert "どの呼び出しにも照合されない" in violation["reason"]
+        assert "Bash のコマンドは commands に記載する" in violation["reason"]
+    assert content["problem_count"] == 3

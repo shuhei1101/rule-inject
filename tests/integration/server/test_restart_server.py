@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
+
+from mcp import Client
+from mcp.client.subscriptions import SubscriptionLost
 
 if TYPE_CHECKING:
     from mcp.types import CallToolResult
@@ -18,6 +22,8 @@ if TYPE_CHECKING:
 SLOW_DEV_DOCS_SEC = 10
 # 処理中の呼び出しを始めてから、再起動を呼ぶまでの秒数
 CALL_START_SEC = 1
+# 購読を始めるまでと、再起動の後に購読が切れるまでを待つ上限（秒）
+SUBSCRIPTION_WAIT_SEC = 30
 
 
 def _slow_server(
@@ -48,6 +54,32 @@ def _call_in_background(
     thread = threading.Thread(target=lambda: results.append(server.call(name, **arguments)))
     thread.start()
     return thread, results
+
+
+def _subscribe_in_background(
+    server: RunningServer,
+) -> tuple[threading.Thread, threading.Event, list[SubscriptionLost]]:
+    """別の接続で通知を購読したままにするスレッドを始め、スレッド・購読を始めた合図・切断を入れるリストを返却する。"""
+    subscribed = threading.Event()
+    lost: list[SubscriptionLost] = []
+
+    async def _listen() -> None:
+        """購読を開き、切断されるまで通知を待つ。"""
+        async with (
+            Client(server.url) as client,
+            client.listen(tools_list_changed=True) as subscription,
+        ):
+            subscribed.set()
+            try:
+                async for _ in subscription:
+                    pass
+            except SubscriptionLost as exc:
+                lost.append(exc)
+
+    # 購読が切れなくてもテストが終わるよう、デーモンのスレッドにする
+    thread = threading.Thread(target=lambda: asyncio.run(_listen()), daemon=True)
+    thread.start()
+    return thread, subscribed, lost
 
 
 def test_normal(
@@ -130,3 +162,24 @@ def test_error_when_restart_in_progress(
     assert cast("JsonTree", status.structured_content)["restarting"] is True
     assert server.stderr_text().count("Uvicorn running on") == 2
     assert after["started_at"] > before["started_at"]
+
+
+def test_normal_when_subscription_open(
+    start_server: Callable[..., RunningServer],
+    config_text: Callable[..., str],
+    wait_restarted: Callable[..., JsonTree],
+) -> None:
+    """応答が終わらない購読の POST を待たずに再起動する（正常系）。"""
+    # 準備
+    server = start_server(config_text)
+    before = cast("JsonTree", server.call("get_server_status").structured_content)
+    thread, subscribed, lost = _subscribe_in_background(server)
+    assert subscribed.wait(SUBSCRIPTION_WAIT_SEC)
+    # 実行
+    server.call("restart_server")
+    after = wait_restarted(server, before["started_at"])
+    thread.join(SUBSCRIPTION_WAIT_SEC)
+    # 検証
+    assert after["started_at"] > before["started_at"]
+    assert "再起動の停止の待ちが" not in server.stderr_text()
+    assert len(lost) == 1

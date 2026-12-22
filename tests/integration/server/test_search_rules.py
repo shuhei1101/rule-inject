@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -233,3 +235,83 @@ def test_normal_when_session_config_specified(
     assert [(match["rule"], match["blocking"]) for match in content["matched"]] == [
         (f"{tmp_path}/rules/session.md", True)
     ]
+
+
+def test_normal_when_searched_by_command(
+    tmp_path: Path,
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """コマンドに該当するルールを、止めるかとともに返却する（正常系）。"""
+    # 準備
+    (project_dir / "app.py").write_text("print()\n", encoding="utf-8")
+    rules = tmp_path / "rules"
+    index = make_index(
+        f"rules:\n"
+        f"  - rule: {rules}/write.md\n"
+        f'    commands: ["gh issue create*"]\n'
+        f"    on: [write]\n"
+        f"  - rule: {rules}/command.md\n"
+        f'    commands: ["gh issue create*"]\n'
+        f"    on: [command]\n"
+        f"  - rule: {rules}/read.md\n"
+        f'    paths: ["**/*.py"]\n'
+        f"    on: [read]\n"
+    )
+    server = running_server(index)
+    arguments: dict[str, object] = {"command": "cat app.py && gh issue create --title a"}
+    # 実行
+    result = server.call(
+        "search_rules",
+        project_dir=str(project_dir),
+        tool_name="Bash",
+        arguments=arguments,
+        format="json",
+    )
+    guided = run_hook(
+        "rule_guide",
+        hook_payload("PreToolUse", tool_name="Bash", tool_input=arguments, cwd=project_dir),
+        config_text=server.config_path.read_text(encoding="utf-8"),
+        project_dir=project_dir,
+    )
+    # 検証
+    content = cast("JsonTree", result.structured_content)
+    blocking = {match["rule"]: match["blocking"] for match in content["matched"]}
+    assert blocking == {
+        f"{rules}/command.md": True,
+        f"{rules}/read.md": True,
+        f"{rules}/write.md": False,
+    }
+    assert content["operation"] == "command"
+    # ルール案内は止めるルールを先に並べるため、止めないルールは索引の先頭にあっても最後に載る
+    output = cast("JsonTree", json.loads(guided.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    listed = [
+        line.removeprefix("- ")
+        for line in output["permissionDecisionReason"].splitlines()
+        if line.startswith("- ")
+    ]
+    assert set(listed[:2]) == {rule for rule, blocks in blocking.items() if blocks}
+    assert listed[2:] == [f"{rules}/write.md"]
+
+
+def test_error_when_command_missing(
+    tmp_path: Path,
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+    text_of: Callable[[CallToolResult], str],
+) -> None:
+    """`tool_name: Bash` で `command` を指定しない呼び出しをエラーにする（異常系）。"""
+    # 準備
+    server = running_server(_path_index(tmp_path, make_index))
+    # 実行
+    result = server.call(
+        "search_rules", project_dir=str(project_dir), tool_name="Bash", format="json"
+    )
+    # 検証
+    assert result.is_error is True
+    assert "arguments.command" in text_of(result)
