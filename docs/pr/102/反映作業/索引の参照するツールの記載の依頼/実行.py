@@ -8,12 +8,14 @@ import sys
 sys.dont_write_bytecode = True
 
 from _common import (  # noqa: E402
-    ISSUE_BODY,
     ISSUE_LABEL,
     ISSUE_TITLE,
     TARGET_REPOS,
+    GhError,
+    create_issue,
     find_issue,
     has_index,
+    print_failed,
     run_gh,
 )
 
@@ -27,8 +29,8 @@ def _plan() -> list[str] | None:
         try:
             index = has_index(repo)
             existing = find_issue(repo) if index is not None else None
-        except RuntimeError as exc:
-            print(f"{repo} の Issue の起票: failed（{exc}）")
+        except GhError as exc:
+            print_failed(f"{repo} の Issue の起票", exc)
             return None
         # 索引が無いリポジトリは、記載する対象が無いため依頼しない
         if index is None:
@@ -43,14 +45,14 @@ def _plan() -> list[str] | None:
     return planned
 
 
-def _create_issue(repo: str) -> bool:
-    """依頼の Issue をラベルつきで 1 件起票して結果の行を出し、起票できたら True を返す。"""
-    options = ["--title", ISSUE_TITLE, "--label", ISSUE_LABEL, "--body-file", "-"]
-    result = run_gh(["issue", "create", "--repo", repo, *options], stdin=ISSUE_BODY)
-    if result.returncode != 0:
-        print(f"{repo} の Issue の起票: failed（{result.stderr.strip()}）")
+def _apply(repo: str) -> bool:
+    """依頼の Issue を 1 件起票して結果の行を出し、起票できたら True を返す。"""
+    try:
+        created = create_issue(repo)
+    except GhError as exc:
+        print_failed(f"{repo} の Issue の起票", exc)
         return False
-    print(f"{repo} の Issue の起票: changed（{result.stdout.strip()}）")
+    print(f"{repo} の Issue の起票: changed（{created}）")
     return True
 
 
@@ -60,9 +62,15 @@ def main(argv: list[str]) -> int:
     if argv not in ([], [DRY_RUN_FLAG]):
         print(f"前提確認: failed（引数は {DRY_RUN_FLAG} のみを指定できる）")
         return 1
-    # 前提確認: gh がログイン済みで、依頼先が 1 件以上ある
-    if run_gh(["auth", "status"]).returncode != 0 or not TARGET_REPOS:
-        print("前提確認: failed")
+    # 前提確認: 依頼先が 1 件以上ある
+    if not TARGET_REPOS:
+        print("前提確認: failed（依頼先が無い）")
+        return 1
+    # 前提確認: gh がログイン済み
+    try:
+        run_gh(["auth", "status"])
+    except GhError as exc:
+        print_failed("前提確認", exc)
         return 1
     print("前提確認: ok")
 
@@ -75,8 +83,8 @@ def main(argv: list[str]) -> int:
             print(f"{repo} の Issue の起票: changed")
         return 0
 
-    # 適用: 冪等でないため再試行せず、失敗したら止める
-    return 0 if all(_create_issue(repo) for repo in planned) else 1
+    # 適用: 1 件でも失敗したら、残りを起票せずに止める
+    return 0 if all(_apply(repo) for repo in planned) else 1
 
 
 if __name__ == "__main__":
