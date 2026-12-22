@@ -53,15 +53,21 @@ docs:
   - page: docs/layout/LAY-173-1.yaml
     new: false
     change: docs/guide/ の機能のフォルダと scripts/ を追加し、公開サイトのファイルを除く
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:44:44.047928+00:00'
   - page: docs/dev-command/CMD-183-1.yaml
     new: false
     change: 公開サイトの生成と共通レイアウトの取り込みの操作を除く
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:44:44.047928+00:00'
   - page: docs/test-procedure/TP-122-1.yaml
     new: false
     change: lint の mdmark の点検の対象を変更後の docs/guide/ に合わせ、型検査の対象に scripts/ を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:44:44.047928+00:00'
   - page: docs/guide/導入/index.yaml
     new: true
     change: 手順書の行を持つ目次を作る
@@ -121,6 +127,18 @@ docs:
   - page: docs/library/LIB-122-4.yaml
     new: false
     change: ruamel.yaml の使用箇所（used_in）に scripts/guide_markdown.py を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:44:44.047928+00:00'
+  - page: docs/library/LIB-122-1.yaml
+    new: false
+    change: CLAUDE_PLUGIN_ROOT の用途に、スキルの本文での使用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:44:48.292608+00:00'
+  - page: docs/mdmark.config.yaml
+    new: false
+    change: docs/guide/ の変更履歴も点検の対象に含める（guide/ の除外を除く）
     status: todo
 scope_out:
   - item: ai-monitor（使い方の 2 ページと LIB-3038-37）と knowledge（claude-mcp-docs-server・dev-rule-index-registration・guide-setup-apply-rule-index）にある、削除するページと公開サイトへのリンクの修正
