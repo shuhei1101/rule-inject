@@ -1,0 +1,1 @@
+# 索引のエントリの直コミットの方式を決め、write_index_entry・delete_index_entry の説明に反映する
