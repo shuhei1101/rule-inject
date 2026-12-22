@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書があるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '同じ構成の workflow が claude-balancer で動作しており、未検証の技術機構に依存しない（.venv と uv の Python を保存し、復元して uv sync を実行せずにテストが pass した記録: https://github.com/shuhei1101/claude-balancer/actions/runs/48646392979 ・ https://github.com/shuhei1101/claude-balancer/actions/runs/48646559228 ）'
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 開発時のテスト実行のみの変更で、利用者の操作の流れは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 開発時のテスト実行のみの変更で、利用者の操作は変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: runner の層を実行する workflow のインターフェース定義と、workflow が使用する GitHub Actions の外部ライブラリの設計書を新規作成する
+    updated_by: planner
+    updated_at: '2026-12-22T04:34:18.806536+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーを変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: src/・hooks/ のモジュールを変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: TP-122-1 の実行場所・run_runner・E2E テストの層・lint の workflow の検査、LAY-173-1 のエントリ、ARCH-122-1 の外部システム
+    updated_by: planner
+    updated_at: '2026-12-22T05:06:19.899206+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: 単体テストの対象になるコードを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T04:22:04.451068+00:00'
+  - process: 実装
+    status: done
+    note: .github/workflows/test.yml を作成し、作業ブランチへの push を一時的な契機にしてランナーで層ごとに実行する。確認した後に LIB-273-1・LIB-273-2 の verification を済へ更新し、ランナーの実測で IF-273-1 の実行時間の上限を見直す。TP-122-1 の TL-1〜TL-3 に、手元の実測から limits（メモリと時間の上限）と、上限を適用する全件実行・個別実行のコマンドを記載する
+    updated_by: planner
+    updated_at: '2026-12-22T05:32:12.140199+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: workflow のインターフェース定義のフローごとのテストを tests/e2e/workflow/ に作成した。E2E テストは、workflow が develop に入った後の反映作業「workflow のテストの実行」で実行する
+    updated_by: planner
+    updated_at: '2026-12-22T06:05:04.286321+00:00'

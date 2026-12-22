@@ -1,0 +1,170 @@
+# テスト実行方法の実行場所が runner の層をランナーで実行し、出力を成果物 test-log に保存する
+# develop への push と定期の起動では、テストを実行せずに、作業ブランチの実行が復元する依存のキャッシュを作成する
+name: test
+
+on:
+  workflow_dispatch:
+    inputs:
+      layer:
+        description: 実行する層
+        type: choice
+        required: true
+        options:
+          - unit
+          - integration
+          - nfr
+      paths:
+        description: 実行する結合テストのファイルかフォルダを空白で区切って並べたもの（layer が integration の場合のみ使用する。空の場合は全件）
+        type: string
+        required: false
+  push:
+    branches: [develop]
+    paths:
+      - .github/workflows/test.yml
+      - uv.lock
+      - .python-version
+  # GitHub が 7 日アクセスの無いキャッシュを削除する前にアクセスする（日曜と水曜。間隔は最大 4 日）
+  schedule:
+    - cron: '0 18 * * 0,3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    # ランナーのイメージの Python を使用せず、キャッシュするフォルダに uv が Python をインストールする
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - name: ブランチを取得する
+        uses: actions/checkout@v7
+
+      - name: uv をインストールする
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          # uv のキャッシュは「依存のキャッシュを復元する」で .venv と一緒に保存する
+          enable-cache: false
+
+      - name: uv のフォルダを取得する
+        id: uv-dirs
+        run: |
+          echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+          echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
+
+      # パスとキーはジョブ cache と同じにする
+      - name: 依存のキャッシュを復元する
+        id: deps-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            ${{ steps.uv-dirs.outputs.cache }}
+            ${{ steps.uv-dirs.outputs.python }}
+          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+
+      - name: 依存をインストールする
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: uv sync --frozen
+
+      - name: テストを実行する
+        timeout-minutes: 19
+        shell: bash
+        env:
+          LAYER: ${{ inputs.layer }}
+          PATHS: ${{ inputs.paths }}
+          # test.log が変わらない時間の上限（秒）
+          OUTPUT_LIMIT_SEC: '146'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          : > test.log
+          fail() {
+            echo "$1" | tee -a test.log
+            exit 1
+          }
+
+          targets=("tests/$LAYER")
+          if [[ "$PATHS" =~ [^[:space:]] ]]; then
+            if [ "$LAYER" != integration ]; then
+              fail "paths は layer が integration の場合のみ指定できます: layer=$LAYER"
+            fi
+            if ! [[ "$PATHS" =~ ^[A-Za-z0-9_./\ -]+$ ]]; then
+              fail "paths に使用できない文字があります（使用できるのは英数字・_・.・/・-・空白）: $PATHS"
+            fi
+            read -r -a targets <<< "$PATHS"
+            for target in "${targets[@]}"; do
+              case "$target" in
+                *..*) fail "paths に .. を含むパスがあります: $target" ;;
+                tests/integration/*) ;;
+                *) fail "paths に tests/integration/ の外のパスがあります: $target" ;;
+              esac
+            done
+          fi
+
+          # 停止するときに子プロセスも含めて停止できるように、別のセッションで実行する
+          setsid bash -c 'set -o pipefail; uv run --frozen pytest "$@" -v 2>&1 | tee -a test.log' _ "${targets[@]}" &
+          pid=$!
+          size=-1
+          changed=$SECONDS
+          while kill -0 "$pid" 2> /dev/null; do
+            sleep 1
+            current=$(stat -c %s test.log)
+            if [ "$current" != "$size" ]; then
+              size=$current
+              changed=$SECONDS
+            elif [ $((SECONDS - changed)) -gt "$OUTPUT_LIMIT_SEC" ]; then
+              kill -KILL -- "-$pid"
+              fail "出力が $OUTPUT_LIMIT_SEC 秒を超えて変わらないため、テストを停止しました"
+            fi
+          done
+          wait "$pid"
+
+      - name: ログを成果物に保存する
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-log
+          path: test.log
+          if-no-files-found: ignore
+
+  cache:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - name: ブランチを取得する
+        uses: actions/checkout@v7
+
+      - name: uv をインストールする
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
+      - name: uv のフォルダを取得する
+        id: uv-dirs
+        run: |
+          echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+          echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
+
+      # パスとキーはジョブ test と同じにする
+      - name: 依存のキャッシュを復元する
+        id: deps-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            ${{ steps.uv-dirs.outputs.cache }}
+            ${{ steps.uv-dirs.outputs.python }}
+          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+
+      - name: 依存をインストールする
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: uv sync --frozen
