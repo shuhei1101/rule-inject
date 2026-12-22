@@ -75,6 +75,42 @@ flows:
       - '待つ間に呼んだ `list_rules` も `isError: true` で、再起動の途中である旨が載っている'
       - 再接続した後の `get_server_status` の `started_at` が、1 回目の再起動の後に 1 回だけ新しくなっている
     test: test_error_when_restart_in_progress
+  - name: 正常系（通知を購読したクライアントがある）
+    summary: 応答が終わらない購読の POST を待たずに再起動する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 通知の購読
+        description: 別の接続で `Client.listen(tools_list_changed=True)` を呼び、購読を開いたままにする
+        notes: '`Client` の既定の `mode` で、購読を使用できるバージョン（`2026-07-28`）の接続になる。処理中のツールの呼び出しは無い'
+      - name: 再起動の前の状態
+        description: '`get_server_status` を呼び、`started_at` を記録する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant L as 購読中のクライアント
+        participant C as クライアント
+        participant IF as restart_server
+        participant SV as サーバーの起動
+
+        L->>IF: subscriptions/listen（開いたまま）
+        C->>IF: 引数なし
+        IF-->>C: restarting
+        IF->>IF: 待ち受けを閉じる（購読を待たない）
+        IF-->>L: 切断
+        IF->>SV: 同じプロセスで再起動する
+        C->>SV: 再接続して get_server_status
+        SV-->>C: 新しい started_at
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再接続した後の `get_server_status` の `started_at` が記録した値より新しい
+      - サーバーの標準エラーに、停止の待ちの上限を過ぎた警告が無い
+      - 購読中のクライアントが、購読が切れたことを受け取っている
+    test: test_normal_when_subscription_open
 lead: 処理中の呼び出しの終わりを待って同じプロセスのまま再起動するツールの入出力を定め、サーバーの再起動を修正するときに参照する。
 identifier: restart_server
 idempotent: false
@@ -113,14 +149,14 @@ error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 再起動の途中の呼び出し
     constraint: 再起動を始めてから待ち受けを閉じるまでは待ち受けを続け、`get_server_status` 以外のツールの呼び出しを `ToolError`（再起動の途中）で断る
-    notes: 新しい呼び出しを受け付け続けると、処理中の呼び出しが尽きずに待ちが終わらないため。断った要求と `get_server_status`・`initialize` などツールの呼び出しでない要求は、すぐに応答を送信して終わるため、停止の待ちで数えても待ちを延ばし続けない
+    notes: 新しい呼び出しを受け付け続けると、処理中の呼び出しが尽きずに待ちが終わらないため。断った要求と `get_server_status`・`initialize` などツールの呼び出しでない要求は、すぐに応答を送信して終わるため、停止の待ちで数えても待ちを延ばし続けない。応答が終わらない通知の購読は、停止の待ちで数えない
   - item: 停止の待ち
-    constraint: 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ。上限は非機能要件の決定値。過ぎたら待つのをやめて待ち受けを閉じる
+    constraint: 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ。`Mcp-Method` ヘッダーが `subscriptions/listen` の POST（通知の購読）は、クライアントが閉じるまで応答が終わらないため数えない。ヘッダーの無い POST は数える。上限は非機能要件の決定値。過ぎたら待つのをやめ、残った要求のメソッド名ごとの件数をログの警告に記載して待ち受けを閉じる
     decided_by: NFR-122-1#requirements[再起動の停止の待ち]
   - item: 待ち受けの閉じ方
-    constraint: インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる。`uvicorn.Config` の `timeout_graceful_shutdown` に非機能要件の決定値を指定し、SSE のストリーム（`GET /mcp` のストリームと、停止の待ちを過ぎた呼び出しの POST の応答）は、外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする。`timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にする
+    constraint: インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる。`uvicorn.Config` の `timeout_graceful_shutdown` に非機能要件の決定値を指定し、SSE のストリーム（`GET /mcp` のストリームと、停止の待ちを過ぎた呼び出しの POST の応答）は、外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする。通知の購読の POST の応答は SDK が sse-starlette を使用せずに送信するため、`timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る。`timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にもする
     decided_by: NFR-122-1#requirements[待ち受けを閉じた後の接続の待ち]
-    notes: 上限を指定するのは、クライアントが閉じない接続で停止が終わらなくなるのを防ぐため。処理中の呼び出しは停止の待ちで応答を送信し終えるまで待っているため、閉じた後に残るのは SSE のストリームと、停止の待ちを過ぎた呼び出しだけ
+    notes: 上限を指定するのは、クライアントが閉じない接続で停止が終わらなくなるのを防ぐため。処理中の呼び出しは停止の待ちで応答を送信し終えるまで待っているため、閉じた後に残るのは SSE のストリーム・通知の購読と、停止の待ちを過ぎた呼び出しだけ
   - item: 再起動する方法
     constraint: '`uvicorn.Server.serve` が返った後、`os.execv(sys.executable, [sys.executable, "-m", "rule_inject.server"])` で同じプロセスを置き換える'
     notes: systemd --user の unit・`uv run`・前面のどれで起動したプロセスでも、PID と親を変えずに続く。環境変数は引き継ぐため、`RULE_INJECT_PORT` と `RULE_INJECT_CONFIG` は起動時の値のまま

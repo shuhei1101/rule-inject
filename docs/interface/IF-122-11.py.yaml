@@ -536,6 +536,39 @@ flows:
       - '`unused_tag_patterns` に、位置 0 の `location` が `exclude_args`・`key` が `filter[tags]`・`pattern` が `pyhton` の行が `rev` つきで載っている'
       - '`python` のパターンは載っていない'
     test: test_normal_when_exclude_args_tag_unused
+  - name: 正常系（ツール名のパターンがどのMCPのツールにも該当しない）
+    summary: 照合されない `tools`・`read_by[].tools` のパターンを、場所と理由つきの違反として返却する
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: 違反が無いフローと同じ
+      - name: 索引
+        description: '順に、`tools: ["Bash"]`、`tools: ["mcp__*__create_*", "re:^Bash$"]`、`read_by: [{tools: ["Read"]}]`、`tools: ["*__write_docs", "re:__create_", "re:^(Bash|mcp__x)"]` を持つ 4 つのエントリ'
+        notes: 4 つ目は全てヒットしうるか、決められないパターン
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as check_indexes
+        participant IDX as 索引
+
+        C->>IF: project_dir
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: 読めた
+        IF->>IF: JSON Schema に照らす（違反なし）
+        IF->>IF: ツール名のパターンを確認する（違反）
+        IF-->>C: violations
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` の `location` が `rules[0].tools[0]`・`rules[1].tools[1]`・`rules[2].read_by[0].tools[0]` の 3 件だけ'
+      - 各違反の `reason` に、照合されない理由と、Bash のコマンドは `commands` に記載する旨が載っている
+      - '`problem_count` が 3'
+    test: test_normal_when_tool_pattern_never_matches
 lead: プロジェクトで読み込む索引ごとに、読めない理由・スキーマの違反・ルールの無いエントリ・使用されていないタグを返却するツールを定め、索引のチェックを修正するときに参照する。
 identifier: check_indexes
 idempotent: true
@@ -604,7 +637,7 @@ response:
     example: '`rules[0].paths`'
   - name: indexes[].violations[].reason
     type: str
-    description: JSON Schema に違反する理由
+    description: JSON Schema に違反する理由か、ツール名のパターンが照合されない理由
   - name: indexes[].missing_rules[].position
     type: int
     description: ルールの場所にファイルが無いエントリの位置
@@ -725,11 +758,11 @@ exceptions:
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: チェックの順
-    constraint: 索引ごとに、フックと同じ読み取り（`parse_index`）→ JSON Schema → ルールの場所の実在の順に確認する。フックが読めない索引は JSON Schema に照らさず、ルールの場所も確認しない
+    constraint: 索引ごとに、フックと同じ読み取り（`parse_index`）→ JSON Schema → ツール名のパターン → ルールの場所の実在の順に確認する。フックが読めない索引は JSON Schema に照らさず、ツール名のパターンとルールの場所も確認しない
     notes: フックが読めない索引はどのエントリも案内に使用されないため、その理由だけを返却する
   - item: 索引の JSON Schema
     constraint: 索引のキーと値の範囲を JSON Schema 2020-12 で記載した YAML を `jsonschema` で照らす。違反は全て並べる
-    notes: 'Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）。配置場所はモジュール構成が決める。`read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、`{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない。`exclude_args` は `args` と同じ Schema にする'
+    notes: 'Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）。配置場所はモジュール構成が決める。`read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、`{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない。`exclude_args` は `args` と同じ Schema にする。`commands` は `paths` と同じ、要素が 1 つ以上の空でない文字列のリストにする'
   - item: 索引の中の場所
     constraint: キーは `.`、リストの要素は `[位置]` で結ぶ（例 `rules[0].read_by[1].tools`）。最上位の違反は `$`
   - item: ルールの場所の実在
@@ -766,6 +799,9 @@ constraints:
     notes: 続けて行うと 237 秒 + 余裕になる。余裕は、内側の待ち以外の処理（索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て）の 1,000 回の実測の p99.9（4.071 秒。p50 1.247 秒・最大 4.781 秒）で、207 + 4.071 = 211.071 を秒に切り上げる（規約『資源の値の決め方』の「入れ子の待ち」）。実測は、手元の索引 3 件（エントリ 152 件）と、タグのパターンを 2 つずつ持つエントリ 152 件の索引（パターン 304 件）を 1 回ずつ順に確認し、1 回の全体の時間から辿る時間を除いた残りを測った。照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った（[実測の記録](https://github.com/shuhei1101/rule-inject/tree/4dee0c9f400d25d24bb562d381904449ac9df54d/dev/pr/90/%E5%AE%9F%E6%B8%AC)）
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
+  - item: ツール名のパターン
+    constraint: 全てのエントリの `tools` と `read_by[].tools` のうち、`mcp__` で始まる名前にヒットしえないパターンを `violations` に記載する。場所はパターンの位置（例 `rules[0].tools[0]`・`rules[0].read_by[1].tools[0]`）にする。glob は、最初のワイルドカード（`*`・`?`・`[`）より前の文字列が `mcp__` で始まらず、`mcp__` の先頭とも一致しないときにヒットしえないと判定する（ワイルドカードが無いときは `mcp__` で始まらないとき）。`re:` の正規表現は、`^` か `\A` で始まり `|` を含まないもののうち、続く固定の文字列が同じ条件に該当するときだけヒットしえないと判定する
+    notes: ヒットしうるかを決められないパターンは違反にしない。理由には、`mcp__` で始まるツール名にヒットしないため照合されないことと、Bash のコマンドは `commands` に記載することを含める。`problem_count` にはほかの違反と同じく数える
 refs:
   - to: SC-122-20
     type: references

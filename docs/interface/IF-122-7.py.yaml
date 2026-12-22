@@ -242,6 +242,35 @@ flows:
       - '1 つ目のエントリの `exclude_args` が `{"source": ["workspace-*"]}`'
       - 2 つ目のエントリの `exclude_args` が空のマップ
     test: test_normal_when_entry_has_exclude_args
+  - name: 正常系（コマンドのパターンを記載したエントリがある）
+    summary: '`commands` を記載したエントリは索引に記載したままの値を、記載しないエントリは空のリストを返却する'
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
+      - name: 索引
+        description: '`default_on: [write]` と、`commands: ["gh issue create*"]`・`on: [command]` を記載したエントリと、どちらも記載しないエントリを 1 つずつ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as list_rules
+        participant IDX as 索引
+
+        C->>IF: project_dir
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: エントリ
+        IF-->>C: entries
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 つ目のエントリの `commands` が `["gh issue create*"]`、`on` が `["command"]`
+      - 2 つ目のエントリの `commands` が空のリスト、`on` が `["write"]`
+    test: test_normal_when_entry_has_commands
 lead: プロジェクトで読み込む索引と有効なエントリを、読めない索引や無効のエントリの理由と一緒に返却するツールを定め、ルールの一覧を修正するときに参照する。
 identifier: list_rules
 idempotent: true
@@ -329,9 +358,9 @@ response:
     type: dict[str, list[str]]
     description: 照合する引数のパターン
   - name: entries[].on
-    type: list[Literal['read', 'write', 'mcp']]
+    type: list[Literal['read', 'write', 'mcp', 'command']]
     description: 止める操作の種別
-    notes: エントリが `on` を記載しないときは、索引の `default_on`（それも無ければ 3 つ全て）を埋めた値
+    notes: エントリが `on` を記載しないときは、索引の `default_on`（それも無ければ全ての種別）を埋めた値
   - name: entries[].read_by
     type: list[dict]
     description: 既読にする呼び出し（`tools`・`args`）
@@ -389,6 +418,10 @@ response:
     type: dict[str, list[str]]
     description: 除外する引数のパターン（索引に記載したまま）
     notes: エントリが `exclude_args` を記載しないときは空のマップ
+  - name: entries[].commands
+    type: list[str]
+    description: 照合するコマンドのパターン（索引に記載したまま）
+    notes: エントリが `commands` を記載しないときは空のリスト
 response_example: |-
   ```json
   {
@@ -407,6 +440,7 @@ response_example: |-
         "tools": [],
         "args": {},
         "exclude_args": {},
+        "commands": [],
         "on": ["write"],
         "read_by": []
       }

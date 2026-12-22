@@ -231,6 +231,67 @@ flows:
       - 1 回目の `matched` が空
       - 2 回目の `matched` にエントリのルールの場所が載り、`blocking` が `true`
     test: test_normal_when_tool_args_excluded
+  - name: 正常系（Bashのコマンドで検索する）
+    summary: コマンドに該当するルールを、止めるかとともに返却する
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: ファイルのパスで検索するフローと同じ
+      - name: 索引
+        description: '`commands: ["gh issue create*"]` を持つ、`on: [command]` のエントリと `on: [write]` のエントリ（ルールは別々）と、`paths: ["**/*.py"]`・`on: [read]` のエントリ'
+      - name: 引数
+        description: '`tool_name: Bash` と `arguments: {command: "cat app.py && gh issue create --title a"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as search_rules
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        C->>IF: project_dir・Bash・command
+        IF->>CF: 読む
+        CF-->>IF: 索引の場所
+        IF->>IDX: 読む
+        IDX-->>IF: エントリ
+        IF->>IF: 読むパスを read、コマンドを command で照合する
+        IF-->>C: matched 3 件
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`matched` に 3 つのルールの場所が載り、`blocking` は `on: [command]` と `on: [read]` のエントリのルールが `true`、`on: [write]` のエントリのルールが `false`'
+      - '`operation` が `command`'
+      - 同じ設定ファイル・同じコマンドでルール案内のフックを起動した結果と、止めるルールが一致する
+    test: test_normal_when_searched_by_command
+  - name: 異常系（Bashのコマンドが無い・ToolError）
+    summary: '`tool_name: Bash` で `command` を指定しない呼び出しをエラーにする'
+    setup:
+      - name: Mock
+        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+      - name: 設定ファイル
+        description: ファイルのパスで検索するフローと同じ
+      - name: 引数
+        description: '`tool_name: Bash` だけを指定する（`arguments` なし）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as search_rules
+
+        C->>IF: project_dir・Bash（command なし）
+        IF-->>C: isError: true（指定方法）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が `isError: true` で、`arguments.command` にコマンドを指定する旨が載っている'
+    test: test_error_when_command_missing
 lead: ファイルのパスと操作の種別かツールの呼び出しにヒットするルールと、操作を止めるかを返却するツールを定め、ルールの検索を修正するときに参照する。
 identifier: search_rules
 idempotent: true
@@ -257,21 +318,21 @@ request:
     default: なし（`path` を指定するときは必須）
     location: argument
     description: パスへの操作の種別
-    notes: '`read` は Read・Grep・Bash の読み取り、`write` は Edit・Write・NotebookEdit に該当する。ツールの呼び出しのときは `mcp` として照合する'
+    notes: '`read` は Read・Grep・Bash の読み取り、`write` は Edit・Write・NotebookEdit に該当する。ツールの呼び出しのときは、MCP のツールを `mcp`、`Bash` をルール案内と同じ `read`（読むパス）と `command`（コマンド）で照合する'
   - name: tool_name
     type: str
     required: false
     default: なし（パスで検索する）
     location: argument
-    description: MCP のツールの完全名
-    constraints: '`mcp__` で始まる。`path` とどちらか 1 つだけ'
+    description: MCP のツールの完全名か `Bash`
+    constraints: '`mcp__` で始まる名前か `Bash`。`path` とどちらか 1 つだけ'
   - name: arguments
     type: dict[str, Any]
     required: false
     default: なし（引数を持たない呼び出しとして照合する）
     location: argument
-    description: MCP のツールの引数
-    notes: '`tool_name` を指定するときだけ使用する。エントリの `args`・`exclude_args` と照合する'
+    description: ツールの引数
+    notes: '`tool_name` を指定するときだけ使用する。MCP のツールはエントリの `args`・`exclude_args` と照合する。`Bash` は `command`（文字列）が必須で、コマンドを実行せずに照合だけをする。コマンドの相対パスは `project_dir` から解く'
   - name: format
     type: Literal['markdown', 'json']
     required: false
@@ -307,8 +368,8 @@ response:
     type: str | None
     description: サーバーが読んだ設定ファイルの場所
   - name: operation
-    type: Literal['read', 'write', 'mcp']
-    description: 照合に使用した操作の種別
+    type: Literal['read', 'write', 'mcp', 'command']
+    description: 照合に使用した操作の種別。`Bash` のときは `command`
   - name: matched[].rule
     type: str
     description: 該当したルールの場所（解いた後）
@@ -316,7 +377,7 @@ response:
   - name: matched[].blocking
     type: bool
     description: 未読のときに操作を止めるか
-    notes: 該当したエントリのどれか 1 つでも `operation` が `on` に入っていれば `true`
+    notes: 該当したエントリのどれか 1 つでも `operation` が `on` に入っていれば `true`。`Bash` のときは、読むパスでヒットしたエントリは `read`、コマンドでヒットしたエントリは `command` で判定する
   - name: matched[].entries[].index
     type: str
     description: 該当したエントリを持つ索引の場所
@@ -351,7 +412,7 @@ exceptions:
     condition: 照合できた
     notes: 該当するルールが無いときは `matched` を空で返却する
   - name: ToolError（引数の組み合わせが誤り）
-    condition: '`path` と `tool_name` の両方を指定した、どちらも指定しない、`path` を指定して `operation` を指定しない、`project_dir` か `path` が絶対パスでない'
+    condition: '`path` と `tool_name` の両方を指定した、どちらも指定しない、`path` を指定して `operation` を指定しない、`project_dir` か `path` が絶対パスでない、`tool_name` が `Bash` で `arguments.command` が無いか文字列でない'
     notes: 'ツールの結果を `isError: true` にし、指定方法を返却する'
   - name: ToolError（設定ファイルが読めない）
     condition: インターフェース定義「ルールの一覧」と同じ
@@ -360,7 +421,7 @@ error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 照合
     constraint: フックの `PreToolUse`（インターフェース定義「ルール案内」）と同じ索引・同じコードで当て、既読の記録と破棄の記録を確認せずに未読とみなした結果を返却する（繰り返し捨てられたルールも、止めるルールとして返却する）
-    notes: '`enabled: false` のエントリは照合に使用しない。パターンの正規表現・引数の照合（`exclude_args` の除外を含む）の規則も「ルール案内」と同じ'
+    notes: '`enabled: false` のエントリは照合に使用しない。パターンの正規表現・引数の照合（`exclude_args` の除外を含む）・コマンドの照合・ルールのファイルを読む操作の規則も「ルール案内」と同じ'
   - item: 読む索引
     constraint: インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ
   - item: 認可

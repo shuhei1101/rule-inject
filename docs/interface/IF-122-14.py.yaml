@@ -1849,6 +1849,288 @@ flows:
       - '`permissionDecisionReason` にルールの場所が載っている'
       - 終了コードが `0`
     test: test_normal_when_discard_record_large
+  - name: 正常系（コマンドに該当する）
+    summary: つないだコマンドの 1 つが `commands` の glob に該当すれば止める
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`commands: ["gh issue create*"]`・`on: [command]` のエントリを 1 つ持つ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: Bash`、`tool_input.command` は `cd sub && gh issue create --body-file /tmp/a.md`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>H: 区切ったコマンドごとに commands と照合する
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` にルールの場所が載っている'
+    test: test_normal_when_command_matched
+  - name: 正常系（コマンドに該当して止めずに案内する）
+    summary: '`on` に `command` が無いエントリは、コマンドを止めずに案内する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`default_on: [write]` と、`commands: ["gh issue create*"]` を持ち `on` を記載しないエントリを 1 つ持つ'
+      - name: 既読の記録・案内済みの記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: Bash`、`tool_input.command` は `gh issue create --title a`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant GD as 案内済みの記録
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>H: 区切ったコマンドごとに commands と照合する
+        H->>GD: ルールの場所を追加する
+        H-->>CC: additionalContext: 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が無く、`additionalContext` にルールの場所が載っている'
+      - 案内済みの記録にルールの場所が載っている
+    test: test_normal_when_command_not_blocked
+  - name: 正常系（既読のためコマンドを止めない）
+    summary: 該当するルールが既読なら、止めるエントリに該当するコマンドでも何も出さない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: コマンドに該当するフローと同じ
+      - name: 既読の記録
+        description: ルールの場所と今の本文のハッシュがある
+      - name: 入力
+        description: コマンドに該当するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>ST: 既読を読む（既読）
+        H-->>CC: 出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+    test: test_normal_when_command_already_read
+  - name: 正常系（前置きのあるコマンドに該当する）
+    summary: 環境変数の代入とシェルの予約語を除いてから照合する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: コマンドに該当するフローと同じ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_input.command` を `GH_TOKEN=x gh issue create`・`if true; then gh issue create; fi` の 2 通りで 1 回ずつ呼ぶ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・前置きのあるコマンド）
+        H->>IDX: 読む
+        H->>H: 前置きを除いて commands と照合する
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらの呼び出しも `permissionDecision` が `deny`
+    test: test_normal_when_command_prefixed
+  - name: 正常系（コマンドに該当しない）
+    summary: 引用符やヒアドキュメントの中の文字列と、除かない前置きの後ろのコマンドには、先頭に固定したパターンがヒットしない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: コマンドに該当するフローと同じ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: "`tool_input.command` を次の 5 通りで 1 回ずつ呼ぶ。`gh issue list`、`git commit -m \"gh issue create を止める\"`、本文の行が `gh issue create` の `cat <<'EOF' > a.md`、本文の行が `gh issue create` の `git commit -m \"$(cat <<'EOF' … EOF)\"`、`env A=1 gh issue create`"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>H: 区切ったコマンドごとに commands と照合する（該当なし）
+        H-->>CC: 出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - どの呼び出しも標準出力が空
+    test: test_normal_when_command_unmatched
+  - name: 正常系（正規表現のコマンドに該当する）
+    summary: '`re:` で始まる `commands` のパターンを、区切ったコマンドに部分一致で照合する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`commands: ["re:^gh (issue|pr) create"]`・`on: [command]` のエントリを 1 つ持つ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_input.command` は `git push && gh pr create --fill`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>H: 区切ったコマンドごとに正規表現で照合する
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+    test: test_normal_when_command_regex
+  - name: 正常系（区切れないコマンドに該当する）
+    summary: 引用符が閉じていないコマンドは、入力の全体に照合する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: コマンドに該当するフローと同じ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_input.command` は `gh issue create --title "a`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・区切れないコマンド）
+        H->>IDX: 読む
+        H->>H: 入力の全体を commands と照合する
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+    test: test_normal_when_command_unsplittable
+  - name: 正常系（コマンドと読むパスの両方に該当する）
+    summary: 読むパスで該当したエントリと、コマンドで該当したエントリを、ルールごとに 1 件へまとめる
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '同じルールを指す、`paths: ["**/*.py"]`・`on: [write]` のエントリと、`commands: ["gh issue create*"]`・`on: [command]` のエントリを 1 つずつ持つ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_input.command` は `cat app.py && gh issue create`'
+        notes: 実在する `app.py` を `cwd` に配置する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>H: 読むパスを read、コマンドを command で照合し、ルールごとにまとめる
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` のルールの場所の行が 1 行だけ'
+    test: test_normal_when_command_and_path_matched
+  - name: 正常系（ルールのファイルを読むコマンドに該当する）
+    summary: ルールのファイルだけを読むコマンドは止めず、ほかのコマンドを含むときは止める
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 'ルール A を指すエントリ（`paths` は入力にヒットしない）と、ルール B を指す `commands: ["cat *", "gh issue create*"]`・`on: [command]` のエントリを 1 つずつ持つ'
+      - name: 既読の記録・案内済みの記録
+        description: 空
+      - name: 入力
+        description: '`tool_input.command` を `cat {ルール A}`、`cat {ルール A} && gh issue create` の順に 1 回ずつ呼ぶ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（ルール A だけを読む）
+        H->>IDX: 読む
+        H-->>CC: additionalContext: ルール B の案内<br>終了コード 0
+        CC->>H: 標準入力（ルール A を読んでから起票する）
+        H->>IDX: 読む
+        H-->>CC: permissionDecision: deny + ルール B の案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目は `permissionDecision` が無く、`additionalContext` にルール B の場所が載っている
+      - 2 回目は `permissionDecision` が `deny` で、案内にルール B の場所が載っている
+    test: test_normal_when_command_reads_rule
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録と破棄の記録は読むだけ）
@@ -1869,7 +2151,7 @@ request:
     required: true
     description: 呼ばれるツールの名前
     constraints: '`Read` / `Grep` / `Edit` / `Write` / `NotebookEdit` / `Bash` / `mcp__` で始まる完全名'
-    notes: 操作の種別へ読み替える（`Read`・`Grep`・`Bash` の読み取り → `read`、`Edit`・`Write`・`NotebookEdit` → `write`、`mcp__*` → `mcp`）
+    notes: 操作の種別へ読み替える（`Read`・`Grep`・`Bash` の読み取り → `read`、`Edit`・`Write`・`NotebookEdit` → `write`、`mcp__*` → `mcp`）。`Bash` は、`commands` を持つエントリとの照合では `command` として扱う
   - name: '`tool_input.file_path`'
     type: str
     required: false
@@ -1885,9 +2167,9 @@ request:
   - name: '`tool_input.command`'
     type: str
     required: false
-    default: なし（パスでは照合しない）
+    default: なし（パスでもコマンドでも照合しない）
     description: Bash で実行しようとしているコマンド
-    notes: 読むコマンド（制約の「読むコマンド」）の引数から、読む対象のパスを取り出す
+    notes: 読むコマンド（制約の「読むコマンド」）の引数から、読む対象のパスを取り出す。コマンドの文字列は、制約「コマンドの照合」のとおりエントリの `commands` と照合する
   - name: '`tool_input.path`'
     type: str
     required: false
@@ -1993,7 +2275,7 @@ constraints:
     constraint: '`tools` に該当したエントリのうち `args` を持つものは、記載した全てのキーの値がどれかのパターンに該当するときだけ該当とする。キーが引数に無いとき・値がオブジェクトのときは該当としない。値が配列のとき、およびドット区切りのキーの途中が配列のときは要素ごとにたどり、どれか 1 つが該当すれば該当とする。文字列以外のスカラーは JSON の表記（`true`・`null`・`1.5`）で文字列にして照合する。`exclude_args` を持つエントリは、記載したキーのどれか 1 つで、たどった値の全てが除外のパターンのどれかに該当するときは該当としない。値が配列のとき（ドット区切りのキーの途中の配列と、条件の木の `values` を含む）は要素ごとにたどり、全ての要素を値にする。たどる途中（配列の要素を含む）にキーの無い値やオブジェクトでない値があるとき・たどり着いた値にオブジェクトか配列の中の配列があるとき・たどった値が 0 件のときは、そのキーで除外しない（`args` のように捨てて残りの値で判定しない）'
     notes: '`args`・`exclude_args` は MCP のツールの呼び出しにだけ照合する。`exclude_args` の配列を全ての要素で判定するのは、除外の対象ではない値を一緒に指す呼び出しで、その値に当てはまるルールを案内から落とさないため（[配列の値の照合の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928336501)）。たどれない値を捨てずに除外しない側にするのも同じ理由（[捨てた要素の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928698873)）'
   - item: パターンの正規表現
-    constraint: '`paths`・`exclude`・`tools`・`args`・`exclude_args` のパターンのうち `re:` で始まるものは、残りを正規表現として部分一致（`re.search`）で照合する。それ以外は glob のまま照合する。正規表現は索引を読むときにコンパイルし、コンパイルできないパターンを持つエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・パターン・理由を記載し、ログへ `read_index` を書き込む'
+    constraint: '`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands` のパターンのうち `re:` で始まるものは、残りを正規表現として部分一致（`re.search`）で照合する。それ以外は glob のまま照合する。正規表現は索引を読むときにコンパイルし、コンパイルできないパターンを持つエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・パターン・理由を記載し、ログへ `read_index` を書き込む'
     decided_by: NFR-122-1#requirements[フックの実行時間]
     notes: 読み飛ばしは、そのエントリだけに及ぶ
   - item: URL のルール
@@ -2016,9 +2298,9 @@ constraints:
     notes: 文面はユーザーの確認で決めた（[参照するツールの案内の確認ログ](https://github.com/shuhei1101/rule-inject/blob/5d7df8abcf051d8a0367ab1b9dc34b7cf33730a0/dev/pr/102/%E7%A2%BA%E8%AA%8D%E3%83%AD%E3%82%B0.md)）
   - item: 参照するツールの書式
     constraint: '`read_tool` はオブジェクトで、`tool` に `mcp__` で始まる文字列を持ち、`args`・`optional_args` を持つときは JSON のオブジェクトを表す文字列にする（標準ライブラリの `json` で読む）。許す値の外の値のエントリを持つ索引は、`enabled` が真偽値でないときと同じく読めない索引として扱う'
-    notes: '`read_tool` は案内と既読にだけ使用し、操作を止めるかの照合（`paths`・`tools`・`args`）には使用しない'
+    notes: '`read_tool` は案内と既読にだけ使用し、操作を止めるかの照合（`paths`・`tools`・`args`・`commands`）には使用しない'
   - item: ルールのファイルを読む操作
-    constraint: 操作の種別が `read` で、読む対象のパス（シンボリックリンクを解いた後）が全て、読み込んだ索引の有効なエントリのどれかの `rule` の場所（解いた後）と同じときは、操作を止めない。読む対象と同じ場所のルールは案内に記載せず、ほかに該当した未読のルールは止めない案内（`additionalContext`）に記載する。読む対象にルールの場所でないパスが 1 つでもあるときは、読む対象と同じ場所のルールだけを除いて今までどおり照合する
+    constraint: 操作の種別が `read` で、読む対象のパス（シンボリックリンクを解いた後）が全て、読み込んだ索引の有効なエントリのどれかの `rule` の場所（解いた後）と同じときは、操作を止めない。読む対象と同じ場所のルールは案内に記載せず、ほかに該当した未読のルールは止めない案内（`additionalContext`）に記載する。読む対象にルールの場所でないパスが 1 つでもあるときは、読む対象と同じ場所のルールだけを除いて今までどおり照合する。`commands` にヒットしたルールも、区切ったコマンドが読むコマンドと `cd` だけで、読む対象が全てルールの場所のときは、同じ扱いにする（ほかのコマンドを含むときは、`commands` にヒットしたルールで止める）
     notes: 読んだ後に既読の記録がそのルールを既読にする。2 つのルールが互いのファイルに該当しても、どちらも読める
   - item: 文面の原本
     constraint: '`permissionDecisionReason`・`additionalContext` の文面（補足「案内文の構成」の行・失敗の通知・想定外の例外の通知）の本文は、プラグインのルートの `content/prompts/hook/rule-inject/` の `kind: hook` のプロンプトファイルに記載し、フックが標準ライブラリだけで読み込んで `lang` の本文を描画する。描画した文面は、止めない案内の 1 行目の表示の回数の文と、`ツール:` の行があるときの 2 行目の配列の引数と既読にならない場合の文を除いて、プロンプトファイルへ移す前と同じ'
@@ -2026,6 +2308,9 @@ constraints:
   - item: 止めない案内への切り替え
     constraint: 操作の種別が `on` に該当する未読のルールのうち、破棄の記録（`{state_dir}/{session_id}.discarded.txt`）に、場所と今のルールのファイルの中身の SHA-256 が同じ行が 2 行以上あるものは止めないルールとして扱う。ほかに止めるルールが無ければ、止めない案内に記載する。破棄の記録は、操作の種別が `on` に該当する未読のルールがあるときだけ読む
     notes: 書式は ER 図「既読の記録」の破棄の記録。圧縮の後に再び参照したルールが、圧縮のたびに操作を止め続けないようにする。本文が変わったルールは行が一致しないため止める
+  - item: コマンドの照合
+    constraint: '`tool_name` が `Bash` のとき、`tool_input.command` を、引用符の外の `&&`・`||`・`;`・`|`・`&`・`(`・`)`・`<`・`>` と改行で区切り、ヒアドキュメントの本文（引用符の外で始まるもの）を除く。区切ったコマンドごとに、引用符を除いた単語を半角空白 1 つで結んだ文字列を作り、エントリの `commands` のどれかのパターンが、どれか 1 つの文字列にヒットすれば該当とする。先頭に並ぶ環境変数の代入（`{名前}={値}`）と、シェルの予約語（`if`・`then`・`elif`・`else`・`while`・`until`・`do`・`!`・`time`・`{`）は除いてから結ぶ。glob は文字列の全体に適用し、`*` は `/` と改行を含む全ての文字にヒットする。引用符が閉じていないなどで区切れないコマンドは、入力の文字列の全体を 1 つの文字列として照合する。操作の種別は `command` で、エントリの `on` に `command` があれば止める'
+    notes: 除かない前置き（`env`・`timeout`・`sudo`・`xargs`・`bash -c "…"`）の後ろのコマンドと、二重引用符の中のコマンド置換は、先頭に固定したパターン（例 `gh issue create*`）にはヒットしない。先頭に固定しないパターン（例 `*gh issue create*`）は、引用符の中の文字列（コミットメッセージと、その中の `$(cat <<'EOF' … EOF)` の本文を含む）にもヒットする。止めるエントリには、先頭に固定したパターンを使用する
 identifier: rule_guide
 test_file: tests/integration/plugin/test_rule_guide.py
 notes:

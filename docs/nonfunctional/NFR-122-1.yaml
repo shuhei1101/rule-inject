@@ -273,6 +273,8 @@ requirements:
     unit: 秒
     rationale: '`restart_server`・`update_server` が、待ち受けを閉じる前に処理中のツールの呼び出しの終わりを待つ上限。
 
+      応答が終わらない通知の購読（`subscriptions/listen` の POST）は待たない。
+
       規約『資源の値の決め方』の「入れ子の待ち」で、待つ相手のうち最も長い `check_indexes` の内側の待ちの合計に余裕を加算する。
 
       内側の待ち以外の処理の実測が無いため、余裕は規約の既定の 50% を仮の値とし、測定は今後の作業とする（内訳）'
@@ -295,18 +297,18 @@ requirements:
     name: 待ち受けを閉じた後の接続の待ち
     english_name: graceful_shutdown_timeout
     category: 可用性
-    external_constraint: uvicorn は `timeout_graceful_shutdown` が無い（既定 `None`）と、待ち受けを閉じた後に全ての接続が閉じるまで待つ。Streamable HTTP のクライアントは `GET /mcp` の SSE のストリームを開いたままにする
+    external_constraint: uvicorn は `timeout_graceful_shutdown` が無い（既定 `None`）と、待ち受けを閉じた後に全ての接続が閉じるまで待つ。Streamable HTTP のクライアントは `GET /mcp` の SSE のストリームか、通知の購読（`subscriptions/listen`）の POST の応答を開いたままにする
     source_kind: 実行基盤の制限
     source: https://www.uvicorn.org/settings/#timeouts
     value: '3'
     unit: 秒
     rationale: |-
       再起動・更新・Ctrl+C・SIGTERM で待ち受けを閉じた後、残った接続を切るまでの上限（`uvicorn.Config` の `timeout_graceful_shutdown`）。
-      再起動・更新では処理中のツールの呼び出しを非機能要件「再起動の停止の待ち」で待ち終えているため、残るのは終わらない SSE のストリームと、送信し終えていない応答だけになる。
+      再起動・更新では処理中のツールの呼び出しを非機能要件「再起動の停止の待ち」で待ち終えているため、残るのは終わらない SSE のストリーム・通知の購読と、送信し終えていない応答だけになる。
       自分の処理の完了を待つだけの待ちで、役目はハングの検知だけのため、規約『資源の値の決め方』のとおり実測の 10 倍にする。
       ループバックで応答を送信し終える時間の実測が無いため、3 秒を仮の値とし、測定は今後の作業とする
-    measurement: 再起動の応答を返却した直後に待ち受けを閉じ、接続が全て閉じるか切られるまでの時間を、SSE のストリームを開いたクライアントがある状態と無い状態で 1,000 回測る
-    overflow: 上限を超えた接続は uvicorn が切り、停止を続ける。SSE のストリームを持つクライアントは再接続する
+    measurement: 再起動の応答を返却した直後に待ち受けを閉じ、接続が全て閉じるか切られるまでの時間を、SSE のストリームか通知の購読を開いたクライアントがある状態と無い状態で 1,000 回測る
+    overflow: 上限を超えた接続は uvicorn が切り、停止を続ける。SSE のストリームか通知の購読を持つクライアントは再接続する
   - id: NFR-16
     name: 更新のコマンドの打ち切り
     english_name: update_command_timeout
