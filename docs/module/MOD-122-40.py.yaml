@@ -1,6 +1,6 @@
 id: MOD-122-40
 visibility: internal
-title: "MCP サーバー / サーバー / control.py"
+title: "control.py"
 test_files:
   - tests/unit/rule_inject/server/test_control.py
 constants:
@@ -19,6 +19,16 @@ constants:
     container: server/control.py
     summary: 停止の待ちで処理中の呼び出しの数を見直す間隔（秒）。uvicorn が接続の終わりを確認する間隔と同じ
     value: '`0.1`'
+  - name: SUBSCRIPTION_METHOD
+    title: 通知の購読のメソッド名
+    container: server/control.py
+    summary: 停止の待ちで数えない、応答が終わらない POST の要求のメソッド名
+    value: '`"subscriptions/listen"`'
+  - name: UNKNOWN_METHOD
+    title: メソッド名の無い要求の表示
+    container: server/control.py
+    summary: '`Mcp-Method` ヘッダーの無い要求を数え、ログに書き込むときの名前'
+    value: '`"unknown"`'
 classes:
   - name: RestartInProgressError
     title: 再起動の途中の誤り
@@ -72,9 +82,9 @@ classes:
         access: 内部 (_)
         description: 停止を進めるタスク（参照を持って捨てられないようにする）
       - name: _requests
-        type: int
+        type: collections.Counter[str]
         access: 内部 (_)
-        description: '`track` を通った、応答を送信し終えていない POST の要求の数'
+        description: '`track` を通った、応答を送信し終えていない POST の要求の、メソッド名ごとの数（通知の購読は含まない）'
     methods:
       - name: attach
         title: 待ち受けのサーバーの受け取り
@@ -247,8 +257,8 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `async with asyncio.timeout(STOP_DRAIN_TIMEOUT)` の中で、`_in_flight` と `_requests` がどちらも 0 になるまで `DRAIN_POLL_INTERVAL` ごとに見直す。上限を過ぎたら待つのをやめる（`TimeoutError` を捕まえ、残った呼び出しと要求の数をログに書き込む）
-          2. `_server.should_exit = True` を設定する。`uvicorn.Server.serve` は待ち受けを閉じて返る。SSE のストリームは sse-starlette が `should_exit` に気づいてキャンセルし、SSE でない残りの接続は `GRACEFUL_SHUTDOWN_TIMEOUT` で切る
+          1. `async with asyncio.timeout(STOP_DRAIN_TIMEOUT)` の中で、`_in_flight` と `_requests.total()` がどちらも 0 になるまで `DRAIN_POLL_INTERVAL` ごとに見直す。上限を過ぎたら待つのをやめる（`TimeoutError` を捕まえ、残った呼び出しの数と、残った要求のメソッド名ごとの件数をログの警告に書き込む。件数が 0 のメソッド名は書き込まない）
+          2. `_server.should_exit = True` を設定する。`uvicorn.Server.serve` は待ち受けを閉じて返る。`GET /mcp` の SSE のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答は sse-starlette が `should_exit` に気づいてキャンセルし、残りの接続（通知の購読など、`2026-07-28` の POST の応答を含む）は `GRACEFUL_SHUTDOWN_TIMEOUT` で切る
         unit_tests:
           - name: test_drain_and_stop
             case: 正常
@@ -268,6 +278,18 @@ classes:
             condition: '`track` で包んだ「0.3 秒待ってから応答を送信する」 ASGI のアプリを POST で呼んでいる間に `begin_restart`（ツールの呼び出しは処理中でない）'
             mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
             expected: 応答を送信する前は `should_exit` が偽、アプリが戻った後に真
+          - name: test_drain_and_stop_when_subscription_open
+            case: 正常
+            summary: 通知の購読が開いたままでも待たずに止める
+            condition: '`track` で包んだ終わらないアプリを購読の `scope` で呼んでいる間に `begin_restart`'
+            mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
+            expected: 1 秒以内に `should_exit` が真で、上限を過ぎた警告が無い
+          - name: test_drain_and_stop_when_timeout_logged
+            case: 正常
+            summary: 上限を過ぎた警告に、残った要求のメソッド名ごとの件数を記載する
+            condition: '`STOP_DRAIN_TIMEOUT` を 0.2 に差し替え、`tools/call` とヘッダーの無い終わらない要求を 1 件ずつ処理中にしたまま `begin_restart`'
+            mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
+            expected: 警告に `tools/call` と `UNKNOWN_METHOD` の件数が 1 ずつ載っている
       - name: track
         title: 要求の見張り
         summary: ASGI のアプリを包み、POST の要求を受けてから、包んだアプリが戻る（応答を送信し終えるか、接続が切れる）までを処理中の要求として数える
@@ -284,16 +306,16 @@ classes:
           type: starlette.types.ASGIApp
           description: 同じ要求をそのまま引き渡す ASGI のアプリ
         process: |-
-          1. `scope["type"]` が `http` で `scope["method"]` が `POST` のときだけ、`_lock` の中で `_requests` を 1 増やす。GET（SSE のストリーム）・DELETE・`lifespan` は数えずにそのまま引き渡す
+          1. `scope["type"]` が `http` で `scope["method"]` が `POST` の要求のうち、`_request_method(scope)` が `SUBSCRIPTION_METHOD` でないものだけ、`_lock` の中で `_requests` のそのメソッド名の数を 1 増やす。GET（SSE のストリーム）・DELETE・`lifespan` と通知の購読は数えずにそのまま引き渡す
           2. 包んだアプリを await する。SSE の応答は、応答を送信し終えるか接続が切れた後に戻る
-          3. 例外の有無によらず、数えた要求は `_lock` の中で `_requests` を 1 減らす
+          3. 例外の有無によらず、数えた要求は `_lock` の中で同じメソッド名の数を 1 減らす
         unit_tests:
           - name: test_track
             case: 正常
             summary: POST の要求の応答を送信し終えるまでだけ数える
             condition: 応答を送信する前に待つ ASGI のアプリを `track` で包み、POST の `scope` で呼ぶ
             mock: なし（`scope`・`receive`・`send` はテストの関数）
-            expected: アプリの中で処理中の要求が 1、戻った後に 0。`send` に引き渡した応答がそのまま届く
+            expected: アプリの中で処理中の要求の合計が 1、戻った後に 0。`send` に引き渡した応答がそのまま届く
           - name: test_track_when_get
             case: 正常
             summary: GET の要求は数えない
@@ -307,8 +329,50 @@ classes:
             mock: なし
             expected: '`RuntimeError` がそのまま送出され、処理中の要求が 0'
             exception: 包んだアプリが例外を送出した
+          - name: test_track_when_subscription
+            case: 正常
+            summary: 通知の購読の POST は数えない
+            condition: '`Mcp-Method: subscriptions/listen` を持つ POST の `scope` で包んだアプリを呼ぶ'
+            mock: なし
+            expected: アプリの中で処理中の要求の合計が 0
+          - name: test_track_when_method_header
+            case: 正常
+            summary: ほかのメソッド名の POST は、メソッド名ごとに数える
+            condition: '`Mcp-Method: tools/call` を持つ POST の `scope` で包んだアプリを呼ぶ'
+            mock: なし
+            expected: アプリの中で `tools/call` の数が 1、戻った後に合計が 0
 notes:
   停止の 2 工程: |-
-    処理中のツールの呼び出しと POST の要求の応答は `_drain_and_stop` が `STOP_DRAIN_TIMEOUT` まで待ち、待ち受けを閉じた後に残る接続（`GET /mcp` の SSE のストリーム）は sse-starlette がキャンセルし、SSE でない接続は uvicorn が `GRACEFUL_SHUTDOWN_TIMEOUT` で切る。
-    `should_exit` を設定すると sse-starlette が送信中の POST の応答もキャンセルするため、ツールの関数が戻っただけでは止めず、`track` で要求の応答を送信し終えるまでを数える。
+    処理中のツールの呼び出しと POST の要求の応答は `_drain_and_stop` が `STOP_DRAIN_TIMEOUT` まで待つ。
+    通知の購読（`subscriptions/listen` の POST）は、クライアントが閉じるまで応答が終わらないため数えない。
+
+    | 待ち受けを閉じた後に残る接続 | 切るもの |
+    | --- | --- |
+    | `GET /mcp` の SSE のストリーム・従来のバージョンの POST の応答 | sse-starlette が `should_exit` に気づいてキャンセルする |
+    | `2026-07-28` の POST の応答（通知の購読を含む）・SSE でない接続 | uvicorn が `GRACEFUL_SHUTDOWN_TIMEOUT` で切る |
+
+    `should_exit` を設定すると送信中の応答も切れるため、ツールの関数が戻っただけでは止めず、`track` で要求の応答を送信し終えるまでを数える。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_request_method` | ヘッダー・method・mcp-method・scope | `mcp.shared.inbound.MCP_METHOD_HEADER`（ヘッダーの名前） | 別に新規作成する（ASGI の `scope` からヘッダーを取り出す既存の関数が無い。名前は `MCP_METHOD_HEADER` を使用する） |
+    | `SUBSCRIPTION_METHOD` | subscriptions・listen・購読 | `mcp` のコードの文字列のリテラル | 別に新規作成する（`mcp` が公開の定数を持たない） |
 lead: 処理中の呼び出しの数と再起動の状態、停止の進め方を定め、サーバーの再起動や停止を修正するときに参照する。
+functions:
+  - name: _request_method
+    title: 要求のメソッド名
+    container: server/control.py
+    usecase: MCPサーバーを再起動する
+    summary: HTTP の要求の `Mcp-Method` ヘッダーの値を返却する
+    kind: 関数
+    scope: internal
+    args:
+      - name: scope
+        type: starlette.types.Scope
+        required: true
+        passing: positional
+        description: ASGI の HTTP の `scope`
+    returns:
+      type: str
+      description: メソッド名。ヘッダーが無い（ハンドシェイクで接続する従来のバージョン）ときは `UNKNOWN_METHOD`
+    process: 1. `starlette.datastructures.Headers(scope=scope)` から `mcp.shared.inbound.MCP_METHOD_HEADER` の値を返却する。無ければ `UNKNOWN_METHOD`

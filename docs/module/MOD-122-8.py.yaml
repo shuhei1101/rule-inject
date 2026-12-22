@@ -1,6 +1,6 @@
 id: MOD-122-8
 visibility: internal
-title: "MCP サーバー / 索引のチェック / service.py"
+title: "service.py"
 test_files:
   - tests/unit/rule_inject/features/index/check/test_service.py
 constants:
@@ -19,6 +19,21 @@ constants:
     container: features/index/check/service.py
     summary: '`check_entry` が組み立てた索引の、そのエントリの場所の先頭'
     value: '`"rules[0]"`'
+  - name: UNMATCHABLE_TOOL_REASON
+    title: 照合されないツール名の理由
+    container: features/index/check/service.py
+    summary: ツール名のパターンの違反の理由の文言（`{pattern}` にパターンを入れる）
+    value: '`"{pattern} は mcp__ で始まるツール名にヒットしないため、どの呼び出しにも照合されない。Bash のコマンドは commands に記載する"`'
+  - name: GLOB_WILDCARDS
+    title: glob のワイルドカード
+    container: features/index/check/service.py
+    summary: '`fnmatch` のワイルドカードの始まりの文字'
+    value: '`"*?["`'
+  - name: ANCHORED_LITERAL_PATTERN
+    title: 先頭に固定した文字列
+    container: features/index/check/service.py
+    summary: 先頭に固定した正規表現から、特殊文字か量指定子の付く文字の手前までの固定の文字列を取り出す正規表現
+    value: '`re.compile(r"(?:\^|\\A)((?:[^\\.^$*+?{}\[\]|()](?![*+?{]))*)")`'
 functions:
   - name: load_validator
     title: JSON Schema の読み込み
@@ -86,7 +101,7 @@ functions:
     title: 索引の内容のチェック
     container: features/index/check/service.py
     usecase: 索引をチェックする
-    summary: 索引の内容を、フックと同じ読み取り→ JSON Schema → ルールの場所の実在の順に確認する
+    summary: 索引の内容を、フックと同じ読み取り→ JSON Schema → ツール名のパターン → ルールの場所の実在の順に確認する
     kind: 関数
     scope: public
     args:
@@ -112,12 +127,13 @@ functions:
         description: '`load_validator` の戻り値'
     returns:
       type: IndexCheck
-      description: 問題の一覧。並びは `violation`（`jsonschema` の場所の順）→ `missing_rule` → `skipped_entry`（どちらも位置の順）
+      description: 問題の一覧。並びは `violation`（`jsonschema` の場所の順、続けてツール名のパターンの場所の順）→ `missing_rule` → `skipped_entry`（どちらも位置の順）
     process: |-
-      1. `read_index_text(index_path, text, env)` で読み込む。`IndexReadError` は `hook_error`（場所 `ROOT_LOCATION`、理由はその reason）だけを持つ結果を返却し、JSON Schema に照らさずルールの場所も確認しない
+      1. `read_index_text(index_path, text, env)` で読み込む。`IndexReadError` は `hook_error`（場所 `ROOT_LOCATION`、理由はその reason）だけを持つ結果を返却し、JSON Schema に照らさず、ツール名のパターンとルールの場所も確認しない
       2. `load_yaml`（`YamlFormat(typ="safe")`）で読み込んだ値を `validator.iter_errors` に引き渡し、違反ごとに `violation` を作る。場所は `absolute_path` を `.` と `[位置]` で結び（空なら `ROOT_LOCATION`）、理由は `message`。`absolute_path` が `rules` と位置で始まるときは、その位置と、手順 1 の同じ位置のエントリの `rev` を持たせる
-      3. 状態が `effective` のエントリのうち、解いたルールの場所にファイルが無いものを `missing_rule`（場所 `rules[{位置}].rule`、理由は解いた場所）にする。`disabled` のエントリは確認しない
-      4. 状態が `skipped` のエントリを `skipped_entry`（場所 `rules[{位置}]`、理由はその reason）にする
+      3. `_tool_pattern_problems(outcomes)` の `violation` を後ろにつなぐ
+      4. 状態が `effective` のエントリのうち、解いたルールの場所にファイルが無いものを `missing_rule`（場所 `rules[{位置}].rule`、理由は解いた場所）にする。`disabled` のエントリは確認しない
+      5. 状態が `skipped` のエントリを `skipped_entry`（場所 `rules[{位置}]`、理由はその reason）にする
     unit_tests:
       - name: test_check_index_text
         case: 正常
@@ -149,6 +165,12 @@ functions:
         condition: 未設定の変数参照を持つ `rule` のエントリ
         mock: なし
         expected: '`skipped_entry` が 1 件で、理由が `read_index_text` の reason と同じ。`missing_rule` が 0 件'
+      - name: test_check_index_text_when_tool_pattern_unmatchable
+        case: 正常
+        summary: MCP のツールにヒットしえないパターンを、場所と理由つきの違反にする
+        condition: '`tools: ["mcp__a__*", "Bash"]` のエントリと、`read_by: [{tools: ["Read"]}]`・`enabled: false` のエントリ'
+        mock: なし（`tmp_path` にルールのファイルを配置する）
+        expected: '`violation` が 2 件で、場所が `rules[0].tools[1]` と `rules[1].read_by[0].tools[0]`、`rev` が各エントリのバージョン、理由にパターンと `commands`'
   - name: new_problems
     title: 新しく出た問題
     container: features/index/check/service.py
@@ -322,4 +344,67 @@ functions:
         condition: '`rule` を持たないエントリ'
         mock: なし
         expected: '`hook_error` が 1 件だけで、`location` が `$`'
+      - name: test_check_entry_when_tool_pattern_unmatchable
+        case: 正常
+        summary: ツール名のパターンの違反をエントリの中の場所で返却する
+        condition: '`tools: ["Bash"]` のエントリ'
+        mock: なし（`tmp_path` にルールのファイルを配置する）
+        expected: '`violation` が 1 件で、`location` が `tools[0]`'
+  - name: _tool_pattern_problems
+    title: ツール名のパターンの確認
+    container: features/index/check/service.py
+    usecase: 索引をチェックする
+    summary: 全てのエントリの `tools`・`read_by[].tools` のうち、どの MCP のツールにもヒットしえないパターンを違反にする
+    kind: 関数
+    scope: internal
+    args:
+      - name: outcomes
+        type: tuple[EntryOutcome, ...]
+        required: true
+        passing: positional
+        description: '`read_index_text` が返却したエントリごとの結果（無効・スキップしたエントリを含む）'
+    returns:
+      type: list[IndexProblem]
+      description: '`violation` の問題（エントリの位置の順、エントリの中は `tools`・`read_by` の順）'
+    process: |-
+      1. エントリごとに `raw` の `tools` のパターン（場所 `rules[{位置}].tools[{番号}]`）と、`read_by` の要素ごとの `tools` のパターン（場所 `rules[{位置}].read_by[{番号}].tools[{番号}]`）を並べる
+      2. `_matches_no_mcp_tool` が True のパターンを、理由が `UNMATCHABLE_TOOL_REASON`、`position`・`rev` がそのエントリの値の `violation` にする
+  - name: _matches_no_mcp_tool
+    title: MCP のツールにヒットしえないかの判定
+    container: features/index/check/service.py
+    usecase: 索引をチェックする
+    summary: パターンが `mcp__` で始まる名前にヒットしえないと決められるかを返却する
+    kind: 関数
+    scope: internal
+    args:
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 索引に記載したままのパターン
+    returns:
+      type: bool
+      description: ヒットしえないと決められれば True。ヒットしうるか、決められないなら False
+    process: |-
+      1. `REGEX_PREFIX` で始まるパターンは、残りに `|` があるか、`ANCHORED_LITERAL_PATTERN` が先頭にヒットしないか、固定の文字列が空なら False
+      2. glob は、最初の `GLOB_WILDCARDS` の文字より前を固定の文字列にする。ワイルドカードが無ければ、`MCP_TOOL_PREFIX` で始まらないかを返却する
+      3. 固定の文字列が `MCP_TOOL_PREFIX` で始まらず、`MCP_TOOL_PREFIX` も固定の文字列で始まらなければ True
+    refs:
+      - to: IF-122-11
+        item: constraints[ツール名のパターン]
+        type: references
+        when: ヒットしえないと判定する条件を変える際に、ツール名のパターンの制約と突き合わせる。
+    unit_tests:
+      - name: test_matches_no_mcp_tool
+        case: 正常
+        summary: ヒットしえないパターンは True
+        condition: '`Bash`・`Ba*`・`mcp_`・`re:^Bash$`・`re:\ARead`・`re:^mcpx`（パラメータ展開）'
+        mock: なし
+        expected: 'True'
+      - name: test_matches_no_mcp_tool_when_matchable
+        case: 正常
+        summary: ヒットしうるか決められないパターンは False
+        condition: '`mcp__a__b`・`mcp__*`・`m*`・`*__write_docs`・`[mB]*`・`re:__create_`・`re:^mcp`・`re:^B?mcp__`・`re:^(Bash|mcp__x)`・`re:^Bash|mcp__`・`re:^.*`（パラメータ展開）'
+        mock: なし
+        expected: 'False'
 lead: 索引の JSON Schema によるチェックと、書き込む前と書き込んだ後の問題の比較を定め、索引のチェックを修正するときに参照する。

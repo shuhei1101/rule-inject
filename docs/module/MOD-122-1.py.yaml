@@ -1,6 +1,6 @@
 id: MOD-122-1
 visibility: internal
-title: "プラグイン / コマンドの解析 / service.py"
+title: "service.py"
 test_files:
   - tests/unit/rule_inject/features/command/test_service.py
 constants:
@@ -29,6 +29,26 @@ constants:
         item: requirements[検索結果から照合するパスの数]
         type: references
         when: 上限を変える際に、照合するパスの数の決定値と根拠を確認する。
+  - name: SHELL_PREFIX_WORDS
+    title: 前置きの予約語
+    container: features/command/service.py
+    summary: コマンドの照合で、区切ったコマンドの先頭から除くシェルの予約語
+    value: '`frozenset({"if", "then", "elif", "else", "while", "until", "do", "!", "time", "{"})`'
+  - name: FRAME_WORDS
+    title: 枠の予約語
+    container: features/command/service.py
+    summary: '`reads_only` が、コマンドを実行しない区切りとして飛ばす先頭の単語'
+    value: '`frozenset({"for", "done", "fi", "}"})`'
+  - name: ASSIGNMENT_PATTERN
+    title: 環境変数の代入
+    container: features/command/service.py
+    summary: 先頭に並ぶ環境変数の代入の単語の正規表現
+    value: '`re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")`'
+  - name: REDIRECT_PATTERN
+    title: リダイレクトの記号
+    container: features/command/service.py
+    summary: 記号だけの単語のうち、次の単語を対象に取るリダイレクトの正規表現（`<(` などのプロセス置換はヒットせず、区切りになる）
+    value: '`re.compile(r"&?(?:<>|<{1,3}|>{1,2})[&|]?")`'
 functions:
   - name: extract_read_paths
     title: 読み込むパスの取り出し
@@ -57,9 +77,9 @@ functions:
       type: list[str]
       description: 実在するファイルの絶対パス（出てきた順、重なりなし）
     process: |-
-      1. 単語に分ける前にコマンドの文字列を先頭から走査し（引用符の中の文字は `_protect_quoted`、引用符の外の `\` の直後の文字は `_protect_escaped` で置き換える）、引用符の状態を追う（二重引用符の中の `\"` / `\\` はエスケープとして解釈し、一重引用符の中の `\` は文字どおり）。引用符の外の行継続（`\` + 改行）は空白に置き換える。引用符の外で、先頭か空白・区切りの記号の直後にある `#` から行末まではコメントとして捨てる（改行は残す）。引用符の中の `*` / `?` / `[` と、引用符の外で `\` の直後にある `*` / `?` / `[`（`\` ごと）は、`glob.escape` の形式（`[*]` / `[?]` / `[[]`）に置き換える
+      1. 単語に分ける前にコマンドの文字列を先頭から走査し（引用符の中の文字は `_protect_quoted`、引用符の外の `\` の直後の文字は `_protect_escaped` で置き換える）、引用符の状態を追う（二重引用符の中の `\"` / `\\` はエスケープとして解釈し、一重引用符の中の `\` は文字どおり）。引用符の外の行継続（`\` + 改行）は空白に置き換える。引用符の外で、先頭か空白・区切りの記号の直後にある `#` から行末まではコメントとして捨てる（改行は残す）。引用符の中の `*` / `?` / `[` と、引用符の外で `\` の直後にある `*` / `?` / `[`（`\` ごと）は、`glob.escape` の形式（`[*]` / `[?]` / `[[]`）に置き換える。引用符の外の `<` / `>` の直前に空白を挟まずに付く番号（`2>&1` の `2`）は `_drop_redirect_number` で除く
       2. `shlex`（`posix=True`、`punctuation_chars` は `();<>|&` と改行、`whitespace` は空白・タブ・CR、`whitespace_split=True`）で単語に分ける。引用符が閉じていないなどで分けられなければ空を返却する
-      3. `&&` / `||` / `;` / `|` / 改行など記号だけの単語で区切る。`<<` の次の単語（先頭の `-` を除外する）をヒアドキュメントの終わりの単語とし、次の改行から、その単語だけの区切りまでの単語を捨てる
+      3. `_split_segments` で、`&&` / `||` / `;` / `|` / 改行など記号だけの単語で区切り、リダイレクトを除く。`<<` の次の単語（先頭の `-` を除外する）をヒアドキュメントの終わりの単語とし、次の改行から、その単語だけの区切りまでの単語を捨てる
       4. 区切ったコマンドを順に確認する。`cd {フォルダ}` は以降の基準を動かす。フォルダが `*` / `?` / `[` を含むときは手順 7 と同じく `glob.glob` で解き、ヒットしたフォルダが 1 つのときだけそれを基準にする（それ以外は基準を動かさない）
       5. `_loop_segment` でループの区切りを扱う。`for {変数} in {単語の並び}` の区切りは、変数と単語の並びをループのスタックに追加する。`while` / `until` の区切りも、変数を持たないループとして追加する。`do` で始まる区切りは `do` を除外した残りをコマンドとして扱う。`done` だけの区切りでスタックの最後を降ろす
       6. 先頭の単語のベース名が `commands` にあれば、`-` で始まらない引数を読み込む対象にする。引数がスタックのいずれかの変数の `$変数` / `${変数}` なら、その単語の並びを引数の代わりに読み込む対象にする
@@ -168,6 +188,12 @@ functions:
         condition: '`cd "dir[1]" && cat r.md` と `cd dir\[1\] && cat r.md` の 2 つ、`dir[1]/r.md` が実在、`READ_COMMANDS`'
         mock: なし
         expected: どちらも `{cwd}/dir[1]/r.md` の 1 件
+      - name: test_extract_read_paths_when_redirect
+        case: 正常
+        summary: リダイレクトの番号・対象を読み込む対象にせず、後ろの引数は同じコマンドの引数にする
+        condition: '`cat a.md 2>/dev/null b.md > out.md`、`a.md`・`b.md`・`out.md`・`2` が実在、`READ_COMMANDS`'
+        mock: なし
+        expected: '`a.md`・`b.md` の絶対パスの 2 件'
   - name: search_output_base
     title: 検索の出力の基準
     container: features/command/service.py
@@ -315,13 +341,18 @@ functions:
         required: true
         passing: positional
         description: 開いている引用符（`'` か `"`）
+      - name: glob_chars
+        type: frozenset[str]
+        required: true
+        passing: positional
+        description: 文字どおりに扱うよう置き換える文字。空なら置き換えない
     returns:
       type: tuple[str, int, str]
       description: 追加する文字列・進める文字数・その後の引用符の状態（閉じたら空）
     process: |-
       1. `char` が `quote` なら `(char, 1, "")`
       2. `quote` が `"` で `char` が `\` で `following` が `DOUBLE_QUOTE_ESCAPED` にあれば `(char + following, 2, quote)`
-      3. `char` が `GLOB_CHARS` にあれば `(f"[{char}]", 1, quote)`
+      3. `char` が `glob_chars` にあれば `(f"[{char}]", 1, quote)`
       4. それ以外は `(char, 1, quote)`
   - name: _protect_escaped
     title: 引用符の外のエスケープの置き換え
@@ -336,12 +367,17 @@ functions:
         required: true
         passing: positional
         description: '`\` の直後の文字（末尾なら空）'
+      - name: glob_chars
+        type: frozenset[str]
+        required: true
+        passing: positional
+        description: 文字どおりに扱うよう置き換える文字。空なら置き換えない
     returns:
       type: str
       description: '`\` と直後の文字の 2 文字を置き換えた文字列'
     process: |-
       1. `following` が改行なら空白 1 文字
-      2. `following` が `GLOB_CHARS` にあれば `f"[{following}]"`
+      2. `following` が `glob_chars` にあれば `f"[{following}]"`
       3. それ以外は `\` + `following`
   - name: _loop_segment
     title: ループの区切りの扱い
@@ -370,6 +406,204 @@ functions:
       2. 先頭が `for` か `LOOP_COMMANDS` にあれば `_start_loop(segment)` を `loops` に追加して None
       3. 先頭が `done` なら `loops` の最後を降ろして（空なら何もしない）None
       4. それ以外は区切りを返却する
+  - name: command_texts
+    title: 照合するコマンドの文字列
+    container: features/command/service.py
+    usecase: 共通
+    summary: コマンドを区切り、`commands` のパターンに照合する文字列を区切ったコマンドごとに返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: command
+        type: str
+        required: true
+        passing: positional
+        description: Bash のコマンド
+    returns:
+      type: tuple[str, ...]
+      description: 照合する文字列（出てきた順）。空のコマンドは空
+    process: |-
+      1. `_command_segments(command, frozenset())` で区切る。分けられなければ `(command,)` を返却する
+      2. 区切ったコマンドごとに `_drop_prefixes` で前置きを除き、残った単語を半角空白 1 つで結ぶ。残りが無い区切りは捨てる
+    refs:
+      - to: IF-122-14
+        item: constraints[コマンドの照合]
+        type: references
+        when: 照合する文字列の作り方を変える際に、コマンドの照合の制約と突き合わせる。
+    unit_tests:
+      - name: test_command_texts
+        case: 正常
+        summary: つないだコマンドを区切る
+        condition: '`cd x && gh issue create --body-file /tmp/a.md | cat; ls` と、改行・`&`・`$(…)` でつないだコマンド（パラメータ展開）'
+        mock: なし
+        expected: 区切ったコマンドごとの文字列（1 つ目は `cd x`・`gh issue create --body-file /tmp/a.md`・`cat`・`ls`）
+      - name: test_command_texts_when_prefixed
+        case: 正常
+        summary: 代入と予約語を除く
+        condition: '`GH_TOKEN=x A="1 2" gh issue create`、`if true; then gh issue create; fi`、`! time gh issue create`、`{ gh issue create; }`（パラメータ展開）'
+        mock: なし
+        expected: どれも `gh issue create` を含む
+      - name: test_command_texts_when_other_prefix
+        case: 正常
+        summary: '`env`・`timeout`・`sudo`・`xargs`・`bash -c` は除かない'
+        condition: '`env A=1 gh issue create`、`bash -c "gh issue create"` など（パラメータ展開）'
+        mock: なし
+        expected: '`gh issue create` で始まる文字列が無い'
+      - name: test_command_texts_when_quoted
+        case: 正常
+        summary: 引用符の中は 1 つの単語のまま、記号を入力の文字で残す
+        condition: '`gh issue create --title "a* b?"`、`git commit -m "gh issue create; [x]"`'
+        mock: なし
+        expected: '`gh issue create --title a* b?` と `git commit -m gh issue create; [x]` の 1 件ずつ'
+      - name: test_command_texts_when_redirect
+        case: 正常
+        summary: リダイレクトの番号・記号・対象を除き、空白を挟む数字は残す
+        condition: '`gh pr merge 2>&1`、`gh pr merge 5 > a.txt --squash`、`gh pr merge &> a.txt`、`cat <<< x`（パラメータ展開）'
+        mock: なし
+        expected: '`gh pr merge`、`gh pr merge 5 --squash`、`gh pr merge`、`cat`'
+      - name: test_command_texts_when_process_substitution
+        case: 正常
+        summary: プロセス置換の中のコマンドを区切る
+        condition: '`diff <(gh issue list) a`'
+        mock: なし
+        expected: '`diff`・`gh issue list`・`a`'
+      - name: test_command_texts_when_heredoc
+        case: 正常
+        summary: 引用符の外で始まるヒアドキュメントの本文を除く
+        condition: 本文の行が `gh issue create` の `cat <<'EOF' > a.md`
+        mock: なし
+        expected: '`cat` の 1 件'
+      - name: test_command_texts_when_unparsable
+        case: 正常
+        summary: 分けられないコマンドは入力の全体を返却する
+        condition: '`gh issue create --title "a`'
+        mock: なし
+        expected: 入力の文字列の 1 件
+  - name: reads_only
+    title: 読み込むだけのコマンドかの判定
+    container: features/command/service.py
+    usecase: 共通
+    summary: 区切ったコマンドの全てが、指定のコマンドか `cd` かを返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: command
+        type: str
+        required: true
+        passing: positional
+        description: Bash のコマンド
+      - name: commands
+        type: frozenset[str]
+        required: true
+        passing: positional
+        description: 読み込むコマンド名（`READ_COMMANDS`）
+    returns:
+      type: bool
+      description: 読み込むコマンドと `cd` だけなら True。分けられないコマンド・空のコマンドは False
+    process: |-
+      1. `_command_segments` で区切る。分けられないか空なら False
+      2. 区切ったコマンドごとに `_drop_prefixes` で前置きを除く。残りが無い区切りと、先頭が `FRAME_WORDS` にある区切りは飛ばす
+      3. 残りの全ての先頭の単語のベース名が、`commands` か `CD_COMMAND` なら True
+    refs:
+      - to: IF-122-14
+        item: constraints[ルールのファイルを読む操作]
+        type: references
+        when: 読み込むだけと判定する条件を変える際に、ルールのファイルを読む操作の制約と突き合わせる。
+    unit_tests:
+      - name: test_reads_only
+        case: 正常
+        summary: 読み込むコマンドと cd だけなら True
+        condition: '`cd x && cat a.md 2>/dev/null | head -5`、`for f in a b; do cat $f; done`（パラメータ展開）'
+        mock: なし
+        expected: 'True'
+      - name: test_reads_only_when_other_command
+        case: 正常
+        summary: ほかのコマンドを含めば False
+        condition: '`cat a.md && gh issue create`、`cat a.md $(gh issue create)`、`while gh issue create; do cat a; done`、`cat "a`、空の文字列（パラメータ展開）'
+        mock: なし
+        expected: 'False'
+  - name: _command_segments
+    title: コマンドの区切り
+    container: features/command/service.py
+    usecase: 共通
+    summary: コマンドを、区切ったコマンドごとの単語にする
+    kind: 関数
+    scope: internal
+    args:
+      - name: command
+        type: str
+        required: true
+        passing: positional
+        description: Bash のコマンド
+      - name: glob_chars
+        type: frozenset[str]
+        required: false
+        default: GLOB_CHARS
+        passing: positional
+        description: 引用符の中と `\` の直後で、文字どおりに扱うよう置き換える文字。`_split_words`・`_protect_literals` に引き渡す
+    returns:
+      type: list[list[str]] | None
+      description: 区切ったコマンドごとの単語。分けられなければ None
+    process: |-
+      1. `_split_words(command, glob_chars)` で単語に分ける。分けられなければ None
+      2. `_drop_heredocs` でヒアドキュメントの本文を捨て、`_split_segments` で区切る
+  - name: _split_segments
+    title: 単語の並びの区切り
+    container: features/command/service.py
+    usecase: 共通
+    summary: 記号だけの単語でコマンドごとに区切り、リダイレクトを除く
+    kind: 関数
+    scope: internal
+    args:
+      - name: words
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`_drop_heredocs` を通した単語'
+    returns:
+      type: list[list[str]]
+      description: 区切ったコマンドごとの単語（空の区切りは含まない）
+    process: |-
+      1. 単語を順に確認する。`REDIRECT_PATTERN` に全体がヒットする単語は、次の単語（対象）とともに捨てて、同じ区切りを続ける。`HEREDOC_OPERATOR` は対象を `_drop_heredocs` が捨てているため、その単語だけを捨てる
+      2. ほかの記号だけの単語は、次のコマンドの始まりにする
+      3. それ以外の単語は今の区切りに追加する
+  - name: _drop_prefixes
+    title: 前置きの除外
+    container: features/command/service.py
+    usecase: 共通
+    summary: 区切ったコマンドの先頭に並ぶ環境変数の代入とシェルの予約語を除く
+    kind: 関数
+    scope: internal
+    args:
+      - name: segment
+        type: list[str]
+        required: true
+        passing: positional
+        description: 区切ったコマンドの単語
+    returns:
+      type: list[str]
+      description: 前置きを除いた単語。前置きだけなら空
+    process: 1. 先頭の単語が `SHELL_PREFIX_WORDS` にあるか `ASSIGNMENT_PATTERN` にヒットする間、先頭を除く
+  - name: _drop_redirect_number
+    title: リダイレクトの番号の除外
+    container: features/command/service.py
+    usecase: 共通
+    summary: 引用符の外の `<` / `>` の直前に付いた番号を、置き換え済みの文字の並びの末尾から除く
+    kind: 関数
+    scope: internal
+    side_effects: '`protected` の末尾の要素を削除する'
+    args:
+      - name: protected
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`_protect_literals` が組み立てている文字の並び'
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 末尾に続く数字の要素を数える。無ければ何もしない
+      2. その前が、先頭か `COMMENT_PRECEDERS` の文字（空白・区切りの記号）のときだけ、数字の要素を削除する（`a2>b` の `2` は単語の一部のため残す）
 data_models:
   - name: ResultPaths
     title: 検索の結果から取得したパス
@@ -390,4 +624,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_protect_quoted`・`_protect_escaped` | protect・escape・glob・引用符 | `_protect_literals`（この 2 つを呼ぶ元）・`glob.escape` | 別に新規作成する（`glob.escape` は文字列全体を置き換え、引用符の状態と行継続を扱わない） |
+    | `command_texts`・`reads_only` | コマンド 文字列 照合・segments・読むだけ | `extract_read_paths`・`search_output_base`・`_command_segments` | 別に新規作成する（区切る処理は `_command_segments` を使用する。既存の 2 つはパスとフォルダを返却し、照合する文字列とコマンドの種類の判定を持たない） |
+    | `_drop_prefixes`・`_drop_redirect_number` | 代入・予約語・then・do・リダイレクト・redirect | `_loop_segment`（`do` を除く） | 別に新規作成する（`_loop_segment` はループの変数のスタックを扱い、代入と `if` などを扱わない） |
+    | 引数 `glob_chars` | glob・エスケープ・literal | `GLOB_CHARS`・`_protect_literals` | 既存を広げる（文字どおりに扱う文字の集合を引数にし、照合する文字列を作るときは空の集合を引き渡して入力の文字を残す） |
     | `_loop_segment` | loop・for・done・ループ | `_start_loop`（ループの始まりから変数と単語の並びを作る）・`_loop_words` | 別に新規作成する（どちらもスタックの操作と `do`・`done` の区切りを受け持たない。`_start_loop` は中で使用する） |

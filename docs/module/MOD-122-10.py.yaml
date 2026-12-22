@@ -1,6 +1,6 @@
 id: MOD-122-10
 visibility: internal
-title: "MCP サーバー / 索引のチェック / types.py"
+title: "types.py"
 enums:
   - name: ProblemKind
     title: 問題の種類
@@ -12,7 +12,7 @@ enums:
         title: フックが読み込めない
         description: '`hook_error`'
       - value: violation
-        title: JSON Schema への違反
+        title: JSON Schema への違反か、照合されないツール名のパターン
         description: '`violations`'
       - value: missing_rule
         title: ルールの場所にファイルが無い
@@ -39,7 +39,7 @@ data_models:
         description: 索引の中の場所。キーは `.`、リストの要素は `[位置]` で結ぶ（例 `rules[0].read_by[1].tools`）。索引全体にかかるときは `ROOT_LOCATION`
       - name: reason
         type: str
-        description: 理由。`hook_error`・`skipped_entry` はフックが案内に記載する文言、`violation` は `jsonschema` の `message`、`missing_rule`・`unmatched_path` は解いたルールの場所
+        description: 理由。`hook_error`・`skipped_entry` はフックが案内に記載する文言、`violation` は `jsonschema` の `message` か `UNMATCHABLE_TOOL_REASON` の文言、`missing_rule`・`unmatched_path` は解いたルールの場所
       - name: position
         type: int | None
         description: 問題のあるエントリの位置。エントリに属さない問題は `None`

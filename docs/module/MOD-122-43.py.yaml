@@ -1,6 +1,6 @@
 id: MOD-122-43
 visibility: internal
-title: "MCP サーバー / サーバー / tools.py"
+title: "tools.py"
 test_files:
   - tests/unit/rule_inject/server/test_tools.py
 constants:
@@ -118,13 +118,13 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: MCP のツールの完全名
+        description: MCP のツールの完全名か `BASH_TOOL_NAME`
       - name: arguments
         type: dict[str, JsonValue] | None
         required: false
         default: None
         passing: keyword
-        description: MCP のツールの引数
+        description: ツールの引数。Bash は `command` が必須
       - name: format
         type: ResponseFormat
         required: false
@@ -140,9 +140,9 @@ functions:
       type: CallToolResult
       description: '`respond(SearchRulesResult, format)`'
     process: |-
-      1. `path` と `tool_name` が両方ある・どちらも無い、`path` があって `operation` が無い、`path` が絶対パスでないときは `ToolError`（引き渡し方）
+      1. `path` と `tool_name` が両方ある・どちらも無い、`path` があって `operation` が無い、`path` が絶対パスでない、`tool_name` が `BASH_TOOL_NAME` で `arguments` の `command` が無いか文字列でないときは `ToolError`（引き渡し方）
       2. `project_settings(project_dir, env)` で設定を読み込み、`list_rules` の手順 2 と同じく索引を読み込む
-      3. 有効なエントリを 1 件ずつ、`path` のときは `match_path([entry], path, operation)`、ツールのときは `match_tool([entry], tool_name, arguments or {})`（操作の種別は `mcp`）で適用し、ヒットしたエントリの索引と位置を、ルールの場所ごとに初めてヒットした順でまとめる。`blocking` はまとめたエントリの `MatchedRule.blocking` のどれかが真か
+      3. 有効なエントリを 1 件ずつ、`path` のときは `match_path([entry], path, operation)`、ツールのときは `match_tool([entry], tool_name, arguments or {})`（操作の種別は `mcp`）、Bash のときは `match_bash([entry], ...)`（応答の操作の種別は `command`。読み込むパスは `project_dir` を基準にした `extract_read_paths`、文字列は `command_texts`、`reads_only` は同じ名前の関数の結果を、1 回だけ求めて全てのエントリで使用する。`rules` は読み込んだ索引の全ての有効なエントリの `rule_locations`）で適用し、ヒットしたエントリの索引と位置を、ルールの場所ごとに初めてヒットした順でまとめる。`blocking` はまとめたエントリの `MatchedRule.blocking` のどれかが真か
       4. `respond` で返却する
     exceptions:
       - name: ToolError
@@ -158,10 +158,22 @@ functions:
       - name: test_search_rules_when_invalid_arguments
         case: 異常
         summary: 引数の組み合わせの誤りを拒む
-        condition: '`path` と `tool_name` の両方、どちらも無し、`operation` 無しの `path`、相対パスの `path`（パラメータ展開）'
+        condition: '`path` と `tool_name` の両方、どちらも無し、`operation` 無しの `path`、相対パスの `path`、`arguments` 無しの `Bash`、`command` が数値の `Bash`（パラメータ展開）'
         mock: なし
         expected: ToolError
         exception: 手順 1 の引数の組み合わせの誤り、または `project_settings` が送出する
+      - name: test_search_rules_when_bash
+        case: 正常
+        summary: Bash のコマンドをパスとコマンドの両方で照合し、エントリの場所を全て返却する
+        condition: '同じ `rule` を指す `paths: ["**/*.py"]`・`on: [write]` と `commands: ["gh *"]`・`on: [command]` のエントリ。`cat app.py && gh issue create`（`app.py` は `project_dir` に実在）'
+        mock: なし
+        expected: '`operation` が `command`、`matched` が 1 件で `blocking` が `true`、`entries` が 2 件'
+      - name: test_search_rules_when_bash_reads_rule
+        case: 正常
+        summary: ほかの索引のルールを読み込むコマンドも、ルールのファイルを読み込む操作として扱う
+        condition: '索引 1 にルール A、索引 2 に `commands: ["cat *"]`・`on: [command]` のルール B。`cat {ルール A}`'
+        mock: なし
+        expected: '`matched` がルール B の 1 件で `blocking` が `false`'
   - name: write_index_entry
     title: エントリの書き込み
     container: server/tools.py
