@@ -1,0 +1,15 @@
+MCP サーバーの更新:
+  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、write_index_entry の新しい説明文と、接続時の新しい instructions を有効にする。処理中のツール呼び出しは打ち切られるため、呼び出し元の再実行が要る。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して再起動する
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: rule-inject.service
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: MCP の tools/list の write_index_entry の description に、「新規作成は、このツールで書き込んだ後に Git でコミットする」が無い（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
+  状態: skipped

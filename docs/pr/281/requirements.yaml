@@ -1,0 +1,29 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: エントリの書き込みのツールの説明文を変えるため、索引のエントリの作成・編集・削除が今までどおり動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-6.yaml
+    impact: run_only
+    detail: 接続時に受け取る作業の決まりの文面を変えるため、今までどおり受け取れることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: none
+    detail: 直コミットの前に行う検査は今のまま使用し、検査の内容を変えない
+    depends_on: []
+docs:
+  - page: docs/guide/索引の書式.md
+    new: false
+    change: 「エントリを直コミットする」の新規作成を、write_docs の create に commit を指定する方法へ変更し、指定するキー・追加される位置・呼び出しの例・project-index の v0.2.0 以前のタグでは断られることを記載する
+    status: todo
+  - page: docs/guide/MCPツール.md
+    new: false
+    change: write_index_entry の直コミットの参照先の文を、新規作成と書き換えの案内へ変更する
+    status: todo
+scope_out:
+  - item: 索引の配信と直コミットの設定を、ほかのリポジトリへ依頼する作業
+    reason: 今回の要望に含まれない。#275 で各リポジトリへの起票が完了しているため、追加の対応は無い
+    plan: none
