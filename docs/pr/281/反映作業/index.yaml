@@ -6,10 +6,10 @@ MCP サーバーの更新:
   回数: 1 回限り
   起動し直す対象: rule-inject.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: MCP サーバーの更新/疎通確認.py
+  実行: MCP サーバーの更新/実行.py
+  確認: MCP サーバーの更新/確認.py
+  切り戻し: MCP サーバーの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: MCP の tools/list の write_index_entry の description に、「新規作成は、このツールで書き込んだ後に Git でコミットする」が無い（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
+  確認方法: MCP の tools/list の write_index_entry の description に「新規作成と書き換えは、エントリの直コミットを許可した」があり、initialize の応答の instructions に「エントリの新規作成・書き換え・削除を既定のブランチへ直接コミットする場合」がある（サーバーはどちらも起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
   状態: skipped
