@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
 import random
@@ -11,6 +10,7 @@ import shutil
 import subprocess
 import time
 import uuid
+import warnings
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -34,10 +34,6 @@ CACHE_KEY_PREFIX = "python-deps-Linux-"
 
 # git・gh の 1 回の操作を待つ上限の秒数。最長の実測（gh run download の 6.87 秒）の 10 倍を切り上げた値
 COMMAND_TIMEOUT_SEC = 70
-# 読み取りの操作が失敗した場合に試す回数の上限。全て時間切れになっても約 3.6 分で終わり、テスト 1 件の上限に収まる
-READ_TRIES = 3
-# 失敗の後に、次に試すまで待つ秒数の初期値。試すごとに 2 倍にする
-READ_BACKOFF_SEC = 1
 # ランナーの割り当てを待つ上限の秒数。GitHub Actions のジョブ 116 件の、作成から開始までの最長の実測（22 秒）の 10 倍を分に切り上げた値
 RUNNER_WAIT_SEC = 4 * 60
 # 実行の終了を待つ上限の秒数。ジョブ test の timeout-minutes（23 分）に、ランナーの割り当ての待ちを加えた値
@@ -93,11 +89,16 @@ type ArtifactLister = Callable[[str], list[str]]
 type CacheLister = Callable[[str], list[str]]
 
 
+def _describe_failure(result: subprocess.CompletedProcess[str]) -> str:
+    """0 以外で終わったコマンドの、終了コードと標準エラーの説明を返却する。"""
+    command = " ".join(cast("list[str]", result.args))
+    return f"{command} が終了コード {result.returncode} で終わりました: {result.stderr}"
+
+
 def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
     """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
     if result.returncode != 0:
-        command = " ".join(cast("list[str]", result.args))
-        pytest.fail(f"{command} が終了コード {result.returncode} で終わりました: {result.stderr}")
+        pytest.fail(_describe_failure(result))
     return result
 
 
@@ -125,13 +126,22 @@ def _retry(
     operation: Callable[[], subprocess.CompletedProcess[str]],
 ) -> subprocess.CompletedProcess[str]:
     """読み取りの操作が失敗した場合に、間隔を空けて再試行する。最後の結果を返却し、最後の時間切れは送出する。"""
-    backoff = READ_BACKOFF_SEC
-    for _ in range(READ_TRIES - 1):
+    # 試す回数の上限。全て時間切れになっても約 3.6 分で終わり、テスト 1 件の上限に収まる
+    tries = 3
+    # 次に試すまで待つ秒数。試すごとに 2 倍にする
+    backoff = 1
+    for attempt in range(1, tries):
         # gh は、接続の時間切れなどの通信の失敗を 0 以外の終了コードで返却する
-        with contextlib.suppress(subprocess.TimeoutExpired):
+        try:
             result = operation()
+        except subprocess.TimeoutExpired as error:
+            failure = str(error)
+        else:
             if result.returncode == 0:
                 return result
+            failure = _describe_failure(result)
+        # 再試行で回復した場合も、失敗の原因を pytest の警告の一覧に残す
+        warnings.warn(f"{attempt}/{tries} 回目が失敗したため再試行します: {failure}", stacklevel=2)
         # 同時に実行したテストの再試行が重ならないように、間隔をばらつかせる
         jitter = random.uniform(0.5, 1.5)  # noqa: S311 - 間隔のばらつきのみに使用する
         time.sleep(backoff * jitter)
@@ -181,9 +191,11 @@ def _wait_visible(run_id: str) -> None:
     path = f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}?exclude_pull_requests=true"
     for _ in range(VISIBLE_TRIES):
         # まだ参照できない場合も 0 以外で終わる。失敗と時間切れの再試行は、このループのみで行う
-        with contextlib.suppress(subprocess.TimeoutExpired):
+        try:
             if _run(["gh", "api", path], check=False).returncode == 0:
                 return
+        except subprocess.TimeoutExpired as error:
+            warnings.warn(f"時間切れのため再試行します: {error}", stacklevel=2)
         time.sleep(1)
     pytest.fail(f"実行 {run_id} を {VISIBLE_TRIES} 回試しても参照できません")
 
