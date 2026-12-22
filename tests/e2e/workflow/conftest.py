@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import random
 import re
+import shutil
 import subprocess
-import tempfile
 import time
 import uuid
 from collections.abc import Callable, Iterator, Mapping
@@ -33,9 +34,9 @@ CACHE_KEY_PREFIX = "python-deps-Linux-"
 
 # git・gh の 1 回の操作を待つ上限の秒数。最長の実測（gh run download の 6.87 秒）の 10 倍を切り上げた値
 COMMAND_TIMEOUT_SEC = 70
-# 読み取りの操作を時間切れの場合に試す回数の上限。全て時間切れになっても約 3.6 分で終わり、テスト 1 件の上限に収まる
+# 読み取りの操作が失敗した場合に試す回数の上限。全て時間切れになっても約 3.6 分で終わり、テスト 1 件の上限に収まる
 READ_TRIES = 3
-# 時間切れの後に、次に試すまで待つ秒数の初期値。試すごとに 2 倍にする
+# 失敗の後に、次に試すまで待つ秒数の初期値。試すごとに 2 倍にする
 READ_BACKOFF_SEC = 1
 # ランナーの割り当てを待つ上限の秒数。GitHub Actions のジョブ 116 件の、作成から開始までの最長の実測（22 秒）の 10 倍を分に切り上げた値
 RUNNER_WAIT_SEC = 4 * 60
@@ -92,6 +93,14 @@ type ArtifactLister = Callable[[str], list[str]]
 type CacheLister = Callable[[str], list[str]]
 
 
+def _check(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
+    """コマンドが 0 以外で終わった場合に、標準エラーを出してテストを失敗にする。"""
+    if result.returncode != 0:
+        command = " ".join(cast("list[str]", result.args))
+        pytest.fail(f"{command} が終了コード {result.returncode} で終わりました: {result.stderr}")
+    return result
+
+
 def _run(
     args: list[str],
     cwd: Path = PROJECT_ROOT,
@@ -109,30 +118,31 @@ def _run(
         timeout=timeout,
         check=False,
     )
-    if check and result.returncode != 0:
-        pytest.fail(
-            f"{' '.join(args)} が終了コード {result.returncode} で終わりました: {result.stderr}"
-        )
-    return result
+    return _check(result) if check else result
 
 
-def _retry_timeout[T](operation: Callable[[], T]) -> T:
-    """読み取りの操作が時間切れになった場合に、間隔を空けて再試行する。最後の時間切れは送出する。"""
+def _retry(
+    operation: Callable[[], subprocess.CompletedProcess[str]],
+) -> subprocess.CompletedProcess[str]:
+    """読み取りの操作が失敗した場合に、間隔を空けて再試行する。最後の結果を返却し、最後の時間切れは送出する。"""
     backoff = READ_BACKOFF_SEC
     for _ in range(READ_TRIES - 1):
-        try:
-            return operation()
-        except subprocess.TimeoutExpired:
-            # 同時に実行したテストの再試行が重ならないように、間隔をばらつかせる
-            jitter = random.uniform(0.5, 1.5)  # noqa: S311 - 間隔のばらつきのみに使用する
-            time.sleep(backoff * jitter)
-            backoff *= 2
+        # gh は、接続の時間切れなどの通信の失敗を 0 以外の終了コードで返却する
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            result = operation()
+            if result.returncode == 0:
+                return result
+        # 同時に実行したテストの再試行が重ならないように、間隔をばらつかせる
+        jitter = random.uniform(0.5, 1.5)  # noqa: S311 - 間隔のばらつきのみに使用する
+        time.sleep(backoff * jitter)
+        backoff *= 2
     return operation()
 
 
 def _read(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
-    """外部から読み取るのみのコマンドを、時間切れの場合に再試行して実行する。繰り返すと結果が変わる操作には使用しない。"""
-    return _retry_timeout(lambda: _run(args, check=check))
+    """外部から読み取るのみのコマンドを、失敗した場合に再試行して実行する。繰り返すと結果が変わる操作には使用しない。"""
+    result = _retry(lambda: _run(args, check=False))
+    return _check(result) if check else result
 
 
 def _seconds(started: str, completed: str) -> float:
@@ -170,10 +180,12 @@ def _wait_visible(run_id: str) -> None:
     """起動した実行を参照できるまで待つ。"""
     path = f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}?exclude_pull_requests=true"
     for _ in range(VISIBLE_TRIES):
-        if _read(["gh", "api", path], check=False).returncode == 0:
-            return
+        # まだ参照できない場合も 0 以外で終わる。失敗と時間切れの再試行は、このループのみで行う
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            if _run(["gh", "api", path], check=False).returncode == 0:
+                return
         time.sleep(1)
-    pytest.fail(f"実行 {run_id} を {VISIBLE_TRIES} 秒参照できません")
+    pytest.fail(f"実行 {run_id} を {VISIBLE_TRIES} 回試しても参照できません")
 
 
 def _list_caches(ref: str) -> dict[str, str]:
@@ -348,15 +360,16 @@ def run_canceller() -> RunCanceller:
 def log_reader(tmp_path: Path) -> LogReader:
     """実行の成果物から test.log の本文を返却する関数を返却する。"""
 
-    def _download(run_id: str) -> Path:
-        """成果物を新しいフォルダに取得する。gh は、同じ名前のファイルがあるフォルダには取得できない。"""
-        destination = Path(tempfile.mkdtemp(prefix=f"artifact-{run_id}-", dir=tmp_path))
-        _run(["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", str(destination)])
-        return destination
-
     def _read_log(run_id: str) -> str:
-        # 時間切れの試行のファイルが残るため、試行ごとに別のフォルダへ取得する
-        destination = _retry_timeout(lambda: _download(run_id))
+        destination = tmp_path / f"artifact-{run_id}"
+
+        def _download() -> subprocess.CompletedProcess[str]:
+            # gh は同じ名前のファイルがあるフォルダに取得できないため、前の試行のファイルを削除する
+            shutil.rmtree(destination, ignore_errors=True)
+            args = ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", str(destination)]
+            return _run(args, check=False)
+
+        _check(_retry(_download))
         return (destination / LOG_FILE).read_text(encoding="utf-8")
 
     return _read_log
