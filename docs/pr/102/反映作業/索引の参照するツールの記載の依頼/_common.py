@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from dataclasses import dataclass
+from typing import TypedDict, cast
 
 # 依頼する Issue のタイトル（既に起票したかの判定にも使う）
 ISSUE_TITLE = "索引のエントリに参照するツール（read_tool）を記載する"
@@ -53,6 +54,21 @@ INDEX_BRANCHES = ("develop",)
 NOT_FOUND = "HTTP 404"
 
 
+class _LabelJson(TypedDict):
+    """gh が返却するラベル 1 件。"""
+
+    name: str
+
+
+class _IssueJson(TypedDict):
+    """gh が返却する Issue 1 件（`--json` で指定した項目）。"""
+
+    number: int
+    title: str
+    state: str
+    labels: list[_LabelJson]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Issue:
     """依頼の Issue 1 件（番号・状態・ラベル）。"""
@@ -86,7 +102,7 @@ def find_issue(repo: str) -> Issue | None:
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip())
     # 検索は部分一致のため、タイトルが完全に同じものだけを取る
-    for item in json.loads(result.stdout):
+    for item in cast("list[_IssueJson]", json.loads(result.stdout)):
         if item["title"] == ISSUE_TITLE:
             return Issue(
                 number=item["number"],
