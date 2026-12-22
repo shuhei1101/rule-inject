@@ -96,10 +96,10 @@ functions:
         expected: 見出しが `仕組み`・`前提`・`手順`・`Tips`・`トラブルシューティング`・`関連` の順に並び、見出しの前に `lead` がある
       - name: test_render_guide_when_optional_missing
         case: 正常
-        summary: 無いキーの見出しを出力しない
-        condition: '`name`・`lead`・`mechanism.diagram`・`steps` のみを持つ手順書を指定する'
+        summary: 無いキーと 0 件のリストの見出しを出力しない
+        condition: '`name`・`lead`・`mechanism.diagram`・`steps` のみを持つ手順書と、同じ手順書に 0 件の `prerequisites`・`tips`・`troubleshooting`・`related` を加えたものを指定する'
         mock: なし
-        expected: 見出しが `仕組み`・`手順` のみになる
+        expected: どちらも見出しが `仕組み`・`手順` のみになる
       - name: test_render_guide_when_related_without_when
         case: 正常
         summary: '`when` の無い関連を ID のみの行にする'
@@ -115,7 +115,7 @@ functions:
       - name: test_render_guide_when_required_missing
         case: 異常
         summary: 必須のキーが無い手順書を誤りにする
-        condition: '`name`・`lead`・`mechanism`・`steps` を 1 つずつ除いた手順書を指定する'
+        condition: '`name`・`lead`・`mechanism`・`mechanism.diagram`・`steps` を 1 つずつ除いた手順書と、`steps` が 0 件の手順書を指定する'
         mock: なし
         expected: '`GuideDocumentError` で、理由に無いキーが含まれる'
         exception: 必須のキーが無い
