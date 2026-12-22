@@ -41,6 +41,7 @@ packages = ["src/rule_inject"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
+pythonpath = ["scripts"]   # scripts/ のスクリプトをモジュールとして import する
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 
 [tool.ruff]

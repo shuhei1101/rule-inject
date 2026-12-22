@@ -778,6 +778,16 @@ files:
     related:
       - to: IF-273-1
         type: see_also
+  - path: unit/scripts/test_guide_markdown.py
+    name: 手順書の変換スクリプトの単体テスト
+    description: 手順書の YAML を Markdown にするスクリプトの出力と終了コードを確認する単体テストで、手順書の変換を修正したときに実行する。
+    tags:
+      - topic:手順書
+      - topic:スクリプト
+      - tool:pytest
+    related:
+      - to: scripts/guide_markdown.py
+        type: tests
 checkpoint:
   commit: 22921d4b87a9bedc9c4835b4282f56ad4b782a7a
   reviewed: []
