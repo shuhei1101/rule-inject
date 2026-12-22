@@ -75,16 +75,16 @@ tests/unit/rule_inject/features/document/test_service.py::test_has_returned_docu
 tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_not_container[none] PASSED [  7%]
 tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_not_container[integer] PASSED [  7%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_blocking PASSED [  7%]
-tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_not_blocking PASSED [  7%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_not_blocking FAILED [  7%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_too_long PASSED [  7%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_shown PASSED [  8%]
-tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tools PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tools FAILED [  8%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_no_read_tools PASSED [  8%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tool_too_long PASSED [  8%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_tool_rule_omitted PASSED [  8%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_tool_line PASSED [  8%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_failure_notice PASSED [  8%]
-tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance PASSED [  9%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance FAILED [  9%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_unchecked PASSED [  9%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_too_long PASSED [  9%]
 tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_read_tools PASSED [  9%]
@@ -738,12 +738,98 @@ tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value_when_block_lis
 tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value_when_missing PASSED [100%]
 
 =================================== FAILURES ===================================
+____________________ test_build_guidance_when_not_blocking _____________________
+
+    def test_build_guidance_when_not_blocking() -> None:
+        """止めない案内は「再試行してください」を含まない（正常系）。"""
+        # 準備
+        rules = [MatchedRule(location="/r/read.md", blocking=False)]
+        # 実行
+        result = build_guidance(rules)
+        # 検証
+        assert result.text.startswith(load_hook_prompt(NON_BLOCKING_HEADER))
+>       assert load_hook_prompt(NON_BLOCKING_HEADER) == (
+            "この操作に関連する未読のルールがあります。"
+            "必要に応じて下のルールを参照してください。"
+            "この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。"
+        )
+E       AssertionError: assert 'この操作に関連する未読の...で 1 回だけ表示します。' == 'この操作に関連する未読の...に 1 回だけ表示します。'
+E         
+E         - この操作に関連する未読のルールがあります。必要に応じて下のルールを参照してください。この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。
+E         ?                                                ------------
+E         + この操作に関連する未読のルールがあります。必要に応じて下のルールを参照してください。この案内はルールごとにセッションで 1 回だけ表示します。
+E         ?                                                      ++++++
+
+tests/unit/rule_inject/features/guidance/test_service.py:61: AssertionError
+_____________________ test_build_guidance_when_read_tools ______________________
+
+    def test_build_guidance_when_read_tools() -> None:
+        """参照するツールの行と注記を記載する（正常系）。"""
+        # 準備
+        read_tool = ReadTool(
+            tool="mcp__docs__search_docs",
+            args={"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]},
+            optional_args={},
+        )
+        rules = [
+            MatchedRule(location="/r/a.md", blocking=True, read_tools=(read_tool,)),
+            MatchedRule(location="/r/b.md", blocking=True),
+        ]
+        # 実行
+        result = build_guidance(rules)
+        # 検証
+        assert result.text.splitlines() == [
+            load_hook_prompt(BLOCKING_HEADER),
+            load_hook_prompt(READ_TOOL_NOTE),
+            "- /r/a.md",
+            '  ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}',
+            "- /r/b.md",
+        ]
+>       assert load_hook_prompt(READ_TOOL_NOTE) == (
+            "`ツール:` の行があるルールは、そのツールで参照してください。"
+            "記載の引数は全て指定し、「省略可」の引数とその他の引数は任意です。"
+            "配列の引数には値を追加できます。"
+            "記載の引数を満たさない呼び出しでは、既読にならない場合があります。"
+            "ツールを使用できない場合と、`ツール:` の行が無いルールは、パスを Read で参照してください。"
+        )
+E       AssertionError: assert '`ツール:` の行がある...ad で参照してください。' == '`ツール:` の行がある...ad で参照してください。'
+E         
+E         - `ツール:` の行があるルールは、そのツールで参照してください。記載の引数は全て指定し、「省略可」の引数とその他の引数は任意です。配列の引数には値を追加できます。記載の引数を満たさない呼び出しでは、既読にならない場合があります。ツールを使用できない場合と、`ツール:` の行が無いルールは、パスを Read で参照してください。
+E         ?                                                                  -------------------------------------------------
+E         + `ツール:` の行があるルールは、そのツールで参照してください。記載の引数は全て指定し、「省略可」の引数とその他の引数は任意です。ツールを使用できない場合と、`ツール:` の行が無いルールは、パスを Read で参照してください。
+
+tests/unit/rule_inject/features/guidance/test_service.py:109: AssertionError
+__________________________ test_build_search_guidance __________________________
+
+    def test_build_search_guidance() -> None:
+        """読むかは任意と伝える案内にする（正常系）。"""
+        # 実行
+        result = service.build_search_guidance(
+            [
+                MatchedRule(location="/r/a.md", blocking=False),
+                MatchedRule(location="/r/b.md", blocking=False),
+            ]
+        )
+        # 検証
+        assert result.text.startswith(load_hook_prompt(service.SEARCH_HEADER))
+>       assert load_hook_prompt(service.SEARCH_HEADER) == (
+            "検索結果のファイルに関連する未読のルールがあります（参照は任意です）。"
+            "この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。"
+        )
+E       AssertionError: assert '検索結果のファイルに関連...で 1 回だけ表示します。' == '検索結果のファイルに関連...に 1 回だけ表示します。'
+E         
+E         - 検索結果のファイルに関連する未読のルールがあります（参照は任意です）。この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。
+E         ?                                         ------------
+E         + 検索結果のファイルに関連する未読のルールがあります（参照は任意です）。この案内はルールごとにセッションで 1 回だけ表示します。
+E         ?                                               ++++++
+
+tests/unit/rule_inject/features/guidance/test_service.py:221: AssertionError
 ______________________ test_sweep_records_when_discarded _______________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_sweep_records_when_discar0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_sweep_records_when_discar0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-now = <function now.<locals>.<lambda> at 0x7fb91753ea20>
-write_aged_record = <function write_aged_record.<locals>._write at 0x7fb91753e340>
+now = <function now.<locals>.<lambda> at 0x710dc27c4680>
+write_aged_record = <function write_aged_record.<locals>._write at 0x710dc27c4fe0>
 
     def test_sweep_records_when_discarded(
         state_dir: Path,
@@ -764,15 +850,15 @@ write_aged_record = <function write_aged_record.<locals>._write at 0x7fb91753e34
 >       assert not expired.exists()
 E       AssertionError: assert not True
 E        +  where True = exists()
-E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_sweep_records_when_discar0/state/expired-session.discarded.txt').exists
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_sweep_records_when_discar0/state/expired-session.discarded.txt').exists
 
 tests/unit/rule_inject/features/record/test_service.py:392: AssertionError
 _____________________________ test_read_discarded ______________________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_read_discarded0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_read_discarded0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-write_record = <function write_record.<locals>._write at 0x7fb9175f0540>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f0680>
+write_record = <function write_record.<locals>._write at 0x710dc27c5300>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc27c54e0>
 
     def test_read_discarded(
         state_dir: Path,
@@ -792,7 +878,7 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:811: AttributeError
 _______________________ test_read_discarded_when_missing _______________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_read_discarded_when_missi0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_read_discarded_when_missi0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
 
     def test_read_discarded_when_missing(state_dir: Path, session_id: str) -> None:
@@ -805,10 +891,10 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:823: AttributeError
 _____________________ test_read_discarded_when_unreadable ______________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_read_discarded_when_unrea0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_read_discarded_when_unrea0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f0ea0>
-unwritable = <function unwritable.<locals>._apply at 0x7fb9175f0d60>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc27c4040>
+unwritable = <function unwritable.<locals>._apply at 0x710dc27c5e40>
 
     def test_read_discarded_when_unreadable(
         state_dir: Path,
@@ -828,9 +914,9 @@ E           AttributeError: module 'rule_inject.features.record.service' has no 
 tests/unit/rule_inject/features/record/test_service.py:839: AttributeError
 ____________________________ test_append_discarded _____________________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_append_discarded0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_append_discarded0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-read_lines = <function read_lines.<locals>._read at 0x7fb9175f1120>
+read_lines = <function read_lines.<locals>._read at 0x710dc27c6340>
 
     def test_append_discarded(
         state_dir: Path,
@@ -854,7 +940,7 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:858: AttributeError
 _______________________ test_append_discarded_when_empty _______________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_append_discarded_when_emp0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_append_discarded_when_emp0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
 
     def test_append_discarded_when_empty(state_dir: Path, session_id: str) -> None:
@@ -869,10 +955,10 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:877: AttributeError
 ____________________ test_append_discarded_when_unwritable _____________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_append_discarded_when_unw0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_append_discarded_when_unw0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f09a0>
-unwritable = <function unwritable.<locals>._apply at 0x7fb9175f1080>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc27c6ac0>
+unwritable = <function unwritable.<locals>._apply at 0x710dc27c5120>
 
     def test_append_discarded_when_unwritable(
         state_dir: Path,
@@ -893,10 +979,10 @@ E           AttributeError: module 'rule_inject.features.record.service' has no 
 tests/unit/rule_inject/features/record/test_service.py:895: AttributeError
 ____________________________ test_delete_discarded _____________________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_discarded0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_delete_discarded0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-write_record = <function write_record.<locals>._write at 0x7fb9175f0c20>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f0680>
+write_record = <function write_record.<locals>._write at 0x710dc27c6d40>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc27c6fc0>
 
     def test_delete_discarded(
         state_dir: Path,
@@ -916,7 +1002,7 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:910: AttributeError
 ______________________ test_delete_discarded_when_missing ______________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_discarded_when_mis0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_delete_discarded_when_mis0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
 
     def test_delete_discarded_when_missing(state_dir: Path, session_id: str) -> None:
@@ -929,10 +1015,10 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:919: AttributeError
 ____________________ test_delete_discarded_when_undeletable ____________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_discarded_when_und0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_delete_discarded_when_und0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f1bc0>
-unwritable = <function unwritable.<locals>._apply at 0x7fb9175f11c0>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc27c7600>
+unwritable = <function unwritable.<locals>._apply at 0x710dc27c6de0>
 
     def test_delete_discarded_when_undeletable(
         state_dir: Path,
@@ -953,7 +1039,7 @@ E           AttributeError: module 'rule_inject.features.record.service' has no 
 tests/unit/rule_inject/features/record/test_service.py:936: AttributeError
 _____________________ test_repeatedly_discarded_locations ______________________
 
-rule_file = <function rule_file.<locals>._make at 0x7fb9175f1760>
+rule_file = <function rule_file.<locals>._make at 0x710dc27c71a0>
 
     def test_repeatedly_discarded_locations(rule_file: Callable[..., Path]) -> None:
         """今の本文の組が 2 行以上ある場所のみを返却する（正常系）。"""
@@ -978,7 +1064,7 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:956: AttributeError
 _______________ test_repeatedly_discarded_locations_when_changed _______________
 
-rule_file = <function rule_file.<locals>._make at 0x7fb9175f1d00>
+rule_file = <function rule_file.<locals>._make at 0x710dc27c7f60>
 
     def test_repeatedly_discarded_locations_when_changed(rule_file: Callable[..., Path]) -> None:
         """本文が変わった場所は含めない（正常系）。"""
@@ -997,7 +1083,7 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:971: AttributeError
 _____________ test_repeatedly_discarded_locations_when_unreadable ______________
 
-tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_repeatedly_discarded_loca2')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_repeatedly_discarded_loca2')
 
     def test_repeatedly_discarded_locations_when_unreadable(tmp_path: Path) -> None:
         """今のハッシュを取れない場所は含めない（正常系）。"""
@@ -1015,15 +1101,15 @@ E       AttributeError: module 'rule_inject.features.record.service' has no attr
 tests/unit/rule_inject/features/record/test_service.py:985: AttributeError
 _______________________ test_handle_when_discarded_twice _______________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi0')
-guide_env = <function guide_env.<locals>._env at 0x7fb91746e980>
-index_text = <function index_text.<locals>._text at 0x7fb91746e700>
-hook_payload = <function hook_payload.<locals>._make at 0x7fb91746ea20>
-rule_file = <function rule_file.<locals>._make at 0x7fb91746f100>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb91746f6a0>
-read_lines = <function read_lines.<locals>._read at 0x7fb91746f7e0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi0')
+guide_env = <function guide_env.<locals>._env at 0x710dc25451c0>
+index_text = <function index_text.<locals>._text at 0x710dc2654220>
+hook_payload = <function hook_payload.<locals>._make at 0x710dc26542c0>
+rule_file = <function rule_file.<locals>._make at 0x710dc26540e0>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc26544a0>
+read_lines = <function read_lines.<locals>._read at 0x710dc26545e0>
 
     def test_handle_when_discarded_twice(
         state_dir: Path,
@@ -1052,20 +1138,20 @@ read_lines = <function read_lines.<locals>._read at 0x7fb91746f7e0>
         # 検証
         output = _pre_tool_use(first)
 >       assert "permissionDecision" not in output
-E       AssertionError: assert 'permissionDecision' not in {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 'この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。\nパスを Read で参照してください。\n- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi0/rules/python.md'}
+E       AssertionError: assert 'permissionDecision' not in {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 'この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。\nパスを Read で参照してください。\n- /tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi0/rules/python.md'}
 
 tests/unit/rule_inject/hooks/test_rule_guide.py:665: AssertionError
 ________________ test_handle_when_discarded_twice_with_blocking ________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi1/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-settings_env = <function settings_env.<locals>._make at 0x7fb91746cf40>
-make_index = <function make_index.<locals>._make at 0x7fb91746f4c0>
-tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1')
-index_text = <function index_text.<locals>._text at 0x7fb91746ed40>
-hook_payload = <function hook_payload.<locals>._make at 0x7fb91746f380>
-rule_file = <function rule_file.<locals>._make at 0x7fb91746ee80>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb91746e840>
+settings_env = <function settings_env.<locals>._make at 0x710dc25479c0>
+make_index = <function make_index.<locals>._make at 0x710dc2654860>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi1')
+index_text = <function index_text.<locals>._text at 0x710dc2654360>
+hook_payload = <function hook_payload.<locals>._make at 0x710dc2654900>
+rule_file = <function rule_file.<locals>._make at 0x710dc2654040>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc2654680>
 
     def test_handle_when_discarded_twice_with_blocking(
         state_dir: Path,
@@ -1103,26 +1189,26 @@ write_discarded = <function write_discarded.<locals>._write at 0x7fb91746e840>
         ]
 E       AssertionError: assert ['- /tmp/pyte.../blocking.md'] == ['- /tmp/pyte...discarded.md']
 E         
-E         At index 0 diff: '- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/rules/discarded.md' != '- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/rules/blocking.md'
+E         At index 0 diff: '- /tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi1/rules/discarded.md' != '- /tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi1/rules/blocking.md'
 E         
 E         Full diff:
 E           [
 E               '- '
-E         +     '/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/rules/discarded.md',...
+E         +     '/tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_twi1/rules/discarded.md',...
 E         
 E         ...Full output truncated (5 lines hidden), use '-vv' to show
 
 tests/unit/rule_inject/hooks/test_rule_guide.py:727: AssertionError
 ____________________ test_handle_when_discarded_unreadable _____________________
 
-tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_unr0')
-guide_env = <function guide_env.<locals>._env at 0x7fb91746ede0>
-index_text = <function index_text.<locals>._text at 0x7fb91746eb60>
-hook_payload = <function hook_payload.<locals>._make at 0x7fb91746f880>
-rule_file = <function rule_file.<locals>._make at 0x7fb91746f9c0>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb91746fb00>
-unwritable = <function unwritable.<locals>._apply at 0x7fb91746fc40>
-read_daily_log = <function read_daily_log.<locals>._read at 0x7fb91746fec0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_unr0')
+guide_env = <function guide_env.<locals>._env at 0x710dc2654ae0>
+index_text = <function index_text.<locals>._text at 0x710dc2654d60>
+hook_payload = <function hook_payload.<locals>._make at 0x710dc2654f40>
+rule_file = <function rule_file.<locals>._make at 0x710dc2655080>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc26551c0>
+unwritable = <function unwritable.<locals>._apply at 0x710dc2655300>
+read_daily_log = <function read_daily_log.<locals>._read at 0x710dc2655580>
 
     def test_handle_when_discarded_unreadable(
         tmp_path: Path,
@@ -1149,14 +1235,14 @@ read_daily_log = <function read_daily_log.<locals>._read at 0x7fb91746fec0>
         # 検証
         output = _pre_tool_use(result)
 >       assert "permissionDecision" not in output
-E       AssertionError: assert 'permissionDecision' not in {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 'この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。\nパスを Read で参照してください。\n- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_unr0/rules/python.md'}
+E       AssertionError: assert 'permissionDecision' not in {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 'この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。\nパスを Read で参照してください。\n- /tmp/pytest-of-shuhei2441/pytest-43/test_handle_when_discarded_unr0/rules/python.md'}
 
 tests/unit/rule_inject/hooks/test_rule_guide.py:758: AssertionError
 _______________________________ test_log_failure _______________________________
 
-tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_log_failure0')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_log_failure0')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-read_logs_in = <function read_logs_in.<locals>._read at 0x7fb9174b0400>
+read_logs_in = <function read_logs_in.<locals>._read at 0x710dc2655c60>
 
     def test_log_failure(
         tmp_path: Path,
@@ -1177,13 +1263,13 @@ E       AttributeError: module 'rule_inject.hooks._runner' has no attribute 'log
 tests/unit/rule_inject/hooks/test_runner.py:303: AttributeError
 _________________________ test_work_rules_when_compact _________________________
 
-hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0'}
-hook_payload = <function hook_payload.<locals>._make at 0x7fb9174b1580>
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/state')
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact0'}
+hook_payload = <function hook_payload.<locals>._make at 0x710dc2656de0>
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-write_record = <function write_record.<locals>._write at 0x7fb9174b0c20>
-write_guided = <function write_guided.<locals>._write at 0x7fb9174b02c0>
-read_lines = <function read_lines.<locals>._read at 0x7fb9174b22a0>
+write_record = <function write_record.<locals>._write at 0x710dc2656e80>
+write_guided = <function write_guided.<locals>._write at 0x710dc2655120>
+read_lines = <function read_lines.<locals>._read at 0x710dc2657920>
 
     def test_work_rules_when_compact(
         hook_env: dict[str, str],
@@ -1230,7 +1316,7 @@ tests/unit/conftest.py:421: in _read
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/state/2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt')
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact0/state/2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt')
 mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
 
     def open(self, mode='r', buffering=-1, encoding=None,
@@ -1243,16 +1329,16 @@ mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
             encoding = io.text_encoding(encoding)
 >       return io.open(self, mode, buffering, encoding, errors, newline)
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/state/2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact0/state/2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt'
 
 ../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: FileNotFoundError
 ______________________ test_work_rules_when_compact_again ______________________
 
-hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact_a0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact_a0'}
-hook_payload = <function hook_payload.<locals>._make at 0x7fb9174b3ce0>
-write_record = <function write_record.<locals>._write at 0x7fb9174b3600>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb9174b39c0>
-read_lines = <function read_lines.<locals>._read at 0x7fb9174b3ec0>
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact_a0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_compact_a0'}
+hook_payload = <function hook_payload.<locals>._make at 0x710dc2654180>
+write_record = <function write_record.<locals>._write at 0x710dc2654040>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc2654860>
+read_lines = <function read_lines.<locals>._read at 0x710dc26542c0>
 
     def test_work_rules_when_compact_again(
         hook_env: dict[str, str],
@@ -1289,15 +1375,15 @@ E           ]
 tests/unit/rule_inject/hooks/test_work_rules.py:179: AssertionError
 ____________________ test_work_rules_when_record_unreadable ____________________
 
-hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0'}
-hook_payload = <function hook_payload.<locals>._make at 0x7fb9174b3240>
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0/state')
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_record_un0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_record_un0'}
+hook_payload = <function hook_payload.<locals>._make at 0x710dc2655300>
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_record_un0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-log_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0/logs')
-write_record = <function write_record.<locals>._write at 0x7fb9174b37e0>
-write_guided = <function write_guided.<locals>._write at 0x7fb9174b3b00>
-unwritable = <function unwritable.<locals>._apply at 0x7fb9174b3c40>
-read_logs_in = <function read_logs_in.<locals>._read at 0x7fb9174b3920>
+log_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_record_un0/logs')
+write_record = <function write_record.<locals>._write at 0x710dc2655440>
+write_guided = <function write_guided.<locals>._write at 0x710dc2654680>
+unwritable = <function unwritable.<locals>._apply at 0x710dc26545e0>
+read_logs_in = <function read_logs_in.<locals>._read at 0x710dc2654220>
 
     def test_work_rules_when_record_unreadable(
         hook_env: dict[str, str],
@@ -1337,14 +1423,14 @@ E         - ]
 tests/unit/rule_inject/hooks/test_work_rules.py:210: AssertionError
 __________________ test_work_rules_when_discarded_unwritable ___________________
 
-hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_discarded0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_discarded0'}
-hook_payload = <function hook_payload.<locals>._make at 0x7fb9173100e0>
-log_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_discarded0/logs')
-write_record = <function write_record.<locals>._write at 0x7fb9173102c0>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb917310400>
-unwritable = <function unwritable.<locals>._apply at 0x7fb917310540>
-read_lines = <function read_lines.<locals>._read at 0x7fb917310680>
-read_logs_in = <function read_logs_in.<locals>._read at 0x7fb9173107c0>
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_discarded0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_discarded0'}
+hook_payload = <function hook_payload.<locals>._make at 0x710dc2546020>
+log_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_work_rules_when_discarded0/logs')
+write_record = <function write_record.<locals>._write at 0x710dc25472e0>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc2544cc0>
+unwritable = <function unwritable.<locals>._apply at 0x710dc25451c0>
+read_lines = <function read_lines.<locals>._read at 0x710dc2544a40>
+read_logs_in = <function read_logs_in.<locals>._read at 0x710dc271f920>
 
     def test_work_rules_when_discarded_unwritable(
         hook_env: dict[str, str],
@@ -1382,13 +1468,13 @@ E         - ]
 tests/unit/rule_inject/hooks/test_work_rules.py:235: AssertionError
 ___________________________ test_delete_read_records ___________________________
 
-state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_read_records0/state')
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_delete_read_records0/state')
 session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
-record_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_delete_read_records0/config/settings.yaml'}
-write_record = <function write_record.<locals>._write at 0x7fb9157099e0>
-write_guided = <function write_guided.<locals>._write at 0x7fb9157098a0>
-write_discarded = <function write_discarded.<locals>._write at 0x7fb915709800>
-write_session_record = <function write_session_record.<locals>._write at 0x7fb915709440>
+record_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-43/test_delete_read_records0/config/settings.yaml'}
+write_record = <function write_record.<locals>._write at 0x710dc11b9260>
+write_guided = <function write_guided.<locals>._write at 0x710dc11b94e0>
+write_discarded = <function write_discarded.<locals>._write at 0x710dc11b9620>
+write_session_record = <function write_session_record.<locals>._write at 0x710dc11b9760>
 
     def test_delete_read_records(
         state_dir: Path,
@@ -1420,10 +1506,13 @@ write_session_record = <function write_session_record.<locals>._write at 0x7fb91
 >       assert not (state_dir / f"{session_id}.discarded.txt").exists()
 E       AssertionError: assert not True
 E        +  where True = exists()
-E        +    where exists = (PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_read_records0/state') / '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt').exists
+E        +    where exists = (PosixPath('/tmp/pytest-of-shuhei2441/pytest-43/test_delete_read_records0/state') / '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt').exists
 
 tests/unit/rule_inject/server/test_record_tools.py:169: AssertionError
 =========================== short test summary info ============================
+FAILED tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_not_blocking
+FAILED tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tools
+FAILED tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance
 FAILED tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_discarded
 FAILED tests/unit/rule_inject/features/record/test_service.py::test_read_discarded
 FAILED tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_missing
@@ -1446,4 +1535,4 @@ FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_com
 FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_record_unreadable
 FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_discarded_unwritable
 FAILED tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records
-======================== 22 failed, 694 passed in 5.25s ========================
+======================== 25 failed, 691 passed in 4.68s ========================
