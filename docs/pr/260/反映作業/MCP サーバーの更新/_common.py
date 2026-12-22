@@ -18,8 +18,8 @@ UV = "/home/shuhei2441/.local/bin/uv"
 BRANCH = "develop"
 # この作業のための ref（`FETCH_HEAD` を参照しない）
 REFLECTION_REF = "refs/reflection/rule-inject-server-update"
-# 切り戻しで戻す commit を残すファイル
-BEFORE_FILE = Path("/home/shuhei2441/.local/state/rule-inject-reflection-260.before")
+# サーバーのユニットが環境変数 `RULE_INJECT_CONFIG` で指す設定ファイル（起動したセッションの値は使用しない）
+SERVER_CONFIG = "/home/shuhei2441/.config/rule-inject/settings.yaml"
 # サーバーは description を起動時に 1 回読む。この文字列があれば、作業 PR #260 を取り込んだ後に起動したプロセス
 MARKER_TOOL = "delete_read_records"
 MARKER = "破棄の記録"
@@ -54,14 +54,20 @@ class Deadline:
         return left
 
 
-def run(args: list[str], deadline: Deadline, *, limit: float | None = READ_TIMEOUT) -> str:
+def run(
+    args: list[str],
+    deadline: Deadline,
+    *,
+    limit: float | None = READ_TIMEOUT,
+    env: dict[str, str] | None = None,
+) -> str:
     """コマンドをクローンで実行して標準出力を返却する。0 以外の終了コードは StepFailedError。"""
     left = deadline.remaining()
     timeout = left if limit is None else min(left, limit)
     command = " ".join(args)
     try:
         done = subprocess.run(
-            args, cwd=CLONE, capture_output=True, text=True, timeout=timeout, check=False
+            args, cwd=CLONE, env=env, capture_output=True, text=True, timeout=timeout, check=False
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
         msg = f"{command}\n{exc}"
@@ -151,9 +157,36 @@ def has_marker(listed: dict[str, object]) -> bool:
     )
 
 
-def is_updated(deadline: Deadline) -> bool:
-    """稼働中のプロセスが、作業 PR を取り込んだ後に起動したものか。"""
-    return has_marker(read("tools/list", {}, deadline))
+def is_stopped(deadline: Deadline) -> bool:
+    """サーバーのユニットが停止しているか（起動の途中は稼働中として扱う）。"""
+    state = run(
+        ["systemctl", "--user", "show", SERVICE, "--property=ActiveState", "--value"], deadline
+    )
+    return state in {"inactive", "failed"}
+
+
+def wait_updated(deadline: Deadline) -> bool:
+    """応答するまで待ち、稼働中のプロセスが作業 PR を取り込んだ後に起動したものかを返却する。"""
+    while True:
+        try:
+            return has_marker(request("tools/list", {}, min(deadline.remaining(), READ_TIMEOUT)))
+        except StepFailedError as exc:
+            # 待つ間に停止した場合と、上限を過ぎた場合は、最後の失敗を添えて止める
+            if is_stopped(deadline):
+                msg = f"{SERVICE} が起動の途中で停止しました\n{exc}"
+                raise StepFailedError(msg) from exc
+        time.sleep(POLL_INTERVAL)
+
+
+def fetch_change(deadline: Deadline) -> str:
+    """上流の develop を取得し、description に作業 PR の文字列を初めて追加した commit を返却する。"""
+    _ = run(["git", "fetch", "origin", f"+refs/heads/{BRANCH}:{REFLECTION_REF}"], deadline)
+    log = ["git", "log", "--first-parent", "-m", "--reverse", "--format=%H", f"-S{MARKER}"]
+    changes = run([*log, REFLECTION_REF, "--", MARKER_FILE], deadline).splitlines()
+    if not changes:
+        msg = f"origin/{BRANCH} の {MARKER_FILE} に作業 PR #260 の変更がありません"
+        raise StepFailedError(msg)
+    return changes[0]
 
 
 def wait_until(*, updated: bool, deadline: Deadline) -> None:

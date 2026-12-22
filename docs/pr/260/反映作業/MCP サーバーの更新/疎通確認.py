@@ -7,7 +7,17 @@ import sys
 # __pycache__ を作らない指定を、共通の処理の import より先に行う
 sys.dont_write_bytecode = True
 
-from _common import BRANCH, SERVICE, UV, Deadline, StepFailedError, check_clone, read, run  # noqa: E402
+from _common import (  # noqa: E402
+    BRANCH,
+    SERVICE,
+    UV,
+    Deadline,
+    StepFailedError,
+    check_clone,
+    is_stopped,
+    read,
+    run,
+)
 
 
 def main() -> int:
@@ -23,8 +33,13 @@ def main() -> int:
         step = "uv"
         print(f"{run([UV, '--version'], deadline)}\n{step}: ok")
         step = "ユニット"
-        print(f"{run(['systemctl', '--user', 'is-active', SERVICE], deadline)}\n{step}: ok")
+        stopped = is_stopped(deadline)
+        print(f"{SERVICE}: {'停止中' if stopped else '稼働中'}\n{step}: ok")
         step = "MCP サーバー"
+        # 停止中のサーバーは、実行のスクリプトが起動する
+        if stopped:
+            print(f"{step}: skipped")
+            return 0
         status = read("tools/call", {"name": "get_server_status", "arguments": {}}, deadline)
         print(f"{status['structuredContent']}\n{step}: ok")
     except StepFailedError as exc:

@@ -103,6 +103,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/guide/索引の書式.md
+    change: '`rules[].on` の説明に、繰り返し捨てられたルールは止めずに案内することを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:41.350589+00:00'
 scope_out:
   - item: 自動の圧縮で PreCompact の破棄が実行されたか分からず、圧縮の後の通知が毎回出てログが無い事象（Issue の 2）
     reason: 'PR #249 が PreCompact の破棄を廃止し、圧縮の後の削除に失敗した場合のみログを記載してから通知するように修正済み'
@@ -116,3 +121,6 @@ scope_out:
   - item: 'データの設計書（`DATA-181-1`〜`DATA-181-4`・`DATA-260-1`）の `title` の前置き「データ: 」の削除'
     reason: knowledge のテンプレート `template-data` からの逸脱だが、参照しているスキーマ（design-schemas/v8.2.0）が前置きを必須にするため、スキーマの参照を上げるまで削除できない。今回の要望に含まれない
     plan: '#264'
+  - item: フェーズ『実装』（PH-3038-9）の「関連ドキュメントの修正」が参照を求めるテンプレート（`template-getting-started`・`template-reference`）が knowledge に無い
+    reason: AI Monitor の手順書の不具合で、今回の要望に含まれない。同じ内容の Issue が起票済み
+    plan: shuhei1101/ai-monitor#4012

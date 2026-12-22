@@ -1,5 +1,5 @@
 MCP サーバーの更新:
-  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、既読の記録の削除（delete_read_records）の変更を有効にする。切り戻しは、実行の前のクローンの commit を ~/.local/state/rule-inject-reflection-260.before に残し、その commit へ戻して起動し直す
+  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、既読の記録の削除（delete_read_records）の変更を有効にする。サーバーが停止している場合は起動する。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して起動し直す
   タグ: [再起動]
   実行者: planner
   時期: マージの後

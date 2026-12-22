@@ -1,37 +1,38 @@
-"""稼働中の rule-inject の MCP サーバーへ、develop の commit を取り込んで再起動する。"""
+"""rule-inject の MCP サーバーへ、develop の commit を取り込んで起動し直す。"""
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 # __pycache__ を作らない指定を、共通の処理の import より先に行う
 sys.dont_write_bytecode = True
 
 from _common import (  # noqa: E402
-    BEFORE_FILE,
     BRANCH,
-    MARKER,
-    MARKER_FILE,
     REFLECTION_REF,
+    SERVER_CONFIG,
+    SERVICE,
     UV,
     Deadline,
     StepFailedError,
     call_tool,
     check_clone,
-    is_updated,
+    fetch_change,
+    is_stopped,
     run,
     wait_until,
+    wait_updated,
 )
 
 
 def check_premise(deadline: Deadline) -> tuple[str, str]:
     """クローンの状態と、作業 PR が develop へ入ったことを確認し、クローンと上流の commit を返却する。"""
     check_clone(deadline)
-    _ = run(["git", "fetch", "origin", f"+refs/heads/{BRANCH}:{REFLECTION_REF}"], deadline)
-    if MARKER not in run(["git", "show", f"{REFLECTION_REF}:{MARKER_FILE}"], deadline):
-        msg = f"origin/{BRANCH} の {MARKER_FILE} に作業 PR #260 の変更がありません"
-        raise StepFailedError(msg)
+    change = fetch_change(deadline)
+    # 切り戻しで起動する commit
+    print(f"切り戻し先: {run(['git', 'rev-parse', f'{change}^1'], deadline)}")
     head = run(["git", "rev-parse", "HEAD"], deadline)
     remote = run(["git", "rev-parse", REFLECTION_REF], deadline)
     # 早送りで取り込めるか
@@ -39,20 +40,29 @@ def check_premise(deadline: Deadline) -> tuple[str, str]:
     return head, remote
 
 
-def check_migrations(deadline: Deadline) -> None:
-    """設定の移し替えが要らないことを確認する（取り込みだけ済んだ後のやり直しで、移し替えの前に再起動しない）。"""
-    plan = run([".venv/bin/python", "-m", "rule_inject.migrate", "--plan"], deadline)
+def prepare(deadline: Deadline) -> None:
+    """依存を同期し、サーバーの設定ファイルの移し替えが要らないことを確認する。"""
+    _ = run([UV, "sync", "--extra", "server"], deadline, limit=None)
+    plan = run(
+        [".venv/bin/python", "-m", "rule_inject.migrate", "--plan"],
+        deadline,
+        env={**os.environ, "RULE_INJECT_CONFIG": SERVER_CONFIG},
+    )
     if json.loads(plan)["migrations"]:
-        msg = f"設定の移し替えが要るため、再起動していません: {plan}"
+        msg = f"設定の移し替えが要るため、起動し直していません: {plan}"
         raise StepFailedError(msg)
 
 
-def apply(head: str, remote: str, deadline: Deadline) -> None:
+def start(head: str, remote: str, deadline: Deadline) -> None:
+    """停止しているサーバーを、クローンへ上流の commit を取り込んでから起動する。"""
+    if head != remote:
+        _ = run(["git", "merge", "--ff-only", REFLECTION_REF], deadline)
+    prepare(deadline)
+    _ = run(["systemctl", "--user", "start", SERVICE], deadline, limit=None)
+
+
+def restart(head: str, remote: str, deadline: Deadline) -> None:
     """クローンが遅れていれば更新のツール、最新なら依存の同期と再起動のツールで再起動する。"""
-    # 切り戻しで戻す commit は、初回の値を残す（やり直しで上書きしない）
-    if not BEFORE_FILE.exists():
-        BEFORE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        _ = BEFORE_FILE.write_text(f"{head}\n", encoding="utf-8")
     state = "up_to_date"
     if head != remote:
         result = call_tool("update_server", deadline.remaining())
@@ -63,10 +73,8 @@ def apply(head: str, remote: str, deadline: Deadline) -> None:
         raise StepFailedError(msg)
     # 取り込む commit が無い: プロセスだけが更新前のため、依存を合わせて再起動する
     if state == "up_to_date":
-        _ = run([UV, "sync", "--extra", "server"], deadline, limit=None)
-        check_migrations(deadline)
+        prepare(deadline)
         print(f"{call_tool('restart_server', deadline.remaining())['output']}")
-    wait_until(updated=True, deadline=deadline)
 
 
 def main() -> int:
@@ -78,19 +86,21 @@ def main() -> int:
     deadline = Deadline()
     step = "稼働中のプロセス"
     try:
-        updated = is_updated(deadline)
-        # 更新前のプロセスは missing で出す
-        print(f"{step}: {'ok' if updated else 'missing'}")
+        stopped = is_stopped(deadline)
+        # 稼働中のユニットは、起動の途中でも応答するまで待ってから判定する
+        updated = not stopped and wait_updated(deadline)
         if updated:
-            print("サーバーの更新: skipped")
+            print(f"{step}: ok\nサーバーの更新: skipped")
             return 0
+        print(f"{step}: missing（{'停止中' if stopped else '更新前'}）")
         step = "前提確認"
         head, remote = check_premise(deadline)
         print(f"{step}: ok")
         print(f"クローン: {head}\norigin/{BRANCH}: {remote}")
-        step = "サーバーの更新"
+        step = "サーバーの起動" if stopped else "サーバーの更新"
         if not arguments:
-            apply(head, remote, deadline)
+            (start if stopped else restart)(head, remote, deadline)
+            wait_until(updated=True, deadline=deadline)
         print(f"{step}: changed")
     except StepFailedError as exc:
         print(f"{step}: failed\n{exc}")
