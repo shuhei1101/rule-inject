@@ -716,10 +716,16 @@ constraints:
     notes: 書き込める範囲は制約「書き込める索引」で絞る
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
+  - item: コミット
+    constraint: 索引のファイルのみを書き換え、Git のコミットとプッシュをしない
+    notes: 既定のブランチへ直接コミットする書き込みは、索引を配信して種類 `rule_index` の直コミットを許可した配信元で、project-index の `write_docs` に `commit` を指定して実行する。書き込みの前に、インターフェース定義「索引のエントリの検査」のコマンドがエントリを検査する。リポジトリ単位の排他・最新の取り込み・プッシュの失敗時の巻き戻しを、project-index と重複して実装しない
 refs:
   - to: SC-122-19
     type: references
     when: 作成・書き換えの入出力を変える際に、索引のエントリを編集する流れと突き合わせる。
+  - to: IF-122-24
+    type: references
+    when: エントリを直コミットする際に、書き込みの前に実行される検査の内容を確認する。
 test_file: tests/integration/server/test_write_index_entry.py
 read_only: false
 destructive: true
