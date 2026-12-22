@@ -82,8 +82,8 @@ functions:
       1. 標準入力を JSON として解釈し、`JsonObject` として受ける（`cast`。Claude Code はオブジェクトを指定する）
       2. `handle(payload, env)` を呼び、None でなければ JSON を 1 行出す
       3. 例外は捕まえ、`write_log(component, operation="unexpected")` を記載し、`on_unexpected` の結果を出す。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
-      4. 2 で送出された例外が `PromptLoadError` のときは、3 の代わりに `write_log(component, operation="read_prompt", path=例外の path)` を記載して何も出さない（ログのフォルダの決め方は 3 と同じ）
-      5. 3 の `on_unexpected` が `PromptLoadError` を送出したときも、`write_log(component, operation="read_prompt", path=例外の path)` を記載して何も出さない
+      4. 2 で送出された例外が `PromptLoadError` のときは、3 の代わりに `log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない（ログのフォルダの決め方は 3 と同じ）
+      5. 3 の `on_unexpected` が `PromptLoadError` を送出したときも、`log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない
     unit_tests:
       - name: test_run_hook
         case: 正常
@@ -156,7 +156,7 @@ functions:
       type: Path
       description: 記載したログのファイルの場所（その日の `log_file_path`）
     process: |-
-      1. `write_log(default_log_dir(env), component, operation="read_settings", ...)` で、設定ファイルの場所と理由を記載する
+      1. `log_failure(component, LogOperation.READ_SETTINGS, error, default_log_dir(env), session_id)` で、設定ファイルの場所と理由を記載する
       2. `log_file_path(default_log_dir(env), 今日（UTC）)` を返却する
     unit_tests:
       - name: test_log_settings_failure
@@ -239,7 +239,7 @@ functions:
       description: '`additionalContext` に記載する通知の文。失敗が無ければ None'
     process: |-
       1. `failures` が空なら None を返却する
-      2. 失敗ごとに `write_log(log_folder, component=component, operation=LogOperation.READ_INDEX, reason=失敗の reason, session_id=session_id, path=失敗の path)` を記載する
+      2. 失敗ごとに `log_failure(component, LogOperation.READ_INDEX, 失敗, log_folder, session_id)` でログへ書き込む
       3. `build_failure_notice(INDEX_FAILURE, failures, log_path)` を返却する
     unit_tests:
       - name: test_index_failure_notice
@@ -254,11 +254,11 @@ functions:
         condition: 空の `failures`
         mock: なし
         expected: None、`log_folder` にログのファイルが無い
-  - name: log_record_failure
-    title: 記録の失敗のログ
+  - name: log_failure
+    title: 失敗のログ
     container: hooks/_runner.py
     usecase: 共通
-    summary: 記録ファイルの読み込み・書き込み・削除の失敗を、場所と理由つきでログへ書き込む
+    summary: プラグインの例外が持つ場所と理由を、ログへ 1 行書き込む
     kind: 関数
     scope: public
     side_effects: ログのファイルへ 1 行追記する
@@ -272,30 +272,30 @@ functions:
         type: LogOperation
         required: true
         passing: positional
-        description: 失敗した操作（`READ_RECORD`・`WRITE_RECORD`・`DELETE_RECORD`）
+        description: 失敗した操作
       - name: failure
-        type: RecordReadError | RecordWriteError | RecordDeleteError
+        type: RuleInjectError
         required: true
         passing: positional
-        description: 記録の失敗
+        description: 失敗（`path` と `reason` を持つ例外の基底）
       - name: log_folder
         type: Path
         required: true
         passing: positional
-        description: ログのフォルダ（`settings.log_dir`）
+        description: ログのフォルダ（`settings.log_dir`。設定ファイルが読み込めなければ `default_log_dir(env)`）
       - name: session_id
-        type: str
+        type: str | None
         required: true
         passing: positional
-        description: 形式を確認した session_id
+        description: ログに記載する session_id
     returns:
       type: None
       description: なし
     process: 1. `write_log(log_folder, component=component, operation=operation, reason=失敗の reason, session_id=session_id, path=失敗の path)` を記載する
     unit_tests:
-      - name: test_log_record_failure
+      - name: test_log_failure
         case: 正常
-        summary: 記録の失敗を 1 行書き込む
+        summary: 失敗の場所と理由を 1 行書き込む
         condition: '`Component.WORK_RULES`・`LogOperation.WRITE_RECORD`・`RecordWriteError` と、一時フォルダの `log_folder`'
         mock: なし
         expected: 'ログに `component: work_rules`・`operation: write_record` と、失敗の `path`・`reason`、`session_id` の 1 行'
@@ -304,7 +304,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `log_record_failure` | write_log・RecordReadError・記録の失敗・ログ | `rule_guide.py` と `search_guide.py` の `_log_record_failure`・`work_rules.py` の中の `write_log`・`sweep_read.py` の `_log_failure`・`record_read.py` の中の `write_log` | 既存を広げる（`work_rules.py` も読み込み・書き込みの失敗を扱い、同じ見た目のコードが 3 か所目になる。違うのは出した元だけで、分岐用の引数は増えない。`rule_guide.py` と `search_guide.py` の `_log_record_failure` は削除する。`sweep_read.py` はログの削除の失敗、`record_read.py` は既読の履歴の失敗も扱うため、まとめない） |
+    | `log_failure` | write_log・RuleInjectError・失敗・ログ | `sweep_read.py` の `_log_failure`・`rule_guide.py` と `search_guide.py` の `_log_record_failure`・`_runner.py` の `log_settings_failure`・`index_failure_notice`・`_log_prompt_failure` と、`work_rules.py`・`record_read.py`・`start_server.py`・`fill_config.py` の中の `write_log` | 既存を広げる（`sweep_read.py` の `_log_failure` に出した元の引数を加えて `_runner.py` へ移す。同じ見た目のコードが 3 か所以上あり、違うのは出した元と操作のみで、分岐用の引数は増えない。`path` と `reason` を持つ例外のログは全てこの関数で書き込み、`sweep_read.py`・`rule_guide.py`・`search_guide.py` の関数は削除する。想定外の例外（`unexpected`）は `RuleInjectError` でないため `write_log` のままにする） |
     | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
     | `HookPayloadBase`・`SessionStartPayload` | session_id・source・SessionStart・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
     | `index_failure_notice` | load_indexes・failures・INDEX_FAILURE・索引の失敗・通知 | `rule_guide.py` の `guide_rules` と `search_guide.py` の `search_guide` の中の同じ処理（失敗ごとの `write_log` と `build_failure_notice(INDEX_FAILURE, ...)`）・`settings_failure_notice`（設定ファイルの失敗の通知） | 既存を広げる（索引を読み込めないときのログと通知は 2 つのフックで意味が同じ知識で、違うのは出した元だけ。`settings_failure_notice` と同じく `component` を引数にして `_runner.py` に 1 か所で持つ） |

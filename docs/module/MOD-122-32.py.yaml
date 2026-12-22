@@ -116,9 +116,9 @@ functions:
       type: str | None
       description: 削除できなかった既読の記録ファイルの場所。削除できたか、ファイルが無ければ `None`
     process: |-
-      1. `list_read_entries(settings.state_dir, session_id)` で既読の行を読み込む。RecordReadError なら `log_record_failure`（`_runner.py`）でログ（`read_record`）へ書き込み、行が無いものとして続ける
+      1. `list_read_entries(settings.state_dir, session_id)` で既読の行を読み込む。RecordReadError なら `log_failure`（`_runner.py`）でログ（`read_record`）へ書き込み、行が無いものとして続ける
       2. `_delete_or_log(delete_record, settings, session_id)` で既読の記録ファイルを削除する。削除できなければ、追記せずにその場所を返却する
-      3. `append_discarded(settings.state_dir, session_id, 読み込んだ行)` で追記する。RecordWriteError なら `log_record_failure` でログ（`write_record`）へ書き込む（削除した既読の記録は戻さない）
+      3. `append_discarded(settings.state_dir, session_id, 読み込んだ行)` で追記する。RecordWriteError なら `log_failure` でログ（`write_record`）へ書き込む（削除した既読の記録は戻さない）
       4. `None` を返却する
     refs:
       - IF-122-15#constraints[破棄の記録]
@@ -151,7 +151,7 @@ functions:
       description: 削除できなかったファイルの場所。削除できたか、ファイルが無ければ `None`
     process: |-
       1. `delete(settings.state_dir, session_id)` を呼び、`None` を返却する
-      2. RecordDeleteError なら、`log_record_failure`（`_runner.py`）でログ（`delete_record`）へ書き込み、例外の `path` を返却する
+      2. RecordDeleteError なら、`log_failure`（`_runner.py`）でログ（`delete_record`）へ書き込み、例外の `path` を返却する
 lead: 圧縮の後に既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの処理を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 constants:
   - name: LEFTOVER_NOTICE
@@ -164,4 +164,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_discard_read_record` | 破棄・圧縮・delete_record・捨てる | `record_tools.py` の `delete_read_records` | 別に新規作成する（`delete_read_records` は破棄の記録も削除し、捨てた行を残さない。意味が違う） |
-    | `_delete_or_log` | 削除・RecordDeleteError・ログ | `work_rules` の中の削除の繰り返し・`sweep_read.py` の `_log_failure` | 別に新規作成する（`work_rules` の中の同じ処理を関数に分ける。`_log_failure` は削除を持たない） |
+    | `_delete_or_log` | 削除・RecordDeleteError・ログ | `work_rules` の中の削除の繰り返し・`_runner.py` の `log_failure` | 別に新規作成する（`work_rules` の中の同じ処理を関数に分け、ログは `log_failure` を使用する。`log_failure` は削除を持たない） |

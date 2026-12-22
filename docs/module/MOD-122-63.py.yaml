@@ -56,7 +56,7 @@ functions:
       3. `SESSION_ENV_KEYS` のうち `env` にある名前と値を `session_env` に入れる
       4. `_index_variable_names(env, tool_input.get("project_dir"))` の名前のうち `env` にある名前と値を `session_env` に加える
       5. `{**tool_input, SESSION_ENV_ARG: session_env}` を `updatedInput` にして、`permissionDecision: allow`・`permissionDecisionReason: DECISION_REASON` とともに返却する
-      6. `DECISION_REASON` の読み込みが `PromptLoadError` を送出したときは、`permissionDecisionReason` を除いて返却し、`write_log(Component.FILL_CONFIG, operation="read_prompt", path=例外の path)` を記載する。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
+      6. `DECISION_REASON` の読み込みが `PromptLoadError` を送出したときは、`permissionDecisionReason` を除いて返却し、`log_failure(Component.FILL_CONFIG, LogOperation.READ_PROMPT, 例外, ...)`（`_runner.py`）でログへ書き込む。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
 
       標準入力が JSON として読めないときは `run_hook` が捕まえ、ログへ `unexpected` を書き込んで何も出さない（`HOOKS` の通知方は出力しない）
     unit_tests:

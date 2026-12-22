@@ -29,7 +29,7 @@ functions:
     process: |-
       1. session_id の形式に合わなければ何もしない
       2. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込んで終える（何も削除しない）
-      3. 失敗は全て `write_log(settings.log_dir, component=sweep_read, ...)` で記載する
+      3. 失敗は全て `log_failure(Component.SWEEP_READ, ...)`（`_runner.py`）で `settings.log_dir` のログへ書き込む
       4. `sweep_records(settings.state_dir, session_id, retention_days=settings.record_retention_days)` を呼び、返った RecordDeleteError ごとにログ（`delete_record`）へ書き込む
       5. `delete_legacy_log(settings.state_dir)` を呼び、LogDeleteError が返ればログ（`delete_log`）へ書き込む
       6. `sweep_logs(settings.log_dir, settings.log_retention_days)` を呼び、返った LogDeleteError ごとにログ（`delete_log`）へ書き込む
