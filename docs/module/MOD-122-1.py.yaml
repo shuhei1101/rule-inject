@@ -49,6 +49,11 @@ constants:
     container: features/command/service.py
     summary: 記号だけの単語のうち、次の単語を対象に取るリダイレクトの正規表現（`<(` などのプロセス置換はヒットせず、区切りになる）
     value: '`re.compile(r"&?(?:<>|<{1,3}|>{1,2})[&|]?")`'
+  - name: QUOTE_MARK
+    title: 引用符の目印
+    container: features/command/service.py
+    summary: 引用符か `\` で文字どおりにした部分を持つ単語に付ける目印。コマンドの文字列に現れない文字にし、単語を返却する前に除く
+    value: '`"\x00"`'
 functions:
   - name: extract_read_paths
     title: 読み込むパスの取り出し
@@ -77,7 +82,7 @@ functions:
       type: list[str]
       description: 実在するファイルの絶対パス（出てきた順、重なりなし）
     process: |-
-      1. 単語に分ける前にコマンドの文字列を先頭から走査し（引用符の中の文字は `_protect_quoted`、引用符の外の `\` の直後の文字は `_protect_escaped` で置き換える）、引用符の状態を追う（二重引用符の中の `\"` / `\\` はエスケープとして解釈し、一重引用符の中の `\` は文字どおり）。引用符の外の行継続（`\` + 改行）は空白に置き換える。引用符の外で、先頭か空白・区切りの記号の直後にある `#` から行末まではコメントとして捨てる（改行は残す）。引用符の中の `*` / `?` / `[` と、引用符の外で `\` の直後にある `*` / `?` / `[`（`\` ごと）は、`glob.escape` の形式（`[*]` / `[?]` / `[[]`）に置き換える。引用符の外の `<` / `>` の直前に空白を挟まずに付く番号（`2>&1` の `2`）は `_drop_redirect_number` で除く
+      1. 単語に分ける前にコマンドの文字列を先頭から走査し（引用符の中の文字は `_protect_quoted`、引用符の外の `\` の直後の文字は `_protect_escaped` で置き換える）、引用符の状態を追う（二重引用符の中の `\"` / `\\` はエスケープとして解釈し、一重引用符の中の `\` は文字どおり）。引用符の外の行継続（`\` + 改行）は空白に置き換える。引用符の外で、先頭か空白・区切りの記号の直後にある `#` から行末まではコメントとして捨てる（改行は残す）。引用符の中の `*` / `?` / `[` と、引用符の外で `\` の直後にある `*` / `?` / `[`（`\` ごと）は、`glob.escape` の形式（`[*]` / `[?]` / `[[]`）に置き換える。引用符の外の `<` / `>` の直前に空白を挟まずに付く番号（`2>&1` の `2`）は `_drop_redirect_number` で除く。開く引用符と、引用符の外の `\` の前には `QUOTE_MARK` を付け、記号だけの単語と空の単語を、引用符の外の記号と区別する
       2. `shlex`（`posix=True`、`punctuation_chars` は `();<>|&` と改行、`whitespace` は空白・タブ・CR、`whitespace_split=True`）で単語に分ける。引用符が閉じていないなどで分けられなければ空を返却する
       3. `_split_segments` で、`&&` / `||` / `;` / `|` / 改行など記号だけの単語で区切り、リダイレクトを除く。`<<` の次の単語（先頭の `-` を除外する）をヒアドキュメントの終わりの単語とし、次の改行から、その単語だけの区切りまでの単語を捨てる
       4. 区切ったコマンドを順に確認する。`cd {フォルダ}` は以降の基準を動かす。フォルダが `*` / `?` / `[` を含むときは手順 7 と同じく `glob.glob` で解き、ヒットしたフォルダが 1 つのときだけそれを基準にする（それ以外は基準を動かさない）
@@ -377,8 +382,8 @@ functions:
       description: '`\` と直後の文字の 2 文字を置き換えた文字列'
     process: |-
       1. `following` が改行なら空白 1 文字
-      2. `following` が `glob_chars` にあれば `f"[{following}]"`
-      3. それ以外は `\` + `following`
+      2. `following` が `glob_chars` にあれば `QUOTE_MARK` + `f"[{following}]"`
+      3. それ以外は `QUOTE_MARK` + `\` + `following`
   - name: _loop_segment
     title: ループの区切りの扱い
     container: features/command/service.py
@@ -479,6 +484,12 @@ functions:
         condition: '`gh issue create --title "a`'
         mock: なし
         expected: 入力の文字列の 1 件
+      - name: test_command_texts_when_quoted_operator
+        case: 正常
+        summary: 引用符の中か `\` の直後の記号と、空の文字列を区切りにしない
+        condition: '`gh issue create --title "|" --body x`、`gh issue create -t ">" -b y`、`gh issue create --title "" --label x`、`find . -exec gh issue create \; ; ls`（パラメータ展開）'
+        mock: なし
+        expected: '`gh issue create --title | --body x`、`gh issue create -t > -b y`、`gh issue create --title  --label x`（空の単語の前後の空白が残る）、`find . -exec gh issue create ;` と `ls`'
   - name: reads_only
     title: 読み込むだけのコマンドかの判定
     container: features/command/service.py
@@ -565,8 +576,8 @@ functions:
       description: 区切ったコマンドごとの単語（空の区切りは含まない）
     process: |-
       1. 単語を順に確認する。`REDIRECT_PATTERN` に全体がヒットする単語は、次の単語（対象）とともに捨てて、同じ区切りを続ける。`HEREDOC_OPERATOR` は対象を `_drop_heredocs` が捨てているため、その単語だけを捨てる
-      2. ほかの記号だけの単語は、次のコマンドの始まりにする
-      3. それ以外の単語は今の区切りに追加する
+      2. `_is_operator` が True のほかの単語は、次のコマンドの始まりにする
+      3. それ以外の単語は `QUOTE_MARK` を除いて今の区切りに追加する（空の文字列は空の単語として残す）
   - name: _drop_prefixes
     title: 前置きの除外
     container: features/command/service.py
@@ -604,6 +615,41 @@ functions:
     process: |-
       1. 末尾に続く数字の要素を数える。無ければ何もしない
       2. その前が、先頭か `COMMENT_PRECEDERS` の文字（空白・区切りの記号）のときだけ、数字の要素を削除する（`a2>b` の `2` は単語の一部のため残す）
+  - name: _is_operator
+    title: 記号だけの単語かの判定
+    container: features/command/service.py
+    usecase: 共通
+    summary: 引用符の外の記号だけでできた単語かを返却する
+    kind: 関数
+    scope: internal
+    args:
+      - name: word
+        type: str
+        required: true
+        passing: positional
+        description: '`_split_words` の単語（`QUOTE_MARK` を除く前）'
+    returns:
+      type: bool
+      description: 1 文字以上で、全ての文字が `PUNCTUATION_CHARS` にあれば True
+  - name: _drop_heredocs
+    title: ヒアドキュメントの本文の除外
+    container: features/command/service.py
+    usecase: 共通
+    summary: ヒアドキュメントの終わりの単語と、次の行からの本文の単語を捨てる
+    kind: 関数
+    scope: internal
+    args:
+      - name: words
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`_split_words` の単語'
+    returns:
+      type: list[str]
+      description: 本文と終わりの単語を除いた単語（`<<` は残る）
+    process: |-
+      1. `<<` の次の単語を、`QUOTE_MARK` と先頭の `-` を除いて終わりの単語にする
+      2. 改行を含む `_is_operator` の単語を行の区切りとし、次の行から、終わりの単語だけの行までを捨てる（引用符の中に改行を含む単語は行の区切りにしない）
 data_models:
   - name: ResultPaths
     title: 検索の結果から取得したパス
@@ -626,5 +672,6 @@ notes:
     | `_protect_quoted`・`_protect_escaped` | protect・escape・glob・引用符 | `_protect_literals`（この 2 つを呼ぶ元）・`glob.escape` | 別に新規作成する（`glob.escape` は文字列全体を置き換え、引用符の状態と行継続を扱わない） |
     | `command_texts`・`reads_only` | コマンド 文字列 照合・segments・読むだけ | `extract_read_paths`・`search_output_base`・`_command_segments` | 別に新規作成する（区切る処理は `_command_segments` を使用する。既存の 2 つはパスとフォルダを返却し、照合する文字列とコマンドの種類の判定を持たない） |
     | `_drop_prefixes`・`_drop_redirect_number` | 代入・予約語・then・do・リダイレクト・redirect | `_loop_segment`（`do` を除く） | 別に新規作成する（`_loop_segment` はループの変数のスタックを扱い、代入と `if` などを扱わない） |
+    | `QUOTE_MARK`・`_is_operator` | 引用符・記号だけ・区切り・PUNCTUATION_CHARS | `PUNCTUATION_CHARS`・`_split_segments` の記号の判定 | 別に新規作成する（`shlex` の単語は引用符の有無を持たないため、目印を付ける。判定は `_drop_heredocs` と `_split_segments` の両方で使用する） |
     | 引数 `glob_chars` | glob・エスケープ・literal | `GLOB_CHARS`・`_protect_literals` | 既存を広げる（文字どおりに扱う文字の集合を引数にし、照合する文字列を作るときは空の集合を引き渡して入力の文字を残す） |
     | `_loop_segment` | loop・for・done・ループ | `_start_loop`（ループの始まりから変数と単語の並びを作る）・`_loop_words` | 別に新規作成する（どちらもスタックの操作と `do`・`done` の区切りを受け持たない。`_start_loop` は中で使用する） |

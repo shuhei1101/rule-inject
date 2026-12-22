@@ -23,7 +23,7 @@ functions:
     process: |-
       1. コメント（`#` から行末。引用符の中を除く）と空行を落とす
       2. 最上位のキーは `default_on` と `rules` だけを許す
-      3. `rules` の各要素（`- ` で始まるマップ）のキーは `ENTRY_KEYS`（`types.py`。`rule` / `paths` / `exclude` / `tools` / `args` / `exclude_args` / `on` / `read_by` / `read_tool` / `enabled` / `name`）だけを許す。値がリストのキー（`LIST_ENTRY_KEYS`）・値がブロックのマップのキー（`ARG_CONDITION_KEYS`）・`read_by` の要素のキー（`READ_BY_KEYS`）・`read_tool` のキー（`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`）・`read_tool.tool` の頭（`MCP_TOOL_PREFIX`）も `types.py` の定数を参照し、このファイルに持たない
+      3. `rules` の各要素（`- ` で始まるマップ）のキーは `ENTRY_KEYS`（`types.py`。`rule` / `paths` / `exclude` / `tools` / `args` / `exclude_args` / `commands` / `on` / `read_by` / `read_tool` / `enabled` / `name`）だけを許す。値がリストのキー（`LIST_ENTRY_KEYS`）・値がブロックのマップのキー（`ARG_CONDITION_KEYS`）・`read_by` の要素のキー（`READ_BY_KEYS`）・`read_tool` のキー（`READ_TOOL_KEYS`・`READ_TOOL_JSON_KEYS`）・`read_tool.tool` の頭（`MCP_TOOL_PREFIX`）も `types.py` の定数を参照し、このファイルに持たない
       4. 値は文字列（引用符あり・なし）、フローのリスト（`[a, b]`）、ブロックのリスト（`- a`）だけを読み込む
       5. `args`・`exclude_args` は続く行に、エントリのキーより深い桁で `キー: リスト`（フローかブロックのリスト）を並べたブロックのマップだけを読み込む。キーは空白を含まない文字列（ドットを含んでよい）
       6. `read_by` は続く行に、エントリのキーより深い桁で `- ` で始まるマップを並べたブロックのリストだけを読み込む。各マップのキーは `tools`（必須。フローかブロックのリスト）と `args`（任意。エントリの `args` と同じブロックのマップを、そのキーより深い桁で）だけを許す
@@ -151,4 +151,10 @@ functions:
         mock: なし
         expected: 行番号つきの ValueError
         exception: 許さないキー・形式・値がある
+      - name: test_parse_index_when_commands
+        case: 正常
+        summary: '`commands` のリストと、`on` の `command` を読み込む'
+        condition: '`commands` をフローで記載したエントリとブロックで記載したエントリ。どちらも `on: [command]`'
+        mock: なし
+        expected: どちらも `commands` が記載した順の文字列のリスト、`on` が `["command"]`
 lead: 索引の YAML からフックが使用するキーだけを読み取る関数を定め、索引の書式の読み取りを修正するときに参照する。

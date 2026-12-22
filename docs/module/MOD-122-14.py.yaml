@@ -71,7 +71,7 @@ functions:
         summary: '`on` を `default_on` と `DEFAULT_ON` で埋める'
         condition: '`default_on: [write]` の索引と `default_on` の無い索引。どちらも `on` を記載しないエントリ'
         mock: なし
-        expected: 前者の `on` が `{write}`、後者が `{read, write, mcp}`
+        expected: 前者の `on` が `{write}`、後者が `{read, write, mcp, command}`
       - name: test_load_indexes_when_unreadable
         case: 正常
         summary: 読み込めない索引を failures に集めて続ける
@@ -714,7 +714,7 @@ functions:
       3. `enabled` が `false` のエントリは、展開・解決・コンパイルをせずに `disabled` にする
       4. `rule` を `expand_variables(rule, env)` で展開する。未設定の名前が残ったエントリは `skipped`（reason は `rule {記載された rule} の変数参照を展開できない: {名前を「、」で並べたもの}`）
       5. 展開した `rule` が `URL_SCHEMES` のどれかで始まるエントリは `skipped`（reason は `rule {展開した rule} は URL のため Read で読めない`）
-      6. `paths`・`exclude`・`tools`・`args`・`exclude_args`・`read_by` の `tools`・`args` の各パターンを `_compile_pattern` で `MatchPattern` にし、`read_tool` を `ReadTool`（`args`・`optional_args` は `json.loads` で読み込んだ辞書）にする。コンパイルできないパターンを持つエントリは `skipped`（reason は `パターン {記載されたパターン} の正規表現を読めない: {re.error の理由}`）
+      6. `paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`read_by` の `tools`・`args` の各パターンを `_compile_pattern` で `MatchPattern` にし、`read_tool` を `ReadTool`（`args`・`optional_args` は `json.loads` で読み込んだ辞書）にする。コンパイルできないパターンを持つエントリは `skipped`（reason は `パターン {記載されたパターン} の正規表現を読めない: {re.error の理由}`）
       7. 残りは、展開した `rule` を索引ファイルのフォルダから解き、`on` が無ければ索引の `default_on`（無ければ `DEFAULT_ON`）で埋めた `IndexEntry` を持つ `effective` にする
     exceptions:
       - name: IndexReadError
@@ -815,6 +815,12 @@ functions:
         condition: '`exclude_args` に `source: ["re:^workspace-"]` を持つエントリと、`exclude_args` に `source: ["re:["]` を持つエントリ'
         mock: なし
         expected: 1 つ目は `effective` で `exclude_args` が `ArgCondition` 1 件（`regex` がコンパイル済み）、2 つ目は `skipped`（reason に `re:[`）
+      - name: test_read_index_text_when_commands
+        case: 正常
+        summary: コマンドのパターンをコンパイルして読み込み、読み込めない正規表現のエントリはスキップする
+        condition: '`commands: ["gh issue create*", "re:^gh pr"]` を持つエントリと、`commands: ["re:["]` を持つエントリと、`commands` を記載しないエントリ'
+        mock: なし
+        expected: 1 つ目は `effective` で `commands` が `MatchPattern` 2 件（2 件目の `regex` がコンパイル済み）、2 つ目は `skipped`（reason に `re:[`）、3 つ目は `effective` で `commands` が空
   - name: entry_revs
     title: 内容のエントリのバージョン
     container: features/index/service.py
