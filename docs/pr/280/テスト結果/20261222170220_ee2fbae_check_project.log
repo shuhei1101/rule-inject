@@ -1,0 +1,15 @@
+$ check_project {"path": "{worktree}/project-index.yaml"}
+{worktree}（登録済み: rule-inject-pr280）
+設定のバージョン: 3（current）
+違反: なし
+エイリアスのスキーマ: v0.3.0
+無いパス: 6 件
+- docs/agent/*.yaml
+- docs/launch/*.yaml
+- docs/llm-call/*.yaml
+- docs/evaluation/**/*.yaml
+- docs/evaluation/**/criteria/*.yaml
+- docs/evaluation/**/cases/*.yaml
+索引の同期: 型に合わない共通のキー 2 件
+- mismatched_common_keys: agent_flow: global-setup: skill（dict）
+- mismatched_common_keys: agent_flow: setup: skill（dict）

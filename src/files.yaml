@@ -569,3 +569,124 @@ files:
     related:
       - to: MOD-207-1
         type: implements
+  - path: rule_inject/__init__.py
+    name: rule_inject パッケージの起点
+    description: プラグインと MCP サーバーのコードを持つ Python パッケージの起点で、パッケージ全体の役割を確認するときに参照する。
+    tags:
+      - topic:フック
+      - topic:MCPサーバー
+  - path: rule_inject/features/__init__.py
+    name: フィーチャーパッケージの起点
+    description: フックと MCP サーバーが使用する機能をまとめるパッケージの起点で、機能の配置場所を確認するときに参照する。
+    tags:
+      - topic:フック
+  - path: rule_inject/features/command/__init__.py
+    name: コマンド解析の公開インターフェース
+    description: Bash コマンドを解析するフィーチャーが外部へ公開する関数と定数を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:コマンドの解析
+      - topic:既読の記録
+    related:
+      - to: MOD-122-56
+        type: implements
+  - path: rule_inject/features/document/__init__.py
+    name: MCP 結果文書の公開インターフェース
+    description: MCP の結果から文書を取り出すフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:既読の記録
+      - tool:mcp
+    related:
+      - to: MOD-122-55
+        type: implements
+  - path: rule_inject/features/guidance/__init__.py
+    name: 案内文の公開インターフェース
+    description: 案内文を組み立てるフィーチャーが外部へ公開する関数・定数・型を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:ルールの案内
+    related:
+      - to: MOD-122-61
+        type: implements
+  - path: rule_inject/features/index/__init__.py
+    name: 索引の公開インターフェース
+    description: 索引を読み込んで照合するフィーチャーが外部へ公開する関数を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:ルール索引
+      - topic:ルールの案内
+    related:
+      - to: MOD-122-62
+        type: implements
+  - path: rule_inject/features/index/check/__init__.py
+    name: 索引チェックの公開インターフェース
+    description: 索引をチェックするサブフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:ルール索引
+      - topic:索引のチェック
+    related:
+      - to: MOD-122-54
+        type: implements
+  - path: rule_inject/features/index/edit/__init__.py
+    name: エントリ編集の公開インターフェース
+    description: 索引のエントリを編集するサブフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:ルール索引
+      - topic:索引の編集
+      - tool:ruamel-yaml
+    related:
+      - to: MOD-122-52
+        type: implements
+  - path: rule_inject/features/migrate/__init__.py
+    name: 設定移し替えフィーチャーの起点
+    description: 端末の設定ファイルをバージョンに合わせて移し替えるフィーチャーの起点で、移し替え処理の配置場所を確認するときに参照する。
+    tags:
+      - topic:設定ファイル
+      - topic:バージョン
+  - path: rule_inject/features/migrate/migrations/__init__.py
+    name: バージョン別移し替え手順の起点
+    description: 設定ファイルを移し替える手順をバージョンごとに持つパッケージの起点で、新しいバージョンの手順を追加するときに参照する。
+    tags:
+      - topic:設定ファイル
+      - topic:バージョン
+  - path: rule_inject/features/record/__init__.py
+    name: 既読の記録の公開インターフェース
+    description: 既読・案内済み・破棄の記録と既読の履歴を扱うフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:既読の記録
+    related:
+      - to: MOD-122-60
+        type: implements
+  - path: rule_inject/features/server_start/__init__.py
+    name: サーバー起動依頼の公開インターフェース
+    description: MCP サーバーの起動を依頼するフィーチャーが外部へ公開する関数・定数・型を定め、他のモジュールから使用する範囲を変えるときに参照する。
+    tags:
+      - topic:フック
+      - topic:MCPサーバー
+      - topic:起動
+    related:
+      - to: MOD-122-57
+        type: implements
+  - path: rule_inject/migrate/__init__.py
+    name: 設定移し替えコマンドの起点
+    description: 設定ファイルを移し替えるコマンドを持つパッケージの起点で、コマンドの配置場所を確認するときに参照する。
+    tags:
+      - topic:設定ファイル
+      - topic:バージョン
+  - path: rule_inject/server/__init__.py
+    name: MCP サーバーパッケージの起点
+    description: ローカルで常駐させる MCP サーバーを持つパッケージの起点で、フックから読み込まない範囲を確認するときに参照する。
+    tags:
+      - topic:MCPサーバー
+      - tool:mcp
+    related:
+      - to: MOD-122-53
+        type: implements
+  - path: rule_inject/shared/__init__.py
+    name: 共通処理パッケージの起点
+    description: フックが共有する設定・記録フォルダ・ログ・例外のモジュールをまとめるパッケージの起点で、共通処理の配置場所を確認するときに参照する。
+    tags:
+      - topic:フック
+    related:
+      - to: MOD-122-59
+        type: implements
+checkpoint:
+  commit: 9fd43870ee0a697dab846494233c1ec3a652321a
+  reviewed: []

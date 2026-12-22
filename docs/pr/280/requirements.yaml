@@ -1,0 +1,29 @@
+docs:
+  - page: docs/layout/LAY-173-1.yaml
+    new: false
+    change: 直下の files.yaml が持つファイルの範囲を修正し、配信の対象外にするファイルと理由を追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:02:21.294866+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 全ての行に id と see_also の関連を追加し、確認の時点を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:02:21.294866+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: この作業 PR の Markdown の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:02:21.294866+00:00'
+scope_out:
+  - item: project-index.yaml の nav（タブとサイドバー）の変更。追加する直下のファイルの行を nav に並べることを含む
+    reason: 要望は検索対象とメタデータの見直しで、タブの構成は別の Issue が扱う
+    plan: '#277'
+  - item: docs/pr/ のログ・スクリプト・画像を検索対象に入れること
+    reason: 作業の記録で、決定した内容は設計書と PR ドキュメントの Markdown から検索できる。#233 で決めた除外を維持する
+    plan: none
+  - item: タグを持たない設計書 136 件へのタグ付けと、その種類の metadata への tags の対応の追加
+    reason: 要望に含まれない。setup が見直すのは管理用の YAML の行のメタデータで、YAML の設計書のタグは対象外
+    plan: '#282'
