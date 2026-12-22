@@ -1,7 +1,7 @@
 id: ER-122-2
 visibility: internal
 title: "ER 図: 既読の記録"
-lead: フックが共有するセッションごとの既読の記録・案内済みの記録・既読の履歴の構造を定め、既読の判定や記録の項目を変えるときに参照する。
+lead: フックが共有するセッションごとの既読の記録・案内済みの記録・破棄の記録・既読の履歴の構造を定め、既読の判定や記録の項目を変えるときに参照する。
 tables:
   - name: '{state_dir}/{session_id}.txt'
     title: 既読の記録
@@ -91,3 +91,27 @@ tables:
         type: string
         not_null: true
         description: 'データのキーの値をそのまま書く'
+  - name: '{state_dir}/{session_id}.discarded.txt'
+    title: 破棄の記録
+    source: DATA-260-1#
+    datastore: テキストファイル（UTF-8、1 行 = 1 場所とハッシュをタブで区切った組）
+    summary: 圧縮の後に捨てた既読の記録の、ルールの場所と本文のハッシュ。同じ組の行の数が、今と同じ本文で捨てられた回数になる
+    scale: 1 セッション ~10,000 行
+    growth: 圧縮の後に既読の記録を削除する前に、既読の記録の組を重複を除いて 1 行ずつ追記する。圧縮をまたいで重なった組は、回数を数えるため削除せず、まとめない
+    retention: 最終更新から非機能要件「既読の記録の保持期間」まで。圧縮では削除しない
+    deletion: 保持期間を過ぎたファイルを、セッションの開始時にファイルごと物理削除する。既読の記録の削除のツールは、既読の記録と一緒にファイルごと物理削除する
+    access: ルール案内（PreToolUse）が、止める案内の対象になる未読のルールがあるときだけ全行読み込む。書き込みは追記（O_APPEND）だけで、圧縮の後の通知（SessionStart）が行う
+    description: 形式とフォルダの作成は既読の記録と同じ。同じ組の行が重なるため、主キーを持たない。
+    columns:
+      - name: location
+        title: ルールの場所
+        source: DATA-260-1#fields[location]
+        type: string
+        not_null: true
+        description: 行の 1 列目。改行とタブを含まない
+      - name: hash
+        title: 本文のハッシュ
+        source: DATA-260-1#fields[hash]
+        type: string
+        not_null: true
+        description: 行の 2 列目（タブの後）

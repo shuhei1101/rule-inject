@@ -1,0 +1,22 @@
+id: DATA-260-1
+visibility: internal
+title: 'データ: 破棄の記録'
+lead: 圧縮の後に捨てた既読の記録の、ルールの場所とハッシュの組の 1 行。圧縮の後の通知のフックが書き込み、ルール案内のフックが止めるかの判定に参照する。
+datastore: テキストファイル
+fields:
+  - key: location
+    title: ルールの場所
+    type: string
+    required: true
+    description: 捨てた既読の記録のルールの場所。既読の記録の値と同じ
+  - key: hash
+    title: 本文のハッシュ
+    type: string
+    required: true
+    description: 捨てた既読の記録の本文のハッシュ。既読の記録の値と同じ。場所と今の本文のハッシュが同じ行の数を、今と同じ本文で捨てられた回数として数える
+    example: sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+lifecycle:
+  - key: （全体）
+    growth: 圧縮のたびに、捨てた既読の記録の場所とハッシュの組ごとに 1 行。1 回の圧縮で同じ組は 1 行にまとめる
+    retention: 最終更新から、設定の既読の記録の保持日数まで。圧縮では削除しない
+    deletion: 保持日数を過ぎたセッションの分を、セッションの開始時に物理削除する。既読の記録の削除のツールでも物理削除する
