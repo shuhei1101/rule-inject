@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import sys
 
-from _common import TARGET_REPOS, find_issue, has_index
+# __pycache__ を作らない（_common の import より前に指定する）
+sys.dont_write_bytecode = True
+
+from _common import TARGET_REPOS, find_issue, has_index  # noqa: E402
 
 
 def main() -> int:
-    """観測した Issue の番号と状態を出し、無いリポジトリがあれば 1 を返す。"""
+    """観測した Issue の番号・状態・ラベルを出し、Issue かラベルが無ければ 1 を返す。"""
     failed = False
     for repo in TARGET_REPOS:
         try:
@@ -27,7 +30,13 @@ def main() -> int:
             print(f"{repo} の依頼の Issue: failed（無い）")
             failed = True
             continue
-        print(f"{repo} の依頼の Issue: ok（#{issue.number} {issue.state}）")
+        # ラベルが無い Issue は、依頼先の計画に入らない
+        if not issue.labels:
+            print(f"{repo} の依頼の Issue: failed（#{issue.number} にラベルが無い）")
+            failed = True
+            continue
+        labels = "・".join(issue.labels)
+        print(f"{repo} の依頼の Issue: ok（#{issue.number} {issue.state} ラベル {labels}）")
     return 1 if failed else 0
 
 

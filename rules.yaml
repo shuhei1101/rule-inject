@@ -7,6 +7,9 @@ rules:
     paths:
       - "**/rules.yaml"
     name: 索引の書式
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "rule-inject", "filter": {"field": "id", "op": "eq", "values": ["docs/guide/索引の書式.md"]}, "view": "full", "outside_scope": true}'
   - rule: "!{KNOWLEDGE_ROOT}/docs/rule/python-core-naming.yaml"
     paths:
       - "**/*.py"

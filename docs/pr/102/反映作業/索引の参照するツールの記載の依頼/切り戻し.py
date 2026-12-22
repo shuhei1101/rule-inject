@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import sys
 
-from _common import TARGET_REPOS, find_issue, run_gh
+# __pycache__ を作らない（_common の import より前に指定する）
+sys.dont_write_bytecode = True
+
+from _common import TARGET_REPOS, find_issue, run_gh  # noqa: E402
 
 OPEN_STATE = "OPEN"
 
