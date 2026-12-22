@@ -18,7 +18,7 @@ on:
         type: string
         required: false
   push:
-    branches: [develop]
+    branches: [develop, chore/ci/run-tests-on-runner]
     paths:
       - .github/workflows/test.yml
       - uv.lock
@@ -36,7 +36,10 @@ concurrency:
 
 jobs:
   test:
-    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [unit, integration, nfr]
     runs-on: ubuntu-latest
     timeout-minutes: 23
     # ランナーのイメージの Python を使用せず、キャッシュするフォルダに uv が Python をインストールする
@@ -77,7 +80,7 @@ jobs:
         timeout-minutes: 19
         shell: bash
         env:
-          LAYER: ${{ inputs.layer }}
+          LAYER: ${{ matrix.layer }}
           PATHS: ${{ inputs.paths }}
           # test.log が変わらない時間の上限（秒）
           OUTPUT_LIMIT_SEC: '146'
@@ -129,7 +132,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-log
+          name: test-log-${{ matrix.layer }}
           path: test.log
           if-no-files-found: ignore
 
