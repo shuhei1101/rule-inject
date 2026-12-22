@@ -90,7 +90,8 @@ catalogs:
         purpose: '`GITHUB_TOKEN` の権限を制限する'
       - name: timeout-minutes
         kind: 設定
-        purpose: step・ジョブの実行時間の上限（分）。超えた場合は停止して失敗にする
+        purpose: step・ジョブの実行時間の上限（分）
+        description: 超えた場合の結論は、step の上限が `failure`、ジョブの上限が `cancelled`
       - name: if
         kind: 設定
         purpose: step・ジョブを実行する条件

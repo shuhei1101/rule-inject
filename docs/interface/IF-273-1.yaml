@@ -62,11 +62,11 @@ constraints:
       step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒の 10 倍を分に切り上げた。
       ジョブ `cache` の値は、同じ構成（Python の依存・キャッシュ無し）の [claude-balancer の実行](https://github.com/shuhei1101/claude-balancer/actions/runs/48646392979)で、テスト以外の step の合計が 24 秒だったため、その 10 倍にした。
       ジョブ `test` の値は、step の 19 分に、同じ 4 分を加えた。
-      超えた場合は失敗で終わる
+      step の上限を超えた場合は `failure`、ジョブの上限を超えた場合は `cancelled` で終わる
   - item: ログ
     constraint: 'pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。`test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）'
   - item: 取り消し
-    constraint: 後の実行に取り消された場合の結論は `cancelled`。ジョブ `test` は取り消しまでの `test.log` を成果物に保存し、ジョブ `cache` はキャッシュを保存しない
+    constraint: 後の実行に取り消された場合と、ジョブの実行時間の上限を超えた場合の結論は `cancelled`。ジョブ `test` は取り消しまでの `test.log` を成果物に保存し、ジョブ `cache` はキャッシュを保存しない
 overall_flow: |-
   <!-- map -->
 
@@ -83,7 +83,7 @@ overall_flow: |-
       i -- 成功 --> t
       a & b & f & r & i -->|"失敗（if: always()）"| l[ログを成果物に保存する]
       t -->|"pass・fail・停止・パスの検証の失敗（if: always()）"| l
-      a & b & f & r & i & t -->|"後の実行による取り消し（if: always()）"| l
+      a & b & f & r & i & t -->|"後の実行による取り消し・ジョブの上限の超過（if: always()）"| l
     end
     subgraph cache
       ca[ブランチを取得する] -- 成功 --> cb[uv をインストールする]
@@ -99,7 +99,7 @@ overall_flow: |-
     ci -->|"成功（ジョブの終了時にキャッシュを保存する）"| cok([成功])
     cr -- 復元できた --> cok
     ca & cb & cf & cr & ci -- 失敗 --> cng([失敗])
-    ca & cb & cf & cr & ci -- 後の実行による取り消し --> ccx([取り消し])
+    ca & cb & cf & cr & ci -- 後の実行による取り消し・ジョブの上限の超過 --> ccx([取り消し])
   ```
 
   <!-- /map -->
