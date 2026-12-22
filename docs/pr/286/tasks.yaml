@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書があるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 手順書の変換と配信は alias-inject・claude-balancer で稼働中の方式で、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面は dev-docs のもので、この配信元は画面を作らない（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面は dev-docs のもので、この配信元は画面を作らない（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-122-7 の、索引が無い場合の案内先
+    updated_by: planner
+    updated_at: '2026-12-22T10:40:26.071459+00:00'
+  - process: モック作成
+    status: skipped
+    reason: タブの構成は規約とテンプレートで決まり、仕上がりは dev-docs の画面の撮影で確認する（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: データ設計
+    status: done
+    note: 設定の設計書 CFG-122-1 への記述の移動
+    updated_by: planner
+    updated_at: '2026-12-22T11:05:59.589981+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: MCP ツールの記述と MCP の結果の書式（IF-122-16）の移動、IF-122-21 の案内先
+    updated_by: planner
+    updated_at: '2026-12-22T11:16:01.383662+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: done
+    note: 全てのツールに共通する記述の MCP-122-1 への移動
+    updated_by: planner
+    updated_at: '2026-12-22T11:26:41.407459+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: done
+    note: スキル setup の、索引が無い場合の案内先
+    updated_by: planner
+    updated_at: '2026-12-22T11:34:07.146192+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えない（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たない
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面は dev-docs のもので、この配信元は画面を作らない（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 手順書の変換のスクリプト、フォルダ構成・開発コマンド・テスト実行方法
+    updated_by: planner
+    updated_at: '2026-12-22T11:44:05.549593+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 手順書・目次・README.md・CLAUDE.md・mdmark の設定。配信の設定（project-index.yaml）・rules.yaml・files.yaml・tests/files.yaml・スキルは、変換のスクリプトと合わせて実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-22T12:01:30.361846+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 手順書の変換のスクリプト
+    updated_by: planner
+    updated_at: '2026-12-22T12:24:58.596218+00:00'
+  - process: 実装
+    status: done
+    note: 手順書の変換、配信の設定、ルール索引、スキル、公開サイトのファイルの削除、反映作業のスクリプト
+    updated_by: planner
+    updated_at: '2026-12-22T12:24:58.596218+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: フック・MCP ツールの入出力を変えず、追加するスクリプトは単体テストで確認する
+    updated_by: planner
+    updated_at: '2026-12-22T10:37:14.523156+00:00'

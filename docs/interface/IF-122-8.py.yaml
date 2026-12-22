@@ -450,3 +450,12 @@ refs:
     when: ヒットの条件と操作を止める判定を変える際に、フックの判定と結果が一致するかを確認する。
 test_file: tests/integration/server/test_search_rules.py
 read_only: true
+notes:
+  Bash のコマンドで検索する引数の例: |
+    ```json
+    {
+      "project_dir": "/home/user/project",
+      "tool_name": "Bash",
+      "arguments": {"command": "cd docs && gh issue create --title a"}
+    }
+    ```

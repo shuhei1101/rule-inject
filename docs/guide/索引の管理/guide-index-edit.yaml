@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-index-edit
+kind: guide
+name: 索引を確認・編集する
+description: 有効なルールの一覧・検索・索引のチェックと、エントリの追加・変更・削除を Claude Code に依頼する手順と、ツールの一覧・編集の範囲を示し、索引を手で編集せずに管理する際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:索引の編集
+    main: true
+  - name: topic:ルール索引
+  - name: topic:MCPツール
+  - name: topic:索引のチェック
+  - name: topic:エントリ
+  - name: tool:mcp
+  - name: action:編集
+  - name: action:検索
+  - name: action:検査
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  Claude Code に依頼して、有効なルールの確認・検索と、索引のエントリの編集をします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "索引の編集で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        server[MCP サーバー]
+        settings[(設定ファイル)]
+        index[(索引)]
+      end
+
+      admin([索引の管理者])
+
+      user -->|依頼する| cc
+      cc -->|呼び出す| server
+      server -->|参照する| settings
+      server -->|書き込む| index
+      index ---|確認する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - ツールは、フックと同じ規則でルールを照合する
+    - 書き込んだ後の索引に新しい問題が出る場合は、書き込まずに理由を表示する
+    - 編集するのは索引のファイルのみで、Git のコミットとプッシュはしない
+prerequisites:
+  - item: MCP サーバー
+    description: 接続してある（[Rule Inject を導入する](id:guide-setup-install)）
+  - item: 索引
+    description: 既定の場所にあるか、設定ファイルで指定してある（[設定ファイルを変更する](id:guide-setup-settings)）
+steps:
+  - body: |-
+      編集するエントリを確認するため、有効なルールの一覧の表示を依頼する。
+
+      ```text
+      rule-inject の list_rules で、このプロジェクトのルールを一覧にしてください
+      ```
+  - body: |-
+      書き込む前の差分の表示を依頼する。次の例は、エントリの対象のファイルを変更する。
+
+      ```text
+      rule-inject の write_index_entry で、python.md のエントリの paths を "src/**/*.py" に変更する差分を、dry_run で表示してください
+      ```
+  - body: 差分に問題が無ければ、`dry_run` を付けずに書き込むように依頼する。
+  - body: |-
+      索引のチェックを依頼し、問題が 0 件になることを確認する。
+
+      ```text
+      rule-inject の check_indexes で、このプロジェクトの索引をチェックしてください
+      ```
+tips:
+  - title: 依頼できる操作
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 目的 | ツール | 詳細 |
+      | --- | --- | --- |
+      | 有効なルール・無効のエントリ・読み込めない索引を確認する | `list_rules` | [ルールの一覧](id:IF-122-7) |
+      | ファイル・コマンド・MCP ツールに一致するルールを検索する | `search_rules` | [ルールの検索](id:IF-122-8) |
+      | 索引の誤りと、何にも一致しないエントリを検出する | `check_indexes` | [索引のチェック](id:IF-122-11) |
+      | エントリを追加・変更する | `write_index_entry` | [エントリの書き込み](id:IF-122-2) |
+      | エントリを削除する | `delete_index_entry` | [エントリの削除](id:IF-122-1) |
+
+      <!-- /table -->
+  - title: 一致するルールを検索する
+    body: |-
+      操作する前に、案内されるルールを確認できます。
+
+      ```text
+      rule-inject の search_rules で、コマンド「gh issue create --title a」に一致するルールを検索してください
+      ```
+
+      検索では、既読の記録を参照せず、全てのルールを未読として判定します。
+  - title: 書き込みの前に確認を表示する
+    body: |-
+      編集と削除のツールは、Claude Code の確認を表示せずに実行されます。
+      実行の前に確認する場合は、`~/.claude/settings.json` の `permissions.ask` にツール名を記載してください。
+
+      ```json
+      {
+        "permissions": {
+          "ask": [
+            "mcp__plugin_rule-inject_rule-inject__write_index_entry",
+            "mcp__plugin_rule-inject_rule-inject__delete_index_entry"
+          ]
+        }
+      }
+      ```
+  - title: 編集の範囲
+    body: |-
+      書き込めるのは、設定ファイルで読み込む索引のみです。
+      対象のエントリの外にあるコメント・引用符・並び順は変わりません。
+      エントリを削除すると、後ろのエントリの位置が 1 つずつ前へ移動します。
+      ツールに共通する引数と動作は、[rule-inject の MCP](id:MCP-122-1) を参照してください。
+  - title: コミットとプッシュまで実行する
+    body: project-index で索引を配信している場合は、[索引のエントリを直コミットする](id:guide-index-commit) の手順を使用できます。
+troubleshooting:
+  - problem: 読み込む索引ではないと表示され、書き込めない
+    solution: 指定した索引が設定ファイルに無い。`/rule-inject:setup {索引のパス}` で登録してから、もう一度依頼する
+  - problem: エントリのバージョンが違うと表示される
+    solution: 一覧を表示した後に、エントリが変わっている。`list_rules` の一覧を再度表示してから、もう一度依頼する
+  - problem: 索引の書式を保って書き込めないと表示される
+    solution: 対象の外にあるエントリが `~`・アンカーなどの記法を使用している。表示された行を確認し、索引を手動で編集する
+  - problem: 索引のチェックが途中で終わり、続きの位置が表示される
+    solution: ファイルの数が多く、30 秒以内に確認を終えられていない。表示された `next_cursor` の値を `cursor` に指定して、続きのチェックを依頼する
+  - problem: 使用していないタグの検出が省かれる
+    solution: project-index の MCP サーバーに接続できていない。ほかのチェックの結果は使用できる。タグも確認する場合は、設定ファイルの `global.dev_docs_url` を確認する

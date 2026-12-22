@@ -4,7 +4,8 @@ title: rule-inject
 repository: shuhei1101/rule-inject
 lead: |-
   プラグインのコードは `src/`、フックの登録は `hooks/`、スキルは `skills/`、テストは `tests/` に分ける。
-  設計書と公開ドキュメントの原本は `docs/` の種類のフォルダ、knowledge から参照しないスキーマは `schemas/` に配置する。
+  開発用のスクリプトは `scripts/` に配置する。
+  設計書と手順書の原本は `docs/` の種類のフォルダ、knowledge から参照しないスキーマは `schemas/` に配置する。
 tags:
   - name: topic:フォルダ
     main: true
@@ -17,10 +18,10 @@ content_types:
     summary: 設計書の原本（YAML）
   - name: index
     group: role
-    summary: フォルダの目次の原本と、そこから生成した README.md
+    summary: フォルダの目次
   - name: guide
     group: role
-    summary: 公開ドキュメントの原本（Markdown）
+    summary: 変更履歴と、機能ごとの手順書
   - name: pr_doc
     group: role
     summary: 作業 PR ごとの計画書・テスト結果・反映作業
@@ -54,9 +55,9 @@ content_types:
   - name: version
     group: role
     summary: リリースのバージョンと、追従している AI Monitor のバージョン
-  - name: pages
-    group: feature
-    summary: 公開ドキュメントの GitHub Pages への配信
+  - name: script
+    group: role
+    summary: 開発で使用するスクリプト
   - name: prompt
     group: role
     summary: MCP サーバーの instructions とツールの description のプロンプトファイル
@@ -79,117 +80,38 @@ entries:
         content_types: [plugin_manifest]
   - type: folder
     name: docs
-    contents: 設計書と公開ドキュメントの原本。種類のフォルダと、作業 PR の計画の `pr/` に分ける
+    contents: 設計書と手順書の原本。種類のフォルダと、作業 PR の計画の `pr/` に分ける
     children:
       - type: file
         name: index.yaml
         contents: '`docs/` の目次の原本'
         content_types: [index]
       - type: file
-        name: index.md
-        contents: GitHub Pages のトップページ
-        content_types: [pages]
-      - type: file
-        name: _config.yml
-        contents: GitHub Pages の Jekyll の設定
-        content_types: [pages]
-      - type: file
         name: mdmark.config.yaml
-        contents: '`guide/` を除いた `docs/` の Markdown を点検する mdmark の設定'
+        contents: '`docs/` の Markdown を点検する mdmark の設定'
         content_types: [tool_config]
       - type: folder
-        name: _theme
-        contents: AI Monitor からコピーした GitHub Pages の共通レイアウト・スクリプト・スタイル
-        content_types: [pages]
-        generated_from:
-          path: ai-monitor-theme.yaml
-          command: CMD-183-1#categories[ビルド・生成]
-        children:
-          - type: folder
-            name: _data
-            contents: サイドバーとナビゲーションの定義
-            content_types: [pages]
-            children:
-              - type: file
-                name: nav.yml
-                contents: AI Monitor からコピーしたサイドバーとナビゲーションの定義
-                content_types: [pages]
-              - type: file
-                name: nav.project.yml
-                contents: '公開ドキュメントの一覧から生成したプロジェクト固有のタブ'
-                content_types: [pages]
-                generated_from:
-                  path: docs/guide/
-                  command: CMD-183-1#categories[ビルド・生成]
-          - type: folder
-            name: _includes
-            contents: レイアウトが埋め込む HTML の部品
-            content_types: [pages]
-          - type: folder
-            name: _layouts
-            contents: ページのレイアウト
-            content_types: [pages]
-          - type: folder
-            name: assets
-            contents: ページのスクリプトとスタイル
-            content_types: [pages]
-            children:
-              - type: folder
-                name: vendor
-                contents: ページが読み込む外部ライブラリ
-                content_types: [pages]
-              - type: file
-                name: app.js
-                contents: ページの共通スクリプト
-                content_types:
-                  - pages
-              - type: file
-                name: style.css
-                contents: ページの共通スタイル
-                content_types:
-                  - pages
-          - type: file
-            name: llms.txt
-            contents: LLM 向けのページの一覧
-            content_types: [pages]
-          - type: file
-            name: search.json
-            contents: サイト内検索の索引
-            content_types: [pages]
-      - type: folder
         name: guide
-        contents: 公開ドキュメント（はじめに・使用方法・リファレンス）と、その一覧・目次・mdmark の設定
+        contents: 変更履歴・機能ごとの手順書と、その一覧・目次
         content_types: [guide]
-        naming: ['{page}.md', 'files.yml', 'mdmark.config.yaml', 'index.yaml']
         children:
           - type: file
-            name: README.md
-            contents: '`index.yaml` から生成した目次'
+            name: 変更履歴.md
+            contents: バージョンごとの変更の一覧
+            content_types: [guide]
+          - type: file
+            name: files.yml
+            contents: 変更履歴の名前・概要文・タグ
+            content_types: [file_list]
+          - type: file
+            name: index.yaml
+            contents: 変更履歴と機能のフォルダの目次
             content_types: [index]
-            generated_from:
-              path: docs/guide/index.yaml
-              command: CMD-183-1#categories[ビルド・生成]
-          - type: file
-            name: はじめに.md
-            contents: '公開ドキュメントの一覧から生成した分類のトップページ'
+          - type: folder
+            name: '{feature}'
+            contents: 1 つの機能の手順書（1 ページ 1 手順の YAML）と、その目次
             content_types: [guide]
-            generated_from:
-              path: docs/guide/
-              command: CMD-183-1#categories[ビルド・生成]
-          - type: file
-            name: 使用方法.md
-            contents: '公開ドキュメントの一覧から生成した分類のトップページ'
-            content_types: [guide]
-            generated_from:
-              path: docs/guide/
-              command: CMD-183-1#categories[ビルド・生成]
-          - type: file
-            name: リファレンス.md
-            contents: '公開ドキュメントの一覧から生成した分類のトップページ'
-            content_types: [guide]
-            generated_from:
-              path: docs/guide/
-              command: CMD-183-1#categories[ビルド・生成]
+            naming: ['guide-{slug}.yaml', 'index.yaml']
       - type: folder
         name: architecture
         contents: アーキテクチャ図の設計書
@@ -311,6 +233,11 @@ entries:
     content_types: [schema]
     naming: ['{kind}.schema.yaml']
   - type: folder
+    name: scripts
+    contents: project-index が文書を表示する際に呼び出す変換のスクリプト
+    content_types: [script]
+    naming: ['{name}.py']
+  - type: folder
     name: skills
     contents: プラグインのスキル
     content_types: [skill]
@@ -371,7 +298,7 @@ entries:
     content_types: [tool_config]
   - type: file
     name: files.yaml
-    contents: リポジトリの直下と、管理用の YAML を持たないフォルダ（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/`）にあるファイルの名前・概要文・タグ
+    contents: リポジトリの直下と、管理用の YAML を持たないフォルダ（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/`・`scripts/`）にあるファイルの名前・概要文・タグ
     content_types: [file_list]
   - type: file
     name: rules.yaml
@@ -380,10 +307,6 @@ entries:
   - type: file
     name: settings.sample.yaml
     contents: 利用者がコピーする端末の設定ファイルのサンプル
-  - type: file
-    name: ai-monitor-theme.yaml
-    contents: GitHub Pages の共通レイアウトを AI Monitor からコピーするかの設定と、コピーしたバージョン
-    content_types: [pages]
   - type: file
     name: version.ini
     contents: rule-inject のリリースのバージョン
@@ -394,7 +317,7 @@ entries:
     content_types: [version]
   - type: file
     name: README.md
-    contents: rule-inject の概要と公開ドキュメントの場所
+    contents: rule-inject の機能・仕組み・導入のコマンドと、文書の場所
   - type: file
     name: CLAUDE.md
     contents: Claude Code がリポジトリを開いたときに読み込む指示
@@ -494,7 +417,4 @@ notes:
     | ファイル | 理由 |
     | --- | --- |
     | `uv.lock`・`.basedpyright/baseline.json` | ツールが生成する |
-    | `docs/_theme/` | AI Monitor からコピーするファイルと生成物で、このリポジトリでは編集しない |
-    | `docs/guide/` の `README.md`・`はじめに.md`・`使用方法.md`・`リファレンス.md` | `index.yaml` と `files.yml` から生成する目次で、原本を検索できる |
-    | `docs/guide/mdmark.config.yaml` | `docs/guide/files.yml` は公開サイト目次の原本で、公開しない設定ファイルの行を持たない |
     | `docs/pr/` のログ・スクリプト・画像など | 作業の記録で、決定した内容は設計書と PR ドキュメントの Markdown から検索できる |

@@ -1,0 +1,204 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-rule-register
+kind: guide
+name: ルールを索引に登録する
+description: ルールの本文を用意して索引に登録し、案内されることを確認する手順と、登録の判定・対象の指定・案内の仕組みを示し、規約や手順を Claude Code に参照させる際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ルールの案内
+    main: true
+  - name: topic:ルール索引
+  - name: topic:ルール
+  - name: topic:エントリ
+  - name: topic:パス
+  - name: topic:コマンド
+  - name: topic:MCPツール
+  - name: topic:判定フローチャート
+  - name: action:登録
+  - name: action:案内
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  ルールの場所と適用するファイルを索引に登録し、Claude Code が操作の前にルールを参照するようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "ルールの登録と案内で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        hook[Rule Inject のフック]
+        index[(索引<br>rules.yaml)]
+        rule[(ルールの本文)]
+      end
+
+      admin([ルールの管理者])
+
+      user -->|登録する| index
+      user -->|依頼する| cc
+      cc -->|操作の前に呼ぶ| hook
+      hook -->|検索する| index
+      index -->|場所を示す| rule
+      rule ---|記載する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 案内されるのは、操作の対象に一致し、そのセッションで未読のルールのみになる
+    - Claude Code がルールを参照してから同じ操作を再試行すると、操作が実行される
+    - 索引の変更は、再起動せずに次の操作から有効になる
+prerequisites:
+  - item: Rule Inject
+    description: 導入してある（[Rule Inject を導入する](id:guide-setup-install)）
+  - item: 登録するか文書にするかの判定
+    description: ルールとして登録すると決めてある（Tips の「ルールにするか文書にするかを決める」）
+steps:
+  - body: |-
+      ルールの本文を、プロジェクトのファイルとして記載する。
+
+      ```markdown
+      # Python の規約
+
+      - 関数の引数と戻り値に型を付ける
+      ```
+  - body: |-
+      プロジェクトの直下の `rules.yaml` に、ルールの場所と適用するファイルを記載する。
+      次の例は、Python のファイルに書き込む前に `python.md` を案内する。
+
+      ```yaml
+      rules:
+        - rule: ./python.md
+          paths:
+            - "**/*.py"
+          on: [write]
+      ```
+  - body: |-
+      索引のチェックを実行し、問題が無いことを確認する。
+
+      ```text
+      /rule-inject:setup
+      ```
+  - body: |-
+      対象のファイルの作成を Claude Code に依頼し、操作が 1 回停止してルールの場所が案内されることを確認する。
+
+      ```text
+      sample.py を作成してください
+      ```
+  - body: 案内されたルールを Claude Code が参照した後に、同じ操作が実行されることを確認する。
+tips:
+  - title: ルールにするか文書にするかを決める
+    body: |-
+      ルールは、対象のファイルに触れるたびにコンテキストへ入ります。
+      次の判定で、索引に登録するか、[project-index](https://github.com/shuhei1101/project-index) の文書にするかを決めてください。
+
+      <!-- map: {"title": "ルールにするか文書にするか"} -->
+
+      ```mermaid
+      flowchart TB
+        start(["規約・手順を記載した"])
+        q1{"参照せずに編集すると、<br>後の修正に手間が掛かるか ※1"}
+        q2{"機械検査で判定できる部分があるか ※2"}
+        a1["その部分を検査へ移し、本文から削除する"]
+        q3{"対象ファイルの glob が狭いか ※3"}
+        q4{"本文が短いか ※4"}
+        r1(["索引に on: #91;write#93; で登録する"])
+        r2(["索引に登録せず、project-index の文書にしてタグを付ける"])
+        start --> q1
+        q1 -->|NO| r2
+        q1 -->|YES| q2
+        q2 -->|YES| a1
+        a1 --> q1
+        q2 -->|NO| q3
+        q3 -->|NO| r2
+        q3 -->|YES| q4
+        q4 -->|NO| r2
+        q4 -->|YES| r1
+      ```
+
+      <!-- /map -->
+
+      | 注 | 内容 |
+      | --- | --- |
+      | ※1 後の修正に手間が掛かる | 書式・AI の既定と逆の独自の決まり・安全に関わる決まり |
+      | ※2 機械検査 | lint・スキーマ・型検査 |
+      | ※3 glob が狭い | 特定のファイル名・フォルダを指す glob。拡張子のみの glob は、全言語共通の規約 1〜2 件に限る |
+      | ※4 短い | 1 ルール 4KB 以内で、1 ファイルの編集に一致するルールの合計が 10KB 以内。テンプレートは例外 |
+  - title: 適用する対象を指定する
+    body: |-
+      `paths`・`tools`・`commands` は別々に照合し、どれか 1 つに一致するとルールを適用します。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 対象 | キー | 例 |
+      | --- | --- | --- |
+      | ファイル | `paths` | `"**/*.py"` |
+      | 除外するファイル | `exclude` | `"**/tests/**"` |
+      | MCP ツール | `tools` | `"mcp__*__create_*"` |
+      | MCP ツールの引数 | `args`・`exclude_args` | `filter[kind]: [rule]` |
+      | Bash のコマンド | `commands` | `"gh issue create*"` |
+
+      <!-- /table -->
+
+      `re:` で始まる値は、正規表現として照合します。
+      キーごとの記法と見本は [設定](id:CFG-122-1) を参照してください。
+  - title: 操作を停止する種別を選ぶ
+    body: |-
+      `on` に記載した種別の操作のみを停止し、ほかの種別では停止せずに場所を案内します。
+      省略した場合は、索引の `default_on`（既定は全ての種別）を使用します。
+
+      | 値 | 対象の操作 |
+      | --- | --- |
+      | `read` | Read、ファイルを指定した Grep、`cat`・`grep` などの読み取りのコマンド |
+      | `write` | Edit・Write・NotebookEdit |
+      | `mcp` | MCP ツール |
+      | `command` | `commands` に一致する Bash のコマンド |
+
+      停止しない案内は、会話が圧縮されるまで、ルールごとに 1 回のみ表示します。
+  - title: ルールの必要な部分のみを参照させる
+    body: |-
+      長いルールは、`read_tool` に MCP ツールと引数を記載すると、Claude Code がそのツールで参照します。
+      案内には、ツール名と引数が表示されます。
+      `read_by` との違いは [設定](id:CFG-122-1#notes[既読にする指定の使い分け]) を参照してください。
+  - title: 新しいファイルを作る場合の案内
+    body: |-
+      Claude Code は、新しいファイルを空で作ってから中身を記載します。
+      空で作った時点でルールが案内されるため、参照してから中身を記載できます。
+      この決まりは MCP サーバーが Claude Code に伝えるため、サーバーの停止中は伝わりません。
+  - title: 検索の結果に出たファイルの案内
+    body: |-
+      Grep・Glob と `grep`・`rg`・`find`・`ls` の結果に対象のファイルが出た場合も、未読のルールを案内します。
+      操作は停止せず、参照は任意です。
+      照合するのは、結果の先頭から 100 件までです。
+  - title: 独自の MCP ツールで参照したルールを既読にする
+    body: |-
+      結果に文書の場所と範囲を記載すると、全文を返却した文書が既読になります。
+      書式は [既読の記録](id:IF-122-16) の「MCP の結果の書式」を参照してください。
+  - title: 案内の判定の詳細
+    body: 照合の規則と、案内が長い場合の扱いは [ルール案内](id:IF-122-14) を参照してください。
+  - title: 別の場所の索引を登録する
+    body: |-
+      索引のパスを指定してスキルを実行すると、設定ファイルの `projects` に追加します。
+
+      ```text
+      /rule-inject:setup rules/project.yaml
+      ```
+
+      全てのプロジェクトで使用する索引は、[設定ファイルを変更する](id:guide-setup-settings) の手順で指定してください。
+troubleshooting:
+  - problem: 対象のファイルを編集しても案内されない
+    solution: ルールが一致していないか、既に参照済みである。Claude Code に「rule-inject の search_rules で、このファイルへの書き込みに一致するルールを検索してください」と依頼し、一致した場合は [既読の記録を確認・削除する](id:guide-rule-read-records) で既読を確認する
+  - problem: 索引の場所と理由が表示され、案内されない
+    solution: 索引に書式の誤りがある。表示された箇所を修正し、`/rule-inject:setup` でチェックする
+  - problem: 一部のエントリのみが適用されず、理由が表示される
+    solution: '`rule` が URL・`rule` の `!{名前}` の環境変数が未設定・正規表現が誤っているのいずれかで、そのエントリを除外している。表示された理由の箇所を修正する'
+  - problem: 参照したルールが再び案内される
+    solution: 参照した後にルールの本文が変わったか、会話が圧縮された。案内されたルールをもう一度参照させる
+  - problem: ルールを参照しても、操作が停止し続ける
+    solution: ルールの一部のみを参照しており、既読になっていない。ファイルの先頭から末尾までを参照させる
+  - problem: 索引に誤りが無いのに、案内されない場合がある
+    solution: フックの実行が 1 秒を超え、Claude Code が案内なしで操作を続けた。登録するルールの数と `paths` の範囲を減らす

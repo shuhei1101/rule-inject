@@ -1,0 +1,42 @@
+# 反映作業のスクリプトの経路の確認。応答を順に返す偽の gh と、待たない偽の sleep を PATH の先頭に配置し、sh で実行した。GitHub へは要求していない
+## 削除・正常: 終了コード 0・要求 2 回・待ち 0 回
+前提確認: ok
+--- repos/shuhei1101/rule-inject/pages
+-develop /docs
++無し
+Pages のサイトの削除: changed
+DELETE repos/shuhei1101/rule-inject/pages
+## 削除・サイトが無い: 終了コード 0・要求 1 回・待ち 0 回
+前提確認: ok
+Pages のサイトの削除: skipped
+## 削除・別の配信元がある: 終了コード 1・要求 1 回・待ち 0 回
+前提確認: failed
+Pages の配信元（main /）が develop の /docs ではありません
+## 削除・書き込みの後に 500、再判定で適用済み: 終了コード 0・要求 3 回・待ち 1 回
+前提確認: ok
+--- repos/shuhei1101/rule-inject/pages
+-develop /docs
++無し
+Pages のサイトの削除: changed
+DELETE repos/shuhei1101/rule-inject/pages
+## 削除の確認・サイトが無い: 終了コード 0・要求 1 回・待ち 0 回
+Pages の設定（無し）: ok
+## 削除の確認・サイトが残っている: 終了コード 1・要求 1 回・待ち 0 回
+Pages の設定（develop /docs）: failed
+## 再作成・設定ファイルがある: 終了コード 0・要求 3 回・待ち 0 回
+公開サイトの設定ファイル: ok
+Pages のサイトの再作成: changed
+POST repos/shuhei1101/rule-inject/pages -f build_type=legacy -f source[branch]=develop -f source[path]=/docs
+## 再作成・設定ファイルが無い: 終了コード 1・要求 2 回・待ち 0 回
+公開サイトの設定ファイル: failed
+gh api -i repos/shuhei1101/rule-inject/contents/docs/_config.yml?ref=develop --jq .path
+develop に docs/_config.yml がありません。公開サイトのファイルを削除した変更を、先に develop で取り消してください
+## 再作成・設定ファイルの読み取りが 500 の後に成功: 終了コード 0・要求 4 回・待ち 1 回
+公開サイトの設定ファイル: ok
+Pages のサイトの再作成: changed
+POST repos/shuhei1101/rule-inject/pages -f build_type=legacy -f source[branch]=develop -f source[path]=/docs
+## 再作成・別の配信元がある: 終了コード 1・要求 1 回・待ち 0 回
+Pages のサイトの再作成: failed
+実行の後に別の配信元（main /）が設定されているため、再作成しません
+## 再作成・既に再作成済み: 終了コード 0・要求 1 回・待ち 0 回
+Pages のサイトの再作成: skipped

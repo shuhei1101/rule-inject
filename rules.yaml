@@ -3,13 +3,13 @@
 # 設計書の Schema は AI Monitor の rules.global.yaml が案内する。knowledge の rules.yaml にある規約は記載しない
 default_on: ["write"]
 rules:
-  - rule: docs/guide/索引の書式.md
+  - rule: docs/config/CFG-122-1.yaml
     paths:
       - "**/rules.yaml"
     name: 索引の書式
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
-      args: '{"source": "rule-inject", "filter": {"field": "id", "op": "eq", "values": ["docs/guide/索引の書式.md"]}, "view": "full", "outside_scope": true}'
+      args: '{"source": "rule-inject", "filter": {"field": "id", "op": "eq", "values": ["CFG-122-1"]}, "view": "full", "outside_scope": true}'
   - rule: "!{KNOWLEDGE_ROOT}/docs/rule/python-core-naming.yaml"
     paths:
       - "**/*.py"

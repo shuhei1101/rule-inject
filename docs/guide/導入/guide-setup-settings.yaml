@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+id: guide-setup-settings
+kind: guide
+name: 設定ファイルを変更する
+description: 索引の場所・ログと既読の記録の保持日数・設定ファイルの配置場所を変更する手順と、プロジェクトごとの適用の仕方を示し、設定ファイルを編集する際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:設定ファイル
+    main: true
+  - name: topic:ルール索引
+  - name: topic:環境変数
+  - name: topic:ログ
+  - name: topic:保持期間
+  - name: topic:プロジェクト
+  - name: action:編集
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  設定ファイルを編集し、参照する索引の場所や、ログと既読の記録の保持日数を変更します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "設定の変更で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        settings[(設定ファイル<br>settings.yaml)]
+        hook[Rule Inject のフック]
+        indexes[(索引)]
+        files[(ログと既読の記録)]
+      end
+
+      admin([索引の管理者])
+
+      user -->|編集する| settings
+      settings -->|適用する| hook
+      hook -->|読み込む| indexes
+      hook -->|保存する| files
+      indexes ---|登録する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 設定ファイルは `${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml` にある
+    - 変更は、再起動せずに次のフックの呼び出しから有効になる
+    - ファイルが無い場合は、全てのキーが既定値で動作する
+prerequisites:
+  - item: Rule Inject
+    description: 導入してある（[Rule Inject を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      設定ファイルを開き、変更するキーを記載する。
+      次の例は、全てのプロジェクトで使用する索引と、`my-project` のみで使用する索引を指定し、ログを 7 日間保持する。
+
+      ```yaml
+      global:
+        indexes:
+          - ~/rules/index.yaml
+        log_retention_days: 7
+      projects:
+        - match: my-project
+          indexes:
+            - rules/project.yaml
+      ```
+  - body: |-
+      Claude Code に、設定ファイルと索引の場所の表示を依頼する。
+
+      ```text
+      rule-inject の list_rules で、このプロジェクトの設定ファイルと索引の場所を表示してください
+      ```
+  - body: 表示された設定ファイルが編集したファイルで、索引の場所が記載した値になっていることを確認する。
+tips:
+  - title: 変更できる主なキー
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 変更内容 | キー | 既定値 |
+      | --- | --- | --- |
+      | 全てのプロジェクトで使用する索引 | `global.indexes` | `${XDG_CONFIG_HOME:-~/.config}/rule-inject/rules.yaml` |
+      | 1 つのプロジェクトのみで使用する索引 | `projects[].indexes` | プロジェクトの直下の `rules.yaml` |
+      | 既読の記録を保存するフォルダ | `global.state_dir` | `${XDG_STATE_HOME:-~/.local/state}/rule-inject` |
+      | 既読の記録を保持する日数 | `global.record_retention_days` | `30` |
+      | ログを保存するフォルダ | `global.log_dir` | `${XDG_STATE_HOME:-~/.local/state}/rule-inject/logs` |
+      | ログを保持する日数 | `global.log_retention_days` | `3` |
+
+      <!-- /table -->
+
+      全てのキーは [設定](id:CFG-122-1) を参照してください。
+      索引を既定の場所に配置する場合は、設定ファイルへの記載は不要です。
+  - title: プロジェクトの指定と索引の重ね方
+    body: |-
+      `projects[].match` には、プロジェクトの絶対パスか、リポジトリのフォルダ名を記載します。
+      絶対パスは、その配下で起動した場合にも一致します。
+      `.claude/worktrees/` の worktree は、本体のパスとフォルダ名で判定します。
+
+      - 一致した全ての要素の索引を、`global.indexes` の後ろに追加して適用する
+      - `projects[].indexes` の相対パスは、Claude Code を起動したプロジェクトの直下から解決する
+      - `global.indexes` には、絶対パスか `~` で始まるパスを記載する
+      - 一致した要素が `indexes` を持つ場合は、プロジェクトの直下の `rules.yaml` を自動では読み込まない
+  - title: 設定ファイルを別の場所に配置する
+    body: |-
+      `~/.claude/settings.json` の `env` にパスを記載し、Claude Code を再起動してください。
+
+      ```json
+      {
+        "env": {
+          "RULE_INJECT_CONFIG": "~/path/to/settings.yaml"
+        }
+      }
+      ```
+
+      MCP サーバーを起動する環境にも、同じ値を指定してください。
+      プロジェクトの `.claude/settings.json` には記載しないでください。
+      プロジェクトごとの違いは、設定ファイルの `projects` に記載します。
+  - title: 保持日数とフォルダの値を確認する
+    body: |-
+      `reload_settings` の実行を依頼すると、保持日数と保存先のフォルダも表示します。
+      表示するのは、MCP サーバーを起動した環境の設定です。
+      `RULE_INJECT_CONFIG` などの環境変数が Claude Code と異なる場合は、フックが使用する値と一致しません。
+  - title: ログを参照する
+    body: |-
+      フックは、失敗した操作をログのフォルダの `{yyyymmdd}_rule-inject.log` に記録します。
+      ファイル名の日付は UTC です。
+      保持日数を過ぎたログは、セッションの開始時に削除されます。
+troubleshooting:
+  - problem: ルールが案内されず、設定ファイルの場所と理由が表示される
+    solution: 設定ファイルに誤りがあり、索引を読み込んでいない。表示された理由（知らないキー・範囲外の値・`match` の無い要素・YAML の構文など）の箇所を修正する
+  - problem: '`RULE_INJECT_CONFIG` を指定した後に、設定ファイルが無いと表示される'
+    solution: 指定した場所にファイルが無い。パスを修正するか、ファイルを作成する
+  - problem: 廃止した `global.server_port` があると表示される
+    solution: 以前のバージョンの設定が残っている。`/rule-inject:global-setup` を実行して、今の構造へ移す

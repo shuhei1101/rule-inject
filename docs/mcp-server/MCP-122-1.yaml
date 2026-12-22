@@ -34,6 +34,17 @@ notes:
   クライアント: |-
     利用者の Claude Code が、プラグインの MCP の設定でつなぎ、全てのツールを使用する。エージェントの定義を持たないため `clients` は記載しない。
     `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` の引数 `session_env` は、フック『ツールの引数への設定の記入』（IF-122-23）が呼び出しの前に入れる。待ち受けと停止は『サーバーの起動』（IF-122-6）が定める。
+  複数のツールに共通する引数: |
+    | 引数 | 受け取るツール | 定義 |
+    | --- | --- | --- |
+    | `project_dir` | `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`（必須）、`reload_settings`（任意） | [ルールの一覧](id:IF-122-7#request[project_dir]) |
+    | `format` | `list_rules`・`search_rules`・`check_indexes`・`get_read_records` | [ルールの一覧](id:IF-122-7#request[format]) |
+  複数のツールに共通する動作: |
+    | 場面 | 動作 | 定義 |
+    | --- | --- | --- |
+    | 書き込み・削除のツール（`write_index_entry`・`delete_index_entry`・`delete_read_records`）を呼び出す | Claude Code の既定の確認は出ない。実行の前に確認する場合は、Claude Code の設定の `permissions.ask` にツール名を記載する | [ツールの引数への設定の記入](id:IF-122-23) |
+    | 設定ファイルを読み込めない | `get_server_status` 以外で設定ファイルを使用するツールは、場所と理由をエラーで返却する | [設定](id:CFG-122-1#notes[設定ファイルの誤り]) |
+    | 再起動の途中に呼び出す | `get_server_status` 以外はエラーになる | [サーバーの再起動](id:IF-122-3#constraints[再起動の途中の呼び出し]) |
 tags:
   - name: topic:MCPサーバー
     main: true
