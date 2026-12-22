@@ -25,7 +25,10 @@ constants:
     summary: 検索の結果から取得して照合するパスの上限
     value: '`100`'
     refs:
-      - NFR-122-1#requirements[検索結果から照合するパスの数]
+      - to: NFR-122-1
+        item: requirements[検索結果から照合するパスの数]
+        type: references
+        when: 上限を変える際に、照合するパスの数の決定値と根拠を確認する。
 functions:
   - name: extract_read_paths
     title: 読み込むパスの取り出し

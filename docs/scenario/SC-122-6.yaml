@@ -69,7 +69,9 @@ scenarios:
       - セッションが回答して終わる（終了コード 0）
     test: test_error_when_server_unavailable
     refs:
-      - SC-122-22#
+      - to: SC-122-22
+        type: references
+        when: 応答しない場合の扱いを変える際に、サーバーが起動される流れと突き合わせる。
 lead: Claude Code のセッションとサブエージェントが MCP サーバーへの接続時に instructions で作業の決まりを受け取る流れを示し、作業の決まりの届け方を変えるときに参照する。
 primary_actor: Claude Code のセッション（サブエージェントを含む）
 trigger: MCP サーバーへの接続（セッションの開始・`/mcp` での再接続）

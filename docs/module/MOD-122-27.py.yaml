@@ -232,7 +232,10 @@ functions:
       3. 解いた `targets` が全て解いたルールの場所に入っていれば、残りを `dataclasses.replace(rule, blocking=False)` にする（`read_tools` は保つ）
       4. 残りを返却する
     refs:
-      - IF-122-14#constraints[ルールのファイルを読む操作]
+      - to: IF-122-14
+        item: constraints[ルールのファイルを読む操作]
+        type: references
+        when: 除外の条件を変える際に、ルールのファイルを参照する操作の制約と突き合わせる。
   - name: _exclude_read
     title: 既読のルールの除外
     container: hooks/rule_guide.py
@@ -423,7 +426,10 @@ functions:
       2. `repeatedly_discarded_locations(read_discarded(folder, session_id), 止めるルールの場所)` が返却する場所のルールを `dataclasses.replace(rule, blocking=False)` にして返却する（`read_tools` は保つ）
       3. `RecordReadError` なら、`log_failure`（`_runner.py`）でログ（`read_record`）へ書き込み、`build_failure_notice(DISCARDED_READ_FAILURE, [例外], log_path)` を `notices` に追加し、`unread` を全て止めない案内にして返却する
     refs:
-      - IF-122-14#constraints[止めない案内への切り替え]
+      - to: IF-122-14
+        item: constraints[止めない案内への切り替え]
+        type: references
+        when: 切り替えの条件を変える際に、止めない案内への切り替えの制約と突き合わせる。
 lead: ツールの呼び出しの前に操作の対象にヒットする未読のルールを案内するフックの処理を定め、ルール案内を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-

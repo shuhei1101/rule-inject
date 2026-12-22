@@ -368,7 +368,11 @@ constraints:
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
 refs:
-  - SC-122-12#
-  - IF-122-14#
+  - to: SC-122-12
+    type: references
+    when: 検索の入出力を変える際に、操作に該当するルールを検索する流れと突き合わせる。
+  - to: IF-122-14
+    type: references
+    when: ヒットの条件と操作を止める判定を変える際に、フックの判定と結果が一致するかを確認する。
 test_file: tests/integration/server/test_search_rules.py
 read_only: true

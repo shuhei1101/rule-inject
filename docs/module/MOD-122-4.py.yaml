@@ -10,7 +10,10 @@ constants:
     summary: 案内文 1 つの字数の上限
     value: '`10000`'
     refs:
-      - NFR-122-1#requirements[フックの案内文の長さ]
+      - to: NFR-122-1
+        item: requirements[フックの案内文の長さ]
+        type: references
+        when: 上限を変える際に、案内文の長さの決定値と根拠を確認する。
   - name: BLOCKING_HEADER
     title: 止める案内の冒頭
     container: features/guidance/service.py

@@ -88,8 +88,12 @@ subsystems:
     runtime: Python 3（mcp・jsonschema・ruamel.yaml）
     runs_on: ユーザーの端末（Linux / WSL）の 127.0.0.1
     refs:
-      - IF-122-6#
-      - MCP-122-1#
+      - to: IF-122-6
+        type: references
+        when: 常駐サーバーの起動・待ち受け・停止の手順を確認する場合。
+      - to: MCP-122-1
+        type: references
+        when: 接続の仕方と提供するツールの一覧を確認する場合。
 lead: rule-inject のサブシステムと、Claude Code・ルールの配置場所との境界を示し、機能をどのサブシステムに配置するかを決めるときに参照する。
 external_systems:
   - name: Claude Code

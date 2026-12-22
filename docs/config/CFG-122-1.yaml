@@ -1,6 +1,6 @@
 id: CFG-122-1
 visibility: internal
-title: "設定: プラグイン"
+title: "プラグイン"
 lead: プラグインが読み込む環境変数・設定ファイルのキーと、ルール索引のキーを定め、設定や索引のキーを追加・変更するときに参照する。
 files:
   - file: ~/.claude/settings.json
@@ -266,7 +266,10 @@ settings:
     reload: immediate
     allowed: '`http://` か `https://` で始まる URL。それ以外の値は設定ファイルの誤りとして扱う'
     refs:
-      - API-122-1#base_urls
+      - to: API-122-1
+        item: base_urls
+        type: references
+        when: 接続先の既定値を変える際に、project-index のベース URL を確認する。
     reason: 既定は project-index の既定の待ち受けに合わせる。サーバーは全てのプロジェクトで 1 つのため `global` だけに設定する
     visibility: user
   - key: version

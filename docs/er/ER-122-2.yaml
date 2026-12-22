@@ -1,6 +1,6 @@
 id: ER-122-2
 visibility: internal
-title: "ER 図: 既読の記録"
+title: "既読の記録"
 lead: フックが共有するセッションごとの既読の記録・案内済みの記録・破棄の記録・既読の履歴の構造を定め、既読の判定や記録の項目を変えるときに参照する。
 tables:
   - name: '{state_dir}/{session_id}.txt'
@@ -15,7 +15,7 @@ tables:
     deletion: 圧縮の後にファイルごと物理削除する。保持期間を過ぎたファイルは、セッションの開始時にファイルごと物理削除する
     access: セッションのファイルを全行読み込む。書き込みは追記（O_APPEND）だけ
     description: |-
-      `{state_dir}` は [設定: プラグイン](id:CFG-122-1) の `RULE_INJECT_STATE_DIR`、無ければ `global.state_dir`（既定 `${XDG_STATE_HOME:-~/.local/state}/rule-inject`）。
+      `{state_dir}` は設定の設計書 [プラグイン](id:CFG-122-1) の `RULE_INJECT_STATE_DIR`、無ければ `global.state_dir`（既定 `${XDG_STATE_HOME:-~/.local/state}/rule-inject`）。
       複数のフックが別のプロセスで同時に書き込むため、行の追記だけで完結する形式にする。フォルダが無ければ書き込む側が作成する。
     columns:
       - name: location

@@ -223,7 +223,9 @@ constraints:
   - item: 認可
     constraint: 制限なし
 refs:
-  - SC-122-5#
+  - to: SC-122-5
+    type: references
+    when: 更新の手順と応答を変える際に、上流の commit を取り込んで再起動する流れと突き合わせる。
 test_file: tests/integration/server/test_update_server.py
 read_only: false
 destructive: true

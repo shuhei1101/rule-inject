@@ -10,7 +10,10 @@ constants:
     summary: これより古い `python3` ではパッケージを import しない
     value: '`(3, 12)`'
     refs:
-      - NFR-122-1#requirements[フックのPythonのバージョン]
+      - to: NFR-122-1
+        item: requirements[フックのPythonのバージョン]
+        type: references
+        when: 最低のバージョンを変える際に、フックで使用する Python の決定値と根拠を確認する。
 functions:
   - name: main
     title: フックの起動

@@ -246,5 +246,9 @@ constraints:
     constraint: '`permissionDecisionReason` の文面の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
 test_file: tests/integration/plugin/test_fill_config.py
 refs:
-  - SC-122-12#
-  - IF-122-8#
+  - to: SC-122-12
+    type: references
+    when: 設定を入れる条件を変える際に、セッションの設定でルールを検索する流れと突き合わせる。
+  - to: IF-122-8
+    type: references
+    when: 入れる引数の名前と構造を変える際に、受け取るツールの引数と突き合わせる。

@@ -146,6 +146,8 @@ constraints:
   - item: 認可
     constraint: 制限なし
 refs:
-  - SC-122-2#
+  - to: SC-122-2
+    type: references
+    when: 再読込の応答を変える際に、設定を修正して再読込する流れと突き合わせる。
 test_file: tests/integration/server/test_reload_settings.py
 read_only: true

@@ -133,8 +133,12 @@ constraints:
   - item: 認可
     constraint: 制限なし
 refs:
-  - SC-122-3#
-  - LIB-122-6#
+  - to: SC-122-3
+    type: references
+    when: 再起動の応答と再接続の扱いを変える際に、再起動の流れと突き合わせる。
+  - to: LIB-122-6
+    type: references
+    when: 再起動の前に開いているストリームを終える処理を変える際に、停止時の挙動を確認する。
 test_file: tests/integration/server/test_restart_server.py
 read_only: false
 destructive: false

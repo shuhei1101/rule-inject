@@ -163,7 +163,9 @@ constraints:
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ。プロジェクトの直下は重ねない
     notes: 記録のフォルダはプロジェクトに依らない
 refs:
-  - SC-122-14#
+  - to: SC-122-14
+    type: references
+    when: 削除する記録と応答を変える際に、既読の記録を削除する流れと突き合わせる。
 test_file: tests/integration/server/test_delete_read_records.py
 read_only: false
 destructive: true

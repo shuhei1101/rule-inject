@@ -767,6 +767,8 @@ constraints:
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
 refs:
-  - SC-122-20#
+  - to: SC-122-20
+    type: references
+    when: 報告する問題の種類を変える際に、索引をチェックする流れと突き合わせる。
 test_file: tests/integration/server/test_check_indexes.py
 read_only: true

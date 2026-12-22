@@ -200,5 +200,9 @@ scenarios:
     test: test_normal_when_entry_has_name
 test_file: tests/e2e/単一ユースケース/test_validate_index_entry.py
 refs:
-  - IF-122-2#
-  - SC-122-19#
+  - to: IF-122-2
+    type: references
+    when: 違反の判定を変える際に、エントリを書き込むツールの検査と結果が一致するかを確認する。
+  - to: SC-122-19
+    type: references
+    when: 流れを変える際に、MCP サーバーのツールで索引のエントリを編集する流れとの違いを確認する。

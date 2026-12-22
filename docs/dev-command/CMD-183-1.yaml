@@ -48,10 +48,15 @@ categories:
     commands: 未確定
   - name: テスト
     refs:
-      - TP-122-1#
+      - to: TP-122-1
+        type: references
+        when: テストの種類ごとの前提と実行コマンドを確認する場合。
   - name: 静的検査
     refs:
-      - TP-122-1#layers[lint]
+      - to: TP-122-1
+        item: layers[lint]
+        type: references
+        when: lint・型検査・文書の点検の前提と実行コマンドを確認する場合。
   - name: ビルド・生成
     prerequisites:
       - AI Monitor のクローンがある（`uv` で AI Monitor の依存を入れてある）
@@ -93,4 +98,6 @@ categories:
       date: '2026-11-23'
       detail: 'worktree で `rule: CLAUDE.md`・`paths: ["**/*.py"]` を指定して実行し、終了コード 0 で `[]` が出た。`paths: []` と無いルールでは 2 件の違反が出た'
 refs:
-  - LAY-173-1#
+  - to: LAY-173-1
+    type: references
+    when: コマンドが生成・変更するファイルの配置と、生成元を確認する場合。

@@ -142,6 +142,16 @@ entries:
                 name: vendor
                 contents: ページが読み込む外部ライブラリ
                 content_types: [pages]
+              - type: file
+                name: app.js
+                contents: ページの共通スクリプト
+                content_types:
+                  - pages
+              - type: file
+                name: style.css
+                contents: ページの共通スタイル
+                content_types:
+                  - pages
           - type: file
             name: llms.txt
             contents: LLM 向けのページの一覧
@@ -553,6 +563,11 @@ entries:
         contents: 既存の型検査の違反の一覧。違反が減ったら `uv run basedpyright --writebaseline` で更新して commit する
         content_types:
           - tool_config
+  - type: file
+    name: mdmark.config.yaml
+    contents: リポジトリの文書の図で使用するノードの種類を定める mdmark の設定
+    content_types:
+      - tool_config
 gitignore:
   - pattern: docs/generated/
     reason: YAML の設計書から生成する Markdown
@@ -569,4 +584,6 @@ gitignore:
   - pattern: .claude/worktrees/
     reason: 作業ブランチの worktree
 refs:
-  - ARCH-122-1#
+  - to: ARCH-122-1
+    type: references
+    when: フォルダを追加・分割する際に、対応するサブシステムの分け方を確認する。
