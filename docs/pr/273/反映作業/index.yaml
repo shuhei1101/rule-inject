@@ -1,0 +1,28 @@
+develop のキャッシュの作成:
+  説明: マージの squash commit による develop への push で起動した test.yml のキャッシュ作成のジョブの成功を待ち、作業ブランチの実行が復元できる develop のキャッシュを作成する（キャッシュは gh cache delete で削除できる）
+  タグ: [キャッシュ, ci]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 同じ実行を 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: gh cache list --ref refs/heads/develop に、test.yml のキャッシュのキーが表示される
+  状態: skipped
+workflow のテストの実行:
+  説明: develop にある test.yml を workflow_dispatch で起動する tests/e2e/workflow/ のテストを手元で全件実行し、インターフェース定義のフローのとおりに動作することを確認する（検証用のブランチを push し、テストの後に削除する）
+  タグ: [テスト, ci]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 失敗したテストを 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 実行のログの pytest の集計が全件 pass で、検証用のブランチが origin に残っていない
+  状態: skipped
