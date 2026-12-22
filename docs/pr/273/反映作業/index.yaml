@@ -13,15 +13,19 @@ develop のキャッシュの作成:
   確認方法: gh cache list --ref refs/heads/develop に、test.yml のキャッシュのキーが表示される
   状態: skipped
 workflow のテストの実行:
-  説明: develop にある test.yml を workflow_dispatch で起動する tests/e2e/workflow/ のテストを手元で全件実行し、インターフェース定義のフローのとおりに動作することを確認する（検証用のブランチを push し、テストの後に削除する）。全件実行のメモリの最大値と所要時間も出力する
+  説明: |-
+    develop にある test.yml を workflow_dispatch で起動する tests/e2e/workflow/ のテストを全件実行し、インターフェース定義のフローのとおりに動作することを確認する。
+    「develop のキャッシュの作成」の後に、develop の worktree の直下で次のコマンドをバックグラウンドで実行し、出力をファイルに保存する。検証用のブランチの push と削除は、テストが実行する。
+    systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=21600 bash -c 'rc=0; uv run --frozen pytest tests/e2e/workflow --run-e2e -v --durations=0 || rc=$?; echo "memory.peak $(cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak")"; exit $rc'
+    14 件の実行時間の合計がスクリプトの待ちの上限の 300 秒を超え、ランナーの割り当てにも左右されるため、スクリプトを持たない
   タグ: [テスト, ci]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: workflow のテストの実行/疎通確認.sh
-  実行: workflow のテストの実行/実行.sh
-  確認: workflow のテストの実行/確認.sh
+  疎通確認: null
+  実行: null
+  確認: null
   切り戻し: null
   失敗時: 失敗したテストを 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
   確認方法: 実行のログの pytest の集計が全件 pass で、検証用のブランチが origin に残っていない

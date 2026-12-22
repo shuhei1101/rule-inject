@@ -6,9 +6,11 @@ set -eu
 
 REPO=shuhei1101/rule-inject
 KEY_PREFIX="python-deps-"
-# 実行が API に現れるまで待つ上限（10 秒ごとに 30 回 = 5 分。push から実行の作成までの遅れを吸収する）
-WAIT_TRIES=30
-WAIT_INTERVAL=10
+# 実行が API に現れるまで待つ上限（3 秒ごとに 10 回 = 30 秒。claude-balancer の workflow のテストでの実測（約 3 秒）の 10 倍）
+WAIT_TRIES=10
+WAIT_INTERVAL=3
+# 実行の終了を待つ上限（秒）。ジョブ cache の timeout-minutes（4 分）と同じ値で、上の待ちとの合計を反映作業のスクリプトの上限の 300 秒以内にする
+WATCH_LIMIT=240
 
 # 前提確認
 if [ $# -gt 1 ] || { [ $# -eq 1 ] && [ "$1" != "--dry-run" ]; }; then
@@ -53,7 +55,7 @@ if [ -z "$run_id" ]; then
   exit 1
 fi
 echo "実行の検索: ok（$run_id）"
-if ! gh run watch "$run_id" --repo "$REPO" --exit-status > /dev/null; then
+if ! timeout -k 5 "$WATCH_LIMIT" gh run watch "$run_id" --repo "$REPO" --exit-status > /dev/null; then
   echo "ジョブ cache の実行: failed"
   echo "gh run watch $run_id --repo $REPO --exit-status"
   gh run view "$run_id" --repo "$REPO" --log-failed | tail -50
