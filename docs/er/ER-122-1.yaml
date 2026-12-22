@@ -58,3 +58,14 @@ tables:
         type: string
         not_null: true
         description: 'データのキーの値をそのまま書く'
+inject_when:
+  field: text
+  op: contains
+  values:
+    - rule-inject.log
+    - log_dir
+    - log_retention_days
+    - ログの保持日数
+    - ログのファイル
+    - ログのフォルダ
+    - ER 図「ログ」

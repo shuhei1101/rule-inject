@@ -115,3 +115,13 @@ tables:
         type: string
         not_null: true
         description: 行の 2 列目（タブの後）
+inject_when:
+  field: text
+  op: contains
+  values:
+    - state_dir
+    - 記録フォルダ
+    - 既読の記録ファイル
+    - .history.jsonl
+    - .guided.txt
+    - .discarded.txt

@@ -34,3 +34,14 @@ fields:
   type: string
   required: true
   description: 例外のクラス名と文面
+inject_when:
+  field: text
+  op: contains
+  values:
+  - rule-inject.log
+  - ログの 1 行
+  - ログに 1 行
+  - ログの行
+  - 'operation: read'
+  - 'component: start_server'
+  - 失敗の操作
