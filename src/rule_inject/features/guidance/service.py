@@ -36,6 +36,7 @@ FAILURE_FOOTER = "failure-footer"
 INDEX_FAILURE = "failure-index"
 RECORD_READ_FAILURE = "failure-read-record"
 GUIDED_READ_FAILURE = "failure-read-guided"
+DISCARDED_READ_FAILURE = "failure-read-discarded"
 GUIDED_WRITE_FAILURE = "failure-write-guided"
 # パスの行の下に配置する参照するツールの行の字下げ
 READ_TOOL_PREFIX = "  "

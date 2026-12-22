@@ -26,7 +26,12 @@ from rule_inject.features.record import (
     read_guided,
     read_record,
 )
-from rule_inject.hooks._runner import HookOutput, index_failure_notice, settings_failure_notice
+from rule_inject.hooks._runner import (
+    HookOutput,
+    index_failure_notice,
+    log_failure,
+    settings_failure_notice,
+)
 from rule_inject.hooks._tools import (
     BashInput,
     BashResponse,
@@ -36,7 +41,7 @@ from rule_inject.hooks._tools import (
 )
 from rule_inject.shared.errors import RecordReadError, RecordWriteError, SettingsReadError
 from rule_inject.shared.json_types import JsonObject
-from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
+from rule_inject.shared.logger import Component, LogOperation, log_file_path
 from rule_inject.shared.settings import load_settings
 
 NOTICE_SEPARATOR = "\n\n"
@@ -66,23 +71,6 @@ def _result_lines(payload: PostToolUsePayload) -> tuple[list[str], Path] | None:
     if base is None:
         return None
     return str(cast("BashResponse", response).get("stdout") or "").splitlines(), base
-
-
-def _log_record_failure(
-    log_folder: Path,
-    operation: LogOperation,
-    session_id: str,
-    failure: RecordReadError | RecordWriteError,
-) -> None:
-    """記録の読み込み・書き込みの失敗をログへ書き込む（案内は止めない）。"""
-    write_log(
-        log_folder,
-        component=Component.SEARCH_GUIDE,
-        operation=operation,
-        reason=failure.reason,
-        session_id=session_id,
-        path=failure.path,
-    )
 
 
 def _build(rules: Sequence[MatchedRule], unchecked: int, notices: Sequence[str]) -> Guidance | None:
@@ -182,7 +170,9 @@ def _excluded_locations(
         try:
             excluded |= read(folder, session_id)
         except RecordReadError as exc:
-            _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
+            log_failure(
+                Component.SEARCH_GUIDE, LogOperation.READ_RECORD, exc, log_folder, session_id
+            )
             notices.append(build_failure_notice(summary, [exc], log_path))
     return excluded
 
@@ -204,7 +194,7 @@ def _record_guided(
     try:
         append_guided(folder, session_id, guidance.shown)
     except RecordWriteError as exc:
-        _log_record_failure(log_folder, LogOperation.WRITE_RECORD, session_id, exc)
+        log_failure(Component.SEARCH_GUIDE, LogOperation.WRITE_RECORD, exc, log_folder, session_id)
         notices.append(build_failure_notice(GUIDED_WRITE_FAILURE, [exc], log_path))
         # 通知の分を除いた字数に、案内を再度収める
         return _build(rules, unchecked, notices)

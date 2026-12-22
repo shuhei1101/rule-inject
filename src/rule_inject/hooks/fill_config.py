@@ -7,11 +7,11 @@ from collections.abc import Mapping
 from typing import cast
 
 from rule_inject.features.index import read_index
-from rule_inject.hooks._runner import HookOutput, PreToolUseOutput
+from rule_inject.hooks._runner import HookOutput, PreToolUseOutput, log_failure
 from rule_inject.hooks._tools import PreToolUsePayload
 from rule_inject.shared.errors import IndexReadError, PromptLoadError, SettingsReadError
 from rule_inject.shared.json_types import JsonObject, JsonValue
-from rule_inject.shared.logger import Component, LogOperation, write_log
+from rule_inject.shared.logger import Component, LogOperation
 from rule_inject.shared.paths import default_log_dir
 from rule_inject.shared.prompts import load_hook_prompt
 from rule_inject.shared.settings import PROJECT_DIR_ENV, SESSION_ENV_KEYS, load_settings
@@ -100,11 +100,7 @@ def _log_prompt_failure(error: PromptLoadError, env: Mapping[str, str], session_
         log_folder = load_settings(env).log_dir
     except SettingsReadError:
         log_folder = default_log_dir(env)
-    write_log(
-        log_folder,
-        component=Component.FILL_CONFIG,
-        operation=LogOperation.READ_PROMPT,
-        reason=error.reason,
-        session_id=session_id if isinstance(session_id, str) else None,
-        path=error.path,
+    logged_session_id = session_id if isinstance(session_id, str) else None
+    log_failure(
+        Component.FILL_CONFIG, LogOperation.READ_PROMPT, error, log_folder, logged_session_id
     )
