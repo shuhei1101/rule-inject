@@ -1,0 +1,1 @@
+# 配信元 rule-inject の検索対象とメタデータを project-index の setup の推奨に合わせる
