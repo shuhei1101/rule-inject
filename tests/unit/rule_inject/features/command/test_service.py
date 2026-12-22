@@ -379,6 +379,15 @@ def test_extract_result_paths_when_over_limit(
     assert result.unchecked == 5
 
 
+def test_extract_read_paths_when_heredoc_has_quote(tmp_path: Path) -> None:
+    """本文に引用符があるヒアドキュメントの後ろのコマンドからパスを取り出す（正常系）。"""
+    # 準備
+    (tmp_path / "a.md").write_text("# a\n", encoding="utf-8")
+    command = "cat > b.txt <<'EOF'\nIt doesn't work\nEOF\ncat a.md"
+    # 実行・検証
+    assert extract_read_paths(command, tmp_path, READ_COMMANDS) == [str(tmp_path / "a.md")]
+
+
 def test_extract_read_paths_when_redirect(tmp_path: Path) -> None:
     """リダイレクトの番号・対象を読み込む対象にせず、後ろの引数は同じコマンドの引数にする（正常系）。"""
     # 準備
@@ -494,6 +503,62 @@ def test_command_texts_when_heredoc() -> None:
     command = "cat <<'EOF' > a.md\ngh issue create\nEOF\n"
     # 実行・検証
     assert service.command_texts(command) == ("cat",)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("It doesn't work", id="single_quote"),
+        pytest.param('5" wide', id="double_quote"),
+        pytest.param("a \\", id="backslash"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("operator", "terminator"),
+    [
+        pytest.param("<<'EOF'", "EOF", id="quoted"),
+        pytest.param("<<EOF", "EOF", id="plain"),
+        pytest.param('<<-"EOF"', "\tEOF", id="strip_tabs"),
+    ],
+)
+def test_command_texts_when_heredoc_has_quote(operator: str, terminator: str, body: str) -> None:
+    """本文に引用符か `\\` があっても、後ろのコマンドを返却する（正常系）。"""
+    # 準備
+    command = f"cat > /tmp/b.md {operator}\n{body}\n{terminator}\ngh issue create -F /tmp/b.md"
+    # 実行・検証
+    assert service.command_texts(command) == ("cat", "gh issue create -F /tmp/b.md")
+
+
+def test_command_texts_when_heredoc_repeated() -> None:
+    """1 行に 2 つ宣言したヒアドキュメントの本文を、宣言の順に除く（正常系）。"""
+    # 準備
+    command = "cat <<A <<B\nit's\nA\n5\"\nB\ngh issue create"
+    # 実行・検証
+    assert service.command_texts(command) == ("cat", "gh issue create")
+
+
+@pytest.mark.parametrize("body", ["it's", 'say "don\'t"', '5" wide'])
+def test_command_texts_when_heredoc_in_double_quotes(body: str) -> None:
+    """二重引用符の中のコマンド置換の本文は単語の一部として残し、後ろのコマンドを返却する（正常系）。"""
+    # 準備
+    document = f"$(cat <<'EOF'\n{body}\nEOF\n)"
+    command = f'git commit -m "{document}" && gh issue create'
+    # 実行・検証
+    assert service.command_texts(command) == (f"git commit -m {document}", "gh issue create")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("echo $((1<<2))\ngh issue create", id="shift"),
+        pytest.param('echo "a << b"\ngh issue create', id="quoted"),
+        pytest.param('cat <<< "it\'s"\ngh issue create', id="here_string"),
+    ],
+)
+def test_command_texts_when_not_heredoc(command: str) -> None:
+    """ヒアドキュメントでない `<<` の後ろの行を捨てない（正常系）。"""
+    # 実行・検証
+    assert service.command_texts(command)[-1] == "gh issue create"
 
 
 def test_command_texts_when_unparsable() -> None:
