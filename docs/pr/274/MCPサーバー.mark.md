@@ -40,13 +40,51 @@
 | インターフェース定義設計 | `b1b890b..468c7f2` | - |
 | インターフェース定義設計 | `468c7f2..798f275` | レビューの指摘の修正。サーバーの起動の制約も変更した |
 | ドキュメント修正 | `798f275..c563927` | MCPツール・索引の書式 |
+| ドキュメント修正 | `c563927..14ceb37` | レビューの提案の反映。実装と同じ commit に含めた |
 
 ## テスト結果
 
 ### 単体
 
-なし（ドキュメント修正の時点。公開ドキュメントを参照する単体テストが無い）
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/unit/](https://github.com/shuhei1101/rule-inject/tree/develop/tests/unit) | 全実行 | 実行のみ | ✓ | 716 テスト pass<br>`テスト結果/20261222142029_14ceb37_単体テスト.log` |
+
+lint の層は、新規の違反が無く終了した（`テスト結果/20261222142029_14ceb37_lint.log`）。
+
+### 結合テストの実行範囲
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `content/prompts/mcp/rule-inject/instructions.yaml` | R7（`tests/integration/server/test_server_start.py` が接続時の instructions を検証する） | `tests/integration/server/test_server_start.py` | - |
+| `content/prompts/mcp/rule-inject/tools/delete-index-entry.yaml` | R7（`tests/integration/server/test_server_start.py` が起動時の読み込みとツールの一覧を検証する） | `tests/integration/server/test_server_start.py` | - |
+| `content/prompts/mcp/rule-inject/tools/write-index-entry.yaml` | R7（`tests/integration/server/test_server_start.py` が起動時の読み込みとツールの一覧を検証する） | `tests/integration/server/test_server_start.py` | - |
+| `docs/guide/MCPツール.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/guide/files.yml` | R7（参照する結合テストが無い） | - | - |
+| `docs/guide/索引の書式.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/interface/IF-122-1.py.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/interface/IF-122-2.py.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/interface/IF-122-6.py.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/MCPサーバー.mark.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/README.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/requirements.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/tasks.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/テスト結果/20261222142029_14ceb37_lint.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/テスト結果/20261222142029_14ceb37_単体テスト.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/MCP サーバーの更新/_common.py` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/MCP サーバーの更新/dry-run.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/MCP サーバーの更新/切り戻し.py` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/MCP サーバーの更新/実行.py` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/MCP サーバーの更新/疎通確認.py` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/MCP サーバーの更新/確認.py` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/反映作業/index.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/274/要件.mark.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/files.yml` | R7（参照する結合テストが無い） | - | - |
+
+<!-- /table -->
 
 ### 結合
 
-なし（ドキュメント修正の時点。公開ドキュメントを参照する結合テストが無い）
+未実行（実行範囲のレビュー後に実行する）
