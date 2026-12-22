@@ -2,14 +2,15 @@
 version: "3"
 name: rule-inject
 worktrees: [".claude/worktrees/*"]
-description: Claude Code がファイルを触る前に、そのファイルに該当するルールを案内するプラグインの設計書・公開ドキュメント・ソースコード・テスト
+description: Claude Code がファイルを触る前に、そのファイルに該当するルールを案内するプラグインの設計書・使い方の手順書・ソースコード・テスト
 instructions: |-
   設計書（`docs/` の種類のフォルダ）と各フォルダの `index.yaml` は YAML が原本で、種類ごとの行に分かれる。書式は knowledge の `schemas/design/{種類}.schema.yaml`（`documents[].schema` の `ref` のタグ）が持ち（用語集は `schemas/glossary.schema.yaml`）、他の設計書は `{ID}#{項目のパス}` で指す。
-  公開ドキュメント（`docs/guide/`）は `files.yml`、リポジトリの直下（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/` を含む）・ソースコード（`src/`・`hooks/`）・テスト（`tests/`）・スキル（`skills/`）のファイルは `files.yaml` が名前・概要文・タグ・関連を持つ。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
+  使い方の手順書（`docs/guide/{機能}/`）は 1 ページ 1 手順の YAML で、書式は knowledge の `template-guide-procedure` に従う。変更履歴（`docs/guide/変更履歴.md`）は `files.yml`、リポジトリの直下（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/`・`scripts/` を含む）・ソースコード（`src/`・`hooks/`）・テスト（`tests/`）・スキル（`skills/`）のファイルは `files.yaml` が名前・概要文・タグ・関連を持つ。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
   コードは `implements` で設計書を、テストは `tests` でコードを指す。設計書からコードを辿るときは `trace_related` を使用する。
 direct_commit:
   branch: develop
   kinds:
+    - guide
     - architecture
     - nonfunctional
     - scenario
@@ -42,6 +43,19 @@ direct_commit:
     - {id: root, body: false}
     - prompts
 documents:
+  - id: guide
+    title: 手順書
+    alias_type: doc
+    paths: ["docs/guide/*/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/guide.schema.yaml
+      ref: design-schemas/v14.1.0
+    converter: guide-markdown
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: architecture
     title: アーキテクチャ図
     alias_type: doc
@@ -248,6 +262,7 @@ documents:
     paths:
       - docs/index.yaml
       - "docs/*/index.yaml"
+      - "docs/guide/*/index.yaml"
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
@@ -255,10 +270,10 @@ documents:
     metadata:
       description: summary
   - id: docs
-    title: 公開ドキュメント
+    title: 変更履歴
     alias_type: doc
     paths: [docs/guide/files.yml]
-    exclude: ["*.yaml", README.md, index.md, はじめに.md, 使用方法.md, リファレンス.md, _config.yml, default.html, sidebar-source.html, tab-link.html, app.js, style.css, llms.txt, search.json]
+    exclude: ["*.yaml"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -307,7 +322,7 @@ documents:
   - id: root
     title: リポジトリの設定と直下のファイル
     paths: [files.yaml]
-    exclude: [uv.lock, .basedpyright/baseline.json, "docs/_theme/**"]
+    exclude: [uv.lock, .basedpyright/baseline.json]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -460,6 +475,8 @@ validators:
   - id: rule_index_entry
     run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
+  - id: guide-markdown
+    run: [uv, run, --frozen, python, scripts/guide_markdown.py]
   - id: ai-monitor-pr-tasks
     run: [sh, -c, 'PYTHONPATH="$AI_MONITOR_HOME/src" exec uv run --project "$AI_MONITOR_HOME" python -m ai_monitor.design_docs dev-docs-convert']
 nav:
@@ -472,14 +489,23 @@ nav:
       items:
         - group: 導入
           items:
-            - page: docs/docs/guide/セットアップ.md
-        - group: 判定
+            - page: guide/guide-setup-install
+            - page: guide/guide-setup-settings
+        - group: ルールの案内
           items:
-            - page: docs/docs/guide/ルールにするか文書にするかを決める.md
-        - group: コアコンセプト
+            - page: guide/guide-rule-register
+            - page: guide/guide-rule-disable
+            - page: guide/guide-rule-read-records
+        - group: 索引の管理
           items:
-            - page: docs/docs/guide/コアコンセプト-ルールの案内.md
-            - page: docs/docs/guide/コアコンセプト-MCPサーバー.md
+            - page: guide/guide-index-edit
+            - page: guide/guide-index-validate
+            - page: guide/guide-index-commit
+        - group: MCPサーバー
+          items:
+            - page: guide/guide-server-run
+            - page: guide/guide-server-update
+        - auto: {document: guide, group_by: "@folder", filter: {not: {field: kind, op: eq, values: [index]}}}
     - title: 設計書
       items:
         - group: 全体
@@ -643,6 +669,9 @@ nav:
                 - {page: module/MOD-243-1, title: "settings_keys.py"}
                 - {page: module/MOD-122-50, title: "variables.py"}
                 - {page: module/MOD-122-51, title: "yaml_lines.py"}
+            - group: 開発ドキュメント
+              items:
+                - {page: module/MOD-286-1, title: "guide_markdown.py"}
         - group: モジュール構成（MCP サーバー）
           items:
             - group: サーバー
@@ -709,10 +738,25 @@ nav:
       items:
         - group: 設定
           items:
-            - page: docs/docs/guide/設定ファイル.md
-            - page: docs/docs/guide/環境変数.md
-            - page: docs/docs/guide/索引の書式.md
+            - {page: config/CFG-122-1, title: 設定ファイル・環境変数・索引}
         - group: MCP
           items:
-            - page: docs/docs/guide/MCPツール.md
-            - page: docs/docs/guide/MCPの結果の書式.md
+            - {page: mcp_server/MCP-122-1, title: 共通の引数と動作}
+            - group: ツール（索引）
+              items:
+                - page: interface/IF-122-7
+                - page: interface/IF-122-8
+                - page: interface/IF-122-2
+                - page: interface/IF-122-1
+                - page: interface/IF-122-11
+            - group: ツール（既読の記録）
+              items:
+                - page: interface/IF-122-10
+                - page: interface/IF-122-9
+            - group: ツール（サーバー）
+              items:
+                - page: interface/IF-122-5
+                - page: interface/IF-122-12
+                - page: interface/IF-122-3
+                - page: interface/IF-122-4
+            - {page: interface/IF-122-16, title: 既読の記録と MCP の結果の書式}
