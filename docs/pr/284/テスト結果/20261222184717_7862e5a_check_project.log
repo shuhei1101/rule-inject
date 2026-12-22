@@ -1,0 +1,53 @@
+$ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "kind", "filter": {"and": [{"field": "kind", "op": "eq", "values": ["architecture", "nonfunctional", "scenario", "interface", "module", "config", "er", "data", "external_api", "library"]}, {"field": "tags", "op": "prefix", "values": ["topic:", "tool:"]}]}}
+rule-inject: 該当 141 件・返却した 0 件
+
+| 値 | 件数 |
+| --- | --- |
+| module | 69 |
+| scenario | 26 |
+| interface | 24 |
+| library | 11 |
+| data | 5 |
+| er | 2 |
+| architecture | 1 |
+| config | 1 |
+| external_api | 1 |
+| nonfunctional | 1 |
+
+
+$ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "kind", "filter": {"and": [{"field": "kind", "op": "eq", "values": ["architecture", "nonfunctional", "scenario", "interface", "module", "config", "er", "data", "external_api", "library"]}, {"not": {"field": "main_tags", "op": "exists", "values": []}}]}}
+rule-inject: 該当 0 件・返却した 0 件
+
+
+$ search_docs {"source": "rule-inject", "cwd": "{worktree}", "view": "count", "group_by": "kind", "filter": {"and": [{"field": "kind", "op": "eq", "values": ["architecture", "nonfunctional", "scenario", "interface", "module", "config", "er", "data", "external_api", "library"]}, {"field": "tags", "op": "eq", "values": ["topic:ルール"]}]}}
+rule-inject: 該当 56 件・返却した 0 件
+
+| 値 | 件数 |
+| --- | --- |
+| module | 25 |
+| scenario | 13 |
+| interface | 12 |
+| data | 4 |
+| architecture | 1 |
+| config | 1 |
+
+
+$ check_project {"path": "{worktree}/project-index.yaml"}
+{worktree}（未登録）
+設定のバージョン: 3（current）
+違反: なし
+エイリアスのスキーマ: v0.3.0
+無いパス: 6 件
+- docs/agent/*.yaml
+- docs/launch/*.yaml
+- docs/llm-call/*.yaml
+- docs/evaluation/**/*.yaml
+- docs/evaluation/**/criteria/*.yaml
+- docs/evaluation/**/cases/*.yaml
+索引の同期: 管理用の YAML に無いファイル 3 件、型に合わない共通のキー 2 件
+- unindexed_files: files_pr: docs/pr/284/MCPサーバー.mark.md
+- unindexed_files: files_pr: docs/pr/284/プラグイン.mark.md
+- unindexed_files: files_pr: docs/pr/284/要件.mark.md
+- mismatched_common_keys: agent_flow: global-setup: skill（dict）
+- mismatched_common_keys: agent_flow: setup: skill（dict）
+

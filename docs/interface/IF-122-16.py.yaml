@@ -1,6 +1,21 @@
 id: IF-122-16
 visibility: internal
 title: "既読の記録"
+tags:
+  - name: topic:既読の記録
+    main: true
+  - name: topic:既読
+  - name: topic:フック
+  - name: topic:MCPツール
+  - name: topic:ツール
+  - name: topic:ハッシュ
+  - name: topic:ルール
+  - name: topic:本文
+  - name: tool:claude-code
+  - name: tool:mcp
+  - name: tool:bash
+  - name: action:記録
+  - name: action:判定
 entry:
   kind: trigger
   value: '`PostToolUse` フック（matcher `Read|Bash|mcp__.*`、timeout 1 秒）'

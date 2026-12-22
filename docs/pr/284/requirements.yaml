@@ -1,0 +1,108 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: 対象の 10 種類の metadata に tags・main_tags の対応を追加し、nav.tabs を 5 つのタブに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: README.md
+    new: false
+    change: テンプレート『プロジェクト README』の書式で改訂する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: files.yaml
+    new: false
+    change: README.md の行の概要文とタグを、改訂後の中身に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: コアコンセプト 2 ページの分類を「使用方法」に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: コアコンセプト 2 ページを使用方法のページの後に並べ、README.md・はじめに.md・使用方法.md と公開サイトのナビゲーションを再生成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/index.md
+    new: false
+    change: タブの説明を、コアコンセプトの移動に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/architecture/ARCH-122-1.yaml
+    new: false
+    change: タグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/nonfunctional/NFR-122-1.yaml
+    new: false
+    change: タグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/config/CFG-122-1.yaml
+    new: false
+    change: タグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/external-api/API-122-1.yaml
+    new: false
+    change: タグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/scenario
+    new: false
+    change: シナリオ 26 件にタグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/interface
+    new: false
+    change: インターフェース定義 23 件にタグを追加し、タグを持つ 1 件の付け漏れを補う
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/module
+    new: false
+    change: モジュール構成 69 件にタグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/er
+    new: false
+    change: ER 図 2 件にタグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/data
+    new: false
+    change: データ 5 件にタグを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+  - page: docs/library
+    new: false
+    change: 外部ライブラリ 7 件にタグを追加し、タグを持つ設計書の付け漏れを補う
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:32:45.702101+00:00'
+scope_out:
+  - item: 「リファレンス」のタブで設計書のページを指す変更と、docs/guide/ を機能ごとのフォルダに分ける変更
+    reason: '#277 が対象外とし、別の Issue としての起票を終了条件にしている'
+    plan: '#285'
+  - item: 「設計書」のサイドバーのグループを、主題のタグ（tags[main].name）で自動で分ける変更
+    reason: 要望に含まれない。現在のグループは機能ごとに分かれ、規約 dev-docs-navigation の sidebar-01 に合う
+    plan: none
+  - item: LICENSE の追加と、README.md の「ライセンス」のセクション
+    reason: 要望に含まれず、ライセンスの選択はユーザーが決める事項のため。LICENSE が無い間は、テンプレートのリンク先が無いためセクションを配置しない
+    plan: none
+use_cases: []

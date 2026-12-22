@@ -1,6 +1,21 @@
 id: ER-122-2
 visibility: internal
 title: "既読の記録"
+tags:
+  - name: topic:既読の記録
+    main: true
+  - name: topic:既読
+  - name: topic:案内済みの記録
+  - name: topic:既読の履歴
+  - name: topic:履歴
+  - name: topic:破棄の記録
+  - name: topic:フック
+  - name: topic:セッション
+  - name: tool:claude-code
+  - name: action:記録
+  - name: action:案内
+  - name: action:破棄
+  - name: action:判定
 lead: フックが共有するセッションごとの既読の記録・案内済みの記録・破棄の記録・既読の履歴の構造を定め、既読の判定や記録の項目を変えるときに参照する。
 tables:
   - name: '{state_dir}/{session_id}.txt'
