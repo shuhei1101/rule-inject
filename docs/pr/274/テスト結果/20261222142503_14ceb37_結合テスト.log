@@ -1,0 +1,17 @@
+$ uv run pytest tests/integration/server/test_server_start.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/feat-index-entry-direct-commit/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/feat-index-entry-direct-commit
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 6 items
+
+tests/integration/server/test_server_start.py::test_normal PASSED        [ 16%]
+tests/integration/server/test_server_start.py::test_normal_when_stopped PASSED [ 33%]
+tests/integration/server/test_server_start.py::test_error_when_port_in_use PASSED [ 50%]
+tests/integration/server/test_server_start.py::test_error_when_settings_unreadable PASSED [ 66%]
+tests/integration/server/test_server_start.py::test_error_when_removed_key PASSED [ 83%]
+tests/integration/server/test_server_start.py::test_error_when_prompt_unreadable PASSED [100%]
+
+============================== 6 passed in 8.26s ===============================

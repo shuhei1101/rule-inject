@@ -1,0 +1,46 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: run_only
+    detail: 編集のツールの説明文を変えるため、索引のエントリの作成・編集・削除が今までどおり動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: none
+    detail: 直コミットの前に行う検査は今のまま使用し、検査の内容を変えない
+    depends_on: []
+docs:
+  - page: docs/guide/索引の書式.md
+    new: false
+    change: 「エントリを直コミットする」を追加し、必要な設定（配信元の direct_commit、端末の設定の sources[].direct_commit、コミットするブランチのワークツリー）、書き換え・削除・新規作成の方法、project-index の『配信元と権限』『文書のMCP』へのリンクを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:30.801303+00:00'
+  - page: docs/guide/MCPツール.md
+    new: false
+    change: write_index_entry・delete_index_entry に、索引のファイルのみを書き換えてコミットしないことと、直コミットの方法の参照先を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:30.801303+00:00'
+scope_out:
+  - item: 索引を配信しないリポジトリ（aituber・mindstella・gui-support・voice-paste・shuhdev-gateway・media-transcript）への、索引の配信と直コミットの設定の依頼
+    reason: 別のリポジトリの作業で、今回公開ドキュメントに追加する設定の説明を前提にする
+    plan: '#275'
+  - item: 索引を配信済みで直コミットの対象に無いリポジトリ（knowledge・dev-docs）への、direct_commit.kinds に rule_index を追加する依頼
+    reason: 別のリポジトリの作業で、今回公開ドキュメントに追加する設定の説明を前提にする。dev-docs は shuhei1101/dev-docs#459 で起票済みのため、#275 は knowledge のみを対象にする
+    plan: '#275'
+  - item: ai-monitor・alias-inject の索引の直コミットの設定
+    reason: 索引の配信は shuhei1101/ai-monitor#3783・shuhei1101/alias-inject#143 で起票済み。直コミットの設定の追加は、今回公開ドキュメントに追加する設定の説明を前提にする
+    plan: '#275'
+  - item: write_docs の create によるエントリの新規作成の対応
+    reason: project-index の不具合で、shuhei1101/project-index#402 が扱う
+    plan: none
+  - item: 公開ドキュメントへの、write_docs の create によるエントリの新規作成の追記
+    reason: shuhei1101/project-index#402 の完了と、今回追加する直コミットの説明を前提にする
+    plan: '#276'
+  - item: ai-monitor の連絡ボードへの直コミットの適用
+    reason: Issue の本文で、shuhei1101/ai-monitor へ別に起票すると決めている
+    plan: none
+  - item: PR 本文の開発ドキュメントの表で、files.yml の行の名前が「変更履歴」になる不具合の修正
+    reason: AI Monitor の MCP ツールの不具合で、今回の要望に含まれない。shuhei1101/ai-monitor#4038 で起票済み
+    plan: none
