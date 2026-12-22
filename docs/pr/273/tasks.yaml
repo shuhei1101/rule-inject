@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-12-22T04:22:04.451068+00:00'
   - process: PoC 検証
     status: skipped
-    reason: 同じ構成の workflow がほかのリポジトリで動作しており、未検証の技術機構に依存しない
+    reason: '同じ構成の workflow が claude-balancer で動作しており、未検証の技術機構に依存しない（.venv と uv の Python を保存し、復元して uv sync を実行せずにテストが pass した記録: https://github.com/shuhei1101/claude-balancer/actions/runs/48646392979 ・ https://github.com/shuhei1101/claude-balancer/actions/runs/48646559228 ）'
     updated_by: planner
     updated_at: '2026-12-22T04:22:04.451068+00:00'
   - process: 複合ユースケース設計
@@ -94,7 +94,7 @@ tasks:
     updated_at: '2026-12-22T04:22:04.451068+00:00'
   - process: 実装
     status: todo
-    note: .github/workflows/test.yml を作成し、作業ブランチへの push を一時的な契機にしてランナーで層ごとに実行する
+    note: .github/workflows/test.yml を作成し、作業ブランチへの push を一時的な契機にしてランナーで層ごとに実行する。確認した後に LIB-273-1・LIB-273-2 の verification を済へ更新し、ランナーの実測で IF-273-1 の実行時間の上限を見直す
   - process: 結合テスト作成
     status: todo
     note: workflow のインターフェース定義のフローごとのテストを tests/e2e/workflow/ に作成する

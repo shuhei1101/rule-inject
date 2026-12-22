@@ -30,7 +30,7 @@ request:
     type: string
     required: false
     location: argument
-    default: なし（層の全件を実行する）
+    default: なし（層の全件を実行する。空白のみの場合も同じ）
     description: 実行する結合テストのファイルかフォルダを空白で区切って並べたもの。`layer` が `integration` の場合のみ使用する
     constraints: 文字は英数字・`_`・`.`・`/`・`-`・空白のみ。各パスは `tests/integration/` で始まり、`..` を含まない
 constraints:
@@ -57,10 +57,16 @@ constraints:
     constraint: step「テストを実行する」で、`test.log` のサイズが 146 秒を超えて変わらない場合は、テストを停止して失敗で終わる。停止した理由を `test.log` に出力する
     notes: 手元で測定した出力間隔の最長 14.6 秒（結合テスト）の 10 倍。単体テストは 8.0 秒、非機能要件テストは 0.9 秒で、最も長い結合テストの値を全ての層で使用する
   - item: 実行時間の上限
-    constraint: step「テストを実行する」の `timeout-minutes` を 23 分にする
-    notes: 出力が続いたまま終わらない場合の上限。手元で測定した結合テストの全件実行 136 秒の 10 倍を分に切り上げた。超えた場合は step が失敗し、テストの fail と同じ流れで終わる
+    constraint: step「テストを実行する」の `timeout-minutes` を 19 分、ジョブ `test` を 23 分、ジョブ `cache` を 4 分にする
+    notes: |-
+      step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒の 10 倍を分に切り上げた。
+      ジョブ `cache` の値は、同じ構成（Python の依存・キャッシュ無し）の [claude-balancer の実行](https://github.com/shuhei1101/claude-balancer/actions/runs/48646392979)で、テスト以外の step の合計が 24 秒だったため、その 10 倍にした。
+      ジョブ `test` の値は、step の 19 分に、同じ 4 分を加えた。
+      超えた場合は失敗で終わる
   - item: ログ
     constraint: 'pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。`test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）'
+  - item: 取り消し
+    constraint: 後の実行に取り消された場合の結論は `cancelled`。ジョブ `test` は取り消しまでの `test.log` を成果物に保存し、ジョブ `cache` はキャッシュを保存しない
 overall_flow: |-
   <!-- map -->
 
@@ -77,6 +83,7 @@ overall_flow: |-
       i -- 成功 --> t
       a & b & f & r & i -->|"失敗（if: always()）"| l[ログを成果物に保存する]
       t -->|"pass・fail・停止・パスの検証の失敗（if: always()）"| l
+      a & b & f & r & i & t -->|"後の実行による取り消し（if: always()）"| l
     end
     subgraph cache
       ca[ブランチを取得する] -- 成功 --> cb[uv をインストールする]
@@ -88,9 +95,11 @@ overall_flow: |-
     p -->|"if: github.event_name != 'workflow_dispatch'"| ca
     l -->|"全ての step が成功"| ok([成功])
     l -->|"失敗した step がある"| ng([失敗])
+    l -->|"取り消された"| cx([取り消し])
     ci -->|"成功（ジョブの終了時にキャッシュを保存する）"| cok([成功])
     cr -- 復元できた --> cok
     ca & cb & cf & cr & ci -- 失敗 --> cng([失敗])
+    ca & cb & cf & cr & ci -- 後の実行による取り消し --> ccx([取り消し])
   ```
 
   <!-- /map -->
@@ -172,38 +181,43 @@ flows:
       - Actions のキャッシュの一覧に、ブランチの ref で `python-deps-` のキーがある
     test: test_normal_when_cache_missing
   - name: 正常系（キャッシュの作成）
-    summary: develop への push で、テストを実行せずに依存のキャッシュを保存する
+    summary: push で、テストを実行せずに依存のキャッシュを保存する
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で実行する）
-      - name: develop
-        description: '`uv.lock` か `.python-version` を変更した作業 PR のマージの直後'
+      - name: ブランチ
+        description: '`on.push.branches` に検証用のブランチを追加し、`uv.lock` の末尾に実行ごとに異なるコメントを追加した検証用のブランチ'
+        notes: 検証用のブランチへの push で起動する。保存されたキャッシュは、テストの後に削除する
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
-        p([develop への push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
+        p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
         cr -- 復元できない --> ci[依存をインストールする] --> e([成功。キャッシュを保存する])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success` で、ジョブ `test` の結論が `skipped`
-      - Actions のキャッシュの一覧に、develop の ref で `python-deps-` のキーがある
+      - Actions のキャッシュの一覧に、検証用のブランチの ref で、変更後の `uv.lock` のキーのキャッシュがある
+    test: test_normal_when_cache_job
   - name: 正常系（キャッシュが残っている）
-    summary: 定期の起動でキャッシュを復元し、依存をインストールせずに終わる
+    summary: push でキャッシュを復元し、依存をインストールせずに終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で実行する）
       - name: develop
         description: 依存のキャッシュがある
+      - name: ブランチ
+        description: '`on.push.branches` に検証用のブランチを追加し、`uv.lock`・`.python-version` が develop と同じ検証用のブランチ'
+        notes: 検証用のブランチへの push で起動する
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
-        p([schedule で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
+        p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
         cr -- 復元できた --> e([成功])
       ```
 
@@ -211,6 +225,7 @@ flows:
     expected:
       - 実行の結論が `success` で、ジョブ `test` の結論が `skipped`
       - step「依存をインストールする」の結論が `skipped`
+    test: test_normal_when_cache_job_restored
   - name: 異常系（テストの fail・failure）
     summary: テストが fail し、ログを保存して失敗で終わる
     setup:
@@ -314,18 +329,19 @@ flows:
       - 成果物 `test-log` が無い
     test: test_error_when_sync_fails
   - name: 異常系（キャッシュの作成の失敗・failure）
-    summary: develop への push で依存をインストールできず、キャッシュを保存せずに失敗で終わる
+    summary: push で依存をインストールできず、キャッシュを保存せずに失敗で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で実行する）
-      - name: develop
-        description: 依存をインストールできない `uv.lock` がマージされた直後
+      - name: ブランチ
+        description: '`on.push.branches` に検証用のブランチを追加し、`uv.lock` を TOML として解釈できない内容に置き換えた検証用のブランチ'
+        notes: 検証用のブランチへの push で起動する
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
-        p([develop への push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
+        p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
         cr -- 復元できない --> ci[依存をインストールする]
         ci -- 失敗 --> e([失敗])
       ```
@@ -333,7 +349,35 @@ flows:
       <!-- /map -->
     expected:
       - 実行の結論が `failure` で、ジョブ `test` の結論が `skipped`
-      - develop の ref に、変更後の `uv.lock` のキーのキャッシュが無い
+      - step「依存をインストールする」の結論が `failure`
+      - 検証用のブランチの ref のキャッシュが無い
+    test: test_error_when_cache_job_fails
+  - name: 異常系（後の実行による取り消し・cancelled）
+    summary: 同じブランチ・同じ層で後から起動した実行に取り消され、取り消しまでのログを保存して終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+      - name: ブランチ
+        description: '`tests/unit/` を、出力せずに 600 秒待つテスト 1 件のみに置き換えたブランチ'
+        notes: '`layer: unit` で起動し、step「テストを実行する」の実行中に、同じブランチ・同じ `layer` でもう 1 回起動する。後の実行は、確認の後にテストが取り消す'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> t[テストを実行する]
+        t -->|"後の実行による取り消し（if: always()）"| l[ログを成果物に保存する] --> e([取り消し])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 先の実行の結論が `cancelled`
+      - 先の実行に成果物 `test-log` がある
+      - 後の実行が取り消されずに、step「テストを実行する」まで進む
+    test: test_error_when_cancelled
 refs:
   - to: TP-122-1
     type: references
@@ -344,7 +388,3 @@ refs:
   - to: LIB-273-2
     type: references
     when: uv をインストールする Action の入力を確認する場合。
-notes:
-  対応テストを持たないフロー: |-
-    ジョブ `cache` は develop への push か定期の起動でのみ実行されるため、ジョブ `cache` のフローはテスト関数を持たない。
-    キャッシュの作成は、マージの後に実行の結論とキャッシュの一覧で確認する。
