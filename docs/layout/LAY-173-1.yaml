@@ -32,7 +32,7 @@ content_types:
     summary: プラグインと MCP サーバーのコード
   - name: test
     group: role
-    summary: 単体・結合・非機能要件のテスト
+    summary: 単体・結合・非機能要件・E2E のテスト
   - name: hook
     group: role
     summary: Claude Code のフックの登録と起動
@@ -60,6 +60,9 @@ content_types:
   - name: prompt
     group: role
     summary: MCP サーバーの instructions とツールの description のプロンプトファイル
+  - name: ci
+    group: role
+    summary: GitHub Actions の workflow の定義
 entries:
   - type: folder
     name: .claude-plugin
@@ -339,7 +342,7 @@ entries:
         content_types: [file_list]
   - type: folder
     name: tests
-    contents: 単体・結合・非機能要件のテスト
+    contents: 単体・結合・非機能要件のテストと、GitHub Actions の workflow の E2E テスト
     content_types: [test]
     convention: python-testing-layers
   - type: file
@@ -449,6 +452,21 @@ entries:
     contents: リポジトリの文書の図で使用するノードの種類を定める mdmark の設定
     content_types:
       - tool_config
+  - type: folder
+    name: .github
+    contents: GitHub が読み込む設定
+    children:
+      - type: folder
+        name: workflows
+        contents: GitHub Actions の workflow のファイル
+        content_types:
+          - ci
+        children:
+          - type: file
+            name: test.yml
+            contents: 単体・結合・非機能要件テストをランナーで実行する workflow
+            content_types:
+              - ci
 gitignore:
   - pattern: docs/generated/
     reason: YAML の設計書から生成する Markdown

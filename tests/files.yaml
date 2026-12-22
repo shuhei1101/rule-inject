@@ -750,3 +750,28 @@ files:
     related:
       - to: src/rule_inject/shared/prompts.py
         type: tests
+  - path: e2e/conftest.py
+    name: E2E テストの共通設定
+    description: E2E テストを実行する --run-e2e のオプションを定義し、指定が無い場合に E2E テストを全て skip する共通設定で、E2E テストの実行条件を修正するときに参照する。
+    tags:
+      - topic:テスト補助
+      - topic:e2e
+      - tool:pytest
+  - path: e2e/workflow/conftest.py
+    name: workflow の E2E テストの共通設定
+    description: 検証用のブランチを push し、gh で workflow の実行を操作して結果を取得する E2E テストのフィクスチャを持ち、workflow の E2E テストの準備と削除を修正するときに参照する。
+    tags:
+      - topic:テスト補助
+      - topic:e2e
+      - topic:ci
+      - tool:pytest
+  - path: e2e/workflow/test_test_yml.py
+    name: テストの全件実行の workflow の E2E テスト
+    description: テストの全件実行の workflow を本物の GitHub Actions で実行し、結論・step・成果物・キャッシュを確認する E2E テストで、テストの全件実行の workflow を修正したときに実行する。
+    tags:
+      - topic:e2e
+      - topic:ci
+      - tool:pytest
+    related:
+      - to: IF-273-1
+        type: see_also

@@ -108,6 +108,14 @@ external_systems:
     direction: 双方向
     protocol: MCP（Streamable HTTP）
     detail: API-122-1#
+  - name: GitHub Actions
+    purpose: 開発時に、単体・結合・非機能要件テストをランナーで実行する。利用者の端末では使用しない
+    direction: 双方向
+    protocol: '`gh workflow run` で workflow を起動し、`gh run view` でログを取得する'
+    detail: LIB-273-1#
+    cost: なし（public のリポジトリの標準のランナー）
+    notes:
+      事前確認: 不要（起動に失敗した場合は、手元の全件実行に切り替える）
 constraints: |-
   - フックは Python の標準ライブラリだけで実装する
   - フックは MCP サーバーが停止していても案内できる

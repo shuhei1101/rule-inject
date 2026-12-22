@@ -1,0 +1,31 @@
+ランナーで実行しない理由: .github/workflows/test.yml が develop に無く、workflow_dispatch で起動できないため、手元で実行した
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=1145 uv run pytest tests/integration/server/test_update_server.py --timeout 133 -v
+Running as unit: run-u2524.service
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-ci-run-tests-on-runner/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-ci-run-tests-on-runner
+configfile: pyproject.toml
+plugins: anyio-4.15.1, timeout-2.4.0
+timeout: 133.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 6 items
+
+tests/integration/server/test_update_server.py::test_normal PASSED       [ 16%]
+tests/integration/server/test_update_server.py::test_normal_when_up_to_date PASSED [ 33%]
+tests/integration/server/test_update_server.py::test_normal_when_migration_required PASSED [ 50%]
+tests/integration/server/test_update_server.py::test_error_when_not_fast_forward PASSED [ 66%]
+tests/integration/server/test_update_server.py::test_error_when_uncommitted_changes PASSED [ 83%]
+tests/integration/server/test_update_server.py::test_error_when_command_failed PASSED [100%]
+
+============================== 6 passed in 36.46s ==============================
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 41.037s
+CPU time consumed: 10.041s
+Memory peak: 1.5M
+Memory swap peak: 0B
+rc=0
+
+skip の件数: 手元 0 件、ランナー 0 件（同じファイルの 6 件が pass。https://github.com/shuhei1101/rule-inject/actions/runs/50980548386 の結合テストの全件実行）

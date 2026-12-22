@@ -1,0 +1,33 @@
+use_cases: []
+docs:
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: '全ての層に実行場所を、runner の層に run_runner を、pytest の層に個別実行のコマンドを記載する。workflow のテストを実行する E2E テストの層を追加し、lint の層に actionlint と uses: のバージョンの実在の確認を追加する。単体・結合・非機能要件の層に、手元の実行の上限を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:06:18.422670+00:00'
+  - page: docs/layout/LAY-173-1.yaml
+    new: false
+    change: .github/workflows/test.yml のエントリを追加し、tests の中身の説明に workflow のテストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:06:18.422670+00:00'
+  - page: docs/architecture/ARCH-122-1.yaml
+    new: false
+    change: 外部システムに、開発時のテストを実行する GitHub Actions を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:34:16.723684+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: tests/e2e/workflow/ に追加するファイルの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:46:20.628820+00:00'
+scope_out:
+  - item: lint の層のランナーでの実行
+    reason: 判定フローチャート『テストの実行場所』が lint の層を local と定めている
+    plan: none
+  - item: 結合テストの実行範囲を絞る対応表（folder_map など）と並列実行の設定の追加
+    reason: 要望に含まれない。結合テストの全件実行は手元で約 2 分で終わり、ランナーへ移すと手元の負荷も無くなる
+    plan: none
