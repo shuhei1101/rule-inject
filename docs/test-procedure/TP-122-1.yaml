@@ -6,7 +6,7 @@ layers:
     name: 単体テスト（バック）
     run_all: |-
       ```bash
-      uv run pytest tests/unit
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=232 uv run pytest tests/unit --timeout 10
       ```
     prerequisites:
       - MCP サーバーのテストは、`pyproject.toml` の任意の依存 `server`（`mcp`・`jsonschema`・`ruamel.yaml`）を使用する。同じ依存を `dev` グループにも追加し、`uv run` がインストールする
@@ -14,18 +14,23 @@ layers:
       label: ファイル
       command: |-
         ```bash
-        uv run pytest {単体テストファイルパス}
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=232 uv run pytest {単体テストファイルパス} --timeout 10
         ```
     location: runner
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
       ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 0.5
+      test_timeout_sec: 10
+      run_timeout_sec: 232
   - id: TL-2
     name: 結合テスト（バック）
     run_all: |-
       ```bash
-      uv run pytest tests/integration
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=1145 uv run pytest tests/integration --timeout 133
       ```
     prerequisites:
       - MCP サーバーのテスト（`tests/integration/server/`）は、単体テストと同じ依存を使用し、サーバーを `127.0.0.1` の空いているポート（`RULE_INJECT_PORT`）で子プロセスとして起動し、`mcp` の Streamable HTTP のクライアントで呼び出す
@@ -52,30 +57,40 @@ layers:
       label: ファイル
       command: |-
         ```bash
-        uv run pytest {結合テストのパス}
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=1145 uv run pytest {結合テストのパス} --timeout 133
         ```
     location: runner
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
       ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 2
+      test_timeout_sec: 133
+      run_timeout_sec: 1145
   - id: TL-3
     name: 非機能要件テスト
     run_all: |-
       ```bash
-      uv run pytest tests/nfr
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=82 uv run pytest tests/nfr --timeout 10
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        uv run pytest {非機能要件テストファイルパス}
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=82 uv run pytest {非機能要件テストファイルパス} --timeout 10
         ```
     location: runner
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=nfr | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
       ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 0.5
+      test_timeout_sec: 10
+      run_timeout_sec: 82
   - id: TL-4
     name: lint
     description: |-
@@ -117,6 +132,7 @@ layers:
         ```
     location: local
     external_cost: GitHub Actions のランナー。public のリポジトリのため料金は発生しない
+    run_smoke: 未確定
 notes:
   画面の起動: |-
     開発ドキュメントサーバー（dev-docs）の画面を、作業ブランチの `project-index.yaml` で開く。
@@ -160,6 +176,20 @@ notes:
     ```
 
     配信元の設定は起動時に参照するため、`project-index.yaml` を変えたら 2 つとも再起動する。
+  実行の上限の導き方: |-
+    手元の全件実行を測定した最大値から決めた。
+
+    | 層 | メモリ | 1 件の最長 | 全体 |
+    | --- | --- | --- | --- |
+    | 単体テスト（バック） | 0.11 GB | 0.39 秒 | 23.2 秒 |
+    | 結合テスト（バック） | 0.79 GB | 13.3 秒 | 114.5 秒 |
+    | 非機能要件テスト | 0.11 GB | 0.03 秒 | 8.1 秒 |
+
+    - メモリ: 測定値（ファイルのキャッシュを含む cgroup の `memory.peak`）の 2 倍以上になる値
+    - 1 件ごとの時間: 1 件の最長の 10 倍。10 秒に届かない層は 10 秒にする
+    - 1 回の実行時間: 全体の 10 倍
+
+    上限で停止した場合は、メモリは `Finished with result: oom-kill`、実行時間は `Finished with result: timeout`、1 件ごとの時間は `Timeout` が出力される。
 lead: テストの層ごとの実行コマンドと前提を定め、単体・結合・非機能要件のテストや lint を実行する際に参照する。
 tags:
   - name: topic:testing
@@ -180,3 +210,4 @@ tags:
   - name: tool:github-actions
 prerequisites:
   - 実行場所が `runner` の層の「ランナーでの実行」は、`gh` 2.87.0 以上で認証し、作業ブランチを push してから実行する。`.github/workflows/test.yml` が develop に無い場合と、GitHub の障害などでランナーを使用できない場合は、手元の全件実行で実行する
+  - 手元の全件実行・個別実行は、メモリと実行時間の上限を systemd のユーザーのサービスとして適用する。ユーザーの systemd が動作している必要がある（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）

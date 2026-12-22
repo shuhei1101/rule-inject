@@ -62,6 +62,7 @@ constraints:
       step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒の 10 倍を分に切り上げた。
       ジョブ `cache` の値は、同じ構成（Python の依存・キャッシュ無し）の [claude-balancer の実行](https://github.com/shuhei1101/claude-balancer/actions/runs/48646392979)で、テスト以外の step の合計が 24 秒だったため、その 10 倍にした。
       ジョブ `test` の値は、step の 19 分に、同じ 4 分を加えた。
+      [ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)では、結合テストの step が 70 秒、キャッシュ無しのジョブ `cache` が 13 秒で、どちらも導出元の値より短いため、上限を変更しない。
       step の上限を超えた場合は `failure`、ジョブの上限を超えた場合は `cancelled` で終わる
   - item: ログ
     constraint: 'pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。`test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）'
@@ -388,3 +389,5 @@ refs:
   - to: LIB-273-2
     type: references
     when: uv をインストールする Action の入力を確認する場合。
+impl_files:
+  - .github/workflows/test.yml

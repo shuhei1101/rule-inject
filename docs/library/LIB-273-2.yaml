@@ -55,5 +55,6 @@ catalogs:
         kind: コマンド
         purpose: '`uv.lock` を更新せずに、記載されたバージョンの依存を `.venv` にインストールする'
 verification:
-  state: 未確認
-  detail: '`enable-cache` の既定値は v10.4.2 の `action.yml` で確認した。ランナーでの動作は workflow の実装で確認する'
+  state: 済
+  detail: '作業ブランチへの push で、`enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した workflow を実行し、uv のインストールと `uv sync --frozen` が成功した。`uv cache dir`・`uv python dir` のフォルダを `actions/cache` で保存し、復元した `.venv` で `uv sync` を実行せずにテストが全件 pass した（https://github.com/shuhei1101/rule-inject/actions/runs/50980548386 ）'
+  date: '2026-12-22'
