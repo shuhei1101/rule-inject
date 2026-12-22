@@ -37,11 +37,10 @@ mechanism:
       github[(GitHub<br>Rule Inject のリポジトリ)]
       admin([Rule Inject の管理者])
 
-      user -->|更新を依頼する| cc
-      cc -->|更新のツールを呼び出す| server
-      server -->|変更を取り込む| clone
+      user -->|依頼する| cc
+      cc -->|呼び出す| server
+      server -->|取り込む| clone
       clone -->|取得する| github
-      server -->|再起動する| server
       github ---|更新する| admin
     ```
 

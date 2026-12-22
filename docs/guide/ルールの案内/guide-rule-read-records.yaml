@@ -39,11 +39,12 @@ mechanism:
 
       admin([ルールの管理者])
 
-      user -->|確認・削除を依頼する| cc
-      cc -->|確認・削除のツールを呼び出す| server
-      server -->|確認・削除する| record
-      cc -->|参照する| rule
-      hook -->|参照したルールを記録する| record
+      user -->|依頼する| cc
+      cc -->|呼び出す| server
+      cc -->|呼び出す| hook
+      server -->|確認する| record
+      hook -->|記録する| record
+      record -->|場所を示す| rule
       rule ---|更新する| admin
     ```
 

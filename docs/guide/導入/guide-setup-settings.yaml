@@ -30,7 +30,6 @@ mechanism:
       subgraph pc[利用者の端末]
         settings[(設定ファイル<br>settings.yaml)]
         hook[Rule Inject のフック]
-        server[MCP サーバー]
         indexes[(索引)]
         files[(ログと既読の記録)]
       end
@@ -38,11 +37,10 @@ mechanism:
       admin([索引の管理者])
 
       user -->|編集する| settings
-      hook -->|呼び出しごとに読み込む| settings
-      server -->|呼び出しごとに読み込む| settings
-      hook -->|場所を指定された索引を読み込む| indexes
-      hook -->|指定されたフォルダに保存する| files
-      indexes ---|ルールを登録する| admin
+      settings -->|適用する| hook
+      hook -->|読み込む| indexes
+      hook -->|保存する| files
+      indexes ---|登録する| admin
     ```
 
     <!-- /map -->

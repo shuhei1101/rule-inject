@@ -34,20 +34,16 @@ mechanism:
         clone[(Rule Inject のクローン)]
         server[MCP サーバー<br>127.0.0.1:8783]
         cc[Claude Code]
-        hook[Rule Inject のフック]
       end
 
-      github[(GitHub<br>Rule Inject のリポジトリ)]
       admin([Rule Inject の管理者])
 
-      user -->|作成して有効にする| unit
-      user -->|クローンする| clone
+      user -->|作成する| unit
+      user -->|取得する| clone
       unit -->|起動する| server
-      clone -->|コードを読み込む| server
-      cc -->|HTTP で接続する| server
-      hook -->|停止していれば起動を依頼する| unit
-      clone -->|更新を取得する| github
-      github ---|更新する| admin
+      clone -->|コードを提供する| server
+      server -->|応答する| cc
+      server ---|更新する| admin
     ```
 
     <!-- /map -->

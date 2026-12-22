@@ -38,13 +38,13 @@ mechanism:
 
       admin([索引の管理者])
 
-      user -->|索引と検査の行を追加する| config
-      user -->|エントリの書き込みを依頼する| cc
-      cc -->|書き込みのツールを呼び出す| pi
-      pi -->|設定を参照する| config
-      pi -->|エントリを検査する| command
-      pi -->|違反が無ければ書き込む| index
-      index ---|レビューする| admin
+      user -->|設定する| config
+      user -->|依頼する| cc
+      config -->|適用する| pi
+      cc -->|呼び出す| pi
+      pi -->|検査する| command
+      pi -->|書き込む| index
+      index ---|確認する| admin
     ```
 
     <!-- /map -->

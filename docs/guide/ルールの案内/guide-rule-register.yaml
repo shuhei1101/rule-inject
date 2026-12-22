@@ -31,22 +31,19 @@ mechanism:
       user([利用者])
 
       subgraph pc[利用者の端末]
-        rule[(ルールの本文)]
-        index[(索引<br>rules.yaml)]
         cc[Claude Code]
         hook[Rule Inject のフック]
-        record[(既読の記録)]
+        index[(索引<br>rules.yaml)]
+        rule[(ルールの本文)]
       end
 
       admin([ルールの管理者])
 
-      user -->|ルールの場所と対象を登録する| index
-      user -->|ファイルの編集を依頼する| cc
-      cc -->|操作の直前に呼び出す| hook
-      hook -->|対象に一致するルールを検索する| index
-      hook -->|未読のルールの場所を案内し、操作を停止する| cc
-      cc -->|参照する| rule
-      hook -->|参照したルールを記録する| record
+      user -->|登録する| index
+      user -->|依頼する| cc
+      cc -->|操作の前に呼ぶ| hook
+      hook -->|検索する| index
+      index -->|場所を示す| rule
       rule ---|記載する| admin
     ```
 

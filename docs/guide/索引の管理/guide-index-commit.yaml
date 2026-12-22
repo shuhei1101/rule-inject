@@ -28,22 +28,22 @@ mechanism:
       user([利用者])
 
       subgraph pc[利用者の端末]
+        config[(直コミットの許可<br>project-index.yaml と端末の設定)]
         cc[Claude Code]
         pi[project-index のサーバー]
-        config[(直コミットの許可<br>project-index.yaml と端末の設定)]
         worktree[(既定のブランチの<br>ワークツリー)]
       end
 
       remote[(リモートのリポジトリ)]
       admin([索引の管理者])
 
-      user -->|許可する種類と作業場所を記載する| config
-      user -->|エントリの変更を依頼する| cc
-      cc -->|コミットを指定して書き込む| pi
-      pi -->|許可を確認する| config
-      pi -->|検査して書き込み、コミットする| worktree
+      user -->|設定する| config
+      user -->|依頼する| cc
+      config -->|許可する| pi
+      cc -->|呼び出す| pi
+      pi -->|書き込む| worktree
       worktree -->|プッシュする| remote
-      remote ---|変更を確認する| admin
+      remote ---|確認する| admin
     ```
 
     <!-- /map -->

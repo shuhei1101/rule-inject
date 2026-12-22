@@ -34,17 +34,15 @@ mechanism:
         clone[(Rule Inject のクローン)]
       end
 
-      github[(GitHub<br>Rule Inject のリポジトリ)]
       admin([Rule Inject の管理者])
 
-      user -->|プラグインを入れ、スキルを実行する| cc
-      user -->|クローンする| clone
-      cc -->|プラグインを取得する| github
+      user -->|実行する| cc
+      user -->|取得する| clone
       cc -->|読み込む| plugin
       plugin -->|作成する| settings
       plugin -->|起動する| server
-      clone -->|コードを読み込む| server
-      github ---|プラグインを更新する| admin
+      clone -->|コードを提供する| server
+      server ---|更新する| admin
     ```
 
     <!-- /map -->

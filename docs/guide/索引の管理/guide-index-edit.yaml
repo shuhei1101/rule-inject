@@ -38,11 +38,11 @@ mechanism:
 
       admin([索引の管理者])
 
-      user -->|確認・編集を依頼する| cc
-      cc -->|ツールを呼び出す| server
-      server -->|索引の場所を参照する| settings
-      server -->|検査してから書き込む| index
-      index ---|レビューする| admin
+      user -->|依頼する| cc
+      cc -->|呼び出す| server
+      server -->|参照する| settings
+      server -->|書き込む| index
+      index ---|確認する| admin
     ```
 
     <!-- /map -->

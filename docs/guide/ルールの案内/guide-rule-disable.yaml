@@ -26,17 +26,18 @@ mechanism:
       user([利用者])
 
       subgraph pc[利用者の端末]
-        index[(索引<br>rules.yaml)]
-        hook[Rule Inject のフック]
         cc[Claude Code]
+        hook[Rule Inject のフック]
+        index[(索引<br>rules.yaml)]
       end
 
       admin([ルールの管理者])
 
-      user -->|エントリを無効にする| index
-      hook -->|有効なエントリのみを照合する| index
-      cc -->|操作の直前に呼び出す| hook
-      index ---|ルールを登録する| admin
+      user -->|無効にする| index
+      user -->|依頼する| cc
+      cc -->|呼び出す| hook
+      hook -->|検索する| index
+      index ---|登録する| admin
     ```
 
     <!-- /map -->
