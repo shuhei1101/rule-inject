@@ -98,3 +98,6 @@ scope_out:
   - item: '`docs/layout/LAY-173-1.yaml` の設計書の検証の違反 3 件（`mdmark.config.yaml`・`docs/_theme/assets/app.js`・`docs/_theme/assets/style.css` がどのエントリにも該当しない）'
     reason: knowledge の規約『フォルダ構成』からの逸脱で、この PR の変更の前からあり、今回の要望に含まれない
     plan: '#263'
+  - item: 'データの設計書（`DATA-181-1`〜`DATA-181-4`・`DATA-260-1`）の `title` の前置き「データ: 」の削除'
+    reason: knowledge のテンプレート `template-data` からの逸脱だが、参照しているスキーマ（design-schemas/v8.2.0）が前置きを必須にするため、スキーマの参照を上げるまで削除できない。今回の要望に含まれない
+    plan: '#264'
