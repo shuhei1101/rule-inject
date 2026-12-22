@@ -24,7 +24,7 @@ from rule_inject.features.record import (
     hash_locations,
     is_valid_session_id,
 )
-from rule_inject.hooks._runner import HookOutput, settings_failure_notice
+from rule_inject.hooks._runner import HookOutput, log_failure, settings_failure_notice
 from rule_inject.hooks._tools import (
     BashInput,
     FilePathInput,
@@ -39,7 +39,7 @@ from rule_inject.shared.errors import (
     SettingsReadError,
 )
 from rule_inject.shared.json_types import JsonObject
-from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
+from rule_inject.shared.logger import Component, LogOperation, log_file_path
 from rule_inject.shared.paths import resolve_location
 from rule_inject.shared.prompts import load_hook_prompt
 from rule_inject.shared.settings import Settings, load_settings
@@ -182,14 +182,7 @@ def _write_read(
     try:
         append_record(folder, session_id, read_entries)
     except RecordWriteError as exc:
-        write_log(
-            log_folder,
-            component=Component.RECORD_READ,
-            operation=LogOperation.WRITE_RECORD,
-            reason=exc.reason,
-            session_id=session_id,
-            path=exc.path,
-        )
+        log_failure(Component.RECORD_READ, LogOperation.WRITE_RECORD, exc, log_folder, session_id)
         return [
             _failure_notice(
                 RECORD_WRITE_FAILURE,
@@ -202,14 +195,7 @@ def _write_read(
         append_history(folder, session_id, locations, method=method, tool=tool_name)
     except HistoryWriteError as exc:
         # 既読の記録は残したまま、履歴にだけ書き込めなかったことを通知する
-        write_log(
-            log_folder,
-            component=Component.RECORD_READ,
-            operation=LogOperation.WRITE_HISTORY,
-            reason=exc.reason,
-            session_id=session_id,
-            path=exc.path,
-        )
+        log_failure(Component.RECORD_READ, LogOperation.WRITE_HISTORY, exc, log_folder, session_id)
         return [
             _failure_notice(
                 HISTORY_WRITE_FAILURE,

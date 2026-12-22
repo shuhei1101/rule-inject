@@ -2,6 +2,7 @@
 
 from rule_inject.features.guidance.service import (
     BLOCKING_HEADER,
+    DISCARDED_READ_FAILURE,
     GUIDANCE_LIMIT,
     GUIDED_READ_FAILURE,
     GUIDED_WRITE_FAILURE,
@@ -21,6 +22,7 @@ from rule_inject.features.guidance.types import Guidance, GuidedReadTool, Guided
 
 __all__ = [
     "BLOCKING_HEADER",
+    "DISCARDED_READ_FAILURE",
     "GUIDANCE_LIMIT",
     "GUIDED_READ_FAILURE",
     "GUIDED_WRITE_FAILURE",

@@ -18,11 +18,12 @@ def test_normal(
     hook_payload: Callable[..., dict[str, object]],
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
+    write_discarded: Callable[..., Path],
     write_history: Callable[..., Path],
     set_age_days: Callable[[Path, int], Path],
     state_dir: Path,
 ) -> None:
-    """保持期間を過ぎた既読の記録ファイル・案内済みの記録ファイル・既読の履歴ファイルだけを削除する（正常系）。"""
+    """保持期間を過ぎた既読の記録ファイル・案内済みの記録ファイル・破棄の記録ファイル・既読の履歴ファイルだけを削除する（正常系）。"""
     # 準備
     expired = set_age_days(write_record(["/r/a.md"], "expired-session"), 31)
     within = set_age_days(write_record(["/r/b.md"], "within-session"), 29)
@@ -34,6 +35,11 @@ def test_normal(
     not_guided = state_dir / "a b.guided.txt"
     not_guided.write_text("メモ\n", encoding="utf-8")
     set_age_days(not_guided, 31)
+    expired_discarded = set_age_days(write_discarded(["/r/a.md"], "expired-session"), 31)
+    within_discarded = set_age_days(write_discarded(["/r/b.md"], "within-session"), 29)
+    not_discarded = state_dir / "a b.discarded.txt"
+    not_discarded.write_text("メモ\n", encoding="utf-8")
+    set_age_days(not_discarded, 31)
     expired_history = set_age_days(write_history("expired-session"), 31)
     within_history = set_age_days(write_history("within-session"), 29)
     not_history = state_dir / "a b.history.jsonl"
@@ -49,6 +55,9 @@ def test_normal(
     assert within_guided.exists()
     assert not_record.exists()
     assert not_guided.exists()
+    assert not expired_discarded.exists()
+    assert within_discarded.exists()
+    assert not_discarded.exists()
     assert not expired_history.exists()
     assert within_history.exists()
     assert not_history.exists()

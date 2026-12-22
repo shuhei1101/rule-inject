@@ -14,6 +14,7 @@ from rule_inject.features.record.service import is_valid_session_id
 from rule_inject.shared.errors import (
     IndexReadError,
     PromptLoadError,
+    RuleInjectError,
     SettingsReadError,
     describe,
 )
@@ -79,6 +80,24 @@ type HookHandler = Callable[[JsonObject, Mapping[str, str]], HookOutput | None]
 type UnexpectedNotifier = Callable[[str, Path], HookOutput | None]
 
 
+def log_failure(
+    component: Component,
+    operation: LogOperation,
+    failure: RuleInjectError,
+    log_folder: Path,
+    session_id: str | None,
+) -> None:
+    """プラグインの例外が持つ場所と理由を、ログへ 1 行書き込む。"""
+    write_log(
+        log_folder,
+        component=component,
+        operation=operation,
+        reason=failure.reason,
+        session_id=session_id,
+        path=failure.path,
+    )
+
+
 def log_settings_failure(
     component: Component,
     error: SettingsReadError,
@@ -88,14 +107,7 @@ def log_settings_failure(
     """設定ファイルを読めなかったことを既定のログのフォルダへ書き込み、そのログのファイルの場所を返却する。"""
     # 設定ファイルの `global.log_dir` は読めないため、既定のログのフォルダへ書き込む
     log_folder = default_log_dir(env)
-    write_log(
-        log_folder,
-        component=component,
-        operation=LogOperation.READ_SETTINGS,
-        reason=error.reason,
-        session_id=session_id,
-        path=error.path,
-    )
+    log_failure(component, LogOperation.READ_SETTINGS, error, log_folder, session_id)
     return log_file_path(log_folder, datetime.now(UTC).date())
 
 
@@ -121,14 +133,7 @@ def index_failure_notice(
     if not failures:
         return None
     for failure in failures:
-        write_log(
-            log_folder,
-            component=component,
-            operation=LogOperation.READ_INDEX,
-            reason=failure.reason,
-            session_id=session_id,
-            path=failure.path,
-        )
+        log_failure(component, LogOperation.READ_INDEX, failure, log_folder, session_id)
     return build_failure_notice(INDEX_FAILURE, failures, log_path)
 
 
@@ -144,14 +149,7 @@ def _log_prompt_failure(
     component: Component, error: PromptLoadError, env: Mapping[str, str], session_id: str | None
 ) -> None:
     """プロンプトファイルを読めなかったことをログへ書き込む。"""
-    write_log(
-        _log_folder(env),
-        component=component,
-        operation=LogOperation.READ_PROMPT,
-        reason=error.reason,
-        session_id=session_id,
-        path=error.path,
-    )
+    log_failure(component, LogOperation.READ_PROMPT, error, _log_folder(env), session_id)
 
 
 def run_hook(

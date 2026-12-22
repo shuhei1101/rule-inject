@@ -91,6 +91,11 @@ constants:
     container: features/guidance/service.py
     summary: サーバーの起動の補助が起動を依頼したときの文面のプロンプトの名前（変数 `service`）
     value: '`"server-start"`'
+  - name: DISCARDED_READ_FAILURE
+    title: 破棄の記録が読めない通知の冒頭
+    container: features/guidance/service.py
+    summary: 破棄の記録を読めなかった 1 文のプロンプトの名前
+    value: '`"failure-read-discarded"`'
 functions:
   - name: build_guidance
     title: 案内文の組み立て

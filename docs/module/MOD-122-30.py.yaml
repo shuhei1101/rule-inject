@@ -32,8 +32,8 @@ functions:
          - SettingsReadError の場合、`log_settings_failure(Component.START_SERVER, ...)` でログ（`read_settings`）へ書き込んで None を返却する
       3. `settings.server_port` へ接続できれば None を返却する（サーバーの応答の確認）
       4. `settings.server_service` のユニットへ起動を依頼する（ユニットの起動の依頼）
-         - UnitCheckError の場合、`write_log(settings.log_dir, component=START_SERVER, operation=CHECK_UNIT, ...)` を記載して None を返却する
-         - UnitStartError の場合、`write_log(..., operation=START_UNIT, ...)` を記載して None を返却する
+         - UnitCheckError の場合、`log_failure(Component.START_SERVER, LogOperation.CHECK_UNIT, ...)`（`_runner.py`）で `settings.log_dir` のログへ書き込んで None を返却する
+         - UnitStartError の場合、同じく `LogOperation.START_UNIT` でログへ書き込んで None を返却する
       5. 戻り値が `UnitStart.REQUESTED` なら `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": 案内}}` を返却する（サーバーの起動の案内の組み立て）。`NOT_ENABLED`・`SYSTEMCTL_MISSING` なら None を返却する
     unit_tests:
       - name: test_start_server

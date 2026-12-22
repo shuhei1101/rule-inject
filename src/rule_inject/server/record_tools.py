@@ -12,6 +12,7 @@ from pydantic import Field
 from rule_inject.features.record import (
     HistoryEntry,
     ReadMethod,
+    delete_discarded,
     delete_guided,
     delete_record,
     is_valid_session_id,
@@ -145,7 +146,7 @@ def get_read_records(
 
 
 def delete_read_records(*, session_id: str, env: Mapping[str, str]) -> CallToolResult:
-    """セッションの既読の記録と案内済みの記録をファイルごと削除し、既読だったルールの場所を返却する。既読の履歴は削除しない。"""
+    """セッションの既読の記録・案内済みの記録・破棄の記録をファイルごと削除し、既読だったルールの場所を返却する。既読の履歴は削除しない。"""
     _check_session_id(session_id)
     settings = _record_settings(env)
     try:
@@ -156,6 +157,7 @@ def delete_read_records(*, session_id: str, env: Mapping[str, str]) -> CallToolR
         )
         delete_record(settings.state_dir, session_id)
         delete_guided(settings.state_dir, session_id)
+        delete_discarded(settings.state_dir, session_id)
     except (RecordReadError, RecordDeleteError) as exc:
         msg = f"{exc.path}: {exc.reason}"
         raise ToolError(msg) from exc

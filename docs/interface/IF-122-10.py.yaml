@@ -77,8 +77,8 @@ flows:
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 記録フォルダ
-        description: 2 つのセッションの既読の記録と、片方の案内済みの記録・既読の履歴
-        notes: 最終更新の時刻をずらして配置する。`.guided.txt` をセッションとして数えないことを確認する
+        description: 2 つのセッションの既読の記録と、片方の案内済みの記録・破棄の記録・既読の履歴
+        notes: 最終更新の時刻をずらして配置する。`.guided.txt` と `.discarded.txt` をセッションとして数えないことを確認する
     flow: |-
       sequenceDiagram
         participant C as クライアント
@@ -286,7 +286,7 @@ constraints:
     constraint: そのセッションの `.history.jsonl` を全行読む。JSON として読めない行・キーの欠けた行は読み飛ばす。既読の記録に無い場所の行は返却しない
     notes: フックが別のプロセスで追記している途中の行を失敗にしない。圧縮で既読の記録だけが削除された後の履歴は今の既読ではない
   - item: セッションの一覧
-    constraint: 記録フォルダの `{session_id}.txt`（`.guided.txt` を除く）のうち、ファイル名が `session_id` の形式に合うものを、最終更新の新しい順に並べる
+    constraint: 記録フォルダの `{session_id}.txt`（`.guided.txt` と `.discarded.txt` を除く）のうち、ファイル名が `session_id` の形式に合うものを、最終更新の新しい順に並べる
     notes: 記録フォルダが無ければ空の一覧
   - item: 応答の長さ
     constraint: 応答が 40,000 字を超えるときは、超える手前のルールまたはセッションで切り、`next_cursor` を返却する

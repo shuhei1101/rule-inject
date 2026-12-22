@@ -6,14 +6,14 @@ entry:
   value: delete_read_records
 flows:
   - name: 正常系
-    summary: 既読の記録と案内済みの記録を削除し、既読だったルールの場所を返却する
+    summary: 既読の記録・案内済みの記録・破棄の記録を削除し、既読だったルールの場所を返却する
     setup:
       - name: Mock
         description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
       - name: 設定ファイル
         description: '`global.state_dir` でテストの記録フォルダを指す'
       - name: 記録フォルダ
-        description: 削除するセッションの既読の記録（2 つのルールの場所）・案内済みの記録・既読の履歴と、ほかのセッションの既読の記録
+        description: 削除するセッションの既読の記録（2 つのルールの場所）・案内済みの記録・破棄の記録・既読の履歴と、ほかのセッションの既読の記録
     flow: |-
       sequenceDiagram
         participant C as クライアント
@@ -26,11 +26,11 @@ flows:
         CF-->>IF: 記録フォルダ
         IF->>ST: そのセッションの行を読む
         ST-->>IF: 場所
-        IF->>ST: 既読の記録と案内済みの記録を削除する
+        IF->>ST: 既読の記録・案内済みの記録・破棄の記録を削除する
         IF-->>C: locations
     expected:
       - '`locations` に 2 つのルールの場所が載っている'
-      - そのセッションの `{session_id}.txt` と `{session_id}.guided.txt` が無い
+      - そのセッションの `{session_id}.txt`・`{session_id}.guided.txt`・`{session_id}.discarded.txt` が無い
       - そのセッションの `{session_id}.history.jsonl` とほかのセッションの既読の記録が残っている
     test: test_normal
   - name: 正常系（記録が無い）
@@ -77,10 +77,10 @@ flows:
       - '結果が `isError: true` で、受けた値と形式が誤っている旨が載っている'
       - 記録フォルダのファイルが削除されていない
     test: test_error_when_session_id_invalid
-lead: セッションの既読の記録と案内済みの記録を削除して既読だったルールを返却するツールの入出力を定め、既読の記録の削除を修正するときに参照する。
+lead: セッションの既読の記録・案内済みの記録・破棄の記録を削除して既読だったルールを返却するツールの入出力を定め、既読の記録の削除を修正するときに参照する。
 identifier: delete_read_records
 idempotent: true
-side_effects: 記録フォルダの `{session_id}.txt` と `{session_id}.guided.txt` を削除する（`destructiveHint`）。既読の履歴（`{session_id}.history.jsonl`）とほかのセッションの記録は残す
+side_effects: 記録フォルダの `{session_id}.txt`・`{session_id}.guided.txt`・`{session_id}.discarded.txt` を削除する（`destructiveHint`）。既読の履歴（`{session_id}.history.jsonl`）とほかのセッションの記録は残す
 request:
   - name: session_id
     type: str
@@ -150,7 +150,7 @@ constraints:
   - item: 記録フォルダ
     constraint: インターフェース定義「既読の記録の確認」と同じ
   - item: 削除する記録
-    constraint: フックの圧縮の後の削除と同じ関数で、既読の記録と案内済みの記録をファイルごと削除する。既読の履歴は削除しない
+    constraint: フックの圧縮の後の削除と同じ関数で、既読の記録と案内済みの記録をファイルごと削除する。破棄の記録もファイルごと削除し、削除した既読の記録を破棄の記録に残さない（止めない案内に変わったルールも、次の案内から止める案内に戻る）。既読の履歴は削除しない
     notes: ER 図『既読の記録』の削除の方針
   - item: 削除の範囲
     constraint: セッション単位。ルールの場所ごとの削除はしない

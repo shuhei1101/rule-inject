@@ -84,7 +84,7 @@ settings:
     type: list[Literal['read', 'write', 'mcp']]
     required: false
     default: 索引の `default_on`
-    description: 未読のときに操作を止める操作の種別。ヒットした操作がここに無ければ、止めずに案内する
+    description: 未読のときに操作を止める操作の種別。ヒットした操作がここに無ければ、止めずに案内する。今と同じ本文で圧縮の後に 2 回以上捨てられたルールは、ここにある操作でも止めずに案内する
     reload: immediate
     allowed: '`read`（Read・Bash での読み取り）/ `write`（Edit・Write）/ `mcp`（MCP のツールの呼び出し）'
     visibility: user
@@ -187,7 +187,7 @@ settings:
     type: str
     required: false
     default: '`${XDG_STATE_HOME:-~/.local/state}/rule-inject`'
-    description: セッションごとの既読の記録ファイル・案内済みの記録ファイル・既読の履歴ファイルを配置するフォルダ
+    description: セッションごとの既読の記録ファイル・案内済みの記録ファイル・破棄の記録ファイル・既読の履歴ファイルを配置するフォルダ
     reload: immediate
     allowed: 絶対パスか `~` で始まるパス。環境変数 `RULE_INJECT_STATE_DIR` があるときはそちらを使用する
     reason: 掃除は起動したプロジェクトの記録フォルダしか確認しないため、`projects` で分けると開かないプロジェクトの記録が残る。そのため `global` だけに設定する
@@ -209,7 +209,7 @@ settings:
     type: int
     required: false
     default: '30'
-    description: 最後に追記してからこの日数を過ぎた既読の記録ファイル・案内済みの記録ファイル・既読の履歴ファイルを、セッションの開始時に削除する
+    description: 最後に追記してからこの日数を過ぎた既読の記録ファイル・案内済みの記録ファイル・破棄の記録ファイル・既読の履歴ファイルを、セッションの開始時に削除する
     reload: immediate
     allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
     visibility: user

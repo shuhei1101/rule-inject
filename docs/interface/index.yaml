@@ -5,7 +5,7 @@ items:
   - page: IF-122-16.py.yaml
     summary: Read か Bash で読んだルールの場所を既読として記録する（PostToolUse）
   - page: IF-122-15.py.yaml
-    summary: 圧縮の後に、そのセッションの既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知する（SessionStart）
+    summary: 圧縮の後に、そのセッションの既読の記録を破棄して破棄の記録に残し、破棄できなかったことと設定ファイルが読めない理由を通知する（SessionStart）
   - page: IF-122-17.py.yaml
     summary: セッションの開始時に、保持期間を過ぎた既読の記録を削除する（SessionStart）
   - page: IF-122-19.py.yaml
@@ -33,7 +33,7 @@ items:
   - page: IF-122-10.py.yaml
     summary: セッションの既読のルールと読んだ方法、または既読の記録のあるセッションの一覧を返却する（get_read_records）
   - page: IF-122-9.py.yaml
-    summary: セッションの既読の記録と案内済みの記録を削除し、ルールを未読に戻す（delete_read_records）
+    summary: セッションの既読の記録・案内済みの記録・破棄の記録を削除し、ルールを未読に戻す（delete_read_records）
   - page: IF-122-5.py.yaml
     summary: 待ち受けのポート・プロセス・バージョン・クローンの commit・設定ファイルを読めるかを返却する（get_server_status）
   - page: IF-122-12.py.yaml

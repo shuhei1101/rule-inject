@@ -11,7 +11,7 @@ scenarios:
         description: '`global.state_dir` でテストの記録フォルダを指す'
         notes: '`RULE_INJECT_CONFIG` で指す'
       - name: 記録
-        description: 削除するセッションの既読の記録・案内済みの記録・既読の履歴と、別のセッションの既読の記録がある
+        description: 削除するセッションの既読の記録・案内済みの記録・破棄の記録・既読の履歴と、別のセッションの既読の記録がある
         notes: ER 図『既読の記録』の書式でテストが用意する
     flow: |-
       sequenceDiagram
@@ -20,6 +20,7 @@ scenarios:
         participant CF as 設定ファイル
         participant ST as 既読の記録
         participant GD as 案内済みの記録
+        participant DS as 破棄の記録
 
         CL->>SV: 削除（セッション）
         SV->>CF: 記録フォルダを取得する
@@ -28,9 +29,10 @@ scenarios:
         ST-->>SV: 既読だったルールの場所
         SV->>ST: そのセッションの既読の記録を削除する
         SV->>GD: そのセッションの案内済みの記録を削除する
+        SV->>DS: そのセッションの破棄の記録を削除する
         SV-->>CL: 未読に戻したルールの場所
     expected:
-      - そのセッションの既読の記録と案内済みの記録のファイルが無い
+      - そのセッションの既読の記録・案内済みの記録・破棄の記録のファイルが無い
       - そのセッションの既読の履歴のファイルが残っている
       - 別のセッションの既読の記録が残っている
       - 応答に、削除する前に既読だったルールの場所が載っている
@@ -85,6 +87,6 @@ trigger: Claude Code が既読の記録の削除のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code に HTTP の MCP サーバーとして登録されている
   - サーバーは、ツールを呼んだセッションのフックと同じ設定ファイルを読む
-success_guarantee: そのセッションの既読の記録と案内済みの記録を、圧縮の後と同じくファイルごと削除する。既読の履歴は残す。
+success_guarantee: そのセッションの既読の記録・案内済みの記録・破棄の記録をファイルごと削除する。既読の履歴は残す。圧縮を繰り返して止めない案内に変わったルールも、次の案内から止める案内に戻る。
 minimal_guarantee: ほかのセッションの記録ファイルと、記録フォルダの外のファイルは削除しない。
 test_file: tests/e2e/単一ユースケース/test_delete_read_records.py

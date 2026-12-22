@@ -24,10 +24,14 @@ scenarios:
         participant S as SessionStart フック
         participant ST as 既読の記録
         participant GD as 案内済みの記録
+        participant DS as 破棄の記録
 
         CC->>CC: 会話を圧縮する
         CC->>S: 圧縮の後に呼ぶ（session_id・source: compact）
+        S->>ST: そのセッションの既読の行を読む
+        ST-->>S: ルールの場所と本文のハッシュ
         S->>ST: そのセッションの既読の記録を捨てる
+        S->>DS: 捨てたルールの場所と本文のハッシュを追加する
         S->>GD: そのセッションの案内済みの記録を捨てる
       ```
 
@@ -36,6 +40,7 @@ scenarios:
       - そのセッションの既読の記録が空になっている
       - そのセッションの案内済みの記録が空になっている
       - そのセッションの既読の履歴に、圧縮の前に本文を参照したルールの場所の行が残っている
+      - そのセッションの破棄の記録に、圧縮の前に本文を参照したルールの場所と、参照した時点の本文のハッシュの行が 1 行ある
     test: test_normal
   - name: 正常シナリオ（圧縮が進む間に参照したルール）
     setup:
@@ -68,6 +73,43 @@ scenarios:
     expected:
       - そのセッションの既読の記録が空になっている（圧縮が進む間に追加した場所も残っていない）
     test: test_normal_when_read_during_compaction
+  - name: 正常シナリオ（圧縮の後に再び参照したルール）
+    setup:
+      - name: Mock
+        description: なし。正常シナリオと同じ
+      - name: 圧縮を 1 回受けたセッション
+        description: 2 つのルールの本文を Read で参照した後に圧縮され、既読の記録が捨てられたセッション
+        notes: 圧縮は `claude -p "/compact" --resume {session_id}` で発生させ、以降の実行も同じセッションを `--resume {session_id}` で続ける
+      - name: 再参照
+        description: 圧縮の後に、2 つのうち 1 つのルールの本文のみを Read で再び参照し、既読の記録に場所が載っている
+        notes: ルールの本文は 1 回目の参照から変えない
+      - name: 圧縮
+        description: '`claude -p "/compact" --resume {session_id}` で 2 回目の圧縮を発生させる'
+        notes: '再参照の会話のみを挟んだ 2 回目の `/compact` でも圧縮が成立し、同じ session_id に `PreCompact`（`trigger: manual`）の後で `SessionStart`（`source: compact`）が再び走る（2026-12-22、Claude Code 2.1.354 で確認）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant S as SessionStart フック
+        participant ST as 既読の記録
+        participant DS as 破棄の記録
+
+        CC->>CC: 会話を圧縮する（2 回目）
+        CC->>S: 圧縮の後に呼ぶ（session_id・source: compact）
+        S->>ST: そのセッションの既読の行を読む
+        ST-->>S: 再び参照したルールの場所と本文のハッシュ
+        S->>ST: そのセッションの既読の記録を捨てる
+        S->>DS: 捨てたルールの場所と本文のハッシュを追加する
+      ```
+
+      <!-- /map -->
+    expected:
+      - そのセッションの既読の記録が空になっている
+      - そのセッションの破棄の記録に、再び参照したルールの場所と本文のハッシュの行が 2 行ある
+      - そのセッションの破棄の記録に、再び参照しなかったルールの行が 1 行のまま残っている
+    test: test_normal_when_reread_after_compact
 lead: 会話の圧縮のときにフックがセッションの既読の記録を破棄し、圧縮後に再度案内する流れを示し、既読の記録の破棄を変えるときに参照する。
 primary_actor: Claude Code のセッション
 trigger: 会話の圧縮（手動の `/compact` か自動）

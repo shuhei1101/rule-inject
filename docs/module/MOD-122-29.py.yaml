@@ -131,7 +131,7 @@ functions:
     process: |-
       1. `locations` が空なら空を返却する
       2. `current_read_locations(read_record(folder, session_id), locations)` と `read_guided(folder, session_id)` を合わせた場所を返却する（読んだ後に本文が変わったルールは既読にしない）
-      3. どちらかが `RecordReadError` ならその記録を空として扱い、`_log_record_failure` でログ（`read_record`）へ書き込み、既読なら `RECORD_READ_FAILURE`、案内済みなら `GUIDED_READ_FAILURE` の `build_failure_notice(..., [例外], log_path)` を `notices` に追加する
+      3. どちらかが `RecordReadError` ならその記録を空として扱い、`log_failure`（`_runner.py`）でログ（`read_record`）へ書き込み、既読なら `RECORD_READ_FAILURE`、案内済みなら `GUIDED_READ_FAILURE` の `build_failure_notice(..., [例外], log_path)` を `notices` に追加する
   - name: _record_guided
     title: 案内した場所の記録
     container: hooks/search_guide.py
@@ -187,7 +187,7 @@ functions:
     process: |-
       1. `guidance` が None か `guidance.shown` が空なら、`guidance` をそのまま返却する
       2. `append_guided(folder, session_id, guidance.shown)` で案内済みにし、`guidance` を返却する
-      3. `RecordWriteError` なら、`_log_record_failure` でログ（`write_record`）へ書き込み、`build_failure_notice(GUIDED_WRITE_FAILURE, [例外], log_path)` を `notices` に追加して、`_build(rules, unchecked, notices)` を返却する
+      3. `RecordWriteError` なら、`log_failure`（`_runner.py`）でログ（`write_record`）へ書き込み、`build_failure_notice(GUIDED_WRITE_FAILURE, [例外], log_path)` を `notices` に追加して、`_build(rules, unchecked, notices)` を返却する
 lead: 検索の結果に出たファイルにヒットする未読のルールを案内するフックの処理を定め、検索結果の案内を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-

@@ -1,4 +1,4 @@
-"""セッションごとの既読の記録ファイル・案内済みの記録ファイル・既読の履歴ファイルの読み・追記・削除・掃除。"""
+"""セッションごとの既読の記録ファイル・案内済みの記録ファイル・破棄の記録ファイル・既読の履歴ファイルの読み・追記・削除・掃除。"""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import os
 import re
 import time
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +34,10 @@ SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 RECORD_SUFFIX = ".txt"
 # 案内済みの記録ファイルは `{session_id}{GUIDED_SUFFIX}`
 GUIDED_SUFFIX = ".guided.txt"
+# 破棄の記録ファイルは `{session_id}{DISCARDED_SUFFIX}`
+DISCARDED_SUFFIX = ".discarded.txt"
+# 今と同じ本文で捨てられた回数がこの値以上のルールは、止めない案内にする
+REPEATED_DISCARD_COUNT = 2
 # 既読の履歴ファイルは `{session_id}{HISTORY_SUFFIX}`
 HISTORY_SUFFIX = ".history.jsonl"
 # 本文のハッシュは `{HASH_PREFIX}{SHA-256 の 16 進数}`
@@ -53,7 +58,7 @@ def _utc_now() -> datetime:
 
 
 def _record_path(state_dir: Path, session_id: str, suffix: str = RECORD_SUFFIX) -> Path:
-    """そのセッションの記録ファイル（既読・案内済み・既読の履歴）のパスを返却する。"""
+    """そのセッションの記録ファイル（既読・案内済み・破棄・既読の履歴）のパスを返却する。"""
     return state_dir / f"{session_id}{suffix}"
 
 
@@ -113,10 +118,10 @@ def _delete_file(path: Path) -> None:
         raise RecordDeleteError(path=str(path), reason=describe(exc)) from exc
 
 
-def list_read_entries(state_dir: Path, session_id: str) -> tuple[ReadEntry, ...]:
-    """そのセッションの既読の行を、記録ファイルの行の順に返却する（ファイルが無ければ空）。ハッシュを持たない行は空のハッシュで残す。"""
+def _read_entries(path: Path) -> tuple[ReadEntry, ...]:
+    """記録ファイルの行を、場所とハッシュに分けて行の順に返却する。ハッシュを持たない行は空のハッシュで残す。"""
     entries: list[ReadEntry] = []
-    for line in _read_lines(_record_path(state_dir, session_id)):
+    for line in _read_lines(path):
         location, _, file_hash = line.partition(FIELD_SEPARATOR)
         # 場所が空の行は読み飛ばす
         if not location:
@@ -131,6 +136,16 @@ def list_read_entries(state_dir: Path, session_id: str) -> tuple[ReadEntry, ...]
     return tuple(entries)
 
 
+def _entry_lines(entries: Iterable[ReadEntry]) -> list[str]:
+    """既読の行を、記録ファイルの行 `{場所}{FIELD_SEPARATOR}{ハッシュ}` にする。"""
+    return [f"{entry.location}{FIELD_SEPARATOR}{entry.hash}" for entry in entries]
+
+
+def list_read_entries(state_dir: Path, session_id: str) -> tuple[ReadEntry, ...]:
+    """そのセッションの既読の行を、記録ファイルの行の順に返却する（ファイルが無ければ空）。ハッシュを持たない行は空のハッシュで残す。"""
+    return _read_entries(_record_path(state_dir, session_id))
+
+
 def read_record(state_dir: Path, session_id: str) -> frozenset[ReadEntry]:
     """そのセッションの既読の行の集合を返却する（ファイルが無ければ空）。ハッシュを持たない行は既読として扱わない。"""
     return frozenset(entry for entry in list_read_entries(state_dir, session_id) if entry.hash)
@@ -142,10 +157,24 @@ def read_guided(state_dir: Path, session_id: str) -> frozenset[str]:
     return frozenset(_read_lines(_record_path(state_dir, session_id, GUIDED_SUFFIX)))
 
 
+def read_discarded(state_dir: Path, session_id: str) -> tuple[ReadEntry, ...]:
+    """そのセッションで圧縮の後に捨てた既読の行を、行の順に返却する（ファイルが無ければ空）。"""
+    # 行の数が捨てられた回数になるため、重なりを落とさない
+    entries = _read_entries(_record_path(state_dir, session_id, DISCARDED_SUFFIX))
+    return tuple(entry for entry in entries if entry.hash)
+
+
 def append_record(state_dir: Path, session_id: str, entries: Sequence[ReadEntry]) -> None:
     """既読の行を `{場所}{FIELD_SEPARATOR}{ハッシュ}` の 1 行ずつ記録ファイルへ追記する。"""
-    lines = [f"{entry.location}{FIELD_SEPARATOR}{entry.hash}" for entry in entries]
-    _append_lines(state_dir, _record_path(state_dir, session_id), lines)
+    _append_lines(state_dir, _record_path(state_dir, session_id), _entry_lines(entries))
+
+
+def append_discarded(state_dir: Path, session_id: str, entries: Sequence[ReadEntry]) -> None:
+    """1 回の圧縮で捨てた既読の行を、重なりを除いて破棄の記録ファイルへ追記する。"""
+    # ハッシュを持たない行は、今の本文と比べられないため残さない
+    discarded = dict.fromkeys(entry for entry in entries if entry.hash)
+    path = _record_path(state_dir, session_id, DISCARDED_SUFFIX)
+    _append_lines(state_dir, path, _entry_lines(discarded))
 
 
 def append_guided(state_dir: Path, session_id: str, locations: Sequence[str]) -> None:
@@ -195,10 +224,15 @@ def delete_guided(state_dir: Path, session_id: str) -> None:
     _delete_file(_record_path(state_dir, session_id, GUIDED_SUFFIX))
 
 
+def delete_discarded(state_dir: Path, session_id: str) -> None:
+    """そのセッションの破棄の記録ファイルを削除する（ファイルが無ければ何もしない）。"""
+    _delete_file(_record_path(state_dir, session_id, DISCARDED_SUFFIX))
+
+
 def _swept_session_id(name: str) -> str | None:
     """掃除の対象の記録ファイルの名前から session_id を取り出し、対象の名前でなければ None を返却する。"""
-    # 案内済みの末尾を先に除外する（`.guided.txt` も `.txt` で終わるため）
-    for suffix in (GUIDED_SUFFIX, HISTORY_SUFFIX, RECORD_SUFFIX):
+    # 案内済みと破棄の記録の末尾を先に除外する（どちらも `.txt` で終わるため）
+    for suffix in (GUIDED_SUFFIX, DISCARDED_SUFFIX, HISTORY_SUFFIX, RECORD_SUFFIX):
         if name.endswith(suffix):
             session_id = name.removesuffix(suffix)
             return session_id if is_valid_session_id(session_id) else None
@@ -212,7 +246,7 @@ def sweep_records(
     now: Callable[[], float] = time.time,
     retention_days: int,
 ) -> tuple[RecordDeleteError, ...]:
-    """保持期間を過ぎた別のセッションの既読の記録ファイル・案内済みの記録ファイル・既読の履歴ファイルを削除し、削除できなかったものを返却する。"""
+    """保持期間を過ぎた別のセッションの既読の記録ファイル・案内済みの記録ファイル・破棄の記録ファイル・既読の履歴ファイルを削除し、削除できなかったものを返却する。"""
     try:
         entries = list(os.scandir(state_dir))
     except FileNotFoundError:
@@ -230,7 +264,7 @@ def sweep_records(
         if not entry.is_file(follow_symlinks=False):
             continue
         try:
-            # 既読の記録・案内済みの記録・既読の履歴は、それぞれ自分の最終更新で比べる
+            # 既読の記録・案内済みの記録・破棄の記録・既読の履歴は、それぞれ自分の最終更新で比べる
             expired = entry.stat(follow_symlinks=False).st_mtime < threshold
             if expired:
                 os.unlink(entry.path)
@@ -266,6 +300,18 @@ def current_read_locations(
     candidates = [location for location in dict.fromkeys(locations) if location in recorded]
     current = hash_locations(candidates)
     return frozenset(entry.location for entry in current if entry in entries)
+
+
+def repeatedly_discarded_locations(
+    entries: Sequence[ReadEntry], locations: Iterable[str]
+) -> frozenset[str]:
+    """ルールの場所のうち、今と同じ本文で `REPEATED_DISCARD_COUNT` 回以上捨てられたものを返却する。"""
+    counts = Counter(entries)
+    repeated = frozenset(
+        entry for entry, count in counts.items() if count >= REPEATED_DISCARD_COUNT
+    )
+    # 場所と今の本文のハッシュの組で比べるのは、既読の判定と同じ
+    return current_read_locations(repeated, locations)
 
 
 def list_rule_states(entries: Sequence[ReadEntry]) -> tuple[tuple[str, ReadState], ...]:
@@ -330,8 +376,10 @@ def list_record_sessions(state_dir: Path) -> tuple[RecordSession, ...]:
         raise RecordReadError(path=str(state_dir), reason=describe(exc)) from exc
     sessions: list[RecordSession] = []
     for entry in directory:
-        # 案内済みの記録も `.txt` で終わるため、先に除く
-        if entry.name.endswith(GUIDED_SUFFIX) or not entry.name.endswith(RECORD_SUFFIX):
+        # 案内済みの記録と破棄の記録も `.txt` で終わるため、先に除く
+        if entry.name.endswith((GUIDED_SUFFIX, DISCARDED_SUFFIX)) or not entry.name.endswith(
+            RECORD_SUFFIX
+        ):
             continue
         session_id = entry.name.removesuffix(RECORD_SUFFIX)
         # 記録ファイル名に使用できない名前と、シンボリックリンク・フォルダは対象にしない

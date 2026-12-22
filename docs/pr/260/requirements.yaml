@@ -1,0 +1,126 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-11.yaml
+    impact: changed
+    detail: 圧縮の後に捨てた既読のルールを破棄の記録に残し、次の圧縮の後に止めずに案内する判定に使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: changed
+    detail: 今と同じ本文で 2 回以上捨てられたルールは、操作を止める種別でも止めずに案内する
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-14.yaml
+    impact: changed
+    detail: 既読の記録を削除すると、止めずに案内する状態も消え、止める案内に戻る
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-21.yaml
+    impact: changed
+    detail: 保持期間を過ぎたセッションの掃除の対象に、破棄の記録を追加する
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: run_only
+    detail: 既読にする条件は変えないが、案内の文面と既読の記録の変更が壊しうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-23.yaml
+    impact: run_only
+    detail: 最初の圧縮の後に止められ、ルールを参照してから再試行して通る流れは変わらないが、圧縮の後の案内の変更が壊しうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-122-24.yaml
+    impact: run_only
+    detail: 記録を削除して案内を再度受ける流れは変わらないが、削除する記録の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: run_only
+    detail: 流れは変わらないが、表示の回数を伝える案内の文面の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-15.yaml
+    impact: following
+    detail: 確認で返却する既読の記録の中身は変えず、書き換えない記録の列挙に破棄の記録を追加する
+    depends_on:
+      - docs/scenario/SC-122-11.yaml
+docs:
+  - page: docs/guide/コアコンセプト-ルールの案内.md
+    new: false
+    change: '`## 案内` と `## 圧縮での破棄` に、圧縮が続くセッションで止めずに案内する条件と、止めない案内を圧縮ごとに 1 回出すことを追加する。`## 既読の記録` に案内の引数と違う呼び出しが既読にならない場合と、`delete_read_records` が破棄の記録も削除することを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/guide/MCPの結果の書式.md
+    new: false
+    change: '`## 既読にならない結果` に、属性の無い全文でない結果が案内の引数と一致しない呼び出しでは既読にならないことを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/guide/MCPツール.md
+    new: false
+    change: '`delete_read_records` が削除する記録の説明を、変更後の記録に合わせる'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/guide/設定ファイル.md
+    new: false
+    change: '`global.state_dir` に配置する記録と削除の時期の説明を、変更後の記録に合わせる'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/scenario/index.yaml
+    new: false
+    change: SC-122-11 の行の概要を、変更後の振る舞いに合わせる（README.md も同じ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:58:16.388270+00:00'
+  - page: docs/interface/index.yaml
+    new: false
+    change: IF-122-15 と IF-122-9 の行の概要を、破棄の記録の追記と削除を含む振る舞いに合わせる（README.md も同じ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:25:07.418854+00:00'
+  - page: docs/guide/コアコンセプト-MCPサーバー.md
+    new: false
+    change: '`delete_read_records` の行の削除する記録に、破棄の記録を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/data/index.yaml
+    new: false
+    change: 破棄の記録のデータの設計書の行を追加する（README.md も同じ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:11:31.339003+00:00'
+  - page: src/files.yaml
+    new: false
+    change: '`features/record/service.py` と `hooks/work_rules.py` の行の概要文に、破棄の記録を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:56:52.221386+00:00'
+  - page: docs/guide/索引の書式.md
+    change: '`rules[].on` の説明に、繰り返し捨てられたルールは止めずに案内することを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:41.350589+00:00'
+scope_out:
+  - item: 自動の圧縮で PreCompact の破棄が実行されたか分からず、圧縮の後の通知が毎回出てログが無い事象（Issue の 2）
+    reason: 'PR #249 が PreCompact の破棄を廃止し、圧縮の後の削除に失敗した場合のみログを記載してから通知するように修正済み'
+    plan: none
+  - item: 自動の圧縮が 4〜29 分おきに起きること自体の抑制
+    reason: 圧縮の間隔は Claude Code とセッションの作業内容で決まり、rule-inject は変更できない。実例のセッションで knowledge の文書の参照はツールの結果の字数の約 19% で、残りはほかのツールの結果
+    plan: none
+  - item: '`docs/layout/LAY-173-1.yaml` の設計書の検証の違反 3 件（`mdmark.config.yaml`・`docs/_theme/assets/app.js`・`docs/_theme/assets/style.css` がどのエントリにも該当しない）'
+    reason: knowledge の規約『フォルダ構成』からの逸脱で、この PR の変更の前からあり、今回の要望に含まれない
+    plan: '#263'
+  - item: 'データの設計書（`DATA-181-1`〜`DATA-181-4`・`DATA-260-1`）の `title` の前置き「データ: 」の削除'
+    reason: knowledge のテンプレート `template-data` からの逸脱だが、参照しているスキーマ（design-schemas/v8.2.0）が前置きを必須にするため、スキーマの参照を上げるまで削除できない。今回の要望に含まれない
+    plan: '#264'
+  - item: フェーズ『実装』（PH-3038-9）の「関連ドキュメントの修正」が参照を求めるテンプレート（`template-getting-started`・`template-reference`）が knowledge に無い
+    reason: AI Monitor の手順書の不具合で、今回の要望に含まれない。同じ内容の Issue が起票済み
+    plan: shuhei1101/ai-monitor#4012

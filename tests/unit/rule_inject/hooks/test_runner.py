@@ -10,15 +10,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from rule_inject.features.guidance import INDEX_FAILURE, build_failure_notice
+from rule_inject.hooks import _runner
 from rule_inject.hooks._runner import (
     HookOutput,
     index_failure_notice,
     log_settings_failure,
     run_hook,
 )
-from rule_inject.shared.errors import IndexReadError, PromptLoadError, SettingsReadError
+from rule_inject.shared.errors import (
+    IndexReadError,
+    PromptLoadError,
+    RecordWriteError,
+    SettingsReadError,
+)
 from rule_inject.shared.json_types import JsonObject
-from rule_inject.shared.logger import Component
+from rule_inject.shared.logger import Component, LogOperation
 
 if TYPE_CHECKING:
     from tests.json_tree import JsonTree
@@ -282,3 +288,26 @@ def test_index_failure_notice_when_none(tmp_path: Path, session_id: str) -> None
     # 検証
     assert result is None
     assert not log_folder.exists()
+
+
+def test_log_failure(
+    tmp_path: Path,
+    session_id: str,
+    read_logs_in: Callable[[Path], list[JsonTree]],
+) -> None:
+    """失敗の場所と理由を 1 行書き込む（正常系）。"""
+    # 準備
+    log_folder = tmp_path / "logs"
+    failure = RecordWriteError("/s/a.discarded.txt", "PermissionError: 書き込めない")
+    # 実行
+    _runner.log_failure(
+        Component.WORK_RULES, LogOperation.WRITE_RECORD, failure, log_folder, session_id
+    )
+    # 検証
+    logged = read_logs_in(log_folder)
+    assert len(logged) == 1
+    assert logged[0]["component"] == "work_rules"
+    assert logged[0]["operation"] == "write_record"
+    assert logged[0]["path"] == "/s/a.discarded.txt"
+    assert logged[0]["reason"] == "PermissionError: 書き込めない"
+    assert logged[0]["session_id"] == session_id

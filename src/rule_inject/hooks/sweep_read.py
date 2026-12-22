@@ -3,38 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import cast
 
 from rule_inject.features.record import is_valid_session_id, sweep_records
-from rule_inject.hooks._runner import SessionStartPayload, log_settings_failure
-from rule_inject.shared.errors import RuleInjectError, SettingsReadError
+from rule_inject.hooks._runner import SessionStartPayload, log_failure, log_settings_failure
+from rule_inject.shared.errors import SettingsReadError
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import (
     Component,
     LogOperation,
     delete_legacy_log,
     sweep_logs,
-    write_log,
 )
 from rule_inject.shared.settings import load_settings
-
-
-def _log_failure(
-    log_folder: Path,
-    operation: LogOperation,
-    session_id: str,
-    failure: RuleInjectError,
-) -> None:
-    """削除できなかった失敗をログへ書き込む（セッションの開始は止めない）。"""
-    write_log(
-        log_folder,
-        component=Component.SWEEP_READ,
-        operation=operation,
-        reason=failure.reason,
-        session_id=session_id,
-        path=failure.path,
-    )
 
 
 def sweep_read(payload: JsonObject, env: Mapping[str, str]) -> None:
@@ -55,11 +36,17 @@ def sweep_read(payload: JsonObject, env: Mapping[str, str]) -> None:
     for record_failure in sweep_records(
         state_folder, session_id, retention_days=settings.record_retention_days
     ):
-        _log_failure(log_folder, LogOperation.DELETE_RECORD, session_id, record_failure)
+        log_failure(
+            Component.SWEEP_READ, LogOperation.DELETE_RECORD, record_failure, log_folder, session_id
+        )
     # 記録フォルダに残った変更前のログを削除する
     legacy_failure = delete_legacy_log(state_folder)
     if legacy_failure is not None:
-        _log_failure(log_folder, LogOperation.DELETE_LOG, session_id, legacy_failure)
+        log_failure(
+            Component.SWEEP_READ, LogOperation.DELETE_LOG, legacy_failure, log_folder, session_id
+        )
     # 日付が保持日数以上前のログのファイルを削除する
-    for log_failure in sweep_logs(log_folder, settings.log_retention_days):
-        _log_failure(log_folder, LogOperation.DELETE_LOG, session_id, log_failure)
+    for sweep_failure in sweep_logs(log_folder, settings.log_retention_days):
+        log_failure(
+            Component.SWEEP_READ, LogOperation.DELETE_LOG, sweep_failure, log_folder, session_id
+        )

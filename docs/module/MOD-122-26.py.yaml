@@ -37,9 +37,9 @@ functions:
          - `read_method` が `ReadMethod.MCP` のツールで、`has_returned_document(tool_response)` が真の場合、`match_read_by` と `match_read_tool` で選んだ場所のうち全文の文書の場所に無いものを既読にする場所から除き、既読にしなかった場所として残す
       3. 場所の重なりを除き、`hash_locations` で本文のハッシュを付ける。読み込めずハッシュを取れない場所は記録しない（通知しない。ログにも書き込まない）
       4. 行が無ければ 8 へ進む
-      5. `append_record` で既読の記録へ追記する。RecordWriteError はログ（`write_record`）と、`RECORD_WRITE_FAILURE`（`build_failure_notice` の `summary_values` の `locations` に場所を `, ` でつないだ文字列）を冒頭にした通知を作り、8 へ進む（履歴へは記載しない）
+      5. `append_record` で既読の記録へ追記する。RecordWriteError は `log_failure`（`_runner.py`）でログ（`write_record`）へ書き込み、`RECORD_WRITE_FAILURE`（`build_failure_notice` の `summary_values` の `locations` に場所を `, ` でつないだ文字列）を冒頭にした通知を作り、8 へ進む（履歴へは記載しない）
       6. `append_history(state_dir, session_id, locations, method=..., tool=tool_name)` で、記録した行の場所を既読の履歴へ書き込む。method は `find_tool(tool_name).read_method`
-      7. HistoryWriteError はログ（`write_history`）と、`HISTORY_WRITE_FAILURE`（`locations` は 5 と同じ）を冒頭にして場所と理由を記載した通知を作る（既読の記録はそのまま残す）
+      7. HistoryWriteError は `log_failure` でログ（`write_history`）へ書き込み、`HISTORY_WRITE_FAILURE`（`locations` は 5 と同じ）を冒頭にして場所と理由を記載した通知を作る（既読の記録はそのまま残す）
       8. 既読にしなかった場所があれば、`load_hook_prompt(RETURNED_NOT_RECORDED, {"locations": 場所を `, ` でつないだ文字列})` の通知を作る
       9. 5・7 の通知、8 の通知の順に空行でつないで additionalContext にして返却する。通知が無ければ None を返却する
     unit_tests:

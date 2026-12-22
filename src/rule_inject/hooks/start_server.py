@@ -8,10 +8,15 @@ from typing import cast
 from rule_inject.features.guidance import build_server_start_notice
 from rule_inject.features.record import is_valid_session_id
 from rule_inject.features.server_start import UnitStart, request_unit_start, server_responds
-from rule_inject.hooks._runner import HookOutput, SessionStartPayload, log_settings_failure
+from rule_inject.hooks._runner import (
+    HookOutput,
+    SessionStartPayload,
+    log_failure,
+    log_settings_failure,
+)
 from rule_inject.shared.errors import SettingsReadError, UnitCheckError, UnitStartError
 from rule_inject.shared.json_types import JsonObject
-from rule_inject.shared.logger import Component, LogOperation, write_log
+from rule_inject.shared.logger import Component, LogOperation
 from rule_inject.shared.settings import load_settings
 
 
@@ -33,23 +38,13 @@ def start_server(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | No
     try:
         result = request_unit_start(settings.server_service)
     except UnitCheckError as exc:
-        write_log(
-            settings.log_dir,
-            component=Component.START_SERVER,
-            operation=LogOperation.CHECK_UNIT,
-            reason=exc.reason,
-            session_id=session_id,
-            path=exc.path,
+        log_failure(
+            Component.START_SERVER, LogOperation.CHECK_UNIT, exc, settings.log_dir, session_id
         )
         return None
     except UnitStartError as exc:
-        write_log(
-            settings.log_dir,
-            component=Component.START_SERVER,
-            operation=LogOperation.START_UNIT,
-            reason=exc.reason,
-            session_id=session_id,
-            path=exc.path,
+        log_failure(
+            Component.START_SERVER, LogOperation.START_UNIT, exc, settings.log_dir, session_id
         )
         return None
     # 5. 起動を依頼したときだけ、再接続する案内を返却する（有効でない・systemctl が無いときは何もしない）

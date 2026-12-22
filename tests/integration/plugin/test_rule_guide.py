@@ -1286,3 +1286,158 @@ def test_error_when_prompt_unreadable_non_blocking(
     logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0
+
+
+def test_normal_when_discarded_once(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+) -> None:
+    """破棄の記録に今の本文の組が 1 行だけある未読のルールは、今までどおり止める（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = write_index({"rule": str(rule), "paths": ["**/*.py"], "on": ["write"]})
+    write_discarded([f"{rule}\t{HASH_RULE}"])
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert str(rule) in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_discarded_twice(
+    state_dir: Path,
+    session_id: str,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """破棄の記録に今の本文の組が 2 行ある未読のルールは、止める操作でも止めずに案内する（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = write_index({"rule": str(rule), "paths": ["**/*.py"], "on": ["write"]})
+    discarded = write_discarded([f"{rule}\t{HASH_RULE}", f"{rule}\t{HASH_RULE}"])
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert "permissionDecision" not in output
+    assert str(rule) in output["additionalContext"]
+    assert "再試行してください" not in output["additionalContext"]
+    assert read_lines(state_dir / f"{session_id}.guided.txt") == [str(rule)]
+    assert read_lines(discarded) == [f"{rule}\t{HASH_RULE}", f"{rule}\t{HASH_RULE}"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_rule_changed_after_discarded_twice(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+) -> None:
+    """破棄の記録の 2 行のハッシュが今の本文と違うルールは止める（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = write_index({"rule": str(rule), "paths": ["**/*.py"], "on": ["write"]})
+    write_discarded([f"{rule}\t{HASH_RULE}", f"{rule}\t{HASH_RULE}"])
+    # 記録を作った後に、ルールのファイルへ 1 行を追記する
+    rule.write_text("# 規約\n追記\n", encoding="utf-8")
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert str(rule) in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_discarded_twice_with_blocking_rule(
+    state_dir: Path,
+    session_id: str,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+) -> None:
+    """2 回捨てられたルールのほかに止める未読のルールがあれば、両方を記載して止める（正常系）。"""
+    # 準備
+    discarded = rule_file("python.md")
+    blocking = rule_file("blocking.md")
+    # 並べ替えを確認するため、2 回捨てられたルールを索引の先に配置する
+    index = write_index(
+        {"rule": str(discarded), "paths": ["**/*.py"], "on": ["write"]},
+        {"rule": str(blocking), "paths": ["**/*.py"], "on": ["write"]},
+    )
+    write_discarded([f"{discarded}\t{HASH_RULE}", f"{discarded}\t{HASH_RULE}"])
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    reason = str(output["permissionDecisionReason"])
+    assert reason.index(str(blocking)) < reason.index(str(discarded))
+    assert not (state_dir / f"{session_id}.guided.txt").exists()
+    assert completed.returncode == 0
+
+
+def test_error_when_discard_record_unreadable(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+    unwritable: Callable[[Path, int], Path],
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """破棄の記録ファイルが読めないとき、操作を止めずに案内と理由を記載し、ログに書き込む（異常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = write_index({"rule": str(rule), "paths": ["**/*.py"], "on": ["write"]})
+    discarded = unwritable(write_discarded([f"{rule}\t{HASH_RULE}"]), 0o000)
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert "permissionDecision" not in output
+    assert str(rule) in output["additionalContext"]
+    assert str(discarded) in output["additionalContext"]
+    assert "PermissionError" in output["additionalContext"]
+    assert [entry["operation"] for entry in read_log()] == ["read_record"]
+    assert completed.returncode == 0
+
+
+@pytest.fixture
+def other_discarded_lines() -> list[str]:
+    """場所が全て違う、別のルールの破棄の記録の 9,999 行。"""
+    return [f"/r/other-{number}.md\t{HASH_RULE}" for number in range(9_999)]
+
+
+def test_normal_when_discard_record_large(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+    other_discarded_lines: list[str],
+) -> None:
+    """破棄の記録が 10,000 行あっても、フックの timeout の 1 秒以内に止めて案内する（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = write_index({"rule": str(rule), "paths": ["**/*.py"], "on": ["write"]})
+    write_discarded([*other_discarded_lines, f"{rule}\t{HASH_RULE}"])
+    # 実行（1 秒以内に終わらなければ例外になる）
+    completed = run_hook("rule_guide", write_payload(), index=index, timeout=1)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert str(rule) in output["permissionDecisionReason"]
+    assert completed.returncode == 0

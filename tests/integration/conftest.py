@@ -118,13 +118,14 @@ def run_hook(
         project_dir: Path | None = None,
         extra_env: Mapping[str, str] | None = None,
         plugin_root: Path | None = None,
+        timeout: float = HOOK_TIMEOUT_SEC,
     ) -> subprocess.CompletedProcess[str]:
         """hooks/run.py に name を引き渡して起動する。
 
         設定ファイルは、config_text があればその文字列で、無ければ記録フォルダとログのフォルダに
         index（`global.indexes`）と global_values を重ねた文字列で書き込み、`RULE_INJECT_CONFIG` で指す。
         no_config なら設定ファイルを引き渡さない。project_dir は `CLAUDE_PROJECT_DIR` を差し替え、extra_env を環境変数に追加する。
-        plugin_root があれば、そのフォルダの hooks/run.py を起動する。
+        plugin_root があれば、そのフォルダの hooks/run.py を起動する。timeout 秒以内に終わらなければ例外を送出する。
         """
         env = {**base_env, **(extra_env or {})}
         if project_dir is not None:
@@ -153,7 +154,7 @@ def run_hook(
             capture_output=True,
             text=True,
             env=env,
-            timeout=HOOK_TIMEOUT_SEC,
+            timeout=timeout,
             check=False,
         )
 
@@ -201,7 +202,9 @@ def unwritable() -> Iterator[Callable[[Path, int], Path]]:
     yield _apply
     # 後始末で削除できるよう、権限を戻す
     for path, original in reversed(changed):
-        path.chmod(original)
+        # フックが削除したファイルは、戻す権限が無い
+        if path.exists():
+            path.chmod(original)
 
 
 @pytest.fixture
@@ -333,6 +336,20 @@ def write_guided(state_dir: Path, session_id: str) -> Callable[..., Path]:
         path = state_dir / f"{name or session_id}.guided.txt"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(f"{location}\n" for location in locations), encoding="utf-8")
+        return path
+
+    return _write
+
+
+@pytest.fixture
+def write_discarded(state_dir: Path, session_id: str) -> Callable[..., Path]:
+    """破棄の記録ファイルを、行を 1 行ずつ書き込んで配置する factory（行は `{場所}\\t{ハッシュ}`）。"""
+
+    def _write(lines: Sequence[str], name: str | None = None) -> Path:
+        """lines を 1 行ずつ、name（無ければこのセッション）の破棄の記録ファイルに書き込む。"""
+        path = state_dir / f"{name or session_id}.discarded.txt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
         return path
 
     return _write

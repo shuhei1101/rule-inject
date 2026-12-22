@@ -1,10 +1,12 @@
-"""セッションごとの既読の記録・案内済みの記録・既読の履歴の読み・追記・削除。"""
+"""セッションごとの既読の記録・案内済みの記録・破棄の記録・既読の履歴の読み・追記・削除。"""
 
 from rule_inject.features.record.service import (
+    append_discarded,
     append_guided,
     append_history,
     append_record,
     current_read_locations,
+    delete_discarded,
     delete_guided,
     delete_record,
     hash_locations,
@@ -12,9 +14,11 @@ from rule_inject.features.record.service import (
     list_read_entries,
     list_record_sessions,
     list_rule_states,
+    read_discarded,
     read_guided,
     read_history,
     read_record,
+    repeatedly_discarded_locations,
     sweep_records,
 )
 from rule_inject.features.record.types import (
@@ -31,10 +35,12 @@ __all__ = [
     "ReadMethod",
     "ReadState",
     "RecordSession",
+    "append_discarded",
     "append_guided",
     "append_history",
     "append_record",
     "current_read_locations",
+    "delete_discarded",
     "delete_guided",
     "delete_record",
     "hash_locations",
@@ -42,8 +48,10 @@ __all__ = [
     "list_read_entries",
     "list_record_sessions",
     "list_rule_states",
+    "read_discarded",
     "read_guided",
     "read_history",
     "read_record",
+    "repeatedly_discarded_locations",
     "sweep_records",
 ]

@@ -80,7 +80,7 @@ functions:
     summary: インターフェース定義「既読の記録の削除」のツールの本体
     kind: 関数
     scope: public
-    side_effects: そのセッションの既読の記録と案内済みの記録のファイルを削除する
+    side_effects: そのセッションの既読の記録・案内済みの記録・破棄の記録のファイルを削除する
     args:
       - name: session_id
         type: str
@@ -98,7 +98,7 @@ functions:
     process: |-
       1. `is_valid_session_id` が False なら `ToolError`。`_record_settings(env)` で設定を読み込む
       2. `list_read_entries` で削除する前の既読の場所を初めて現れた順に集める
-      3. `delete_record` と `delete_guided` で記録を削除し、場所の一覧を返却する
+      3. `delete_record`・`delete_guided`・`delete_discarded` の順に記録を削除し（削除した既読の行は破棄の記録に残さない）、場所の一覧を返却する
     exceptions:
       - name: ToolError
         condition: '`session_id` が記録ファイル名に使用できない形式、または `_record_settings` が送出する'
@@ -106,10 +106,10 @@ functions:
     unit_tests:
       - name: test_delete_read_records
         case: 正常
-        summary: 既読の記録と案内済みの記録を削除し、既読だった場所を返却する
-        condition: 2 つの場所の既読の記録、案内済みの記録、既読の履歴
+        summary: 既読の記録・案内済みの記録・破棄の記録を削除し、既読だった場所を返却する
+        condition: 2 つの場所の既読の記録、案内済みの記録、破棄の記録、既読の履歴
         mock: なし
-        expected: '`locations` が 2 件。既読の記録と案内済みの記録のファイルが無く、既読の履歴は残る'
+        expected: '`locations` が 2 件。既読の記録・案内済みの記録・破棄の記録のファイルが無く、既読の履歴は残る'
       - name: test_delete_read_records_when_missing
         case: 正常
         summary: 記録の無いセッションは空の一覧を返却する

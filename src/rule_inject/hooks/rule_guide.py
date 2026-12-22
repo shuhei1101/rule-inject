@@ -11,6 +11,7 @@ from typing import cast
 
 from rule_inject.features.command import READ_COMMANDS, extract_read_paths
 from rule_inject.features.guidance import (
+    DISCARDED_READ_FAILURE,
     GUIDANCE_LIMIT,
     GUIDED_READ_FAILURE,
     GUIDED_WRITE_FAILURE,
@@ -31,13 +32,16 @@ from rule_inject.features.record import (
     append_guided,
     current_read_locations,
     is_valid_session_id,
+    read_discarded,
     read_guided,
     read_record,
+    repeatedly_discarded_locations,
 )
 from rule_inject.hooks._runner import (
     HookOutput,
     PreToolUseOutput,
     index_failure_notice,
+    log_failure,
     settings_failure_notice,
 )
 from rule_inject.hooks._tools import (
@@ -51,7 +55,7 @@ from rule_inject.hooks._tools import (
 )
 from rule_inject.shared.errors import RecordReadError, RecordWriteError, SettingsReadError
 from rule_inject.shared.json_types import JsonObject
-from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
+from rule_inject.shared.logger import Component, LogOperation, log_file_path
 from rule_inject.shared.paths import resolve_location
 from rule_inject.shared.settings import load_settings
 
@@ -114,23 +118,6 @@ def _exempt_rule_reads(
     return remaining
 
 
-def _log_record_failure(
-    log_folder: Path,
-    operation: LogOperation,
-    session_id: str,
-    failure: RecordReadError | RecordWriteError,
-) -> None:
-    """記録の読み込み・書き込みの失敗をログへ書き込む（操作は止めない）。"""
-    write_log(
-        log_folder,
-        component=Component.RULE_GUIDE,
-        operation=operation,
-        reason=failure.reason,
-        session_id=session_id,
-        path=failure.path,
-    )
-
-
 def guide_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:
     """操作の対象に該当する未読のルールを案内する PreToolUse の出力を作る。"""
     hook_input = cast("PreToolUsePayload", payload)
@@ -156,6 +143,15 @@ def guide_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | Non
         notices.append(index_notice)
     unread = _exclude_read(
         _match(hook_input, loaded.entries),
+        folder=folder,
+        session_id=session_id,
+        log_folder=log_folder,
+        log_path=log_path,
+        notices=notices,
+    )
+    # 圧縮のたびに参照したルールは、次の圧縮から止めない案内にする
+    unread = _unblock_discarded(
+        unread,
         folder=folder,
         session_id=session_id,
         log_folder=log_folder,
@@ -207,11 +203,38 @@ def _exclude_read(
             read_record(folder, session_id), [rule.location for rule in matched]
         )
     except RecordReadError as exc:
-        _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
+        log_failure(Component.RULE_GUIDE, LogOperation.READ_RECORD, exc, log_folder, session_id)
         notices.append(build_failure_notice(RECORD_READ_FAILURE, [exc], log_path))
         # 既読か分からないため、止めずに案内する
         return [dataclasses.replace(rule, blocking=False) for rule in matched]
     return [rule for rule in matched if rule.location not in already_read]
+
+
+def _unblock_discarded(
+    unread: Sequence[MatchedRule],
+    *,
+    folder: Path,
+    session_id: str | None,
+    log_folder: Path,
+    log_path: Path,
+    notices: list[str],
+) -> list[MatchedRule]:
+    """止めるルールのうち、今と同じ本文で繰り返し捨てられたものを止めない案内にする。"""
+    blocking = [rule.location for rule in unread if rule.blocking]
+    # 止めるルールが無ければ、破棄の記録を読み込まない
+    if session_id is None or not blocking:
+        return list(unread)
+    try:
+        repeated = repeatedly_discarded_locations(read_discarded(folder, session_id), blocking)
+    except RecordReadError as exc:
+        log_failure(Component.RULE_GUIDE, LogOperation.READ_RECORD, exc, log_folder, session_id)
+        notices.append(build_failure_notice(DISCARDED_READ_FAILURE, [exc], log_path))
+        # 捨てられた回数が分からないため、止めずに案内する
+        return [dataclasses.replace(rule, blocking=False) for rule in unread]
+    return [
+        dataclasses.replace(rule, blocking=False) if rule.location in repeated else rule
+        for rule in unread
+    ]
 
 
 def _exclude_guided(
@@ -229,7 +252,7 @@ def _exclude_guided(
     try:
         guided = read_guided(folder, session_id)
     except RecordReadError as exc:
-        _log_record_failure(log_folder, LogOperation.READ_RECORD, session_id, exc)
+        log_failure(Component.RULE_GUIDE, LogOperation.READ_RECORD, exc, log_folder, session_id)
         notices.append(build_failure_notice(GUIDED_READ_FAILURE, [exc], log_path))
         return list(unread)
     return [rule for rule in unread if rule.location not in guided]
@@ -251,7 +274,7 @@ def _record_guided(
     try:
         append_guided(folder, session_id, guidance.shown)
     except RecordWriteError as exc:
-        _log_record_failure(log_folder, LogOperation.WRITE_RECORD, session_id, exc)
+        log_failure(Component.RULE_GUIDE, LogOperation.WRITE_RECORD, exc, log_folder, session_id)
         notices.append(build_failure_notice(GUIDED_WRITE_FAILURE, [exc], log_path))
         # 通知の分を除いた字数に、案内を再度収める
         return _build(unread, notices)

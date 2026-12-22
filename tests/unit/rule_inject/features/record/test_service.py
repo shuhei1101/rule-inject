@@ -373,6 +373,29 @@ def test_sweep_records_when_history(
     assert result == ()
 
 
+def test_sweep_records_when_discarded(
+    state_dir: Path,
+    session_id: str,
+    now: Callable[[], float],
+    write_aged_record: Callable[..., Path],
+) -> None:
+    """保持期間を過ぎた破棄の記録ファイルも削除する（正常系）。"""
+    # 準備
+    suffix = ".discarded.txt"
+    expired = write_aged_record("expired-session", 31, base=now(), suffix=suffix)
+    within = write_aged_record("within-session", 29, base=now(), suffix=suffix)
+    kept = write_aged_record(session_id, 31, base=now(), suffix=suffix)
+    invalid_name = write_aged_record("a b", 31, base=now(), suffix=suffix)
+    # 実行
+    result = service.sweep_records(state_dir, session_id, now=now, retention_days=30)
+    # 検証
+    assert not expired.exists()
+    assert within.exists()
+    assert kept.exists()
+    assert invalid_name.exists()
+    assert result == ()
+
+
 def test_read_guided(
     state_dir: Path,
     session_id: str,
@@ -750,6 +773,7 @@ def test_list_record_sessions(state_dir: Path) -> None:
     older = state_dir / "b.txt"
     older.write_text(f"/r/a.md\t{HASH_A}\n", encoding="utf-8")
     (state_dir / "a.guided.txt").write_text("/r/a.md\n", encoding="utf-8")
+    (state_dir / "a.discarded.txt").write_text(f"/r/a.md\t{HASH_A}\n", encoding="utf-8")
     (state_dir / "a.history.jsonl").write_text("{}\n", encoding="utf-8")
     (state_dir / "bad name.txt").write_text(f"/r/a.md\t{HASH_A}\n", encoding="utf-8")
     os.utime(newer, (2_000_000_000, 2_000_000_000))
@@ -771,3 +795,193 @@ def test_list_record_sessions_when_missing(state_dir: Path) -> None:
     # 検証
     assert result == ()
     assert not state_dir.exists()
+
+
+def test_read_discarded(
+    state_dir: Path,
+    session_id: str,
+    write_record: Callable[[Sequence[str]], Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+) -> None:
+    """重なった行を落とさずに行の順で返却する（正常系）。"""
+    # 準備
+    write_record([f"/r/d.md\t{HASH_A}"])
+    write_discarded([f"/r/a.md\t{HASH_A}", f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}", "/r/c.md"])
+    # 実行
+    result = service.read_discarded(state_dir, session_id)
+    # 検証
+    assert result == (
+        record_types.ReadEntry(location="/r/a.md", hash=HASH_A),
+        record_types.ReadEntry(location="/r/a.md", hash=HASH_A),
+        record_types.ReadEntry(location="/r/b.md", hash=HASH_B),
+    )
+
+
+def test_read_discarded_when_missing(state_dir: Path, session_id: str) -> None:
+    """ファイルが無ければ空を返却する（正常系）。"""
+    # 実行
+    result = service.read_discarded(state_dir, session_id)
+    # 検証
+    assert result == ()
+
+
+def test_read_discarded_when_unreadable(
+    state_dir: Path,
+    session_id: str,
+    write_discarded: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+) -> None:
+    """読み込めない破棄の記録ファイルを RecordReadError にする（異常系）。"""
+    # 準備
+    discarded_file = unwritable(write_discarded([f"/r/a.md\t{HASH_A}"]), 0o000)
+    # 実行・検証
+    with pytest.raises(RecordReadError) as excinfo:
+        service.read_discarded(state_dir, session_id)
+    assert excinfo.value.path == str(discarded_file)
+
+
+def test_append_discarded(
+    state_dir: Path,
+    session_id: str,
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """1 回の追記の中の重なりのみを除いて追記する（正常系）。"""
+    # 準備
+    entries = [
+        record_types.ReadEntry(location="/r/a.md", hash=HASH_A),
+        record_types.ReadEntry(location="/r/a.md", hash=HASH_A),
+        record_types.ReadEntry(location="/r/a.md", hash=HASH_B),
+        record_types.ReadEntry(location="/r/b.md", hash=HASH_A),
+        record_types.ReadEntry(location="/r/c.md", hash=""),
+    ]
+    # 実行
+    service.append_discarded(state_dir, session_id, entries)
+    service.append_discarded(state_dir, session_id, entries)
+    # 検証
+    assert read_lines(state_dir / f"{session_id}.discarded.txt") == [
+        f"/r/a.md\t{HASH_A}",
+        f"/r/a.md\t{HASH_B}",
+        f"/r/b.md\t{HASH_A}",
+        f"/r/a.md\t{HASH_A}",
+        f"/r/a.md\t{HASH_B}",
+        f"/r/b.md\t{HASH_A}",
+    ]
+    assert not (state_dir / f"{session_id}.txt").exists()
+
+
+def test_append_discarded_when_empty(state_dir: Path, session_id: str) -> None:
+    """追記する行が無ければ記載しない（正常系）。"""
+    # 準備
+    without_hash = [record_types.ReadEntry(location="/r/a.md", hash="")]
+    # 実行
+    service.append_discarded(state_dir, session_id, [])
+    service.append_discarded(state_dir, session_id, without_hash)
+    # 検証
+    assert not state_dir.exists()
+
+
+def test_append_discarded_when_unwritable(
+    state_dir: Path,
+    session_id: str,
+    write_discarded: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+) -> None:
+    """追記できないとき RecordWriteError にする（異常系）。"""
+    # 準備
+    discarded_file = unwritable(write_discarded([f"/r/a.md\t{HASH_A}"]), 0o444)
+    entries = [record_types.ReadEntry(location="/r/a.md", hash=HASH_A)]
+    # 実行・検証
+    with pytest.raises(RecordWriteError) as excinfo:
+        service.append_discarded(state_dir, session_id, entries)
+    assert excinfo.value.path == str(discarded_file)
+
+
+def test_delete_discarded(
+    state_dir: Path,
+    session_id: str,
+    write_record: Callable[[Sequence[str]], Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+) -> None:
+    """破棄の記録ファイルのみを削除する（正常系）。"""
+    # 準備
+    record_file = write_record([f"/r/a.md\t{HASH_A}"])
+    discarded_file = write_discarded([f"/r/a.md\t{HASH_A}"])
+    # 実行
+    service.delete_discarded(state_dir, session_id)
+    # 検証
+    assert not discarded_file.exists()
+    assert record_file.exists()
+
+
+def test_delete_discarded_when_missing(state_dir: Path, session_id: str) -> None:
+    """ファイルが無ければ何もしない（正常系）。"""
+    # 実行
+    service.delete_discarded(state_dir, session_id)
+    # 検証
+    assert not state_dir.exists()
+
+
+def test_delete_discarded_when_undeletable(
+    state_dir: Path,
+    session_id: str,
+    write_discarded: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+) -> None:
+    """削除できない破棄の記録ファイルを RecordDeleteError にする（異常系）。"""
+    # 準備
+    discarded_file = write_discarded([f"/r/a.md\t{HASH_A}"])
+    unwritable(state_dir, 0o555)
+    # 実行・検証
+    with pytest.raises(RecordDeleteError) as excinfo:
+        service.delete_discarded(state_dir, session_id)
+    assert excinfo.value.path == str(discarded_file)
+
+
+def test_repeatedly_discarded_locations(rule_file: Callable[..., Path]) -> None:
+    """今の本文の組が 2 行以上ある場所のみを返却する（正常系）。"""
+    # 準備
+    twice = str(rule_file("twice.md", "test"))
+    once = str(rule_file("once.md", "test"))
+    thrice = str(rule_file("thrice.md", "test"))
+    never = str(rule_file("never.md", "test"))
+    entries = [
+        record_types.ReadEntry(location=twice, hash=HASH_TEST),
+        record_types.ReadEntry(location=once, hash=HASH_TEST),
+        record_types.ReadEntry(location=thrice, hash=HASH_TEST),
+        record_types.ReadEntry(location=twice, hash=HASH_TEST),
+        record_types.ReadEntry(location=thrice, hash=HASH_TEST),
+        record_types.ReadEntry(location=thrice, hash=HASH_TEST),
+    ]
+    # 実行
+    result = service.repeatedly_discarded_locations(entries, [twice, once, thrice, never])
+    # 検証
+    assert result == frozenset({twice, thrice})
+
+
+def test_repeatedly_discarded_locations_when_changed(rule_file: Callable[..., Path]) -> None:
+    """本文が変わった場所は含めない（正常系）。"""
+    # 準備
+    rule = str(rule_file("python.md", "changed"))
+    entries = [
+        record_types.ReadEntry(location=rule, hash=HASH_TEST),
+        record_types.ReadEntry(location=rule, hash=HASH_TEST),
+        record_types.ReadEntry(location=rule, hash=HASH_CHANGED),
+    ]
+    # 実行
+    result = service.repeatedly_discarded_locations(entries, [rule])
+    # 検証
+    assert result == frozenset()
+
+
+def test_repeatedly_discarded_locations_when_unreadable(tmp_path: Path) -> None:
+    """今のハッシュを取れない場所は含めない（正常系）。"""
+    # 準備
+    missing = str(tmp_path / "missing.md")
+    entries = [
+        record_types.ReadEntry(location=missing, hash=HASH_TEST),
+        record_types.ReadEntry(location=missing, hash=HASH_TEST),
+    ]
+    # 実行
+    result = service.repeatedly_discarded_locations(entries, [missing])
+    # 検証
+    assert result == frozenset()

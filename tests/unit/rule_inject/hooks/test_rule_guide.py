@@ -608,3 +608,185 @@ def test_handle_when_writing_rule_itself(
     output = _pre_tool_use(result)
     assert output.get("permissionDecision", "") == "deny"
     assert str(rule) in output.get("permissionDecisionReason", "")
+
+
+def test_handle_when_discarded_once(
+    tmp_path: Path,
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+) -> None:
+    """1 回捨てられたルールは止める（正常系）。"""
+    # 準備
+    rule = rule_file("python.md", "test")
+    env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+    write_discarded([f"{rule}\t{HASH_TEST}"])
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="Write",
+        tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(result)
+    assert output.get("permissionDecision", "") == "deny"
+    assert str(rule) in output.get("permissionDecisionReason", "")
+
+
+def test_handle_when_discarded_twice(
+    state_dir: Path,
+    session_id: str,
+    tmp_path: Path,
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """今と同じ本文で 2 回捨てられたルールは、止めずに 1 回のみ案内する（正常系）。"""
+    # 準備
+    rule = rule_file("python.md", "test")
+    env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+    write_discarded([f"{rule}\t{HASH_TEST}", f"{rule}\t{HASH_TEST}"])
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="Write",
+        tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+    )
+    # 実行
+    first = guide_rules(payload, env)
+    second = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(first)
+    assert "permissionDecision" not in output
+    assert str(rule) in output.get("additionalContext", "")
+    assert read_lines(state_dir / f"{session_id}.guided.txt") == [str(rule)]
+    assert second is None
+
+
+def test_handle_when_rule_changed_after_discarded(
+    tmp_path: Path,
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+) -> None:
+    """2 回捨てられた後に本文が変わったルールは止める（正常系）。"""
+    # 準備
+    rule = rule_file("python.md", "changed")
+    env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+    write_discarded([f"{rule}\t{HASH_TEST}", f"{rule}\t{HASH_TEST}"])
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="Write",
+        tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(result)
+    assert output.get("permissionDecision", "") == "deny"
+    assert str(rule) in output.get("permissionDecisionReason", "")
+
+
+def test_handle_when_discarded_twice_with_blocking(
+    state_dir: Path,
+    session_id: str,
+    settings_env: Callable[..., dict[str, str]],
+    make_index: Callable[..., Path],
+    tmp_path: Path,
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+) -> None:
+    """ほかに止めるルールがあれば両方を記載して止める（正常系）。"""
+    # 準備
+    discarded = rule_file("discarded.md", "test")
+    blocking = rule_file("blocking.md", "test")
+    first = make_index(index_text(str(discarded), paths=["**/*.py"], on=["write"]), "first.yaml")
+    second = make_index(index_text(str(blocking), paths=["**/*.py"], on=["write"]), "second.yaml")
+    env = settings_env(indexes=[str(first), str(second)])
+    write_discarded([f"{discarded}\t{HASH_TEST}", f"{discarded}\t{HASH_TEST}"])
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="Write",
+        tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(result)
+    assert output.get("permissionDecision", "") == "deny"
+    reason = output.get("permissionDecisionReason", "")
+    assert [line for line in reason.splitlines() if line.startswith("- ")] == [
+        f"- {blocking}",
+        f"- {discarded}",
+    ]
+    assert not (state_dir / f"{session_id}.guided.txt").exists()
+
+
+def test_handle_when_discarded_unreadable(
+    tmp_path: Path,
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+    read_daily_log: Callable[[], list[JsonTree]],
+) -> None:
+    """破棄の記録が読み込めなければ止めずに案内する（正常系）。"""
+    # 準備
+    rule = rule_file("python.md", "test")
+    env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+    discarded_file = unwritable(write_discarded([f"{rule}\t{HASH_TEST}"]), 0o000)
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="Write",
+        tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    output = _pre_tool_use(result)
+    assert "permissionDecision" not in output
+    context = output.get("additionalContext", "")
+    assert str(rule) in context
+    assert "破棄の記録を読めませんでした。" in context
+    assert str(discarded_file) in context
+    assert [line["operation"] for line in read_daily_log()] == ["read_record"]
+
+
+def test_handle_when_not_blocking_with_discarded_unreadable(
+    tmp_path: Path,
+    guide_env: Callable[[str], dict[str, str]],
+    index_text: Callable[..., str],
+    hook_payload: Callable[..., JsonObject],
+    rule_file: Callable[..., Path],
+    write_discarded: Callable[[Sequence[str]], Path],
+    unwritable: Callable[[Path, int], Path],
+    log_folder: Path,
+) -> None:
+    """止めるルールが無ければ破棄の記録を読み込まない（正常系）。"""
+    # 準備
+    rule = rule_file("python.md", "test")
+    env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+    discarded_file = unwritable(write_discarded([f"{rule}\t{HASH_TEST}"]), 0o000)
+    payload = hook_payload(
+        "PreToolUse",
+        tool_name="Read",
+        tool_input={"file_path": str(tmp_path / "src" / "app.py")},
+    )
+    # 実行
+    result = guide_rules(payload, env)
+    # 検証
+    context = _pre_tool_use(result).get("additionalContext", "")
+    assert str(rule) in context
+    assert str(discarded_file) not in context
+    assert not log_folder.exists()

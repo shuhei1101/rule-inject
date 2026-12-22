@@ -1,18 +1,35 @@
-"""圧縮の後の通知（SessionStart）。圧縮の後にそのセッションの既読の記録と案内済みの記録を削除し、削除できなかった記録と設定ファイルが読めない理由を通知する。"""
+"""圧縮の後の通知（SessionStart）。圧縮の後にそのセッションの既読の記録と案内済みの記録を削除して、捨てた既読の行を破棄の記録に残し、削除できなかった記録と設定ファイルが読めない理由を通知する。"""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import cast
 
-from rule_inject.features.record import delete_guided, delete_record, is_valid_session_id
-from rule_inject.hooks._runner import HookOutput, SessionStartPayload, settings_failure_notice
-from rule_inject.shared.errors import RecordDeleteError, SettingsReadError
+from rule_inject.features.record import (
+    append_discarded,
+    delete_guided,
+    delete_record,
+    is_valid_session_id,
+    list_read_entries,
+)
+from rule_inject.hooks._runner import (
+    HookOutput,
+    SessionStartPayload,
+    log_failure,
+    settings_failure_notice,
+)
+from rule_inject.shared.errors import (
+    RecordDeleteError,
+    RecordReadError,
+    RecordWriteError,
+    SettingsReadError,
+)
 from rule_inject.shared.json_types import JsonObject
-from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
+from rule_inject.shared.logger import Component, LogOperation, log_file_path
 from rule_inject.shared.prompts import load_hook_prompt
-from rule_inject.shared.settings import load_settings
+from rule_inject.shared.settings import Settings, load_settings
 
 COMPACT_SOURCE = "compact"
 # 削除できなかった既読の記録を通知する文面のプロンプトの名前（変数 `record`・`log`）
@@ -32,21 +49,12 @@ def work_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None
         # 設定ファイルが読めなければ、既定値でも動かさず、何も削除せずに理由を通知する
         notice = settings_failure_notice(Component.WORK_RULES, exc, env, session_id)
         return _context(notice)
-    leftovers: list[str] = []
     # 片方が削除できなくても、もう片方を削除する（既読の履歴は残す）
-    for delete in (delete_record, delete_guided):
-        try:
-            delete(settings.state_dir, session_id)
-        except RecordDeleteError as exc:
-            write_log(
-                settings.log_dir,
-                component=Component.WORK_RULES,
-                operation=LogOperation.DELETE_RECORD,
-                reason=exc.reason,
-                session_id=session_id,
-                path=exc.path,
-            )
-            leftovers.append(exc.path)
+    results = (
+        _discard_read_record(settings, session_id),
+        _delete_or_log(delete_guided, settings, session_id),
+    )
+    leftovers = [path for path in results if path is not None]
     # 削除できなかった記録があるか
     if not leftovers:
         # 無い: 通知することが無い
@@ -56,6 +64,41 @@ def work_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None
     return _context(
         load_hook_prompt(LEFTOVER_NOTICE, {"record": ", ".join(leftovers), "log": log_path})
     )
+
+
+def _discard_read_record(settings: Settings, session_id: str) -> str | None:
+    """既読の記録を削除して、捨てた既読の行を破棄の記録に残す。削除できなければその場所を返却する。"""
+    log_folder = settings.log_dir
+    try:
+        entries = list_read_entries(settings.state_dir, session_id)
+    except RecordReadError as exc:
+        # 捨てた行が分からなくても、削除は続ける
+        log_failure(Component.WORK_RULES, LogOperation.READ_RECORD, exc, log_folder, session_id)
+        entries = ()
+    leftover = _delete_or_log(delete_record, settings, session_id)
+    # 残った記録は次の圧縮でもう 1 回数えるため、削除できたときだけ追記する
+    if leftover is not None:
+        return leftover
+    try:
+        append_discarded(settings.state_dir, session_id, entries)
+    except RecordWriteError as exc:
+        # 削除した記録は戻さない（止める案内が 1 回増えるだけになる）
+        log_failure(Component.WORK_RULES, LogOperation.WRITE_RECORD, exc, log_folder, session_id)
+    return None
+
+
+def _delete_or_log(
+    delete: Callable[[Path, str], None], settings: Settings, session_id: str
+) -> str | None:
+    """記録を削除する。削除できなければログへ書き込み、その場所を返却する。"""
+    try:
+        delete(settings.state_dir, session_id)
+    except RecordDeleteError as exc:
+        log_failure(
+            Component.WORK_RULES, LogOperation.DELETE_RECORD, exc, settings.log_dir, session_id
+        )
+        return exc.path
+    return None
 
 
 def _context(text: str) -> HookOutput:

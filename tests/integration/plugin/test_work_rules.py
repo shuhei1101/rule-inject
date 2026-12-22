@@ -15,6 +15,10 @@ if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
 
+HASH_A = "sha256:" + "a" * 64
+HASH_B = "sha256:" + "b" * 64
+
+
 def test_normal(
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     hook_payload: Callable[..., JsonObject],
@@ -36,16 +40,19 @@ def test_normal(
 
 
 def test_normal_when_compact(
+    state_dir: Path,
+    session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     hook_payload: Callable[..., JsonObject],
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
     write_history: Callable[..., Path],
+    read_lines: Callable[[Path], list[str]],
 ) -> None:
-    """圧縮の後に、そのセッションの既読の記録ファイルと案内済みの記録ファイルだけを削除する（正常系）。"""
+    """圧縮の後に、そのセッションの既読の記録ファイルと案内済みの記録ファイルだけを削除し、捨てた既読の記録を破棄の記録に残す（正常系）。"""
     # 準備
-    record_file = write_record(["/r/a.md"])
-    other_record = write_record(["/r/a.md"], name="other")
+    record_file = write_record([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}", f"/r/a.md\t{HASH_A}"])
+    other_record = write_record([f"/r/a.md\t{HASH_A}"], name="other")
     guided_file = write_guided(["/r/b.md"])
     other_guided = write_guided(["/r/b.md"], name="other")
     history_file = write_history()
@@ -59,11 +66,18 @@ def test_normal_when_compact(
     assert history_file.read_text(encoding="utf-8") == history_text
     assert other_record.exists()
     assert other_guided.exists()
+    assert read_lines(state_dir / f"{session_id}.discarded.txt") == [
+        f"/r/a.md\t{HASH_A}",
+        f"/r/b.md\t{HASH_B}",
+    ]
+    assert not (state_dir / "other.discarded.txt").exists()
     assert completed.stdout == ""
     assert completed.returncode == 0
 
 
 def test_normal_when_no_record_after_compact(
+    state_dir: Path,
+    session_id: str,
     run_hook: Callable[..., subprocess.CompletedProcess[str]],
     hook_payload: Callable[..., JsonObject],
 ) -> None:
@@ -75,6 +89,7 @@ def test_normal_when_no_record_after_compact(
     # 検証
     assert completed.stdout == ""
     assert completed.returncode == 0
+    assert not (state_dir / f"{session_id}.discarded.txt").exists()
 
 
 def test_error_when_record_undeletable(
@@ -82,12 +97,13 @@ def test_error_when_record_undeletable(
     hook_payload: Callable[..., JsonObject],
     write_record: Callable[[Sequence[str]], Path],
     state_dir: Path,
+    session_id: str,
     log_folder: Path,
     unwritable: Callable[[Path, int], Path],
 ) -> None:
     """圧縮の後に記録ファイルを削除できないとき、削除できなかったことを通知する（異常系）。"""
     # 準備
-    record_file = write_record(["/r/a.md"])
+    record_file = write_record([f"/r/a.md\t{HASH_A}"])
     unwritable(state_dir, 0o555)
     log_folder.mkdir()
     unwritable(log_folder, 0o555)
@@ -105,6 +121,7 @@ def test_error_when_record_undeletable(
     assert completed.stderr.count('"operation": "delete_record"') == 1
     assert record_file.exists()
     assert completed.returncode == 0
+    assert not (state_dir / f"{session_id}.discarded.txt").exists()
 
 
 def test_error_when_settings_unreadable(
@@ -183,5 +200,80 @@ def test_error_when_session_id_invalid(
     # 検証
     assert outside_record.exists()
     assert outside_guided.exists()
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_normal_when_compact_again(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    write_record: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+    read_lines: Callable[[Path], list[str]],
+) -> None:
+    """前の圧縮の破棄の記録を残したまま、捨てた既読の記録を追記する（正常系）。"""
+    # 準備
+    record_file = write_record([f"/r/a.md\t{HASH_A}"])
+    discarded = write_discarded([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}"])
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    completed = run_hook("work_rules", payload)
+    # 検証
+    assert read_lines(discarded) == [
+        f"/r/a.md\t{HASH_A}",
+        f"/r/b.md\t{HASH_B}",
+        f"/r/a.md\t{HASH_A}",
+    ]
+    assert not record_file.exists()
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_error_when_record_unreadable(
+    state_dir: Path,
+    session_id: str,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    write_record: Callable[..., Path],
+    write_guided: Callable[..., Path],
+    unwritable: Callable[[Path, int], Path],
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """圧縮の後に既読の記録ファイルが読めないとき、破棄の記録に残さずに削除を続け、ログへ記録する（異常系）。"""
+    # 準備
+    record_file = unwritable(write_record([f"/r/a.md\t{HASH_A}"]), 0o000)
+    guided_file = write_guided(["/r/b.md"])
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    completed = run_hook("work_rules", payload)
+    # 検証
+    assert not record_file.exists()
+    assert not guided_file.exists()
+    assert not (state_dir / f"{session_id}.discarded.txt").exists()
+    assert [entry["operation"] for entry in read_log()] == ["read_record"]
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_error_when_discard_record_unwritable(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    write_record: Callable[..., Path],
+    write_discarded: Callable[..., Path],
+    unwritable: Callable[[Path, int], Path],
+    read_lines: Callable[[Path], list[str]],
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """破棄の記録に追記できないとき、削除した記録を戻さずに、ログへ記録する（異常系）。"""
+    # 準備
+    record_file = write_record([f"/r/a.md\t{HASH_A}"])
+    discarded = unwritable(write_discarded([f"/r/a.md\t{HASH_A}"]), 0o444)
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    completed = run_hook("work_rules", payload)
+    # 検証
+    assert not record_file.exists()
+    assert read_lines(discarded) == [f"/r/a.md\t{HASH_A}"]
+    assert [entry["operation"] for entry in read_log()] == ["write_record"]
     assert completed.stdout == ""
     assert completed.returncode == 0
