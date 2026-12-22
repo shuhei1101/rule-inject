@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import re
 import subprocess
+import tempfile
 import time
 import uuid
 from collections.abc import Callable, Iterator, Mapping
@@ -29,8 +31,12 @@ BRANCH_PREFIX = "test-workflow/"
 LOCK_FILES = ("uv.lock", ".python-version")
 CACHE_KEY_PREFIX = "python-deps-Linux-"
 
-# git・gh の 1 回の操作を待つ上限の秒数。最長の実測（push の 1.9 秒）の 10 倍
-COMMAND_TIMEOUT_SEC = 20
+# git・gh の 1 回の操作を待つ上限の秒数。最長の実測（gh run download の 6.87 秒）の 10 倍を切り上げた値
+COMMAND_TIMEOUT_SEC = 70
+# 読み取りの操作を時間切れの場合に試す回数の上限。全て時間切れになっても約 3.6 分で終わり、テスト 1 件の上限に収まる
+READ_TRIES = 3
+# 時間切れの後に、次に試すまで待つ秒数の初期値。試すごとに 2 倍にする
+READ_BACKOFF_SEC = 1
 # ランナーの割り当てを待つ上限の秒数。GitHub Actions のジョブ 116 件の、作成から開始までの最長の実測（22 秒）の 10 倍を分に切り上げた値
 RUNNER_WAIT_SEC = 4 * 60
 # 実行の終了を待つ上限の秒数。ジョブ test の timeout-minutes（23 分）に、ランナーの割り当ての待ちを加えた値
@@ -110,6 +116,25 @@ def _run(
     return result
 
 
+def _retry_timeout[T](operation: Callable[[], T]) -> T:
+    """読み取りの操作が時間切れになった場合に、間隔を空けて再試行する。最後の時間切れは送出する。"""
+    backoff = READ_BACKOFF_SEC
+    for _ in range(READ_TRIES - 1):
+        try:
+            return operation()
+        except subprocess.TimeoutExpired:
+            # 同時に実行したテストの再試行が重ならないように、間隔をばらつかせる
+            jitter = random.uniform(0.5, 1.5)  # noqa: S311 - 間隔のばらつきのみに使用する
+            time.sleep(backoff * jitter)
+            backoff *= 2
+    return operation()
+
+
+def _read(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+    """外部から読み取るのみのコマンドを、時間切れの場合に再試行して実行する。繰り返すと結果が変わる操作には使用しない。"""
+    return _retry_timeout(lambda: _run(args, check=check))
+
+
 def _seconds(started: str, completed: str) -> float:
     """step の開始から終了までの秒数を返却する。始まっていないか終わっていない場合は 0 を返却する。"""
     # gh は、値の無い時刻を空文字か 0001 年で出力する
@@ -122,7 +147,7 @@ def _seconds(started: str, completed: str) -> float:
 
 def _view(run_id: str) -> RunResult:
     """実行の今の状態を取得する。"""
-    result = _run(["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"])
+    result = _read(["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"])
     data = cast("JsonTree", json.loads(result.stdout))
     jobs = {
         str(job["name"]): JobResult(
@@ -145,7 +170,7 @@ def _wait_visible(run_id: str) -> None:
     """起動した実行を参照できるまで待つ。"""
     path = f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}?exclude_pull_requests=true"
     for _ in range(VISIBLE_TRIES):
-        if _run(["gh", "api", path], check=False).returncode == 0:
+        if _read(["gh", "api", path], check=False).returncode == 0:
             return
         time.sleep(1)
     pytest.fail(f"実行 {run_id} を {VISIBLE_TRIES} 秒参照できません")
@@ -153,7 +178,7 @@ def _wait_visible(run_id: str) -> None:
 
 def _list_caches(ref: str) -> dict[str, str]:
     """ref のキャッシュの ID とキーの対応を返却する。"""
-    result = _run(["gh", "cache", "list", "--ref", ref, "--limit", "100", "--json", "id,key"])
+    result = _read(["gh", "cache", "list", "--ref", ref, "--limit", "100", "--json", "id,key"])
     return {
         str(cache["id"]): str(cache["key"]) for cache in cast("JsonTree", json.loads(result.stdout))
     }
@@ -163,10 +188,11 @@ def _clean_up(branch: str, worktree: Path) -> list[str]:
     """ブランチで実行中の workflow・保存されたキャッシュ・ブランチ・worktree を削除し、失敗した操作を返却する。"""
     failures: list[str] = []
 
-    def _attempt(args: list[str]) -> list[str]:
+    def _attempt(args: list[str], *, read_only: bool = False) -> list[str]:
         """コマンドの出力の行を返却する。失敗と時間切れは failures に記録し、次の処理へ進めるように空を返却する。"""
         try:
-            result = _run(args, check=False)
+            # 一覧の取得のみ再試行する。取り消しと削除は 1 回のみ実行する
+            result = _read(args, check=False) if read_only else _run(args, check=False)
         except subprocess.TimeoutExpired as error:
             failures.append(str(error))
             return []
@@ -178,11 +204,11 @@ def _clean_up(branch: str, worktree: Path) -> list[str]:
     # 失敗したテストの実行が、ブランチの削除の後にランナーを使用し続けないように取り消す
     running = '.[] | select(.status != "completed") | .databaseId'
     runs = ["gh", "run", "list", "--branch", branch, "--json", "databaseId,status", "--jq", running]
-    for run_id in _attempt(runs):
+    for run_id in _attempt(runs, read_only=True):
         _attempt(["gh", "run", "cancel", run_id])
     ref = f"refs/heads/{branch}"
     for cache_id in _attempt(
-        ["gh", "cache", "list", "--ref", ref, "--json", "id", "--jq", ".[].id"]
+        ["gh", "cache", "list", "--ref", ref, "--json", "id", "--jq", ".[].id"], read_only=True
     ):
         _attempt(["gh", "cache", "delete", cache_id])
     _attempt(["git", "push", "--no-verify", "origin", "--delete", branch])
@@ -202,7 +228,7 @@ def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[B
         suffix = f"{time.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
         branch = f"{BRANCH_PREFIX}{test_name}-{suffix}"
         worktree = tmp_path / f"worktree-{len(created)}"
-        _run(["git", "fetch", "origin", "develop"])
+        _read(["git", "fetch", "origin", "develop"])
         _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"])
         created[branch] = worktree
         # develop のキャッシュのキーに一致させてから、フローごとの変更を適用する
@@ -227,7 +253,7 @@ def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[B
 @pytest.fixture
 def develop_cache() -> None:
     """develop に依存のキャッシュがあることを確認する。"""
-    _run(["git", "fetch", "origin", "develop"])
+    _read(["git", "fetch", "origin", "develop"])
     digest = hashlib.sha256()
     for name in LOCK_FILES:
         content = _run(["git", "show", f"origin/develop:{name}"]).stdout
@@ -259,7 +285,7 @@ def push_run_finder() -> PushRunFinder:
     def _find(branch: str) -> str:
         args = ["gh", "run", "list", "--workflow", WORKFLOW, "--branch", branch, "--event", "push"]
         for _ in range(PUSH_RUN_TRIES):
-            result = _run([*args, "--json", "databaseId", "--jq", ".[].databaseId"])
+            result = _read([*args, "--json", "databaseId", "--jq", ".[].databaseId"])
             run_ids = result.stdout.split()
             if run_ids:
                 return run_ids[0]
@@ -322,12 +348,18 @@ def run_canceller() -> RunCanceller:
 def log_reader(tmp_path: Path) -> LogReader:
     """実行の成果物から test.log の本文を返却する関数を返却する。"""
 
-    def _read(run_id: str) -> str:
-        destination = tmp_path / f"artifact-{run_id}"
+    def _download(run_id: str) -> Path:
+        """成果物を新しいフォルダに取得する。gh は、同じ名前のファイルがあるフォルダには取得できない。"""
+        destination = Path(tempfile.mkdtemp(prefix=f"artifact-{run_id}-", dir=tmp_path))
         _run(["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", str(destination)])
+        return destination
+
+    def _read_log(run_id: str) -> str:
+        # 時間切れの試行のファイルが残るため、試行ごとに別のフォルダへ取得する
+        destination = _retry_timeout(lambda: _download(run_id))
         return (destination / LOG_FILE).read_text(encoding="utf-8")
 
-    return _read
+    return _read_log
 
 
 @pytest.fixture
@@ -336,7 +368,7 @@ def artifact_lister() -> ArtifactLister:
 
     def _list(run_id: str) -> list[str]:
         path = f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/artifacts"
-        return _run(["gh", "api", path, "--jq", ".artifacts[].name"]).stdout.split()
+        return _read(["gh", "api", path, "--jq", ".artifacts[].name"]).stdout.split()
 
     return _list
 
