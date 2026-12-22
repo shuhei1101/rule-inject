@@ -2,7 +2,9 @@ docs:
   - page: docs/test-procedure/TP-122-1.yaml
     new: false
     change: E2E テストの実測（1 件の最長・全体）と、そこから導く実行時間の上限を、確認間隔の変更後の値に更新
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:20:14.237868+00:00'
 scope_out:
   - item: 起動した実行が参照できるまでの待機（_wait_visible・push_run_finder の 1 秒間隔）の変更
     reason: 完了待ちではなく、起動の反映を待つ短い待機。実測は約 0.7 秒・約 3 秒で終わり、試行回数の上限（10 回・30 回）もあるため、利用上限を圧迫しない
