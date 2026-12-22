@@ -29,17 +29,19 @@ BRANCH_PREFIX = "test-workflow/"
 LOCK_FILES = ("uv.lock", ".python-version")
 CACHE_KEY_PREFIX = "python-deps-Linux-"
 
-# git・gh の 1 回の操作を待つ上限の秒数
-COMMAND_TIMEOUT_SEC = 120
-# 実行の終了を待つ上限の秒数。ジョブ test の timeout-minutes（23 分）に、ランナーの割り当ての待ちの 5 分を加えた値
-RUN_TIMEOUT_SEC = 28 * 60
-# step の開始を待つ上限の秒数。テスト以外の step の上限（4 分）に、ランナーの割り当ての待ちの 5 分を加えた値
-STEP_TIMEOUT_SEC = 9 * 60
-# 起動した実行を参照できるまで試す回数（1 秒間隔）
+# git・gh の 1 回の操作を待つ上限の秒数。最長の実測（push の 1.9 秒）の 10 倍
+COMMAND_TIMEOUT_SEC = 20
+# ランナーの割り当てを待つ上限の秒数。GitHub Actions のジョブ 116 件の、作成から開始までの最長の実測（22 秒）の 10 倍を分に切り上げた値
+RUNNER_WAIT_SEC = 4 * 60
+# 実行の終了を待つ上限の秒数。ジョブ test の timeout-minutes（23 分）に、ランナーの割り当ての待ちを加えた値
+RUN_TIMEOUT_SEC = 23 * 60 + RUNNER_WAIT_SEC
+# step の開始を待つ上限の秒数。テスト以外の step の上限（4 分）に、ランナーの割り当ての待ちを加えた値
+STEP_TIMEOUT_SEC = 4 * 60 + RUNNER_WAIT_SEC
+# 起動した実行を参照できるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 0.7 秒）の 10 倍を切り上げた値
 VISIBLE_TRIES = 10
-# push で起動した実行が一覧に現れるまで試す回数（1 秒間隔）
+# push で起動した実行が一覧に現れるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 3 秒）の 10 倍
 PUSH_RUN_TRIES = 30
-# 実行の状態を再確認する間隔の秒数
+# 実行の状態を再確認する間隔の秒数。gh run watch の既定の間隔と同じ値
 POLL_SEC = 3
 
 RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
@@ -158,26 +160,34 @@ def _list_caches(ref: str) -> dict[str, str]:
 
 
 def _clean_up(branch: str, worktree: Path) -> list[str]:
-    """ブランチで実行中の workflow・保存されたキャッシュ・ブランチ・worktree を削除し、失敗したコマンドを返却する。"""
-    commands: list[list[str]] = []
+    """ブランチで実行中の workflow・保存されたキャッシュ・ブランチ・worktree を削除し、失敗した操作を返却する。"""
+    failures: list[str] = []
+
+    def _attempt(args: list[str]) -> list[str]:
+        """コマンドの出力の行を返却する。失敗と時間切れは failures に記録し、次の処理へ進めるように空を返却する。"""
+        try:
+            result = _run(args, check=False)
+        except subprocess.TimeoutExpired as error:
+            failures.append(str(error))
+            return []
+        if result.returncode != 0:
+            failures.append(f"{' '.join(args)}: {result.stderr}")
+            return []
+        return result.stdout.split()
+
     # 失敗したテストの実行が、ブランチの削除の後にランナーを使用し続けないように取り消す
-    runs = _run(["gh", "run", "list", "--branch", branch, "--json", "databaseId,status"])
-    commands += [
-        ["gh", "run", "cancel", str(run["databaseId"])]
-        for run in cast("JsonTree", json.loads(runs.stdout))
-        if str(run["status"]) != "completed"
-    ]
-    commands += [
-        ["gh", "cache", "delete", cache_id] for cache_id in _list_caches(f"refs/heads/{branch}")
-    ]
-    commands += [
-        ["git", "push", "--no-verify", "origin", "--delete", branch],
-        ["git", "worktree", "remove", "--force", str(worktree)],
-    ]
-    results = [(command, _run(command, check=False)) for command in commands]
-    return [
-        f"{' '.join(command)}: {result.stderr}" for command, result in results if result.returncode
-    ]
+    running = '.[] | select(.status != "completed") | .databaseId'
+    runs = ["gh", "run", "list", "--branch", branch, "--json", "databaseId,status", "--jq", running]
+    for run_id in _attempt(runs):
+        _attempt(["gh", "run", "cancel", run_id])
+    ref = f"refs/heads/{branch}"
+    for cache_id in _attempt(
+        ["gh", "cache", "list", "--ref", ref, "--json", "id", "--jq", ".[].id"]
+    ):
+        _attempt(["gh", "cache", "delete", cache_id])
+    _attempt(["git", "push", "--no-verify", "origin", "--delete", branch])
+    _attempt(["git", "worktree", "remove", "--force", str(worktree)])
+    return failures
 
 
 @pytest.fixture
