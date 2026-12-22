@@ -8,17 +8,6 @@ set -eu
 # レートリミットの待ち: 200 - 165 - 24 = 11 秒を合計の上限にする
 RATE_LIMIT_BUDGET=11
 
-# Pages の配信元（{ブランチ} {フォルダ}）。サイトが無ければ「無し」
-observe() {
-  if request "repos/$REPO/pages" --jq '.source.branch + " " + .source.path'; then
-    STATE=$BODY
-  elif [ "$STATUS" = 404 ]; then
-    STATE=無し
-  else
-    return 1
-  fi
-}
-
 # develop の docs/_config.yml。無ければ「無し」
 read_config() {
   if request "repos/$REPO/contents/docs/_config.yml?ref=develop" --jq .path; then

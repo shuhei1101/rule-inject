@@ -1,5 +1,4 @@
 # 疎通確認・実行・確認・切り戻しが読み込む共通の関数
-# 読み込む側は、1 回の要求で今の状態を STATE に設定する observe を定義する
 
 REPO=shuhei1101/rule-inject
 
@@ -24,6 +23,17 @@ request() {
   HEADERS=$(printf '%s\n' "$OUT" | sed '/^$/q')
   BODY=$(printf '%s\n' "$OUT" | sed '1,/^$/d')
   [ "$RC" -eq 0 ]
+}
+
+# 1 回の要求で、Pages の配信元（{ブランチ} {フォルダ}）を STATE に設定する。サイトが無ければ「無し」
+observe() {
+  if request "repos/$REPO/pages" --jq '.source.branch + " " + .source.path'; then
+    STATE=$BODY
+  elif [ "$STATUS" = 404 ]; then
+    STATE=無し
+  else
+    return 1
+  fi
 }
 
 header() {

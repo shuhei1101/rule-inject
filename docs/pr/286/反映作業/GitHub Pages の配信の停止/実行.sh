@@ -3,17 +3,6 @@ set -eu
 
 . "$(dirname "$0")/common.sh"
 
-# Pages の配信元（{ブランチ} {フォルダ}）。サイトが無ければ「無し」
-observe() {
-  if request "repos/$REPO/pages" --jq '.source.branch + " " + .source.path'; then
-    STATE=$BODY
-  elif [ "$STATUS" = 404 ]; then
-    STATE=無し
-  else
-    return 1
-  fi
-}
-
 # 前提確認
 check_arguments "$@"
 read_with_retry "前提確認" observe
