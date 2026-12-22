@@ -1812,6 +1812,43 @@ flows:
       - 'ログに `operation: read_record` の行が 1 行ある'
       - 終了コードが `0`
     test: test_error_when_discard_record_unreadable
+  - name: 正常系（破棄の記録が最大の行数ある）
+    summary: 破棄の記録が 10,000 行あっても、フックの timeout の 1 秒以内に止めて案内する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローと同じ
+      - name: 既読の記録
+        description: 空
+      - name: 破棄の記録
+        description: そのセッションの `{session_id}.discarded.txt` に、ルールの場所と今の本文のハッシュの組を 1 行と、別のルールの組を 9,999 行配置する
+        notes: ER 図「既読の記録」の規模の最大の行数。止める経路で全行を数えさせるため、案内するルールの組は 1 行にする
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant DC as 破棄の記録
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む
+        H->>DC: 10,000 行を読む（ルールの組は 1 行）
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動から 1 秒以内に終わる
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` にルールの場所が載っている'
+      - 終了コードが `0`
+    test: test_normal_when_discard_record_large
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録と破棄の記録は読むだけ）
