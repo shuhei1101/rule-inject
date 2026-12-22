@@ -1,0 +1,31 @@
+$ テスト実行方法 lint（TL-4）の全件実行
+(rc=0; p='#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*\breport(?:Explicit)?Any\b[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$'; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP "$p" -- '*.py' ':!docs/pr' || rc=1; b=$(git merge-base origin/develop HEAD) || rc=1; mapfile -d '' -t s < <(git diff -z -M --name-only --diff-filter=AM "$b" -- 'docs/pr/*.py'); if [ ${#s[@]} -gt 0 ]; then uv run ruff check "${s[@]}" || rc=1; uv run ruff format --check "${s[@]}" || rc=1; uv run basedpyright --baselinemode=lock "${s[@]}" || rc=1; uv run ty check "${s[@]}" || rc=1; ! git grep -nP "$p" -- "${s[@]}" || rc=1; fi; uv run lint-imports || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
+
+All checks passed!
+157 files already formatted
+0 errors, 0 warnings, 0 notes
+All checks passed!
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 72 files, 231 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+ずれ 0 件
+終了コード: 0
