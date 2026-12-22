@@ -1,15 +1,15 @@
 MCP サーバーの更新:
-  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、write_index_entry と delete_index_entry の新しい説明文を有効にする。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して再起動する
+  説明: develop の worktree で動く rule-inject の常駐の MCP サーバーへ、マージした commit を取り込んで再起動し、write_index_entry と delete_index_entry の新しい説明文と、接続時の新しい instructions を有効にする。restart_server と update_server は処理中の呼び出しの終わりを長く待つ場合があるため使用せず、取り込みと依存の同期の後に systemctl --user restart で再起動する。処理中のツール呼び出しは打ち切られるため、呼び出し元の再実行が要る。サーバーが停止している場合は起動する。切り戻しは、クローンを作業 PR の直前の develop の commit へ戻して再起動する
   タグ: [再起動]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   起動し直す対象: rule-inject.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: MCP サーバーの更新/疎通確認.py
+  実行: MCP サーバーの更新/実行.py
+  確認: MCP サーバーの更新/確認.py
+  切り戻し: MCP サーバーの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: MCP の tools/list の write_index_entry の description に、コミットしない旨がある（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
+  確認方法: MCP の tools/list の write_index_entry の description に、「コミットとプッシュはしない」がある（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
   状態: skipped
