@@ -47,7 +47,7 @@ addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importli
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src"]
+src = ["src", "scripts"]
 # 未実行の反映作業のスクリプトを後続の作業で書き換えないため、マージ済みの作業 PR のファイルを検査しない。
 # 作業中のスクリプトは、テスト実行方法の lint の層がパスを指定して検査する（basedpyright の include・ty の exclude も同じ）
 extend-exclude = ["docs/pr"]
@@ -95,6 +95,7 @@ ignore = [
 "docs/pr/**" = ["T20", "S603", "S607", "S310", "PLC2701"]
 # CLI の入口は標準出力・標準エラーへ結果とエラーを出力する。logger はログを書き込めないときに標準エラーへ出す
 "hooks/run.py" = ["T20"]
+"scripts/*.py" = ["T20"]
 "src/rule_inject/features/index/check/cli.py" = ["T20"]
 "src/rule_inject/migrate/__main__.py" = ["T20"]
 "src/rule_inject/server/__main__.py" = ["T20", "S606"]   # 再起動は同じ引数で自分自身を exec する
@@ -113,7 +114,7 @@ indent-style = "space"
 known-first-party = ["rule_inject"]
 
 [tool.basedpyright]
-include = ["src", "hooks", "tests"]   # exclude に docs/pr を指定すると、パスを指定した検査もできない
+include = ["src", "hooks", "scripts", "tests"]   # exclude に docs/pr を指定すると、パスを指定した検査もできない
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
 reportExplicitAny = "error"   # 型引数の中を含む明示した Any
@@ -124,11 +125,11 @@ reportAny = "error"   # ライブラリなどから流れ込む Any
 reportImplicitOverride = "error"
 reportUnreachable = "error"
 reportMissingTypeStubs = "error"
-extraPaths = ["src"]
+extraPaths = ["src", "scripts"]
 
 [tool.ty.environment]
 python-version = "3.12"
-extra-paths = ["src"]
+extra-paths = ["src", "scripts"]
 
 [tool.ty.src]
 exclude = ["docs/pr"]
