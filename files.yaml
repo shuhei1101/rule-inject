@@ -14,6 +14,9 @@ files:
     description: このリポジトリで作業するときに rule-inject が案内するルールのエントリを持つ索引で、案内するルールを追加・修正するときに参照する。
     tags:
       - topic:ルール索引
+    related:
+      - to: docs/guide/索引の書式.md
+        type: see_also
   - path: .claude-plugin/plugin.json
     name: プラグインの定義
     description: Claude Code に読み込ませるプラグインの名前と説明を定め、プラグインの表示を変えるときに参照する。
@@ -26,7 +29,7 @@ files:
         type: see_also
   - path: .claude-plugin/marketplace.json
     name: マーケットプレイスの定義
-    description: このリポジトリをプラグインのマーケットプレイスとして登録するときの名前と掲載するプラグインを定め、プラグインの配布を変えるときに参照する。
+    description: このリポジトリをマーケットプレイスとして登録するときの名前と掲載するプラグインを定め、プラグインの配布を変えるときに参照する。
     tags:
       - tool:claude-code
     related:
@@ -53,8 +56,8 @@ files:
       - to: LIB-273-2
         type: see_also
   - path: .gitignore
-    name: Git で管理しないファイルのパターン
-    description: Git で管理しない生成物・キャッシュ・作業用のフォルダのパターンを定め、管理しないファイルを追加するときに参照する。
+    name: Git 管理対象外ファイルのパターン
+    description: Git で管理しない生成物・キャッシュ・作業用フォルダのパターンを定め、管理しないファイルを追加するときに参照する。
     tags:
       - topic:gitignore
   - path: .mcp.json
@@ -65,26 +68,26 @@ files:
       - tool:claude-code
       - tool:mcp
   - path: .python-version
-    name: Python のバージョンの指定
+    name: Python バージョンの指定
     description: uv が使用する Python のバージョンを指定し、開発で使用する Python を変えるときに参照する。
     tags:
       - topic:バージョン
       - tool:uv
   - path: ai-monitor-theme.yaml
-    name: 公開サイトの共通レイアウトの取り込み元
-    description: AI Monitor から取り込む公開サイトの共通レイアウトのバージョンと取り込み方法を定め、共通レイアウトを更新するときに参照する。
+    name: 公開サイト共通レイアウトの取り込み元
+    description: AI Monitor から取り込む公開サイト共通レイアウトのバージョンと取り込み方法を定め、共通レイアウトを更新するときに参照する。
     tags:
       - topic:公開サイト
       - topic:バージョン
       - tool:ai-monitor
   - path: ai-monitor-version.ini
     name: 追従している AI Monitor のバージョン
-    description: このリポジトリが追従している AI Monitor の配布物のバージョンを持ち、配布物へ追従するときに参照する。
+    description: このリポジトリが追従している AI Monitor 配布物のバージョンを持ち、配布物へ追従するときに参照する。
     tags:
       - topic:バージョン
       - tool:ai-monitor
   - path: docs/_config.yml
-    name: 公開サイトの Jekyll の設定
+    name: 公開サイトの Jekyll 設定
     description: GitHub Pages で配信する公開サイトの URL・レイアウト・対象外にするページを定め、公開サイトの構成を変えるときに参照する。
     tags:
       - topic:公開サイト
@@ -99,8 +102,8 @@ files:
       - topic:公開サイト
       - tool:github-pages
   - path: docs/mdmark.config.yaml
-    name: 設計書の mdmark の設定
-    description: 公開ドキュメントを除いた文書の点検と書き出しの対象、図のノードと線の種類を定め、設計書から生成する Markdown の表示を変えるときに参照する。
+    name: 設計書用の mdmark 設定
+    description: 公開ドキュメントを除いた文書の点検と書き出しの対象、図に使用するノードと線の種類を定め、設計書から生成する Markdown の表示を変えるときに参照する。
     tags:
       - topic:設定ファイル
       - tool:mdmark
@@ -108,20 +111,25 @@ files:
       - to: TP-122-1
         type: see_also
   - path: mdmark.config.yaml
-    name: リポジトリ全体の mdmark の設定
-    description: リポジトリの文書の図で使用するノードと線の種類を定め、図の種類を追加するときに参照する。
+    name: リポジトリ全体の mdmark 設定
+    description: リポジトリの文書にある図で使用するノードと線の種類を定め、図の種類を追加するときに参照する。
     tags:
       - topic:設定ファイル
       - tool:mdmark
   - path: project-index.yaml
-    name: project-index の配信元の設定
+    name: project-index 配信元の設定
     description: 検索と配信の対象にする文書の種類・範囲・メタデータと、開発ドキュメントのタブを定め、配信する文書を追加・除外するときに参照する。
     tags:
       - topic:設定ファイル
       - tool:project-index
+    related:
+      - to: schemas/glossary.schema.yaml
+        type: see_also
+      - to: src/rule_inject/features/index/check/index.schema.yaml
+        type: see_also
   - path: pyproject.toml
     name: パッケージと開発ツールの設定
-    description: Python のパッケージの定義・依存と、lint・型検査・テストの設定を定め、依存や検査の規則を変えるときに参照する。
+    description: Python パッケージの定義・依存と、lint・型検査・テストの設定を定め、依存や検査の規則を変えるときに参照する。
     tags:
       - topic:設定ファイル
       - topic:依存
@@ -149,7 +157,7 @@ files:
         type: see_also
   - path: settings.sample.yaml
     name: 設定ファイルのサンプル
-    description: 端末の設定ファイルのキーと既定値を例で示し、設定ファイルを新規作成するときや設定のキーを変えるときに参照する。
+    description: 端末に配置する設定ファイルのキーと既定値を例で示し、設定ファイルを新規作成するときや設定のキーを変えるときに参照する。
     tags:
       - topic:設定ファイル
     related:

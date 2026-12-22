@@ -292,7 +292,7 @@ files:
       - to: hooks/run.py
         type: tests
   - path: unit/rule_inject/features/command/test_service.py
-    name: コマンドの解析の単体テスト
+    name: コマンド解析の単体テスト
     description: Bash のコマンドから読むファイルのパスと照合する文字列を取り出す処理を確認する単体テストで、コマンドの解析を修正したときに実行する。
     tags:
       - topic:既読の記録
@@ -757,6 +757,9 @@ files:
       - topic:テスト補助
       - topic:e2e
       - tool:pytest
+    related:
+      - to: TP-122-1
+        type: see_also
   - path: e2e/workflow/conftest.py
     name: workflow の E2E テストの共通設定
     description: 検証用のブランチを push し、gh で workflow の実行を操作して結果を取得する E2E テストのフィクスチャを持ち、workflow の E2E テストの準備と削除を修正するときに参照する。
