@@ -96,7 +96,7 @@ tasks:
     updated_at: '2026-12-22T04:22:04.451068+00:00'
   - process: 実装
     status: todo
-    note: .github/workflows/test.yml を作成し、作業ブランチへの push を一時的な契機にしてランナーで層ごとに実行する。確認した後に LIB-273-1・LIB-273-2 の verification を済へ更新し、ランナーの実測で IF-273-1 の実行時間の上限を見直す
+    note: .github/workflows/test.yml を作成し、作業ブランチへの push を一時的な契機にしてランナーで層ごとに実行する。確認した後に LIB-273-1・LIB-273-2 の verification を済へ更新し、ランナーの実測で IF-273-1 の実行時間の上限を見直す。TP-122-1 の TL-1〜TL-3 に、手元の実測から limits（メモリと時間の上限）と、上限を適用する全件実行・個別実行のコマンドを記載する
   - process: 結合テスト作成
     status: todo
-    note: workflow のインターフェース定義のフローごとのテストを tests/e2e/workflow/ に作成する
+    note: workflow のインターフェース定義のフローごとのテストを tests/e2e/workflow/ に作成する。tests/e2e/conftest.py に --run-e2e を定義し、指定が無い場合は全て skip する

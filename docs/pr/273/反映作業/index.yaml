@@ -13,7 +13,7 @@ develop のキャッシュの作成:
   確認方法: gh cache list --ref refs/heads/develop に、test.yml のキャッシュのキーが表示される
   状態: skipped
 workflow のテストの実行:
-  説明: develop にある test.yml を workflow_dispatch で起動する tests/e2e/workflow/ のテストを手元で全件実行し、インターフェース定義のフローのとおりに動作することを確認する（検証用のブランチを push し、テストの後に削除する）
+  説明: develop にある test.yml を workflow_dispatch で起動する tests/e2e/workflow/ のテストを手元で全件実行し、インターフェース定義のフローのとおりに動作することを確認する（検証用のブランチを push し、テストの後に削除する）。全件実行のメモリと時間を測定し、TP-122-1 の E2E テストの層に limits と、上限を適用する全件実行・個別実行のコマンドを記載して develop へ直コミットする
   タグ: [テスト, ci]
   実行者: planner
   時期: マージの後
@@ -24,5 +24,5 @@ workflow のテストの実行:
   確認: null
   切り戻し: null
   失敗時: 失敗したテストを 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
-  確認方法: 実行のログの pytest の集計が全件 pass で、検証用のブランチが origin に残っていない
+  確認方法: 実行のログの pytest の集計が全件 pass で、検証用のブランチが origin に残っておらず、develop の TP-122-1 の E2E テストの層に limits がある
   状態: skipped
