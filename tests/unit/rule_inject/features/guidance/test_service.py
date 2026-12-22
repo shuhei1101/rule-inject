@@ -61,7 +61,7 @@ def test_build_guidance_when_not_blocking() -> None:
     assert load_hook_prompt(NON_BLOCKING_HEADER) == (
         "この操作に関連する未読のルールがあります。"
         "必要に応じて下のルールを参照してください。"
-        "この案内はルールごとにセッションで 1 回だけ表示します。"
+        "この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。"
     )
     assert "再試行してください" not in result.text
 
@@ -109,6 +109,8 @@ def test_build_guidance_when_read_tools() -> None:
     assert load_hook_prompt(READ_TOOL_NOTE) == (
         "`ツール:` の行があるルールは、そのツールで参照してください。"
         "記載の引数は全て指定し、「省略可」の引数とその他の引数は任意です。"
+        "配列の引数には値を追加できます。"
+        "記載の引数を満たさない呼び出しでは、既読にならない場合があります。"
         "ツールを使用できない場合と、`ツール:` の行が無いルールは、パスを Read で参照してください。"
     )
 
@@ -218,7 +220,7 @@ def test_build_search_guidance() -> None:
     assert result.text.startswith(load_hook_prompt(service.SEARCH_HEADER))
     assert load_hook_prompt(service.SEARCH_HEADER) == (
         "検索結果のファイルに関連する未読のルールがあります（参照は任意です）。"
-        "この案内はルールごとにセッションで 1 回だけ表示します。"
+        "この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。"
     )
     assert "- /r/a.md" in result.text
     assert "- /r/b.md" in result.text
