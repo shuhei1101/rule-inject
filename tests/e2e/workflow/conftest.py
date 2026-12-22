@@ -44,8 +44,9 @@ STEP_TIMEOUT_SEC = 4 * 60 + RUNNER_WAIT_SEC
 VISIBLE_TRIES = 10
 # push で起動した実行が一覧に現れるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 3 秒）の 10 倍
 PUSH_RUN_TRIES = 30
-# 実行の状態を再確認する間隔の秒数。gh run watch の既定の間隔と同じ値
-POLL_SEC = 3
+# 実行の状態を確認する間隔の秒数。gh run watch は 1 回の確認で REST API を 3 回呼ぶため、1 時間の消費は 360 回になる。
+# 全リポジトリで共有する利用上限（1 時間 5,000 回）を使い切らないように、利用者が指定した下限（30 秒）にする
+POLL_SEC = 30
 
 RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
 
@@ -326,7 +327,8 @@ def run_waiter() -> RunWaiter:
     def _wait(run_id: str) -> RunResult:
         deadline = time.monotonic() + RUN_TIMEOUT_SEC
         # 異常系は 0 以外で終わるため、終了コードではなく結論で確認する
-        _run(["gh", "run", "watch", run_id, "--exit-status"], timeout=RUN_TIMEOUT_SEC, check=False)
+        watch = ["gh", "run", "watch", run_id, "--interval", str(POLL_SEC), "--exit-status"]
+        _run(watch, timeout=RUN_TIMEOUT_SEC, check=False)
         # gh run watch が実行の終了の前に終わる場合があるため、状態を再確認する
         while (result := _view(run_id)).status != "completed":
             if time.monotonic() >= deadline:

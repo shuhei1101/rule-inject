@@ -123,21 +123,21 @@ layers:
       - develop に依存のキャッシュ（キーの接頭辞 `python-deps-`）がある。無い場合は、キャッシュの復元を確認するテストが、前提の不足を出力して fail する
     run_all: |-
       ```bash
-      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=8139 uv run pytest tests/e2e/workflow --run-e2e --timeout 1968
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=10946 uv run pytest tests/e2e/workflow --run-e2e --timeout 2387
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=8139 uv run pytest {E2E テストファイルパス} --run-e2e --timeout 1968
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=10946 uv run pytest {E2E テストファイルパス} --run-e2e --timeout 2387
         ```
     location: local
     external_cost: GitHub Actions のランナー。public のリポジトリのため料金は発生しない
     run_smoke: 未確定
     limits:
       memory_gb: 0.5
-      test_timeout_sec: 1968
-      run_timeout_sec: 8139
+      test_timeout_sec: 2387
+      run_timeout_sec: 10946
 notes:
   画面の起動: |-
     開発ドキュメントサーバー（dev-docs）の画面を、作業ブランチの `project-index.yaml` で開く。
@@ -189,7 +189,7 @@ notes:
     | 単体テスト（バック） | 0.11 GB | 0.39 秒 | 23.2 秒 |
     | 結合テスト（バック） | 0.79 GB | 13.3 秒 | 114.5 秒 |
     | 非機能要件テスト | 0.11 GB | 0.03 秒 | 8.1 秒 |
-    | E2E テスト | 0.09 GB | 196.7 秒（準備と削除を含む） | 813.8 秒 |
+    | E2E テスト | 0.09 GB | 238.7 秒（準備と削除を含む） | 1094.6 秒 |
 
     - メモリ: 測定値（ファイルのキャッシュを含む cgroup の `memory.peak`）の 2 倍以上になる値。コマンドの終了後に表示される `Memory peak` は実際の最大値より小さいため、測定に使用しない
     - 1 件ごとの時間: 1 件の最長の 10 倍。10 秒に届かない層は 10 秒にする
