@@ -326,7 +326,8 @@ rules:
       kind: [rule]
     exclude_args:
       source: ["workspace-*"]
-    on: [read, write]
+    commands: ["gh issue create*"]
+    on: [read, write, command]
     read_by:
       - tools: [mcp__docs__get_doc]
         args:
