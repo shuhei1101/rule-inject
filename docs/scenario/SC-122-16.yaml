@@ -839,6 +839,94 @@ scenarios:
       - 止めた理由の文面に、ルールの場所が載っている
       - 対象のファイルが作られていない
     test: test_normal_when_rule_changed_after_compacted_twice
+  - name: 正常シナリオ（コマンドに該当して止めて案内する）
+    setup:
+      - name: Mock
+        description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
+      - name: ルールの本文
+        description: ローカルに配置したルールの Markdown
+      - name: 対象のコマンド
+        description: プロジェクトに配置した、実行すると結果のファイルを作るシェルスクリプト
+        notes: 結果のファイルの有無で、コマンドが実行されたかを見分ける
+      - name: 索引
+        description: 対象のコマンドにヒットするコマンドのパターンと、コマンドの実行を必須とするエントリを 1 つ持つ YAML
+        notes: パスの glob は記載しない
+      - name: 既読の記録
+        description: そのセッションの記録が無い（新しいセッション）
+      - name: 操作
+        description: プロンプトで、対象のコマンドを Bash で実行するよう指示する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as PreToolUse フック
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: Bash（対象のコマンド）
+        H->>IDX: コマンドに該当するエントリを検索する
+        IDX-->>H: ルールの場所（コマンドの実行が必須）
+        H->>ST: そのセッションの既読を参照する
+        ST-->>H: 未読
+        H-->>CC: 操作を止め、ルールの場所と読み方を案内する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`claude -p` の結果の `permission_denials` に Bash が載っている'
+      - 止めた理由の文面に、ルールのパスと、Read で参照してから同じ操作を再試行する旨が載っている
+      - 結果のファイルが作られていない
+    test: test_normal_when_blocked_by_command
+  - name: 正常シナリオ（コマンドに該当して止めずに案内する）
+    setup:
+      - name: Mock
+        description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
+      - name: ルールの本文
+        description: ローカルに配置したルールの Markdown
+      - name: 対象のコマンド
+        description: プロジェクトに配置した、実行すると結果のファイルを作るシェルスクリプト
+        notes: 結果のファイルの有無で、コマンドが実行されたかを見分ける
+      - name: 索引
+        description: 対象のコマンドにヒットするコマンドのパターンと、書く操作だけを必須とするエントリを 1 つ持つ YAML
+        notes: コマンドの実行は必須に含めない
+      - name: 既読の記録
+        description: そのセッションの記録が無い（新しいセッション）
+      - name: 操作
+        description: プロンプトで、対象のコマンドを Bash で実行するよう指示する
+        notes: '`--allowedTools` で Bash を許可する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as PreToolUse フック
+        participant IDX as 索引
+        participant ST as 既読の記録
+        participant GD as 案内済みの記録
+        participant CMD as 対象のコマンド
+
+        CC->>H: Bash（対象のコマンド）
+        H->>IDX: コマンドに該当するエントリを検索する
+        IDX-->>H: ルールの場所（コマンドの実行は必須でない）
+        H->>ST: そのセッションの既読を参照する
+        ST-->>H: 未読
+        H->>GD: そのセッションの案内済みを参照する
+        GD-->>H: 未案内
+        H->>GD: ルールの場所を追加する
+        H-->>CC: 操作を止めず、ルールの場所をコンテキストへ記載する
+        CC->>CMD: 実行する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`claude -p` の結果の `permission_denials` が空'
+      - 結果のファイルが作られている
+      - セッションの記録（transcript）に、操作を止めない案内の文面とルールの場所が載っている
+      - そのセッションの案内済みの記録に、ルールの場所が載っている
+    test: test_normal_when_not_blocked_by_command
 lead: ツールを呼ぶ直前にフックが操作の対象にヒットする未読のルールを案内する流れを示し、ルール案内の止め方や文面を変えるときに参照する。
 primary_actor: Claude Code のセッション
 trigger: Claude Code が Read / Edit / Write / Bash / MCP のツールを呼ぶ
@@ -857,6 +945,8 @@ notes:
     - `exclude_args` で引数の値が配列（ドット区切りのキーの途中の配列と、条件の木の `values` を含む）のときは全ての要素がヒットしたときだけ除外し、除外のパターンにヒットしない要素を 1 つでも含むとき（例 `source: ["knowledge", "mindstella-1"]`）はエントリを適用することと、値がオブジェクトのとき・要素が 0 件のとき・たどる途中の配列の要素にキーの無いものがあるとき・条件の木の `or` に別の `field` の枝があるときは除外しないこと
     - MCP のツールの引数の条件の木（`field`・`op`・`values` の条件と `and`・`or` の束の入れ子）の中の、`field` が指定した値の条件の `values` でヒットする案内と、入れ子の束の中の条件も確認すること
     - `paths`・`exclude`・`tools`・`args`・`exclude_args` のパターンを `re:` で始めて正規表現として適用すること（部分一致）と、`re:` で始めないパターンを今の glob のまま適用すること
+    - `&&` などでつないだコマンドの中の 1 つにヒットする案内と、コマンドのパターンを `re:` で始めて正規表現として適用すること
+    - 1 つの Bash の呼び出しが、コマンドのパターンと、読むファイルのパスの glob の両方にヒットしたとき、ルールごとに 1 つへまとめ、どちらかが止めるなら止めること
     - ユーザーの既定の配置場所の索引と、既定の配置場所にファイルが無いとき（`CLAUDE_PROJECT_DIR` が無いときを含む）に理由を記載せずに読まないこと
     - 設定ファイルの `projects` の `match` を絶対パス（配下と `.claude/worktrees/` の下の worktree を含む）・プロジェクト名で適用することと、ヒットしない要素の索引を読まないこと
     - ヒットした `projects` の要素の索引を `global` の索引の後ろに追加し、`projects` の中の相対パスを起動したプロジェクトの直下から解くこと

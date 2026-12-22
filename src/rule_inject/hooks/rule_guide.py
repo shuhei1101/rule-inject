@@ -9,7 +9,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
-from rule_inject.features.command import READ_COMMANDS, extract_read_paths
+from rule_inject.features.command import (
+    READ_COMMANDS,
+    command_texts,
+    extract_read_paths,
+    reads_only,
+)
 from rule_inject.features.guidance import (
     DISCARDED_READ_FAILURE,
     GUIDANCE_LIMIT,
@@ -21,7 +26,9 @@ from rule_inject.features.guidance import (
     build_guidance,
 )
 from rule_inject.features.index import (
+    exempt_rule_reads,
     load_indexes,
+    match_bash,
     match_path,
     match_tool,
     merge_matched,
@@ -65,10 +72,6 @@ NOTICE_SEPARATOR = "\n\n"
 def _target_paths(payload: PreToolUsePayload, target: TargetSource) -> list[str]:
     """ツールの入力から、照合する操作の対象の絶対パスを取り出す。"""
     cwd = Path(payload["cwd"])
-    # Bash は読むコマンドの引数から取り出す
-    if target == "command":
-        bash_input = cast("BashInput", payload["tool_input"])
-        return extract_read_paths(bash_input.get("command", ""), cwd, READ_COMMANDS)
     # Grep は、ファイルを指すときだけ照合する（フォルダは中のどのファイルを読むかが決まらない）
     if target == "grep_path":
         grep_path = cast("GrepInput", payload["tool_input"]).get("path")
@@ -82,7 +85,7 @@ def _target_paths(payload: PreToolUsePayload, target: TargetSource) -> list[str]
 
 
 def _match(payload: PreToolUsePayload, entries: Sequence[IndexEntry]) -> list[MatchedRule]:
-    """操作の対象のパスかツール名に該当するルールを、ルールごとに 1 件へまとめて返却する。"""
+    """操作の対象のパス・ツール名・コマンドに該当するルールを、ルールごとに 1 件へまとめて返却する。"""
     tool_name = payload["tool_name"]
     spec = find_tool(tool_name)
     # 扱いが無いか操作の種別を持たないツールは照合しない
@@ -90,6 +93,16 @@ def _match(payload: PreToolUsePayload, entries: Sequence[IndexEntry]) -> list[Ma
         return []
     if spec.operation == "mcp":
         return match_tool(entries, tool_name, payload["tool_input"])
+    # Bash は、読むパスとコマンドの両方で照合する
+    if spec.target == "command":
+        command = cast("BashInput", payload["tool_input"]).get("command", "")
+        return match_bash(
+            entries,
+            read_paths=extract_read_paths(command, Path(payload["cwd"]), READ_COMMANDS),
+            texts=command_texts(command),
+            reads_only=reads_only(command, READ_COMMANDS),
+            rules=rule_locations(entries),
+        )
     operation = spec.operation
     targets = _target_paths(payload, spec.target) if spec.target else []
     matches: list[MatchedRule] = []
@@ -98,24 +111,8 @@ def _match(payload: PreToolUsePayload, entries: Sequence[IndexEntry]) -> list[Ma
     merged = merge_matched(matches)
     # 読む操作は、ルールのファイル自身を読むことをそのルールの未読で止めない
     if operation == "read" and targets:
-        return _exempt_rule_reads(merged, targets, entries)
+        return exempt_rule_reads(merged, targets, rule_locations(entries))
     return merged
-
-
-def _exempt_rule_reads(
-    matched: Sequence[MatchedRule], targets: Sequence[str], entries: Sequence[IndexEntry]
-) -> list[MatchedRule]:
-    """読む対象と同じ場所のルールを除き、対象が全てルールのファイルなら残りを止めない案内にする。"""
-    # シンボリックリンクを解いた場所で比べる
-    real_targets = {os.path.realpath(target) for target in targets}
-    real_locations = {os.path.realpath(location) for location in rule_locations(entries)}
-    # 読む対象と同じ場所のルールは案内しない（読んだ後に既読の記録が既読にする）
-    remaining = [rule for rule in matched if os.path.realpath(rule.location) not in real_targets]
-    # 対象が全てルールのファイルのとき: ほかにヒットしたルールは止めずに案内する（互いのファイルにヒットするルールも読める）
-    if real_targets <= real_locations:
-        return [dataclasses.replace(rule, blocking=False) for rule in remaining]
-    # ルールでないファイルも読むとき: 自身を除いた残りを今までどおり照合した結果のまま返却する
-    return remaining
 
 
 def guide_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:

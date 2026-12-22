@@ -300,6 +300,83 @@ scenarios:
       - 編集の前との差分が、対象のエントリの除外の条件の行だけ
       - 索引をフックと同じ読み取りで読むと、対象のエントリが除外の条件を持って読め、除外のパターンにヒットする引数の呼び出しにヒットしない
     test: test_normal_when_exclude_args_written
+  - name: 正常シナリオ（コマンドのパターンを記載する）
+    setup:
+      - name: Mock
+        description: エントリを新規作成するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: エントリを新規作成するシナリオと同じ
+      - name: 索引
+        description: コメントを持つエントリを 1 つ持つ YAML
+        notes: 編集の前の内容を記録し、差分を比べる
+      - name: ルールの本文
+        description: 作成するエントリが指すルールの Markdown を配置する
+      - name: 引数
+        description: 索引の場所と、ルールの場所・コマンドのパターン・コマンドの実行を止める指定を持つ新しいエントリを指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 編集（索引の場所・コマンドのパターンを持つ新しいエントリ）
+        SV->>CF: 索引の場所が設定ファイルで読む索引かを確認する
+        CF-->>SV: 読む索引
+        SV->>IDX: 索引を読む
+        IDX-->>SV: 書式つきの内容
+        SV->>SV: エントリを末尾に追加し、書き込んだ後の索引をチェックする
+        SV->>IDX: 書き込む
+        SV-->>CL: 書き込んだエントリの位置
+      ```
+
+      <!-- /map -->
+    expected:
+      - 編集の前との差分が、追加したエントリの行だけ
+      - 索引をフックと同じ読み取りで読むと、追加したエントリがコマンドのパターンを持って読め、パターンにヒットするコマンドの実行を止める
+    test: test_normal_when_command_pattern_written
+  - name: 異常シナリオ（ツール名のパターンがどのMCPのツールにも該当しない）
+    setup:
+      - name: Mock
+        description: エントリを新規作成するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: エントリを新規作成するシナリオと同じ
+      - name: 索引
+        description: エントリを 1 つ持つ YAML
+        notes: 編集の前のバイト列を記録する
+      - name: ルールの本文
+        description: 作成するエントリが指すルールの Markdown を配置する
+      - name: 引数
+        description: 索引の場所と、MCP のツールでないツール名を `tools` に持つ新しいエントリを指定し、書き込む呼び出しと、書き込まずに確認する呼び出しを 1 回ずつ行う
+        notes: '例: `tools: ["Bash"]`・`args: {command: ["gh issue create*"]}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 編集（索引の場所・MCP のツールでないツール名を持つエントリ）
+        SV->>CF: 索引の場所が設定ファイルで読む索引かを確認する
+        CF-->>SV: 読む索引
+        SV->>IDX: 索引を読む
+        IDX-->>SV: 書式つきの内容
+        SV->>SV: エントリを追加し、書き込んだ後の索引をチェックする（違反）
+        SV-->>CL: ツールのエラー（違反の場所と理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらの呼び出しもツールの結果がエラーで、違反の索引の中の場所と、MCP のツールの名前にヒットしないため照合されない旨が載っている
+      - エラーに、Bash のコマンドはコマンドのパターンのキーに記載する旨が載っている
+      - 索引のファイルが編集の前のバイト列のまま
+    test: test_error_when_tool_pattern_never_matches
 lead: Claude Code が MCP サーバーの編集のツールで索引のエントリを作成・編集・削除する流れを示し、索引のエントリの編集を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:
@@ -309,6 +386,6 @@ trigger: Claude Code が編集のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code に HTTP の MCP サーバーとして登録されている
   - サーバーは、ツールを呼んだセッションのフックと同じ設定ファイルを読む
-success_guarantee: 書き込みで索引に新しい問題（フックが読めない・Schema の違反・ルールの場所にファイルが無い）を生まず、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び）は書き換えない。書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しに反映される。
+success_guarantee: 書き込みで索引に新しい問題（フックが読めない・Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無い）を生まず、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び）は書き換えない。書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しに反映される。
 minimal_guarantee: 書き込まなかったときは、索引のファイルを 1 バイトも変えない。設定ファイルで読まないファイルには書き込まない。
 test_file: tests/e2e/単一ユースケース/test_edit_index_entries.py

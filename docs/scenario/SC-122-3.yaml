@@ -49,6 +49,42 @@ scenarios:
       - 2 回目の呼び出しがツールのエラーになり、再起動の途中であることが載っている
       - 再接続した後の状態の確認で、再起動したのが 1 回だけ
     test: test_error_when_restart_in_progress
+  - name: 正常シナリオ（通知のストリームを開いたクライアントがある）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: 正常シナリオと同じ
+      - name: 開いたままのストリーム
+        description: 別の接続でサーバーの通知を購読し、ストリームを閉じずに待つ
+        notes: SDK のクライアントの購読（`subscriptions/listen`）で開く。購読はハンドシェイクを使用しないプロトコルのバージョン（`2026-07-28`）の接続だけで使用できるため、そのバージョンで接続する。処理中のツールの呼び出しは無い状態にする
+      - name: 再起動の前の状態
+        description: 再起動を呼ぶ前に状態の確認を呼び、起動した時刻を記録する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant L as 購読中のクライアント
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+
+        L->>SV: 通知を購読する（ストリームを開いたままにする）
+        CL->>SV: 再起動
+        SV-->>CL: 再起動を始めた
+        SV->>SV: 処理中の呼び出しが無いため、待ち受けを閉じる
+        SV-->>L: ストリームを切断する
+        SV->>SV: 再起動して同じポートで待ち受ける
+        CL->>SV: 再接続して状態の確認
+        SV-->>CL: 新しい起動した時刻
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再接続した後の状態の確認の起動した時刻が、再起動の前より新しい
+      - サーバーのログに、停止の待ちの上限を過ぎて止めた旨の警告が無い
+      - 購読中のクライアントのストリームが切断されている
+    test: test_normal_when_subscription_open
 lead: Claude Code が MCP サーバーの再起動のツールを呼び出して再接続するまでの流れを示し、サーバーの再起動を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:
@@ -59,6 +95,6 @@ stakeholders:
 trigger: Claude Code が再起動のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code からプラグインの `.mcp.json` の接続先で接続できる
-success_guarantee: 応答を返却し、処理中の呼び出しの終わりを待ってから待ち受けを閉じ、同じポートで再び待ち受ける。再起動した後の状態の確認で、起動した時刻が再起動の前より新しい。
+success_guarantee: 応答を返却し、処理中の呼び出しの終わりを待ってから待ち受けを閉じ、同じポートで再び待ち受ける。クライアントが開いたままの通知のストリームは、終わりを待たずに切断する。再起動した後の状態の確認で、起動した時刻が再起動の前より新しい。
 minimal_guarantee: 再起動の途中の再起動・更新の呼び出しは断り、再起動するのは 1 回だけ。再起動できないときは、サーバーの起動と同じく標準エラーに理由を出力して終わる。
 test_file: tests/e2e/単一ユースケース/test_restart_server.py

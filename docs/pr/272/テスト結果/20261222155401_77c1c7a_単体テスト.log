@@ -1,0 +1,1130 @@
+# ランナーで実行（TP-122-1 の単体テストの層の run_runner、layer=unit、77c1c7a）
+test	Set up job	﻿2026-12-22T06:52:38.8697132Z Current runner version: '2.338.2'
+test	Set up job	2026-12-22T06:52:38.8723355Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-22T06:52:38.8724247Z Hosted Compute Agent
+test	Set up job	2026-12-22T06:52:38.8724900Z Version: 20261207.648
+test	Set up job	2026-12-22T06:52:38.8725578Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-22T06:52:38.8726272Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-22T06:52:38.8727206Z Worker ID: {88b57483-79c6-43b9-a0c1-30ff0700f926}
+test	Set up job	2026-12-22T06:52:38.8727953Z Region: northcentralus
+test	Set up job	2026-12-22T06:52:38.8728559Z Cloud: Azure
+test	Set up job	2026-12-22T06:52:38.8729099Z ##[endgroup]
+test	Set up job	2026-12-22T06:52:38.8730559Z ##[group]Operating System
+test	Set up job	2026-12-22T06:52:38.8731272Z Ubuntu
+test	Set up job	2026-12-22T06:52:38.8731823Z 26.04.1
+test	Set up job	2026-12-22T06:52:38.8732303Z LTS
+test	Set up job	2026-12-22T06:52:38.8733190Z ##[endgroup]
+test	Set up job	2026-12-22T06:52:38.8733736Z ##[group]Runner Image
+test	Set up job	2026-12-22T06:52:38.8734759Z Image: ubuntu-26.04
+test	Set up job	2026-12-22T06:52:38.8735367Z Version: 20261214.36.1
+test	Set up job	2026-12-22T06:52:38.8736961Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-22T06:52:38.8738814Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+test	Set up job	2026-12-22T06:52:38.8739811Z ##[endgroup]
+test	Set up job	2026-12-22T06:52:38.8740912Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-22T06:52:38.8743166Z Contents: read
+test	Set up job	2026-12-22T06:52:38.8743798Z Metadata: read
+test	Set up job	2026-12-22T06:52:38.8744331Z ##[endgroup]
+test	Set up job	2026-12-22T06:52:38.8746954Z Secret source: Actions
+test	Set up job	2026-12-22T06:52:38.8747929Z Cache mode: write
+test	Set up job	2026-12-22T06:52:38.8749014Z Prepare workflow directory
+test	Set up job	2026-12-22T06:52:38.9160914Z Prepare all required actions
+test	Set up job	2026-12-22T06:52:38.9229794Z Getting action download info
+test	Set up job	2026-12-22T06:52:39.2787761Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-22T06:52:39.4189965Z Download action repository 'astral-sh/setup-uv@v10.4.2' (SHA:36300bab3f61b84e19f32b6bd26b7897f3c7e951)
+test	Set up job	2026-12-22T06:52:39.7581183Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+test	Set up job	2026-12-22T06:52:39.8342932Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-22T06:52:40.0085716Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-22T06:52:40.1059653Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-22T06:52:40.1060700Z with:
+test	ブランチを取得する	2026-12-22T06:52:40.1061215Z   repository: shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T06:52:40.1065343Z   token: ***
+test	ブランチを取得する	2026-12-22T06:52:40.1065821Z   ssh-strict: true
+test	ブランチを取得する	2026-12-22T06:52:40.1066298Z   ssh-user: git
+test	ブランチを取得する	2026-12-22T06:52:40.1066969Z   persist-credentials: true
+test	ブランチを取得する	2026-12-22T06:52:40.1067509Z   clean: true
+test	ブランチを取得する	2026-12-22T06:52:40.1067981Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-22T06:52:40.1068544Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-22T06:52:40.1069029Z   fetch-tags: false
+test	ブランチを取得する	2026-12-22T06:52:40.1069531Z   show-progress: true
+test	ブランチを取得する	2026-12-22T06:52:40.1070013Z   lfs: false
+test	ブランチを取得する	2026-12-22T06:52:40.1070467Z   submodules: false
+test	ブランチを取得する	2026-12-22T06:52:40.1070950Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-22T06:52:40.1071490Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-22T06:52:40.1072357Z env:
+test	ブランチを取得する	2026-12-22T06:52:40.1072861Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-22T06:52:40.1073438Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:40.2160202Z Syncing repository: shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T06:52:40.2162957Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-22T06:52:40.2163993Z Working directory is '/home/runner/work/rule-inject/rule-inject'
+test	ブランチを取得する	2026-12-22T06:52:40.2165322Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-22T06:52:40.2169705Z git version 2.56.1
+test	ブランチを取得する	2026-12-22T06:52:40.2193510Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:40.2204588Z Temporarily overriding HOME='/home/runner/work/_temp/90a12cf9-acfd-4603-a5cc-adf26c2d8b81' before making global git config changes
+test	ブランチを取得する	2026-12-22T06:52:40.2207165Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-22T06:52:40.2211374Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rule-inject/rule-inject
+test	ブランチを取得する	2026-12-22T06:52:40.2282798Z Deleting the contents of '/home/runner/work/rule-inject/rule-inject'
+test	ブランチを取得する	2026-12-22T06:52:40.2286587Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-22T06:52:40.2288305Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:40.2289694Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-22T06:52:40.2292783Z [command]/usr/bin/git init /home/runner/work/rule-inject/rule-inject
+test	ブランチを取得する	2026-12-22T06:52:40.2424513Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-22T06:52:40.2426000Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-22T06:52:40.2427459Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-22T06:52:40.2428277Z hint: call:
+test	ブランチを取得する	2026-12-22T06:52:40.2428722Z hint:
+test	ブランチを取得する	2026-12-22T06:52:40.2429294Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-22T06:52:40.2430381Z hint:
+test	ブランチを取得する	2026-12-22T06:52:40.2431042Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-22T06:52:40.2432047Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-22T06:52:40.2432890Z hint:
+test	ブランチを取得する	2026-12-22T06:52:40.2433621Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-22T06:52:40.2434179Z hint:
+test	ブランチを取得する	2026-12-22T06:52:40.2434869Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-22T06:52:40.2439987Z Initialized empty Git repository in /home/runner/work/rule-inject/rule-inject/.git/
+test	ブランチを取得する	2026-12-22T06:52:40.2452021Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T06:52:40.2512421Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:40.2513318Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-22T06:52:40.2516694Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-22T06:52:40.2552703Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:40.2553708Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-22T06:52:40.2554332Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-22T06:52:40.2558593Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-22T06:52:40.2594425Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-22T06:52:40.3045770Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-22T06:52:40.3052408Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-22T06:52:40.3091873Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-22T06:52:40.3379087Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-22T06:52:40.3385140Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-22T06:52:40.3430981Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-22T06:52:40.3717819Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-22T06:52:40.3757671Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path /home/runner/work/_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	ブランチを取得する	2026-12-22T06:52:40.3789958Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	ブランチを取得する	2026-12-22T06:52:40.3827452Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	ブランチを取得する	2026-12-22T06:52:40.3860772Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	ブランチを取得する	2026-12-22T06:52:40.3892028Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:40.3892936Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-22T06:52:40.3900380Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +77c1c7a88e90dbd9ea814b49824b577818b5fa62:refs/remotes/origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T06:52:41.0966930Z From https://github.com/shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T06:52:41.0969266Z  * [new ref]         77c1c7a88e90dbd9ea814b49824b577818b5fa62 -> origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T06:52:41.0977687Z [command]/usr/bin/git branch --list --remote origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T06:52:41.1006800Z   origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T06:52:41.1017492Z [command]/usr/bin/git rev-parse refs/remotes/origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T06:52:41.1043917Z 77c1c7a88e90dbd9ea814b49824b577818b5fa62
+test	ブランチを取得する	2026-12-22T06:52:41.1049847Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:41.1051320Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-22T06:52:41.1053144Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:41.1054380Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-22T06:52:41.1113901Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-22T06:52:41.1149366Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-22T06:52:41.1154189Z [command]/usr/bin/git checkout --progress --force -B feat/index/command-guidance-and-restart-wait refs/remotes/origin/feat/index/command-guidance-and-restart-wait
+test	ブランチを取得する	2026-12-22T06:52:41.2295296Z Switched to a new branch 'feat/index/command-guidance-and-restart-wait'
+test	ブランチを取得する	2026-12-22T06:52:41.2301887Z branch 'feat/index/command-guidance-and-restart-wait' set up to track 'origin/feat/index/command-guidance-and-restart-wait'.
+test	ブランチを取得する	2026-12-22T06:52:41.2311667Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T06:52:41.2366519Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-22T06:52:41.2397599Z 77c1c7a88e90dbd9ea814b49824b577818b5fa62
+test	uv をインストールする	﻿2026-12-22T06:52:41.2894068Z ##[group]Run astral-sh/setup-uv@v10.4.2
+test	uv をインストールする	2026-12-22T06:52:41.2895394Z with:
+test	uv をインストールする	2026-12-22T06:52:41.2896282Z   enable-cache: false
+test	uv をインストールする	2026-12-22T06:52:41.2897508Z   activate-environment: false
+test	uv をインストールする	2026-12-22T06:52:41.2898632Z   no-project: false
+test	uv をインストールする	2026-12-22T06:52:41.2899920Z   working-directory: /home/runner/work/rule-inject/rule-inject
+test	uv をインストールする	2026-12-22T06:52:41.2901496Z   require-checksums: false
+test	uv をインストールする	2026-12-22T06:52:41.2911419Z   github-token: ***
+test	uv をインストールする	2026-12-22T06:52:41.2913858Z   cache-dependency-glob: **/*requirements*.txt
+test	uv をインストールする	**/*requirements*.in
+test	uv をインストールする	**/*constraints*.txt
+test	uv をインストールする	**/*constraints*.in
+test	uv をインストールする	**/pyproject.toml
+test	uv をインストールする	**/uv.lock
+test	uv をインストールする	**/*.py.lock
+test	uv をインストールする	
+test	uv をインストールする	2026-12-22T06:52:41.2916669Z   restore-cache: true
+test	uv をインストールする	2026-12-22T06:52:41.2917672Z   save-cache: auto
+test	uv をインストールする	2026-12-22T06:52:41.2918635Z   prune-cache: false
+test	uv をインストールする	2026-12-22T06:52:41.2919648Z   cache-python: false
+test	uv をインストールする	2026-12-22T06:52:41.2920695Z   ignore-nothing-to-cache: false
+test	uv をインストールする	2026-12-22T06:52:41.2921882Z   ignore-empty-workdir: false
+test	uv をインストールする	2026-12-22T06:52:41.2923062Z   download-from-astral-mirror: true
+test	uv をインストールする	2026-12-22T06:52:41.2924342Z   add-problem-matchers: true
+test	uv をインストールする	2026-12-22T06:52:41.2925420Z   quiet: false
+test	uv をインストールする	2026-12-22T06:52:41.2926471Z   resolution-strategy: highest
+test	uv をインストールする	2026-12-22T06:52:41.2927582Z env:
+test	uv をインストールする	2026-12-22T06:52:41.2928485Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv をインストールする	2026-12-22T06:52:41.2929655Z ##[endgroup]
+test	uv をインストールする	2026-12-22T06:52:41.4862262Z Trying to find version for uv in: /home/runner/work/rule-inject/rule-inject/uv.toml
+test	uv をインストールする	2026-12-22T06:52:41.4866622Z Could not find file: /home/runner/work/rule-inject/rule-inject/uv.toml
+test	uv をインストールする	2026-12-22T06:52:41.4870535Z Trying to find version for uv in: /home/runner/work/rule-inject/rule-inject/pyproject.toml
+test	uv をインストールする	2026-12-22T06:52:41.4874861Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv をインストールする	2026-12-22T06:52:41.4880831Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+test	uv をインストールする	2026-12-22T06:52:41.5575185Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv をインストールする	2026-12-22T06:52:41.7273980Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/f817e8c4-187f-4fb8-b13e-b975cb316a09 -f /home/runner/work/_temp/de330cfe-b079-4ead-95df-4e22461f43dd
+test	uv をインストールする	2026-12-22T06:52:41.9459201Z Added /home/runner/.local/bin to the path
+test	uv をインストールする	2026-12-22T06:52:41.9463168Z Added /opt/hostedtoolcache/uv/0.14.0/x86_64 to the path
+test	uv をインストールする	2026-12-22T06:52:41.9465667Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+test	uv をインストールする	2026-12-22T06:52:41.9468093Z Added /home/runner/work/_temp/uv-python-dir to the path
+test	uv をインストールする	2026-12-22T06:52:41.9490506Z Successfully installed uv version 0.14.0
+test	uv のフォルダを取得する	﻿2026-12-22T06:52:42.0854697Z ##[group]Run echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0856696Z ^[[36;1mecho "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0858314Z ^[[36;1mecho "python=$(uv python dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0903818Z shell: /usr/bin/bash -e {0}
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0904897Z env:
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0905781Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0907392Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	uv のフォルダを取得する	2026-12-22T06:52:42.0908852Z ##[endgroup]
+test	依存のキャッシュを復元する	﻿2026-12-22T06:52:42.1980661Z ##[group]Run actions/cache@v6
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1981771Z with:
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1983078Z   path: .venv
+test	依存のキャッシュを復元する	/home/runner/.cache/uv
+test	依存のキャッシュを復元する	/home/runner/work/_temp/uv-python-dir
+test	依存のキャッシュを復元する	
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1985365Z   key: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1987534Z   enableCrossOsArchive: false
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1988624Z   fail-on-cache-miss: false
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1989640Z   lookup-only: false
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1990575Z   save-always: false
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1991471Z env:
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1992329Z   UV_PYTHON_PREFERENCE: only-managed
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1993702Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.1995074Z ##[endgroup]
+test	依存のキャッシュを復元する	2026-12-22T06:52:42.4514295Z Cache hit for: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	依存のキャッシュを復元する	2026-12-22T06:52:43.4239044Z Received 133059723 of 133059723 (100.0%), 151.8 MBs/sec
+test	依存のキャッシュを復元する	2026-12-22T06:52:43.4258689Z Cache Size: ~127 MB (133059723 B)
+test	依存のキャッシュを復元する	2026-12-22T06:52:43.4313162Z [command]/usr/bin/tar -xf /home/runner/work/_temp/58fe9073-7818-4d26-83a5-ad02fc4cfb5e/cache.tzst -P -C /home/runner/work/rule-inject/rule-inject --use-compress-program unzstd
+test	依存のキャッシュを復元する	2026-12-22T06:52:45.1077142Z Cache restored successfully
+test	依存のキャッシュを復元する	2026-12-22T06:52:45.1217574Z Cache restored from key: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	テストを実行する	﻿2026-12-22T06:52:45.1462324Z ##[group]Run : > test.log
+test	テストを実行する	2026-12-22T06:52:45.1462720Z ^[[36;1m: > test.log^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1462968Z ^[[36;1mfail() {^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1463219Z ^[[36;1m  echo "$1" | tee -a test.log^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1463513Z ^[[36;1m  exit 1^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1463726Z ^[[36;1m}^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1463923Z ^[[36;1m^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1464135Z ^[[36;1mtargets=("tests/$LAYER")^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1464444Z ^[[36;1mif [[ "$PATHS" =~ [^[:space:]] ]]; then^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1464779Z ^[[36;1m  if [ "$LAYER" != integration ]; then^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1465253Z ^[[36;1m    fail "paths は layer が integration の場合のみ指定できます: layer=$LAYER"^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1465639Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1465918Z ^[[36;1m  if ! [[ "$PATHS" =~ ^[A-Za-z0-9_./\ -]+$ ]]; then^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1466666Z ^[[36;1m    fail "paths に使用できない文字があります（使用できるのは英数字・_・.・/・-・空白）: $PATHS"^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1467111Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1467365Z ^[[36;1m  read -r -a targets <<< "$PATHS"^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1467741Z ^[[36;1m  for target in "${targets[@]}"; do^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1468070Z ^[[36;1m    case "$target" in^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1468375Z ^[[36;1m      *..*) fail "paths に .. を含むパスがあります: $target" ;;^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1468726Z ^[[36;1m      tests/integration/*) ;;^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1469090Z ^[[36;1m      *) fail "paths に tests/integration/ の外のパスがあります: $target" ;;^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1469449Z ^[[36;1m    esac^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1469673Z ^[[36;1m  done^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1469882Z ^[[36;1mfi^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1470323Z ^[[36;1m^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1470584Z ^[[36;1m# 停止するときに子プロセスも含めて停止できるように、別のセッションで実行する^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1471136Z ^[[36;1msetsid bash -c 'set -o pipefail; uv run --frozen pytest "$@" -v 2>&1 | tee -a test.log' _ "${targets[@]}" &^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1471680Z ^[[36;1mpid=$!^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1471901Z ^[[36;1msize=-1^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1472120Z ^[[36;1mchanged=$SECONDS^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1472404Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1472742Z ^[[36;1m  sleep 1^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1472984Z ^[[36;1m  current=$(stat -c %s test.log)^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1473298Z ^[[36;1m  if [ "$current" != "$size" ]; then^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1473594Z ^[[36;1m    size=$current^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1473850Z ^[[36;1m    changed=$SECONDS^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1474187Z ^[[36;1m  elif [ $((SECONDS - changed)) -gt "$OUTPUT_LIMIT_SEC" ]; then^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1474569Z ^[[36;1m    kill -KILL -- "-$pid"^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1474902Z ^[[36;1m    fail "出力が $OUTPUT_LIMIT_SEC 秒を超えて変わらないため、テストを停止しました"^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1475253Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1475457Z ^[[36;1mdone^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1475665Z ^[[36;1mwait "$pid"^[[0m
+test	テストを実行する	2026-12-22T06:52:45.1513299Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+test	テストを実行する	2026-12-22T06:52:45.1513688Z env:
+test	テストを実行する	2026-12-22T06:52:45.1513917Z   UV_PYTHON_PREFERENCE: only-managed
+test	テストを実行する	2026-12-22T06:52:45.1514295Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	テストを実行する	2026-12-22T06:52:45.1514670Z   LAYER: unit
+test	テストを実行する	2026-12-22T06:52:45.1514879Z   PATHS: 
+test	テストを実行する	2026-12-22T06:52:45.1515086Z   OUTPUT_LIMIT_SEC: 146
+test	テストを実行する	2026-12-22T06:52:45.1515330Z   PYTHONUNBUFFERED: 1
+test	テストを実行する	2026-12-22T06:52:45.1515558Z ##[endgroup]
+test	テストを実行する	2026-12-22T06:52:45.2279975Z    Building rule-inject @ file:///home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T06:52:45.5540898Z       Built rule-inject @ file:///home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T06:52:45.5561657Z Uninstalled 1 package in 0.35ms
+test	テストを実行する	2026-12-22T06:52:45.5571539Z Installed 1 package in 0.99ms
+test	テストを実行する	2026-12-22T06:52:46.2929196Z ============================= test session starts ==============================
+test	テストを実行する	2026-12-22T06:52:46.2931545Z platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /home/runner/work/rule-inject/rule-inject/.venv/bin/python
+test	テストを実行する	2026-12-22T06:52:46.2984590Z cachedir: .pytest_cache
+test	テストを実行する	2026-12-22T06:52:46.2986054Z rootdir: /home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T06:52:46.2987253Z configfile: pyproject.toml
+test	テストを実行する	2026-12-22T06:52:46.2988372Z plugins: anyio-4.15.1, timeout-2.4.0
+test	テストを実行する	2026-12-22T06:52:48.5261706Z collecting ... collected 809 items
+test	テストを実行する	2026-12-22T06:52:48.5276954Z 
+test	テストを実行する	2026-12-22T06:52:48.6042428Z tests/unit/hooks/test_run.py::test_main PASSED                           [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6081305Z tests/unit/hooks/test_run.py::test_main_when_python_too_old PASSED       [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6115408Z tests/unit/hooks/test_run.py::test_main_when_python_too_old_and_sweep_read PASSED [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6145467Z tests/unit/hooks/test_run.py::test_main_when_python_too_old_and_start_server PASSED [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6162477Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths PASSED [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6182132Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_pattern_arg PASSED [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6200957Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_not_full_read PASSED [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6214744Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_unparsable PASSED [  0%]
+test	テストを実行する	2026-12-22T06:52:48.6232710Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_glob PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6248795Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_quoted_glob PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6263701Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_glob_no_match PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6290674Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6311742Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop_multiline PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6369096Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop_not_read PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6370163Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop_full_read PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6371002Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_newline PASSED [  1%]
+test	テストを実行する	2026-12-22T06:52:48.6372349Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_line_continuation PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6392885Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_heredoc PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6412595Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_escaped_or_inner_quoted PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6430881Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_escaped_glob PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6447105Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_cd_literal_glob[quoted] PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6462541Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_cd_literal_glob[escaped] PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6474689Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6488437Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_cd PASSED [  2%]
+test	テストを実行する	2026-12-22T06:52:48.6501748Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_ls_dir PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6514938Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_not_search[git] PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6528276Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_not_search[cat] PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6541346Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_not_search[partial_name] PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6553514Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_unparsable PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6567268Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_quoted_cd PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6580926Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_escaped_cd PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6598174Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_literal_glob[cd] PASSED [  3%]
+test	テストを実行する	2026-12-22T06:52:48.6613618Z tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_literal_glob[ls] PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6629047Z tests/unit/rule_inject/features/command/test_service.py::test_extract_result_paths PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6642576Z tests/unit/rule_inject/features/command/test_service.py::test_extract_result_paths_when_colon_in_name PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6719134Z tests/unit/rule_inject/features/command/test_service.py::test_extract_result_paths_when_over_limit PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6734570Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_heredoc_has_quote PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6751284Z tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_redirect PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6766582Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts[operators] PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6781364Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts[newline] PASSED [  4%]
+test	テストを実行する	2026-12-22T06:52:48.6795666Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts[background] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6810860Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts[command_substitution] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6824666Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts[empty] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6839742Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_prefixed[assignment] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6854087Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_prefixed[then] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6868438Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_prefixed[not_time] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6882184Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_prefixed[group] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6896198Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_other_prefix[env] PASSED [  5%]
+test	テストを実行する	2026-12-22T06:52:48.6910524Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_other_prefix[timeout] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.6924676Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_other_prefix[sudo] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.6939342Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_other_prefix[xargs] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.6953522Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_other_prefix[bash_c] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.6968339Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_quoted[glob] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.6982921Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_quoted[operator] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.6997494Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_redirect[number] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.7012638Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_redirect[spaced_number] PASSED [  6%]
+test	テストを実行する	2026-12-22T06:52:48.7027582Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_redirect[both_outputs] PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7042905Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_redirect[here_string] PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7056694Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_process_substitution PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7070320Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7087835Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[quoted-single_quote] PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7104181Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[quoted-double_quote] PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7121180Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[quoted-backslash] PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7137146Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[plain-single_quote] PASSED [  7%]
+test	テストを実行する	2026-12-22T06:52:48.7153000Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[plain-double_quote] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7169420Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[plain-backslash] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7185378Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[strip_tabs-single_quote] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7202301Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[strip_tabs-double_quote] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7218946Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_has_quote[strip_tabs-backslash] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7232927Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_repeated PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7248262Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_in_double_quotes[it's] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7263507Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_in_double_quotes[say "don't"] PASSED [  8%]
+test	テストを実行する	2026-12-22T06:52:48.7278843Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_heredoc_in_double_quotes[5" wide] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7293447Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_not_heredoc[shift] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7308602Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_not_heredoc[quoted] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7323447Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_not_heredoc[here_string] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7337441Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_unparsable PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7352792Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_quoted_operator[pipe] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7368385Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_quoted_operator[redirect] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7383717Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_quoted_operator[empty_word] PASSED [  9%]
+test	テストを実行する	2026-12-22T06:52:48.7398968Z tests/unit/rule_inject/features/command/test_service.py::test_command_texts_when_quoted_operator[escaped] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7413869Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only[cd_and_pipe] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7428389Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only[for] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7442802Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only_when_other_command[other_command] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7457489Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only_when_other_command[command_substitution] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7472721Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only_when_other_command[loop_condition] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7487135Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only_when_other_command[unparsable] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7502472Z tests/unit/rule_inject/features/command/test_service.py::test_reads_only_when_other_command[empty] PASSED [ 10%]
+test	テストを実行する	2026-12-22T06:52:48.7519302Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_markdown PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7533303Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_unclosed PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7547246Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_nested PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7562149Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_json_items PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7575806Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_json_string PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7589731Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_text_in_json PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7603051Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_not_json PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7617909Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_attribute_missing PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7633064Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_not_container[none] PASSED [ 11%]
+test	テストを実行する	2026-12-22T06:52:48.7647539Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_not_container[integer] PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7661231Z tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_returned PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7674539Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7688327Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_json_string PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7702018Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_attributes PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7715690Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_body PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7729548Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_unclosed PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7743739Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_not_container[none] PASSED [ 12%]
+test	テストを実行する	2026-12-22T06:52:48.7759203Z tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_not_container[integer] PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7778271Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_blocking PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7793734Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_not_blocking PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7820924Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_too_long PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7847452Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_shown PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7865792Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tools PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7880815Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_no_read_tools PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7897892Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tool_too_long PASSED [ 13%]
+test	テストを実行する	2026-12-22T06:52:48.7913805Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_tool_rule_omitted PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.7928605Z tests/unit/rule_inject/features/guidance/test_service.py::test_tool_line PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.7944440Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_failure_notice PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.7961297Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.7977120Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_unchecked PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.8003705Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_too_long PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.8019803Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_read_tools PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.8035720Z tests/unit/rule_inject/features/guidance/test_service.py::test_build_server_start_notice PASSED [ 14%]
+test	テストを実行する	2026-12-22T06:52:48.8313637Z tests/unit/rule_inject/features/index/check/test_cli.py::test_main PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8339353Z tests/unit/rule_inject/features/index/check/test_cli.py::test_main_when_unparsable[paths: [a\n] PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8361584Z tests/unit/rule_inject/features/index/check/test_cli.py::test_main_when_unparsable[- a\n] PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8384341Z tests/unit/rule_inject/features/index/check/test_cli.py::test_main_when_index_missing PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8409241Z tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8437434Z tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_no_paths PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8470733Z tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_time_limit PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8504098Z tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_cursor PASSED [ 15%]
+test	テストを実行する	2026-12-22T06:52:48.8532245Z tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_fingerprint_changed PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.8555284Z tests/unit/rule_inject/features/index/check/test_scan.py::test_iter_project_files PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.8581133Z tests/unit/rule_inject/features/index/check/test_scan.py::test_iter_project_files_when_after PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.8811310Z tests/unit/rule_inject/features/index/check/test_service.py::test_load_validator PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.9027601Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_when_missing PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.9052908Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.9069519Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_unparsable PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.9099828Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_violation PASSED [ 16%]
+test	テストを実行する	2026-12-22T06:52:48.9124353Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_missing_rule PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9145746Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_skipped PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9159881Z tests/unit/rule_inject/features/index/check/test_service.py::test_new_problems_when_existing PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9173725Z tests/unit/rule_inject/features/index/check/test_service.py::test_new_problems_when_changed_entry PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9187727Z tests/unit/rule_inject/features/index/check/test_service.py::test_new_problems_when_hook_error PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9217103Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_change PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9247239Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9280617Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_violation PASSED [ 17%]
+test	テストを実行する	2026-12-22T06:52:48.9304614Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_missing_rule PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9333636Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_skipped[entry0-rules:\n  - rule: /r/a.md\n    paths:\n      - 're:['\n] PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9359805Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_skipped[entry1-rules:\n  - rule: https://example.com/a.md\n] PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9386004Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_variable_unresolved PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9406255Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_hook_error PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9420361Z tests/unit/rule_inject/features/index/check/test_service.py::test_load_validator_when_entry_keys PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9452163Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_tool_pattern_unmatchable PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9481101Z tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_tool_pattern_unmatchable PASSED [ 18%]
+test	テストを実行する	2026-12-22T06:52:48.9495660Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool[Bash] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9510559Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool[Ba*] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9524889Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool[mcp_] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9539740Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool[re:^Bash$] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9554225Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool[re:\\ARead] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9568991Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool[re:^mcpx] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9583407Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[mcp__a__b] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9598444Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[mcp__*] PASSED [ 19%]
+test	テストを実行する	2026-12-22T06:52:48.9613222Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[m*] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9628771Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[*__write_docs] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9643629Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[[mB]*] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9658764Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[re:__create_] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9673293Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[re:^mcp] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9688354Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[re:^B?mcp__] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9702975Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[re:^(Bash|mcp__x)] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9718045Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[re:^Bash|mcp__] PASSED [ 20%]
+test	テストを実行する	2026-12-22T06:52:48.9734133Z tests/unit/rule_inject/features/index/check/test_service.py::test_matches_no_mcp_tool_when_matchable[re:^.*] PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:48.9750833Z tests/unit/rule_inject/features/index/check/test_tags.py::test_tag_patterns PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:48.9775666Z tests/unit/rule_inject/features/index/check/test_tags.py::test_tag_patterns_when_exclude_args PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:48.9791074Z tests/unit/rule_inject/features/index/check/test_tags.py::test_tag_patterns_when_not_effective PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:48.9808243Z tests/unit/rule_inject/features/index/check/test_tags.py::test_unused_tag_patterns PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:48.9824584Z tests/unit/rule_inject/features/index/check/test_tags.py::test_unused_tag_patterns_when_fullwidth PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:49.0148643Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_new PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:49.0206324Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_no_rules[no_rules] PASSED [ 21%]
+test	テストを実行する	2026-12-22T06:52:49.0284400Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_no_rules[empty_rules] PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0384231Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_update PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0485677Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_name_added PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0576237Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_dry_run PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0638243Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_rev_mismatch PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0700689Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_position_missing PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0725447Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_unparsable[unclosed_flow] PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0754203Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_unparsable[top_level_list] PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0849010Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_check_fails PASSED [ 22%]
+test	テストを実行する	2026-12-22T06:52:49.0908254Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_scalar_notation[escaped_double_quote] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.0987435Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_scalar_notation[numbers] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1061676Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_scalar_notation[null_like] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1101244Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_hook_unreadable PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1178083Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[no_indent_update] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1255878Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[no_indent_new] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1329239Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[crlf_update] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1418271Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[crlf_new] PASSED [ 23%]
+test	テストを実行する	2026-12-22T06:52:49.1484699Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[update] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1554627Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[new] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1622109Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[update_dry_run] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1690722Z tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[new_dry_run] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1735081Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry[first] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1779707Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry[middle] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1847618Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry[last] PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1870056Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_only_entry PASSED [ 24%]
+test	テストを実行する	2026-12-22T06:52:49.1907939Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_rev_mismatch PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.1933004Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_hook_unreadable[invalid_on] PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.1960479Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_hook_unreadable[flow_rules] PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.1999032Z tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_crlf PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.2013792Z tests/unit/rule_inject/features/index/edit/test_types.py::test_lock_for PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.2049901Z tests/unit/rule_inject/features/index/edit/test_yaml.py::test_round_trip_yaml PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.2074724Z tests/unit/rule_inject/features/index/edit/test_yaml.py::test_to_yaml_value PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.2096315Z tests/unit/rule_inject/features/index/edit/test_yaml.py::test_to_yaml_value_when_read_tool PASSED [ 25%]
+test	テストを実行する	2026-12-22T06:52:49.2134349Z tests/unit/rule_inject/features/index/edit/test_yaml.py::test_to_yaml_value_when_every_entry_key PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2155917Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2174923Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_on_missing PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2194041Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_unreadable PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2211690Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_rule_has_variable PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2229461Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_rule_variable_unset PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2247881Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_regex_unreadable PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2267590Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_read_by PASSED [ 26%]
+test	テストを実行する	2026-12-22T06:52:49.2284803Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_rule_is_url PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2299141Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_empty PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2316788Z tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_entry_disabled PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2332620Z tests/unit/rule_inject/features/index/test_service.py::test_match_path PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2349083Z tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_excluded PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2364320Z tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_duplicate PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2379944Z tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_not_blocking PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2397300Z tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_regex[matched] PASSED [ 27%]
+test	テストを実行する	2026-12-22T06:52:49.2413345Z tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_regex[excluded] PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2429368Z tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_read_tool PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2443582Z tests/unit/rule_inject/features/index/test_service.py::test_merge_matched PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2459652Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2474642Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_not_matched PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2493632Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_args_match PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2509591Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_args_partly_unmatched PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2526575Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_exclude_args_match PASSED [ 28%]
+test	テストを実行する	2026-12-22T06:52:49.2542611Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_exclude_args_partly_unmatched PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2558387Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_exclude_args_key_absent PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2573814Z tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_regex_tool PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2590208Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_by PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2605565Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_args_unmatched PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2622207Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_any_condition PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2637341Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_guide_only PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2652823Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_duplicate PASSED [ 29%]
+test	テストを実行する	2026-12-22T06:52:49.2668256Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2684623Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_args_unmatched[sections_differ] PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2701277Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_args_unmatched[sections_missing] PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2718086Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_args_unmatched[filter_values_differ] PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2733854Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_array_contained PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2749457Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_tool_unmatched PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2766104Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_scalar_not_string[same_types] PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2782899Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_scalar_not_string[bool_for_number] PASSED [ 30%]
+test	テストを実行する	2026-12-22T06:52:49.2799586Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_scalar_not_string[string_for_number] PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2814591Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_without_args PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2830898Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_optional_args[optional_omitted] PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2847726Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_optional_args[optional_differs] PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2863310Z tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_duplicate PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2879861Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches[key_order_differs] PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2895803Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches[array_order_differs] PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2912453Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches[bool_to_number] PASSED [ 31%]
+test	テストを実行する	2026-12-22T06:52:49.2929817Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches[object_key_added] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.2946109Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[contained] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.2963208Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[nested_contained] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.2980309Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[partly_missing] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.2997006Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[empty_written] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.3013637Z tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[actual_not_array] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.3029371Z tests/unit/rule_inject/features/index/test_service.py::test_rule_locations PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.3045134Z tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_double_star[/a/b/c.py] PASSED [ 32%]
+test	テストを実行する	2026-12-22T06:52:49.3061217Z tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_double_star[/c.py] PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3077284Z tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_single_star PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3094628Z tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_braces[matched] PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3111029Z tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_braces[not_matched] PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3126716Z tests/unit/rule_inject/features/index/test_service.py::test_compile_pattern_when_regex PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3141746Z tests/unit/rule_inject/features/index/test_service.py::test_compile_pattern_when_glob PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3158277Z tests/unit/rule_inject/features/index/test_service.py::test_compile_pattern_when_invalid_regex PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3173747Z tests/unit/rule_inject/features/index/test_service.py::test_match_pattern_when_regex_partial PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3189146Z tests/unit/rule_inject/features/index/test_service.py::test_match_pattern_when_regex_anchored PASSED [ 33%]
+test	テストを実行する	2026-12-22T06:52:49.3204067Z tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_nested_array PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3219775Z tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_scalars PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3234643Z tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_missing PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3250214Z tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_tree PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3265683Z tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_tree_in_array PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3281134Z tests/unit/rule_inject/features/index/test_service.py::test_match_args_when_empty PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3298822Z tests/unit/rule_inject/features/index/test_service.py::test_match_args_when_tree PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3315801Z tests/unit/rule_inject/features/index/test_service.py::test_match_args_when_tree_negated_only PASSED [ 34%]
+test	テストを実行する	2026-12-22T06:52:49.3334439Z tests/unit/rule_inject/features/index/test_service.py::test_read_index PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3352593Z tests/unit/rule_inject/features/index/test_service.py::test_read_index_when_unreadable[missing] PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3371134Z tests/unit/rule_inject/features/index/test_service.py::test_read_index_when_unreadable[broken] PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3388647Z tests/unit/rule_inject/features/index/test_service.py::test_entry_rev_when_format_differs PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3404889Z tests/unit/rule_inject/features/index/test_service.py::test_entry_rev_when_value_differs PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3420586Z tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_unparsable PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3437119Z tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_tree_key PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3453852Z tests/unit/rule_inject/features/index/test_service.py::test_entry_revs PASSED [ 35%]
+test	テストを実行する	2026-12-22T06:52:49.3470418Z tests/unit/rule_inject/features/index/test_service.py::test_entry_revs_when_unparsable PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3486127Z tests/unit/rule_inject/features/index/test_service.py::test_entry_matches_path PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3503301Z tests/unit/rule_inject/features/index/test_service.py::test_match_arg_pattern[glob_whole] PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3520260Z tests/unit/rule_inject/features/index/test_service.py::test_match_arg_pattern[glob_not_whole] PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3537135Z tests/unit/rule_inject/features/index/test_service.py::test_match_arg_pattern[regex_partial] PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3552415Z tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_nested PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3567971Z tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_negated PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3583576Z tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_not_tree[string] PASSED [ 36%]
+test	テストを実行する	2026-12-22T06:52:49.3599947Z tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_not_tree[no_field_no_group] PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3615610Z tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_not_tree[group_not_array] PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3634629Z tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_exclude_args PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3650506Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_empty PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3669436Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_all_elements_match PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3686074Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_some_element_unmatched PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3704154Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_any_condition_matches PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3722400Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_no_values[key_absent] PASSED [ 37%]
+test	テストを実行する	2026-12-22T06:52:49.3740768Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_no_values[object] PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3759402Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_no_values[negated_only] PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3778414Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_tree_values[all_match] PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3796524Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_tree_values[some_unmatched] PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3813682Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_element_without_key PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3831298Z tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_tree_or_other_field PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3846933Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_values PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3863058Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[key_absent] PASSED [ 38%]
+test	テストを実行する	2026-12-22T06:52:49.3879959Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[element_without_key] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3896035Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[element_not_object] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3912349Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[object_value] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3928517Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[nested_array] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3945221Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_tree[constrained] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3961969Z tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_tree[other_field] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3977915Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_and PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.3994606Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_or[all_branches] PASSED [ 39%]
+test	テストを実行する	2026-12-22T06:52:49.4011712Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_or[other_field_branch] PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4028053Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[not] PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4044316Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[negated_op] PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4060704Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[string] PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4077119Z tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[empty_and] PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4095164Z tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_commands PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4112468Z tests/unit/rule_inject/features/index/test_service.py::test_match_command PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4132522Z tests/unit/rule_inject/features/index/test_service.py::test_match_command_when_regex[matched] PASSED [ 40%]
+test	テストを実行する	2026-12-22T06:52:49.4150484Z tests/unit/rule_inject/features/index/test_service.py::test_match_command_when_regex[not_at_start] PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4166749Z tests/unit/rule_inject/features/index/test_service.py::test_match_command_when_not_blocking PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4183176Z tests/unit/rule_inject/features/index/test_service.py::test_match_command_when_not_matched PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4200818Z tests/unit/rule_inject/features/index/test_service.py::test_match_bash PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4224087Z tests/unit/rule_inject/features/index/test_service.py::test_match_bash_when_reading_rule_only PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4244418Z tests/unit/rule_inject/features/index/test_service.py::test_match_bash_when_other_command PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4261773Z tests/unit/rule_inject/features/index/test_service.py::test_match_bash_when_no_read_path PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4278066Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index PASSED [ 41%]
+test	テストを実行する	2026-12-22T06:52:49.4293861Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_no_default_on PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4310202Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_unknown_key PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4326703Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_rule_missing PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4342587Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_invalid_on PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4358711Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_args PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4374738Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_args_flow_map PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4391174Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4409689Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args_invalid[flow_map] PASSED [ 42%]
+test	テストを実行する	2026-12-22T06:52:49.4427682Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args_invalid[empty] PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4445991Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args_invalid[duplicated_key] PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4462733Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_by PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4479420Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_by_without_tools PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4495336Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_enabled PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4513088Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_invalid_enabled[not_boolean] PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4530260Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_invalid_enabled[list] PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4547219Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool PASSED [ 43%]
+test	テストを実行する	2026-12-22T06:52:49.4564486Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[tool_missing] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4581652Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[tool_not_mcp] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4599916Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[same_line_value] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4617188Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[unknown_key] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4634725Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[args_not_json] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4652194Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[args_not_object] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4669828Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[optional_args_not_object] PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4685288Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_name PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4703696Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_name_empty PASSED [ 44%]
+test	テストを実行する	2026-12-22T06:52:49.4721185Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_every_entry_key PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4739113Z tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_commands PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4756147Z tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_applies[has_key] PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4773031Z tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_applies[no_key] PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4790095Z tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_applies[no_global] PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4805449Z tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_apply PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4822232Z tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_apply_when_default PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4846717Z tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration PASSED [ 45%]
+test	テストを実行する	2026-12-22T06:52:49.4863278Z tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_missing PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.4903044Z tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_current PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.4927429Z tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_old_version_only PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.4949425Z tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_newer PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.4970652Z tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_unreadable PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.5011465Z tests/unit/rule_inject/features/migrate/test_service.py::test_apply_migration PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.5037246Z tests/unit/rule_inject/features/migrate/test_service.py::test_apply_migration_when_no_steps PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.5053574Z tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id PASSED [ 46%]
+test	テストを実行する	2026-12-22T06:52:49.5070943Z tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[traversal] PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5088250Z tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[empty] PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5105091Z tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[too_long] PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5122204Z tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[none] PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5141616Z tests/unit/rule_inject/features/record/test_service.py::test_read_record PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5161159Z tests/unit/rule_inject/features/record/test_service.py::test_read_record_when_without_hash PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5178567Z tests/unit/rule_inject/features/record/test_service.py::test_read_record_when_missing PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5198489Z tests/unit/rule_inject/features/record/test_service.py::test_read_record_when_unreadable PASSED [ 47%]
+test	テストを実行する	2026-12-22T06:52:49.5217503Z tests/unit/rule_inject/features/record/test_service.py::test_append_record PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5234677Z tests/unit/rule_inject/features/record/test_service.py::test_append_record_when_empty PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5253884Z tests/unit/rule_inject/features/record/test_service.py::test_append_record_when_unwritable PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5273600Z tests/unit/rule_inject/features/record/test_service.py::test_delete_record PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5291159Z tests/unit/rule_inject/features/record/test_service.py::test_delete_record_when_missing PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5311036Z tests/unit/rule_inject/features/record/test_service.py::test_delete_record_when_undeletable PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5331346Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5351041Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_kept_session PASSED [ 48%]
+test	テストを実行する	2026-12-22T06:52:49.5372507Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_not_record PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5390213Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_missing PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5412241Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_undeletable PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5434887Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_guided PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5457522Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_history PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5480312Z tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_discarded PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5500543Z tests/unit/rule_inject/features/record/test_service.py::test_read_guided PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5518705Z tests/unit/rule_inject/features/record/test_service.py::test_read_guided_when_missing PASSED [ 49%]
+test	テストを実行する	2026-12-22T06:52:49.5538748Z tests/unit/rule_inject/features/record/test_service.py::test_read_guided_when_unreadable PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5558450Z tests/unit/rule_inject/features/record/test_service.py::test_append_guided PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5577821Z tests/unit/rule_inject/features/record/test_service.py::test_append_guided_when_unwritable PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5598588Z tests/unit/rule_inject/features/record/test_service.py::test_delete_guided PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5616097Z tests/unit/rule_inject/features/record/test_service.py::test_delete_guided_when_missing PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5636080Z tests/unit/rule_inject/features/record/test_service.py::test_delete_guided_when_undeletable PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5655993Z tests/unit/rule_inject/features/record/test_service.py::test_append_history PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5673679Z tests/unit/rule_inject/features/record/test_service.py::test_append_history_when_empty PASSED [ 50%]
+test	テストを実行する	2026-12-22T06:52:49.5693428Z tests/unit/rule_inject/features/record/test_service.py::test_append_history_when_unwritable PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5713982Z tests/unit/rule_inject/features/record/test_service.py::test_hash_locations PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5734393Z tests/unit/rule_inject/features/record/test_service.py::test_hash_locations_when_unreadable PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5753321Z tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5772534Z tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations_when_changed PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5790940Z tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations_when_reread PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5808716Z tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations_when_unreadable PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5828090Z tests/unit/rule_inject/features/record/test_service.py::test_list_read_entries PASSED [ 51%]
+test	テストを実行する	2026-12-22T06:52:49.5845986Z tests/unit/rule_inject/features/record/test_service.py::test_list_read_entries_when_missing PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5866719Z tests/unit/rule_inject/features/record/test_service.py::test_list_rule_states PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5888184Z tests/unit/rule_inject/features/record/test_service.py::test_read_history PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5911129Z tests/unit/rule_inject/features/record/test_service.py::test_list_record_sessions PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5928914Z tests/unit/rule_inject/features/record/test_service.py::test_list_record_sessions_when_missing PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5949392Z tests/unit/rule_inject/features/record/test_service.py::test_read_discarded PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5967164Z tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_missing PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.5987332Z tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_unreadable PASSED [ 52%]
+test	テストを実行する	2026-12-22T06:52:49.6006969Z tests/unit/rule_inject/features/record/test_service.py::test_append_discarded PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6024701Z tests/unit/rule_inject/features/record/test_service.py::test_append_discarded_when_empty PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6045174Z tests/unit/rule_inject/features/record/test_service.py::test_append_discarded_when_unwritable PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6065427Z tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6083496Z tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded_when_missing PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6105159Z tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded_when_undeletable PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6127997Z tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6154730Z tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations_when_changed PASSED [ 53%]
+test	テストを実行する	2026-12-22T06:52:49.6182773Z tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations_when_unreadable PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6338862Z tests/unit/rule_inject/features/server_start/test_service.py::test_server_responds PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6365535Z tests/unit/rule_inject/features/server_start/test_service.py::test_server_responds_when_refused PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6383433Z tests/unit/rule_inject/features/server_start/test_service.py::test_server_responds_when_timed_out PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6401343Z tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6419338Z tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_not_enabled PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6436813Z tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_systemctl_missing PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6455946Z tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_check_timed_out PASSED [ 54%]
+test	テストを実行する	2026-12-22T06:52:49.6474799Z tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_start_timed_out PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6494398Z tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_start_failed PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6520668Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6540972Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_env_absent PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6563029Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[get_server_status] PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6584865Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[reload_settings] PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6606794Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[restart_server] PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6628977Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[update_server] PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6650813Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[other_server] PASSED [ 55%]
+test	テストを実行する	2026-12-22T06:52:49.6671933Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_input_not_object PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6697401Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_index_has_variable PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6722498Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_variable_unset PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6742428Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_settings_unreadable PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6768126Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_project_dir_differs PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6793835Z tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_prompt_unreadable PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6811005Z tests/unit/rule_inject/hooks/test_init.py::test_find_hook PASSED         [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6828111Z tests/unit/rule_inject/hooks/test_init.py::test_find_hook_when_unknown PASSED [ 56%]
+test	テストを実行する	2026-12-22T06:52:49.6847316Z tests/unit/rule_inject/hooks/test_init.py::test_find_hook_matches_hooks_json PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.6878801Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.6909521Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_bash PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.6936904Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_not_rule PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.6969129Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_unwritable PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.6999108Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_tool PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.7025324Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_by_not_matched PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.7050941Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_rule_is_url PASSED [ 57%]
+test	テストを実行する	2026-12-22T06:52:49.7086281Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_history_unwritable PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7117596Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_partially PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7149233Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_document PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7176935Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_document_without_read_by PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7204511Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_document_is_url PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7230418Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_rule_unreadable PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7258279Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_settings_unreadable PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7288856Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_call PASSED [ 58%]
+test	テストを実行する	2026-12-22T06:52:49.7315972Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_call_unmatched PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7348241Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_call_and_document PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7376908Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_result_returned PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7404415Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_by_result_returned PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7436157Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_full_and_returned_documents PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7470148Z tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_unwritable_and_returned PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7498822Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_blocked PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7528794Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_already_read PASSED [ 59%]
+test	テストを実行する	2026-12-22T06:52:49.7558127Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_not_blocking PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7589748Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_bash PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7615619Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_grep_folder PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7647338Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_index_unreadable PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7683173Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_record_unreadable PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7712357Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_already_guided PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7745960Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_guided_recorded PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7780503Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_guided_unwritable PASSED [ 60%]
+test	テストを実行する	2026-12-22T06:52:49.7811613Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_mcp_args PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.7844018Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_rule_changed PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.7871902Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_settings_unreadable PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.7902906Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_read_tool PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.7943720Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_read_tools_merged PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.7975068Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_read_tool_invalid PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.8004820Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rule_itself PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.8038510Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rules_matching_each_other PASSED [ 61%]
+test	テストを実行する	2026-12-22T06:52:49.8076178Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rule_and_other_file PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8107718Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rule_by_symlink PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8137347Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_writing_rule_itself PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8168117Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_once PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8205114Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_twice PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8237027Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_rule_changed_after_discarded PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8271554Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_twice_with_blocking PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8307948Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_unreadable PASSED [ 62%]
+test	テストを実行する	2026-12-22T06:52:49.8340575Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_not_blocking_with_discarded_unreadable PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8369208Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_bash_command PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8399417Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_bash_command_not_blocking PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8430250Z tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_bash_command_reads_rule PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8451729Z tests/unit/rule_inject/hooks/test_runner.py::test_run_hook PASSED        [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8472878Z tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_none PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8499519Z tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_unexpected PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8525596Z tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_unexpected_and_settings_unreadable PASSED [ 63%]
+test	テストを実行する	2026-12-22T06:52:49.8551901Z tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_prompt_unreadable PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8580103Z tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_notice_prompt_unreadable PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8603457Z tests/unit/rule_inject/hooks/test_runner.py::test_log_settings_failure PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8626687Z tests/unit/rule_inject/hooks/test_runner.py::test_index_failure_notice PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8648292Z tests/unit/rule_inject/hooks/test_runner.py::test_index_failure_notice_when_none PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8670115Z tests/unit/rule_inject/hooks/test_runner.py::test_log_failure PASSED     [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8701321Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8726324Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_not_search PASSED [ 64%]
+test	テストを実行する	2026-12-22T06:52:49.8760534Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_read_or_guided PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8784752Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_invalid_session_id PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8820499Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_guided_unwritable PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8853325Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_rule_changed PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8882382Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_settings_unreadable PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8913216Z tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_read_tool PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8937540Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8961581Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_responding PASSED [ 65%]
+test	テストを実行する	2026-12-22T06:52:49.8987200Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_not_requested[not_enabled] PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9012363Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_not_requested[systemctl_missing] PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9038829Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_check_failed PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9065401Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_start_failed PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9091125Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_settings_unreadable PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9118810Z tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_invalid_session_id PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9145715Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read PASSED  [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9169863Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_invalid_session_id PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9199596Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_undeletable PASSED [ 66%]
+test	テストを実行する	2026-12-22T06:52:49.9226162Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_old_logs PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9254957Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_retention_configured PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9280440Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_legacy_log PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9307061Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_settings_unreadable PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9333533Z tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_guided PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9351400Z tests/unit/rule_inject/hooks/test_tools.py::test_find_tool PASSED        [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9369608Z tests/unit/rule_inject/hooks/test_tools.py::test_find_tool_when_mcp PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9388051Z tests/unit/rule_inject/hooks/test_tools.py::test_find_tool_when_unknown PASSED [ 67%]
+test	テストを実行する	2026-12-22T06:52:49.9408410Z tests/unit/rule_inject/hooks/test_tools.py::test_find_tool_matches_hooks_json PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9432737Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules PASSED  [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9465579Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_undeletable_after_compact PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9490059Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_no_record_after_compact PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9517378Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_settings_unreadable_after_compact PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9538098Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_settings_unreadable_at_startup PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9569251Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_compact PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9597221Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_compact_again PASSED [ 68%]
+test	テストを実行する	2026-12-22T06:52:49.9627904Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_record_unreadable PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:49.9659657Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_discarded_unwritable PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:49.9684361Z tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_session_id_invalid PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:49.9707497Z tests/unit/rule_inject/migrate/test_main.py::test_main_when_plan PASSED  [ 69%]
+test	テストを実行する	2026-12-22T06:52:49.9730131Z tests/unit/rule_inject/migrate/test_main.py::test_main_when_newer PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:49.9754320Z tests/unit/rule_inject/migrate/test_main.py::test_main_when_unreadable PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:50.0031991Z tests/unit/rule_inject/server/test_admin_tools.py::test_get_server_status PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:50.0058802Z tests/unit/rule_inject/server/test_admin_tools.py::test_get_server_status_when_settings_unreadable PASSED [ 69%]
+test	テストを実行する	2026-12-22T06:52:50.0081139Z tests/unit/rule_inject/server/test_admin_tools.py::test_reload_settings PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0103214Z tests/unit/rule_inject/server/test_admin_tools.py::test_reload_settings_when_unreadable PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0126907Z tests/unit/rule_inject/server/test_admin_tools.py::test_restart_server PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0178962Z tests/unit/rule_inject/server/test_admin_tools.py::test_update_server PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0207329Z tests/unit/rule_inject/server/test_admin_tools.py::test_update_server_when_up_to_date PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0237133Z tests/unit/rule_inject/server/test_admin_tools.py::test_update_server_when_migration_required PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0266226Z tests/unit/rule_inject/server/test_admin_tools.py::test_update_server_when_failed PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.0285715Z tests/unit/rule_inject/server/test_admin_tools.py::test_reload_settings_when_key_specs PASSED [ 70%]
+test	テストを実行する	2026-12-22T06:52:50.3123201Z tests/unit/rule_inject/server/test_app.py::test_build_server PASSED      [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.3779965Z tests/unit/rule_inject/server/test_app.py::test_build_server_instructions PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.4589872Z tests/unit/rule_inject/server/test_app.py::test_build_server_descriptions PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.4805913Z tests/unit/rule_inject/server/test_app.py::test_build_server_when_prompt_missing PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.5449939Z tests/unit/rule_inject/server/test_app.py::test_build_server_when_restarting PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.6073174Z tests/unit/rule_inject/server/test_app.py::test_build_server_session_env PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.6686308Z tests/unit/rule_inject/server/test_app.py::test_build_server_json_object_schema PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.7304632Z tests/unit/rule_inject/server/test_app.py::test_build_server_when_session_env PASSED [ 71%]
+test	テストを実行する	2026-12-22T06:52:50.7323416Z tests/unit/rule_inject/server/test_app.py::test_session_environment PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.7343089Z tests/unit/rule_inject/server/test_app.py::test_session_environment_when_absent PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.7594396Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.7846581Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_unmatched PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.8114835Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_include_global PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.8412301Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_time_limit PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.8650110Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_cursor_invalid PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.8921104Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_tag_unused PASSED [ 72%]
+test	テストを実行する	2026-12-22T06:52:50.9188677Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_tag_check_skipped PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9452947Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_no_tag_patterns PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9717085Z tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_query_parallel PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9738113Z tests/unit/rule_inject/server/test_check_tools.py::test_decode_scan_cursor PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9760037Z tests/unit/rule_inject/server/test_check_tools.py::test_decode_scan_cursor_when_mismatched PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9782036Z tests/unit/rule_inject/server/test_clone.py::test_find_clone PASSED      [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9801436Z tests/unit/rule_inject/server/test_clone.py::test_read_version_when_missing PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:50.9820591Z tests/unit/rule_inject/server/test_clone.py::test_head_commit_when_not_git PASSED [ 73%]
+test	テストを実行する	2026-12-22T06:52:51.1861278Z tests/unit/rule_inject/server/test_clone.py::test_run_command_when_timeout PASSED [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.3042804Z tests/unit/rule_inject/server/test_clone.py::test_pull PASSED            [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.3740430Z tests/unit/rule_inject/server/test_clone.py::test_pull_when_ahead PASSED [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.4786107Z tests/unit/rule_inject/server/test_clone.py::test_pull_when_diverged PASSED [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.5722827Z tests/unit/rule_inject/server/test_clone.py::test_pull_when_dirty PASSED [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.5756300Z tests/unit/rule_inject/server/test_clone.py::test_plan_migrations PASSED [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.5791094Z tests/unit/rule_inject/server/test_clone.py::test_plan_migrations_when_newer PASSED [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.5827460Z tests/unit/rule_inject/server/test_control.py::test_guard PASSED         [ 74%]
+test	テストを実行する	2026-12-22T06:52:51.5863496Z tests/unit/rule_inject/server/test_control.py::test_guard_when_restarting PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:51.5894672Z tests/unit/rule_inject/server/test_control.py::test_guard_when_raises PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:51.5924888Z tests/unit/rule_inject/server/test_control.py::test_begin_update_when_updating PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:51.5957342Z tests/unit/rule_inject/server/test_control.py::test_begin_restart_when_restarting PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:51.5988748Z tests/unit/rule_inject/server/test_control.py::test_begin_restart_when_updating PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:51.6021012Z tests/unit/rule_inject/server/test_control.py::test_finish_update_and_restart PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:51.9565531Z tests/unit/rule_inject/server/test_control.py::test_drain_and_stop PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:52.2105543Z tests/unit/rule_inject/server/test_control.py::test_drain_and_stop_when_timeout PASSED [ 75%]
+test	テストを実行する	2026-12-22T06:52:52.5648551Z tests/unit/rule_inject/server/test_control.py::test_drain_and_stop_when_request_in_flight PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.6179809Z tests/unit/rule_inject/server/test_control.py::test_track PASSED         [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.6203938Z tests/unit/rule_inject/server/test_control.py::test_track_when_get PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.6228154Z tests/unit/rule_inject/server/test_control.py::test_track_when_raises PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.6249361Z tests/unit/rule_inject/server/test_control.py::test_track_when_subscription PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.6270640Z tests/unit/rule_inject/server/test_control.py::test_track_when_method_header PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.6801837Z tests/unit/rule_inject/server/test_control.py::test_drain_and_stop_when_subscription_open PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.9344126Z tests/unit/rule_inject/server/test_control.py::test_drain_and_stop_when_timeout_logged PASSED [ 76%]
+test	テストを実行する	2026-12-22T06:52:52.9367808Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:52.9390315Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_no_tag_group PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:52.9412406Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_no_documents PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:52.9434069Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_tool_error PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:52.9456938Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_unreadable[not_json] PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:52.9480112Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_unreadable[no_total_count] PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:52.9609363Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_timeout PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:53.0417977Z tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_unreachable PASSED [ 77%]
+test	テストを実行する	2026-12-22T06:52:53.0443035Z tests/unit/rule_inject/server/test_format.py::test_respond[json] PASSED  [ 77%]
+test	テストを実行する	2026-12-22T06:52:53.0467139Z tests/unit/rule_inject/server/test_format.py::test_respond[markdown] PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.0490211Z tests/unit/rule_inject/server/test_format.py::test_render_markdown PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.0544564Z tests/unit/rule_inject/server/test_format.py::test_fit_page PASSED       [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.0576974Z tests/unit/rule_inject/server/test_main.py::test_main_when_settings_unreadable PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.0601707Z tests/unit/rule_inject/server/test_main.py::test_main_when_port_in_use PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.1193034Z tests/unit/rule_inject/server/test_main.py::test_main_when_restart_requested PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.1788582Z tests/unit/rule_inject/server/test_main.py::test_main_when_stopped PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.1818142Z tests/unit/rule_inject/server/test_main.py::test_main_when_prompt_unreadable PASSED [ 78%]
+test	テストを実行する	2026-12-22T06:52:53.1880746Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt PASSED   [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.1902512Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_missing PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.1929319Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_invalid_yaml PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.1964992Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_no_lang_text PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.2019197Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_undefined[body] PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.2059948Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_undefined[when] PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.2090858Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_invalid_part[part] PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.2124122Z tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_invalid_part[text] PASSED [ 79%]
+test	テストを実行する	2026-12-22T06:52:53.2159218Z tests/unit/rule_inject/server/test_record_tools.py::test_get_read_records PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2188947Z tests/unit/rule_inject/server/test_record_tools.py::test_get_read_records_when_sessions PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2212686Z tests/unit/rule_inject/server/test_record_tools.py::test_get_read_records_when_invalid_session PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2245513Z tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2270961Z tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records_when_missing PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2298206Z tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records_when_invalid_session PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2331389Z tests/unit/rule_inject/server/test_tools.py::test_list_rules_when_paged PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2359896Z tests/unit/rule_inject/server/test_tools.py::test_list_rules_when_entry_has_name PASSED [ 80%]
+test	テストを実行する	2026-12-22T06:52:53.2388366Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_same_rule PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2410367Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[both] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2431992Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[neither] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2453628Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[no_operation] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2475407Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[relative_path] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2499491Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[bash_without_command] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2521569Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[bash_number_command] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2543719Z tests/unit/rule_inject/server/test_tools.py::test_write_index_entry_when_invalid_arguments[position_without_rev] PASSED [ 81%]
+test	テストを実行する	2026-12-22T06:52:53.2566045Z tests/unit/rule_inject/server/test_tools.py::test_write_index_entry_when_invalid_arguments[remove_keys_without_position] PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2588899Z tests/unit/rule_inject/server/test_tools.py::test_write_index_entry_when_invalid_arguments[same_key] PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2612723Z tests/unit/rule_inject/server/test_tools.py::test_project_settings_when_project_matched PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2632827Z tests/unit/rule_inject/server/test_tools.py::test_project_settings_when_relative PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2658924Z tests/unit/rule_inject/server/test_tools.py::test_editable_index_when_symlink PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2684704Z tests/unit/rule_inject/server/test_tools.py::test_editable_index_when_not_read PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2717362Z tests/unit/rule_inject/server/test_tools.py::test_list_rules_when_every_entry_key PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2749690Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_bash PASSED [ 82%]
+test	テストを実行する	2026-12-22T06:52:53.2788648Z tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_bash_reads_rule PASSED [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2812220Z tests/unit/rule_inject/shared/test_logger.py::test_write_log PASSED      [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2837163Z tests/unit/rule_inject/shared/test_logger.py::test_write_log_when_unwritable PASSED [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2861923Z tests/unit/rule_inject/shared/test_logger.py::test_write_log_when_date_changes PASSED [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2882622Z tests/unit/rule_inject/shared/test_logger.py::test_log_file_path PASSED  [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2908367Z tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs PASSED     [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2931296Z tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_retention_too_long PASSED [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2957140Z tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_not_log PASSED [ 83%]
+test	テストを実行する	2026-12-22T06:52:53.2980394Z tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_missing PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3004423Z tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_undeletable PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3027438Z tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3051099Z tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_missing[no_state_folder] PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3074703Z tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_missing[no_legacy_log] PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3099352Z tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_missing[legacy_log_is_folder] PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3123842Z tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_undeletable PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3144679Z tests/unit/rule_inject/shared/test_paths.py::test_resolve_location_when_relative PASSED [ 84%]
+test	テストを実行する	2026-12-22T06:52:53.3165455Z tests/unit/rule_inject/shared/test_paths.py::test_resolve_location_when_home PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3186309Z tests/unit/rule_inject/shared/test_paths.py::test_default_state_dir_when_xdg_state_home PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3207333Z tests/unit/rule_inject/shared/test_paths.py::test_default_state_dir_when_no_env PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3228632Z tests/unit/rule_inject/shared/test_paths.py::test_default_log_dir_when_xdg_state_home PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3249869Z tests/unit/rule_inject/shared/test_paths.py::test_default_log_dir_when_no_env PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3270713Z tests/unit/rule_inject/shared/test_paths.py::test_default_state_dir_when_state_dir_env PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3292468Z tests/unit/rule_inject/shared/test_paths.py::test_default_log_dir_when_state_dir_env PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3319076Z tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt PASSED [ 85%]
+test	テストを実行する	2026-12-22T06:52:53.3340545Z tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_missing PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3367165Z tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_no_lang_text PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3393471Z tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_undefined PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3420300Z tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_unsupported_syntax PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3893321Z tests/unit/rule_inject/shared/test_prompts.py::test_hook_prompts_render PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3921633Z tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_read_twice PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3944071Z tests/unit/rule_inject/shared/test_prompts.py::test_parse_prompt PASSED  [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3967801Z tests/unit/rule_inject/shared/test_prompts.py::test_parse_prompt_when_invalid PASSED [ 86%]
+test	テストを実行する	2026-12-22T06:52:53.3993346Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_load_yaml_when_safe PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4019075Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_load_yaml_when_invalid PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4057871Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_dump_yaml_round_trip PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4085003Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_dump_yaml_when_block_style PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4113931Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_guess_indent PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4139613Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_set_flow_style PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4180504Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_set_block_style PASSED [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4207361Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_key_line PASSED  [ 87%]
+test	テストを実行する	2026-12-22T06:52:53.4233765Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_item_line PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4265377Z tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_insert_key PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4292345Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4319412Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_no_config PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4343628Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_default_missing PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4369784Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_projects_order PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4396929Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_indexes_empty PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4422317Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_no_project_dir PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4447146Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_home PASSED [ 88%]
+test	テストを実行する	2026-12-22T06:52:53.4470135Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_missing PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4494667Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_unknown_key PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4522944Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_relative_global_path[indexes] PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4548891Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_relative_global_path[state_dir] PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4574367Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_relative_global_path[log_dir] PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4600060Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[zero-record] PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4625587Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[zero-log] PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4651268Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[negative-record] PASSED [ 89%]
+test	テストを実行する	2026-12-22T06:52:53.4676886Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[negative-log] PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4703555Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[not_number-record] PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4729189Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[not_number-log] PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4754308Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[decimal-record] PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4779914Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[decimal-log] PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4803572Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_match_missing PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4826106Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_not_utf8 PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4848928Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_absolute[same] PASSED [ 90%]
+test	テストを実行する	2026-12-22T06:52:53.4871063Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_absolute[under] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.4893519Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_absolute[prefix_only] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.4915387Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_name[same_name] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.4938236Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_name[other_name] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.4960387Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_worktree[name] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.4984495Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_worktree[absolute] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.5007467Z tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_worktree[worktree_name] PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.5032247Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_default_config PASSED [ 91%]
+test	テストを実行する	2026-12-22T06:52:53.5056279Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_removed_port_key PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5080470Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_port_env[from_env] PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5104392Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_port_env[default] PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5127639Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_port_env PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5153235Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_dev_docs_url[from_config] PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5179563Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_dev_docs_url[default] PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5204463Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_dev_docs_url[no_scheme] PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5229684Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_dev_docs_url[ftp] PASSED [ 92%]
+test	テストを実行する	2026-12-22T06:52:53.5257831Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_project_indexes[projects_element] PASSED [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5285194Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_project_indexes[default_location] PASSED [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5310453Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_state_dir_env PASSED [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5331890Z tests/unit/rule_inject/shared/test_settings.py::test_config_path PASSED  [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5353650Z tests/unit/rule_inject/shared/test_settings.py::test_config_path_when_default PASSED [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5377121Z tests/unit/rule_inject/shared/test_settings.py::test_backup_dir PASSED   [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5403201Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_server_service[from_config] PASSED [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5429420Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_server_service[default] PASSED [ 93%]
+test	テストを実行する	2026-12-22T06:52:53.5455646Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[space] PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5481915Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[suffix] PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5507816Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[empty] PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5533483Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[too_long] PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5560773Z tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_key_specs PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5583173Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5605193Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_empty PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5627833Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_empty_lists PASSED [ 94%]
+test	テストを実行する	2026-12-22T06:52:53.5650717Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_unknown_key[top_level] PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5673534Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_unknown_key[global] PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5696656Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_unknown_key[projects] PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5718873Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_flow_map PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5740633Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_duplicate_key PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5762539Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_version PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5785515Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_removed_key PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5809211Z tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_every_key PASSED [ 95%]
+test	テストを実行する	2026-12-22T06:52:53.5830522Z tests/unit/rule_inject/shared/test_variables.py::test_expand_variables PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5852274Z tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_empty_value PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5873631Z tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_unset PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5895336Z tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_not_name PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5916921Z tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_value_has_reference PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5938550Z tests/unit/rule_inject/shared/test_variables.py::test_variable_names PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5961258Z tests/unit/rule_inject/shared/test_variables.py::test_variable_names_when_none PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.5982734Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_yaml_error PASSED [ 96%]
+test	テストを実行する	2026-12-22T06:52:53.6004073Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_tokenize PASSED   [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6025688Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_tokenize_when_hash_in_word PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6048993Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_tokenize_when_tab_indent PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6073184Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar[plain] PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6096306Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar[double_quote] PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6119830Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar[single_quote] PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6142680Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_empty PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6166330Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_unclosed_quote[no_closing] PASSED [ 97%]
+test	テストを実行する	2026-12-22T06:52:53.6189380Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_unclosed_quote[quote_only] PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6212065Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_reserved_head PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6234819Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6257403Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_empty PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6280518Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_unclosed_bracket PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6302822Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_unclosed_quote PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6325172Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_empty_item PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6346824Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_block_list PASSED [ 98%]
+test	テストを実行する	2026-12-22T06:52:53.6369002Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_block_list_when_shallow PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6390469Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key PASSED  [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6413896Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key_when_invalid[no_colon] PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6437437Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key_when_invalid[empty_key] PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6460540Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key_when_invalid[space_in_key] PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6483460Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value[scalar] PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6506107Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value[flow_list] PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6528933Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value_when_block_list PASSED [ 99%]
+test	テストを実行する	2026-12-22T06:52:53.6900601Z tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value_when_missing PASSED [100%]
+test	テストを実行する	2026-12-22T06:52:53.6902773Z 
+test	テストを実行する	2026-12-22T06:52:53.6903027Z ============================= 809 passed in 7.40s ==============================
+test	ログを成果物に保存する	﻿2026-12-22T06:52:54.2277381Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に保存する	2026-12-22T06:52:54.2277717Z with:
+test	ログを成果物に保存する	2026-12-22T06:52:54.2277924Z   name: test-log
+test	ログを成果物に保存する	2026-12-22T06:52:54.2278138Z   path: test.log
+test	ログを成果物に保存する	2026-12-22T06:52:54.2278368Z   if-no-files-found: ignore
+test	ログを成果物に保存する	2026-12-22T06:52:54.2278627Z   compression-level: 6
+test	ログを成果物に保存する	2026-12-22T06:52:54.2278863Z   overwrite: false
+test	ログを成果物に保存する	2026-12-22T06:52:54.2279090Z   include-hidden-files: false
+test	ログを成果物に保存する	2026-12-22T06:52:54.2279343Z   archive: true
+test	ログを成果物に保存する	2026-12-22T06:52:54.2279571Z env:
+test	ログを成果物に保存する	2026-12-22T06:52:54.2279785Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に保存する	2026-12-22T06:52:54.2280141Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	ログを成果物に保存する	2026-12-22T06:52:54.2280509Z ##[endgroup]
+test	ログを成果物に保存する	2026-12-22T06:52:54.3762281Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に保存する	2026-12-22T06:52:54.3768154Z Artifact name is valid!
+test	ログを成果物に保存する	2026-12-22T06:52:54.3768728Z Root directory input is valid!
+test	ログを成果物に保存する	2026-12-22T06:52:54.6073693Z Uploading artifact: test-log.zip
+test	ログを成果物に保存する	2026-12-22T06:52:54.6114645Z Beginning upload of artifact content to blob storage
+test	ログを成果物に保存する	2026-12-22T06:52:54.7711645Z Uploaded bytes 7477
+test	ログを成果物に保存する	2026-12-22T06:52:54.8068677Z Finished uploading artifact content to blob storage!
+test	ログを成果物に保存する	2026-12-22T06:52:54.8069479Z SHA256 digest of uploaded artifact is e32af7e8cf64c2c3dc12ec183d27b1367912ab303f9b80dc8a5a8d027b071d02
+test	ログを成果物に保存する	2026-12-22T06:52:54.8070245Z Finalizing artifact upload
+test	ログを成果物に保存する	2026-12-22T06:52:55.3712037Z Artifact test-log successfully finalized. Artifact ID 17519707326
+test	ログを成果物に保存する	2026-12-22T06:52:55.3713252Z Artifact test-log has been successfully uploaded! Final size is 7477 bytes. Artifact ID is 17519707326
+test	ログを成果物に保存する	2026-12-22T06:52:55.3717646Z Artifact download URL: https://github.com/shuhei1101/rule-inject/actions/runs/50994470475/artifacts/17519707326
+test	Post 依存のキャッシュを復元する	﻿2026-12-22T06:52:55.4463800Z Post job cleanup.
+test	Post 依存のキャッシュを復元する	2026-12-22T06:52:55.5734281Z Cache hit occurred on the primary key python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f, not saving cache.
+test	Post uv をインストールする	﻿2026-12-22T06:52:55.5890278Z Post job cleanup.
+test	Post uv をインストールする	2026-12-22T06:52:55.7165298Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+test	Post ブランチを取得する	﻿2026-12-22T06:52:55.7308734Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-22T06:52:55.8172032Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-22T06:52:55.8247229Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-22T06:52:55.8287348Z Temporarily overriding HOME='/home/runner/work/_temp/874720f1-87f9-4496-b0c9-8e37f96f6993' before making global git config changes
+test	Post ブランチを取得する	2026-12-22T06:52:55.8288805Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-22T06:52:55.8293107Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rule-inject/rule-inject
+test	Post ブランチを取得する	2026-12-22T06:52:55.8332860Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-22T06:52:55.8340504Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-22T06:52:55.8380976Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-22T06:52:55.8673117Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-22T06:52:55.8679393Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-22T06:52:55.8718354Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-22T06:52:55.9013121Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-22T06:52:55.9019954Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-22T06:52:55.9049471Z includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9050554Z includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9052084Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9052824Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9060391Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9085436Z /home/runner/work/_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9095687Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-5eb20682\-2645\-4338\-9181\-eeedc8a2e6af\.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9134436Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9160002Z /home/runner/work/_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9172869Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-5eb20682\-2645\-4338\-9181\-eeedc8a2e6af\.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9222687Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9250153Z /github/runner_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9257950Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-5eb20682\-2645\-4338\-9181\-eeedc8a2e6af\.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9295563Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T06:52:55.9323027Z /github/runner_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9331037Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-5eb20682\-2645\-4338\-9181\-eeedc8a2e6af\.config
+test	Post ブランチを取得する	2026-12-22T06:52:55.9369800Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-22T06:52:55.9661481Z Removing credentials config '/home/runner/work/_temp/git-credentials-5eb20682-2645-4338-9181-eeedc8a2e6af.config'
+test	Complete job	﻿2026-12-22T06:52:55.9812911Z Cleaning up orphan processes

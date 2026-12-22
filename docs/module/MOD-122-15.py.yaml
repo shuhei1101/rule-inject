@@ -1,6 +1,6 @@
 id: MOD-122-15
 visibility: internal
-title: "プラグイン / 索引 / types.py"
+title: "types.py"
 enums:
   - name: Operation
     title: 操作の種別
@@ -17,6 +17,9 @@ enums:
       - value: mcp
         title: MCP
         description: MCP のツールの呼び出し
+      - value: command
+        title: コマンド
+        description: '`commands` にヒットする Bash のコマンドの実行'
   - name: EntryStatus
     title: エントリの状態
     container: features/index/types.py
@@ -64,7 +67,7 @@ constants:
     title: 既定の止める操作
     container: features/index/types.py
     summary: 索引が `default_on` を記載しないときの値
-    value: '`("read", "write", "mcp")`'
+    value: '`("read", "write", "mcp", "command")`'
   - name: TREE_KEY_PATTERN
     title: 条件の木のキーの記載方法
     container: features/index/types.py
@@ -87,6 +90,8 @@ constants:
         value: '`EntryKeySpec(name="args", kind="args")`'
       - key: exclude_args
         value: '`EntryKeySpec(name="exclude_args", kind="args")`'
+      - key: commands
+        value: '`EntryKeySpec(name="commands", kind="patterns")`'
       - key: on
         value: '`EntryKeySpec(name="on", kind="operations")`'
       - key: read_by
@@ -132,6 +137,11 @@ constants:
     container: features/index/types.py
     summary: '`ENTRY_KEY_SPECS` のうち値の種類が `args` のキー（`args`・`exclude_args`）。フックの読み取り（`parse_index`）とエントリの書き込み（`to_yaml_value`）が、値をブロックのマップとして扱うキーの判定に使用する'
     value: '`tuple(spec.name for spec in ENTRY_KEY_SPECS if spec.kind == "args")`'
+  - name: BASH_TOOL_NAME
+    title: Bash のツール名
+    container: features/index/types.py
+    summary: コマンドを照合する組み込みのツールの名前
+    value: '`"Bash"`'
 data_models:
   - name: IndexEntry
     title: 索引のエントリ
@@ -167,6 +177,10 @@ data_models:
       - name: read_tool
         type: ReadTool | None
         description: ルールを参照する MCP のツールと引数。記載しないエントリは None
+      - name: commands
+        type: tuple[MatchPattern, ...]
+        default: ()
+        description: 適用するコマンドのパターン（空ならコマンドでは適用しない）
   - name: MatchedRule
     title: ヒットしたルール
     container: features/index/types.py
@@ -352,6 +366,9 @@ data_models:
       - name: name
         type: str
         description: エントリの名前
+      - name: commands
+        type: list[str]
+        description: 照合するコマンドのパターン
   - name: RawReadBy
     title: 読み込んだ read_by の要素
     container: features/index/types.py
@@ -390,4 +407,6 @@ notes:
     | `RawEntry`・`RawReadBy`・`RawReadTool` | エントリ TypedDict・raw・Value | `_yaml.py` の型エイリアス `Value`、`EntryOutcome.raw` の `Mapping[str, Any]` | 既存を広げる（キーごとに型を付けた `TypedDict` に置き換える） |
     | `EntryValueKind` | 値の種類・書式 | `edit/_yaml.py` の `to_yaml_value` のキーごとの分岐 | 別に新規作成する（読み取りと書き込みの両方が参照する値の種類で、同じ役割の既存が無い） |
     | `ARG_CONDITION_KEYS` | 引数 条件 キー・ARGS_KEY | `_yaml.py`・`edit/_yaml.py` の `ARGS_KEY` | 既存を広げる（`ENTRY_KEY_SPECS` の値の種類が `args` のキーから作り、エントリのキーの判定の `ARGS_KEY` を置き換える。`read_by` の要素のキーの判定は `READ_BY_KEYS` の `args` のため `ARGS_KEY` のまま） |
+    | `BASH_TOOL_NAME` | Bash・ツール名・BASH_TOOL | `hooks/_tools.py` の `TOOLS` の `"Bash"` | 既存を広げる（検索のツールも同じ名前を参照するため、`MCP_TOOL_PREFIX` と同じ場所の定数にし、`TOOLS` から参照する） |
+    | `IndexEntry.commands`・`RawEntry.commands` の型 | コマンド パターン・MatchPattern | `MatchPattern`・`RawEntry.paths` の型 | 既存を使用する（記法が `paths` と同じため、同じ型にする） |
     | `IndexEntry.exclude_args`・`RawEntry.exclude_args` の型 | 除外 引数・ArgCondition | `ArgCondition`・`RawEntry.args` の型 | 既存を使用する（キーの記法と値のたどり方が `args` と同じため、同じ型にする） |

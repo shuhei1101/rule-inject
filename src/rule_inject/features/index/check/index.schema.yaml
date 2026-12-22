@@ -28,6 +28,7 @@ $defs:
       - read
       - write
       - mcp
+      - command
   patterns:
     type: array
     minItems: 1
@@ -74,6 +75,10 @@ $defs:
         $ref: '#/$defs/arguments'
         title: 除外する引数
         description: '`tools`・`args` に該当しても、引数のキーのどれか 1 つの全ての値がこのパターンに該当する呼び出しには照合しない（引数のキー → パターンのリスト）。'
+      commands:
+        $ref: '#/$defs/patterns'
+        title: 照合するコマンド
+        description: Bash で実行するコマンドに照合する glob か正規表現。区切ったコマンドごとに照合する。
       'on':
         $ref: '#/$defs/operations'
         title: 止める操作

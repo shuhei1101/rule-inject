@@ -1,6 +1,6 @@
 id: MOD-243-2
 visibility: internal
-title: プラグイン / フック / _tools.py
+title: _tools.py
 lead: フックが扱う Claude Code のツールごとの操作の種別・対象のパスの取り出し方・既読にする読み方・検索の結果の取り出し方と、ツールの入力・結果の型を定め、フックが扱うツールを追加・修正するときに参照する。
 test_files:
   - tests/unit/rule_inject/hooks/test_tools.py
@@ -22,7 +22,7 @@ enums:
         description: '`tool_input.path` がファイルを指すときだけ（Grep）'
       - value: command
         title: コマンド
-        description: '`tool_input.command` の参照するコマンドの引数（Bash）'
+        description: '`tool_input.command`（Bash）。参照するコマンドの引数をパスで、コマンドの文字列を `commands` で照合する'
   - name: ResultSource
     title: 検索の結果の取り出し方
     container: hooks/_tools.py
@@ -48,7 +48,7 @@ data_models:
         description: ツールの名前。MCP のツールは `MCP_TOOL_PREFIX`
       - name: operation
         type: Operation | None
-        description: ルール案内で照合する操作の種別。None のツールはルール案内で照合しない
+        description: ルール案内で照合する操作の種別。None のツールはルール案内で照合しない。Bash はパスの照合の種別（`read`）で、コマンドの照合は `command` になる
       - name: target
         type: TargetSource | None
         description: ルール案内が操作の対象のパスを取り出す入力のキー。None はパスで照合しない（MCP のツールは引数で照合する）
@@ -205,7 +205,7 @@ constants:
       - key: NotebookEdit
         value: '`ToolSpec(name="NotebookEdit", operation="write", target="notebook_path", read_method=None, result=None)`'
       - key: Bash
-        value: '`ToolSpec(name="Bash", operation="read", target="command", read_method=ReadMethod.BASH, result="stdout")`'
+        value: '`ToolSpec(name=BASH_TOOL_NAME, operation="read", target="command", read_method=ReadMethod.BASH, result="stdout")`'
   - name: MCP_TOOL
     title: MCP のツールの扱い
     container: hooks/_tools.py

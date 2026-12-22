@@ -1,6 +1,6 @@
 id: MOD-122-14
 visibility: internal
-title: "プラグイン / 索引 / service.py"
+title: "service.py"
 test_files:
   - tests/unit/rule_inject/features/index/test_service.py
 constants:
@@ -71,7 +71,7 @@ functions:
         summary: '`on` を `default_on` と `DEFAULT_ON` で埋める'
         condition: '`default_on: [write]` の索引と `default_on` の無い索引。どちらも `on` を記載しないエントリ'
         mock: なし
-        expected: 前者の `on` が `{write}`、後者が `{read, write, mcp}`
+        expected: 前者の `on` が `{write}`、後者が `{read, write, mcp, command}`
       - name: test_load_indexes_when_unreadable
         case: 正常
         summary: 読み込めない索引を failures に集めて続ける
@@ -714,7 +714,7 @@ functions:
       3. `enabled` が `false` のエントリは、展開・解決・コンパイルをせずに `disabled` にする
       4. `rule` を `expand_variables(rule, env)` で展開する。未設定の名前が残ったエントリは `skipped`（reason は `rule {記載された rule} の変数参照を展開できない: {名前を「、」で並べたもの}`）
       5. 展開した `rule` が `URL_SCHEMES` のどれかで始まるエントリは `skipped`（reason は `rule {展開した rule} は URL のため Read で読めない`）
-      6. `paths`・`exclude`・`tools`・`args`・`exclude_args`・`read_by` の `tools`・`args` の各パターンを `_compile_pattern` で `MatchPattern` にし、`read_tool` を `ReadTool`（`args`・`optional_args` は `json.loads` で読み込んだ辞書）にする。コンパイルできないパターンを持つエントリは `skipped`（reason は `パターン {記載されたパターン} の正規表現を読めない: {re.error の理由}`）
+      6. `paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`read_by` の `tools`・`args` の各パターンを `_compile_pattern` で `MatchPattern` にし、`read_tool` を `ReadTool`（`args`・`optional_args` は `json.loads` で読み込んだ辞書）にする。コンパイルできないパターンを持つエントリは `skipped`（reason は `パターン {記載されたパターン} の正規表現を読めない: {re.error の理由}`）
       7. 残りは、展開した `rule` を索引ファイルのフォルダから解き、`on` が無ければ索引の `default_on`（無ければ `DEFAULT_ON`）で埋めた `IndexEntry` を持つ `effective` にする
     exceptions:
       - name: IndexReadError
@@ -815,6 +815,12 @@ functions:
         condition: '`exclude_args` に `source: ["re:^workspace-"]` を持つエントリと、`exclude_args` に `source: ["re:["]` を持つエントリ'
         mock: なし
         expected: 1 つ目は `effective` で `exclude_args` が `ArgCondition` 1 件（`regex` がコンパイル済み）、2 つ目は `skipped`（reason に `re:[`）
+      - name: test_read_index_text_when_commands
+        case: 正常
+        summary: コマンドのパターンをコンパイルして読み込み、読み込めない正規表現のエントリはスキップする
+        condition: '`commands: ["gh issue create*", "re:^gh pr"]` を持つエントリと、`commands: ["re:["]` を持つエントリと、`commands` を記載しないエントリ'
+        mock: なし
+        expected: 1 つ目は `effective` で `commands` が `MatchPattern` 2 件（2 件目の `regex` がコンパイル済み）、2 つ目は `skipped`（reason に `re:[`）、3 つ目は `effective` で `commands` が空
   - name: entry_revs
     title: 内容のエントリのバージョン
     container: features/index/service.py
@@ -1190,10 +1196,168 @@ functions:
       2. 子ごとに `_tree_exclusion_values(子, field)` を呼ぶ
       3. `or` で None の子が 1 つでもあるとき、`and` で全ての子が None のときは None を返却する
       4. None でない子の値をつないで返却する
+  - name: match_command
+    title: コマンドの照合
+    container: features/index/service.py
+    usecase: 共通
+    summary: コマンドの文字列のどれかが `commands` にヒットするエントリをルールごとに 1 件へまとめる
+    kind: 関数
+    scope: public
+    args:
+      - name: entries
+        type: Sequence[IndexEntry]
+        required: true
+        passing: positional
+        description: 索引のエントリ
+      - name: texts
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 区切ったコマンドごとの文字列（`command_texts` の戻り値）
+    returns:
+      type: list[MatchedRule]
+      description: ヒットしたルール。操作の種別は `command` として `blocking` を決める
+    process: |-
+      1. `commands` のどれかのパターンが、`texts` のどれかにヒットするエントリを選ぶ（glob は `fnmatch.fnmatchcase`、正規表現は部分一致。`match_arg_pattern`）
+      2. `match_path` と同じ規則でルールごとにまとめる
+    unit_tests:
+      - name: test_match_command
+        case: 正常
+        summary: 文字列のどれか 1 つにヒットすれば適用する
+        condition: '`commands: ["gh issue create*"]`・`on: [command]` のエントリと、`cd x`・`gh issue create --body-file /tmp/a.md`'
+        mock: なし
+        expected: 1 件、`blocking` が True
+      - name: test_match_command_when_regex
+        case: 正常
+        summary: 正規表現は部分一致で照合する
+        condition: '`commands: ["re:^gh (issue|pr) create"]` と、`gh pr create --fill`・`echo gh pr create`（パラメータ展開）'
+        mock: なし
+        expected: 前者は 1 件、後者は空
+      - name: test_match_command_when_not_blocking
+        case: 正常
+        summary: '`on` に `command` が無ければ止めない'
+        condition: '`on: [write]` のエントリとヒットする文字列'
+        mock: なし
+        expected: 1 件、`blocking` が False
+      - name: test_match_command_when_not_matched
+        case: 正常
+        summary: '`commands` を持たないエントリとヒットしない文字列は適用しない'
+        condition: '`paths` だけのエントリと、`commands: ["gh issue create*"]` のエントリに `gh issue list`'
+        mock: なし
+        expected: 空
+  - name: match_bash
+    title: Bash の呼び出しの照合
+    container: features/index/service.py
+    usecase: 共通
+    summary: 1 つの Bash の呼び出しを、読み込むパスとコマンドの両方で照合し、ルールごとに 1 件へまとめる
+    kind: 関数
+    scope: public
+    args:
+      - name: entries
+        type: Sequence[IndexEntry]
+        required: true
+        passing: positional
+        description: 照合するエントリ
+      - name: read_paths
+        type: Sequence[str]
+        required: true
+        passing: keyword
+        description: コマンドが読み込む絶対パス（`extract_read_paths` の戻り値）
+      - name: texts
+        type: Sequence[str]
+        required: true
+        passing: keyword
+        description: 照合するコマンドの文字列（`command_texts` の戻り値）
+      - name: reads_only
+        type: bool
+        required: true
+        passing: keyword
+        description: 読み込むコマンドと `cd` だけか（`reads_only` の戻り値）
+      - name: rules
+        type: Collection[str]
+        required: true
+        passing: keyword
+        description: 読み込んだ索引の全ての有効なエントリのルールの場所（`rule_locations` の戻り値）
+    returns:
+      type: list[MatchedRule]
+      description: ヒットしたルール（パスでヒットした順、コマンドでヒットした順）
+    process: |-
+      1. `read_paths` ごとの `match_path(entries, path, "read")` の結果を、`exempt_rule_reads(結果, read_paths, rules)` に引き渡す（`read_paths` が空なら照合しない）
+      2. `match_command(entries, texts)` で照合する。`reads_only` が True で `read_paths` があれば、結果を同じく `exempt_rule_reads` に引き渡す
+      3. 両方の結果を `merge_matched` でルールの場所ごとに 1 件へまとめる（どちらかが止めるなら止める）
+    refs:
+      - to: IF-122-14
+        item: constraints[コマンドの照合]
+        type: references
+        when: Bash の照合の規則を変える際に、コマンドの照合の制約と突き合わせる。
+    unit_tests:
+      - name: test_match_bash
+        case: 正常
+        summary: パスとコマンドの両方でヒットした同じルールを 1 件にまとめる
+        condition: '同じルールを指す `paths: ["**/*.py"]`・`on: [write]` と `commands: ["gh *"]`・`on: [command]` のエントリ。`read_paths` が `/p/a.py`、`texts` が `cat a.py`・`gh issue create`、`reads_only` が False'
+        mock: なし
+        expected: 1 件、`blocking` が True
+      - name: test_match_bash_when_reading_rule_only
+        case: 正常
+        summary: ルールのファイルだけを読み込むコマンドは、コマンドでヒットしたルールも止めない
+        condition: 'ルール A の場所だけの `read_paths`、`reads_only` が True、`commands: ["cat *"]`・`on: [command]` のルール B とルール A のエントリ。`rules` に A・B'
+        mock: なし（`tmp_path` にルールのファイルを配置する）
+        expected: ルール B の 1 件だけで、`blocking` が False
+      - name: test_match_bash_when_other_command
+        case: 正常
+        summary: ほかのコマンドを含めば、コマンドでヒットしたルールで止める
+        condition: 同じエントリで `reads_only` が False
+        mock: なし（`tmp_path` にルールのファイルを配置する）
+        expected: ルール B の `blocking` が True
+      - name: test_match_bash_when_no_read_path
+        case: 正常
+        summary: 読み込むパスが無ければコマンドだけで照合する
+        condition: '`read_paths` が空、`texts` が `gh issue create`'
+        mock: なし
+        expected: コマンドでヒットした 1 件、`blocking` が True
+  - name: exempt_rule_reads
+    title: ルールのファイルを読み込む操作の除外
+    container: features/index/service.py
+    usecase: 共通
+    summary: 読み込む対象と同じ場所のルールを除き、対象が全てルールの場所なら残りを止めない案内にする
+    kind: 関数
+    scope: public
+    args:
+      - name: matched
+        type: Sequence[MatchedRule]
+        required: true
+        passing: positional
+        description: 照合でヒットしたルール
+      - name: targets
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 読み込む対象の絶対パス
+      - name: rules
+        type: Collection[str]
+        required: true
+        passing: positional
+        description: 読み込んだ索引の有効なエントリのルールの場所
+    returns:
+      type: list[MatchedRule]
+      description: 読み込む対象と同じ場所のルールを除いたルール
+    process: |-
+      1. `targets` と `rules` を `os.path.realpath` で解く
+      2. `matched` から、場所（解いた後）が解いた `targets` のどれかと同じルールを除く
+      3. 解いた `targets` が全て解いた `rules` に入っていれば、残りを `dataclasses.replace(rule, blocking=False)` にする（`read_tools` は保つ）
+      4. 残りを返却する
+    refs:
+      - to: IF-122-14
+        item: constraints[ルールのファイルを読む操作]
+        type: references
+        when: 除外の条件を変える際に、ルールのファイルを参照する操作の制約と突き合わせる。
 lead: 索引の読み込みと、操作の対象やツールの呼び出しとエントリの照合、エントリのバージョンの関数を定め、ルールの照合を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_excluded_by_args` | 引数 照合 除外・_match_args・exclude | `_match_args`（引数の条件の照合）、`entry_matches_path` の `exclude`（パスの除外） | 別に新規作成する（`_match_args` は配列の要素のどれか 1 つで該当とし、除外は全ての要素で判定するため向きが逆で、`_match_args` に配列の扱いを切り替える引数を追加すると分岐用の引数が増えるため。値の取り出しは `_argument_values`、照合は `match_arg_pattern` を使用する） |
+    | `match_command` | コマンド 照合・commands・match | `match_tool`・`match_path`・`match_arg_pattern` | 別に新規作成する（照合するキーと、値が複数ある点が違う。glob は `match_arg_pattern` を使用し、まとめる処理は `_merge` を使用する） |
+    | `match_bash` | Bash 照合・パスとコマンド | `rule_guide.py` の `_match`、`tools.py` の `search_rules` の照合 | 別に新規作成する（フックと検索のツールが同じ規則で照合する知識のため、1 か所にまとめる。機能どうしは import しない決まりのため、コマンドの解析の結果を値で受ける） |
+    | `exempt_rule_reads` | ルールのファイル 読む 除外 | `rule_guide.py` の `_exempt_rule_reads` | 既存を広げる（検索のツールからも使用するため、ここへ移して公開にし、エントリでなくルールの場所の集合を受ける） |
     | `_exclusion_values`・`_tree_exclusion_values`・`_group_exclusion_values` | 引数 値 取り出し・_argument_values・_tree_values | `_argument_values`・`_tree_values`（照合する値の取り出し） | 別に新規作成する（既存はたどれない値・`field` の違う枝を捨てて残りを返却し、`args` の照合はそれで正しい。除外では捨てたかを返却する必要があり、既存の戻り値を変えると `_match_args`・`match_read_by` も変わるため、別の関数にする。`_group_exclusion_values` は、`_tree_exclusion_values` の複雑さを ruff の `C901` の上限の内に収めるため、束 1 つの処理を分けたもの） |

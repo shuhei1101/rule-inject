@@ -1,6 +1,6 @@
 id: MOD-122-27
 visibility: internal
-title: "プラグイン / フック / rule_guide.py"
+title: "rule_guide.py"
 test_files:
   - tests/unit/rule_inject/hooks/test_rule_guide.py
 constants: []
@@ -30,7 +30,7 @@ functions:
     process: |-
       1. `load_settings(env)` で設定を読み込む。SettingsReadError なら `log_settings_failure` でログ（`read_settings`）へ書き込み、`build_failure_notice(SETTINGS_FAILURE_SUMMARY, [error], ログの場所)` を additionalContext にして返却する（照合しない）。以降の記録フォルダは `settings.state_dir`、ログのフォルダは `settings.log_dir`
       2. `load_indexes(settings.indexes, env)` で索引を読み込む。読み込めない索引とスキップしたエントリは、`index_failure_notice(Component.RULE_GUIDE, ...)`（`_runner.py`）でログ（`read_index`）と通知の文に回す
-      3. `find_tool(tool_name)`（`_tools.py`）の `operation` で操作の種別を、`target` で対象を決める（扱いが無いか `operation` が None のツールは照合しない。`operation` が `mcp` は `match_tool(entries, tool_name, tool_input)`、`target` が `command` は `BashInput` の `command` の `extract_read_paths(READ_COMMANDS)`、`grep_path` は `GrepInput` のファイルを指す `path`、`file_path` / `notebook_path` は `FilePathInput` / `NotebookEditInput` のそのキーの値）。パスごとの `match_path` の結果は `merge_matched` でルールの場所ごとに 1 件へまとめる（`read_tools` も合わせる）。操作の種別が `read` で対象のパスがあれば、`_exempt_rule_reads` に引き渡す
+      3. `find_tool(tool_name)`（`_tools.py`）の `operation` で操作の種別を、`target` で対象を決める（扱いが無いか `operation` が None のツールは照合しない。`operation` が `mcp` は `match_tool(entries, tool_name, tool_input)`、`target` が `command` は `BashInput` の `command` から `extract_read_paths`・`command_texts`・`reads_only`（コマンド名は `READ_COMMANDS`）の結果を求めて `match_bash`（`rules` は `rule_locations(entries)`）に引き渡し、読み込むパスとコマンドの両方で照合する、`grep_path` は `GrepInput` のファイルを指す `path`、`file_path` / `notebook_path` は `FilePathInput` / `NotebookEditInput` のそのキーの値）。パスごとの `match_path` の結果は `merge_matched` でルールの場所ごとに 1 件へまとめる（`read_tools` も合わせる）。操作の種別が `read` で対象のパスがあれば、`exempt_rule_reads`（`features/index`）に引き渡す（Bash は `match_bash` が引き渡す）
       4. `_exclude_read` で、ヒットしたルールから `read_record` の既読の行で `current_read_locations` が返却する場所を除く（本文が変わったルールは未読のまま残る）。記録が読み込めなければログ（`read_record`）と通知の文に回し、止めない（`dataclasses.replace(rule, blocking=False)` で `read_tools` は保つ）
       5. `_unblock_discarded` で、残ったルールのうち今と同じ本文で繰り返し捨てられたものを止めない案内にする。破棄の記録が読み込めなければ全て止めない案内にし、ログ（`read_record`）と通知の文に回す
       6. 止めるルールがあれば deny と `build_guidance` を返却する（案内済みにはしない）
@@ -200,42 +200,24 @@ functions:
         condition: '`on: [write]` のエントリと Read、読み取り権限の無い破棄の記録ファイル（`chmod 000`）'
         mock: なし
         expected: additionalContext に場所があり、失敗の通知とログの行が無い
-  - name: _exempt_rule_reads
-    title: ルールのファイルを読み込む操作の除外
-    container: hooks/rule_guide.py
-    usecase: 未読のルールの案内を受ける
-    summary: 読み込む対象と同じ場所のルールを除き、対象が全てルールの場所なら残りを止めない案内にする
-    kind: 関数
-    scope: internal
-    args:
-      - name: matched
-        type: Sequence[MatchedRule]
-        required: true
-        passing: positional
-        description: 照合でヒットしたルール
-      - name: targets
-        type: Sequence[str]
-        required: true
-        passing: positional
-        description: 読み込む対象の絶対パス
-      - name: entries
-        type: Sequence[IndexEntry]
-        required: true
-        passing: positional
-        description: 読み込んだ索引の有効なエントリ
-    returns:
-      type: list[MatchedRule]
-      description: 読み込む対象と同じ場所のルールを除いたルール
-    process: |-
-      1. `targets` と `rule_locations(entries)` を `os.path.realpath` で解く
-      2. `matched` から、場所（解いた後）が解いた `targets` のどれかと同じルールを除く
-      3. 解いた `targets` が全て解いたルールの場所に入っていれば、残りを `dataclasses.replace(rule, blocking=False)` にする（`read_tools` は保つ）
-      4. 残りを返却する
-    refs:
-      - to: IF-122-14
-        item: constraints[ルールのファイルを読む操作]
-        type: references
-        when: 除外の条件を変える際に、ルールのファイルを参照する操作の制約と突き合わせる。
+      - name: test_handle_when_bash_command
+        case: 正常
+        summary: コマンドにヒットするルールで止める
+        condition: '`commands: ["gh issue create*"]`・`on: [command]` のエントリと、`cd x && gh issue create`、既読なし'
+        mock: なし（索引と記録フォルダは一時ファイル）
+        expected: permissionDecision が deny、理由に場所
+      - name: test_handle_when_bash_command_not_blocking
+        case: 正常
+        summary: '`on` に `command` が無ければ止めずに案内する'
+        condition: '`commands: ["gh issue create*"]`・`on: [write]` のエントリと `gh issue create`'
+        mock: なし
+        expected: additionalContext だけがある
+      - name: test_handle_when_bash_command_reads_rule
+        case: 正常
+        summary: ルールのファイルだけを読み込むコマンドは、コマンドでヒットした自身のルールで止めない
+        condition: 'ルール `a.md` を指す `commands: ["cat *"]`・`on: [command]` のエントリと、`cat a.md`、既読なし'
+        mock: なし
+        expected: None
   - name: _exclude_read
     title: 既読のルールの除外
     container: hooks/rule_guide.py
@@ -436,6 +418,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_exclude_read` | 既読・read_record・current_read_locations・除外 | `search_guide.py` の `_excluded_locations`（この PR で分ける） | 別に新規作成する（検索結果の案内は既読と案内済みをまとめて除き、記録が読み込めないときに止めない案内にする扱いを持たない。入力と出力が違う） |
-    | `_unblock_discarded` | 破棄・止めない案内・blocking=False | `_exempt_rule_reads`・`_exclude_read` | 別に新規作成する（`_exempt_rule_reads` は読み込む対象の場所で、`_exclude_read` は既読の記録で判定し、入力と意味が違う） |
+    | `_unblock_discarded` | 破棄・止めない案内・blocking=False | `exempt_rule_reads`・`_exclude_read` | 別に新規作成する（`exempt_rule_reads` は読み込む対象の場所で、`_exclude_read` は既読の記録で判定し、入力と意味が違う） |
     | `_exclude_guided` | 案内済み・read_guided・除外 | 同上 | 別に新規作成する（同上） |
     | `_record_guided` | append_guided・案内済み・記録 | `search_guide.py` の `_record_guided`（この PR で分ける） | 別に新規作成する（案内を組み立て直す `_build` がモジュールごとに違う。見た目の同じコードは 2 か所で、共通化する 3 か所目にならない） |

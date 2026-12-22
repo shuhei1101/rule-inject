@@ -7,7 +7,7 @@ files:
     manages: 設定ファイルの場所を指す環境変数 `RULE_INJECT_CONFIG`（`env`）
     notes: Claude Code のユーザーの設定。フックは `env` の値を環境変数として受け取る
   - file: 索引（*.yaml）
-    manages: ルールの場所と、適用するパス・ツール名・操作の種別の紐づけ
+    manages: ルールの場所と、適用するパス・ツール名・コマンド・操作の種別の紐づけ
     notes: 利用者が記載する。配置場所と名前は自由で、設定ファイルの `indexes` で指す。フックが標準ライブラリだけで読み込めるよう、YAML のうちここに挙げたキーと形式（マップ・文字列のリスト・文字列）だけを読み込む
   - file: ${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml
     manages: 索引の場所・既読の記録とログの配置場所・保持日数（最上位の `version`・`global`・`projects`）
@@ -22,9 +22,9 @@ settings:
   - key: default_on
     title: 既定の必須の操作
     file: 索引（*.yaml）
-    type: list[Literal['read', 'write', 'mcp']]
+    type: list[Literal['read', 'write', 'mcp', 'command']]
     required: false
-    default: '`[read, write, mcp]`'
+    default: '`[read, write, mcp, command]`'
     description: その索引のエントリが `on` を記載しないときの、操作を止める操作の種別
     reload: immediate
     visibility: user
@@ -66,7 +66,7 @@ settings:
     default: なし（ツール名では適用しない）
     description: MCP のツールの完全名に照合する glob か正規表現
     reload: immediate
-    allowed: '`mcp__` で始まる glob（例 `mcp__*__create_*`）か、`re:` で始まる正規表現（ツールの完全名に部分一致で照合する。例 `re:__create_`）'
+    allowed: '`mcp__` で始まる glob（例 `mcp__*__create_*`）か、`re:` で始まる正規表現（ツールの完全名に部分一致で照合する。例 `re:__create_`）。`mcp__` で始まる名前にヒットしえないパターン（例 `Bash`）はどの呼び出しにも照合されないため、索引のチェックとエントリの書き込みが違反にする（フックは索引を読み込み、そのパターンを無視する）。Bash のコマンドは `rules[].commands` に記載する'
     visibility: user
   - key: rules[].args
     title: 適用する引数
@@ -81,12 +81,12 @@ settings:
   - key: rules[].on
     title: 止める操作
     file: 索引（*.yaml）
-    type: list[Literal['read', 'write', 'mcp']]
+    type: list[Literal['read', 'write', 'mcp', 'command']]
     required: false
     default: 索引の `default_on`
     description: 未読のときに操作を止める操作の種別。ヒットした操作がここに無ければ、止めずに案内する。今と同じ本文で圧縮の後に 2 回以上捨てられたルールは、ここにある操作でも止めずに案内する
     reload: immediate
-    allowed: '`read`（Read・Bash での読み取り）/ `write`（Edit・Write）/ `mcp`（MCP のツールの呼び出し）'
+    allowed: '`read`（Read・Bash での読み取り）/ `write`（Edit・Write）/ `mcp`（MCP のツールの呼び出し）/ `command`（`rules[].commands` にヒットする Bash のコマンドの実行）'
     visibility: user
   - key: rules[].read_by
     title: 既読にする呼び出し
@@ -106,7 +106,7 @@ settings:
     description: 既読にする MCP のツールの完全名に照合する glob か正規表現
     missing: その索引を読み込まず、索引を読み込めないときと同じく索引の場所と理由をコンテキストへ追加する
     reload: immediate
-    allowed: '`rules[].tools` と同じ記法（`mcp__` で始まる glob か `re:` で始まる正規表現）'
+    allowed: '`rules[].tools` と同じ記法（`mcp__` で始まる glob か `re:` で始まる正規表現）。`mcp__` で始まる名前にヒットしえないパターンの扱いも同じ'
     visibility: user
   - key: rules[].read_by[].args
     title: 既読にする引数
@@ -336,6 +336,16 @@ settings:
     description: '`tools` にヒットした MCP のツールの引数に照合する除外のパターン。引数のキー → パターンのリストのマップで、記載したキーのどれか 1 つの値がパターンにヒットするときは、ほかの条件にヒットしてもエントリを適用しない'
     reload: immediate
     allowed: キー・パターンの記法（ドットの道筋・`{道筋}[{field}]` の条件の木・glob・`re:`）と、値をたどる規則（配列の要素・文字列以外のスカラー）は `rules[].args` と同じ。フローのマップ・空の `exclude_args`・キーの重複は索引を読み込めなくする。キーのどれか 1 つで、たどった値の全てがどれかのパターンにヒットする呼び出しを除外する。たどる途中（配列の要素を含む）にキーの無い値やオブジェクトでない値があるとき・たどり着いた値にオブジェクトか配列の中の配列があるとき・値が 0 件のとき・条件の木の `or` に `field` の一致する否定でない条件を持たない枝があるときは、そのキーで除外しない（インターフェース定義「ルール案内」の制約「引数の照合」「条件の木の照合」）
+    visibility: user
+  - key: rules[].commands
+    title: 適用するコマンド
+    file: 索引（*.yaml）
+    type: list[str]
+    required: false
+    default: なし（コマンドでは適用しない）
+    description: Bash のツールで実行するコマンドに照合する glob か正規表現。`paths`・`tools` とは別々に照合し、どれか 1 つにヒットすればエントリを適用する
+    reload: immediate
+    allowed: glob（例 `gh issue create*`）か、`re:` で始まる正規表現（部分一致で照合する。例 `re:^gh (issue|pr) create`）。`&&`・`;`・パイプなどでつないだコマンドは、区切ったコマンドごとに照合し、区切れないコマンドは全体の文字列に照合する。glob の `*` は `/` を含む全ての文字にヒットする。照合する文字列の作り方は、インターフェース定義「ルール案内」の制約「コマンドの照合」に従う。読み込めない正規表現を記載したエントリはスキップし、索引の場所・パターン・理由をコンテキストへ追加する
     visibility: user
 aliases:
   - '設定: プラグイン'

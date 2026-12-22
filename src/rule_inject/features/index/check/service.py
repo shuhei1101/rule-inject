@@ -13,7 +13,8 @@ from ruamel.yaml.error import YAMLError
 
 from rule_inject.features.index import read_index_text
 from rule_inject.features.index.check.types import IndexCheck, IndexProblem
-from rule_inject.features.index.types import EntryOutcome
+from rule_inject.features.index.service import REGEX_PREFIX
+from rule_inject.features.index.types import MCP_TOOL_PREFIX, EntryOutcome
 from rule_inject.shared.errors import IndexReadError, describe
 from rule_inject.shared.json_types import JsonObject, JsonValue
 from rule_inject.shared.ruamel_yaml import YamlFormat, YamlIndent, dump_yaml, load_yaml
@@ -40,6 +41,15 @@ ENTRY_SEQUENCE_INDENT = 4
 ENTRY_SEQUENCE_OFFSET = 2
 # 変数参照を展開できないエントリで除く問題の種類（ルールの場所を解けないため）
 UNRESOLVED_DROPPED_KINDS = ("skipped_entry", "missing_rule")
+# ツール名のパターンの違反の理由
+UNMATCHABLE_TOOL_REASON = (
+    "{pattern} は mcp__ で始まるツール名にヒットしないため、どの呼び出しにも照合されない。"
+    "Bash のコマンドは commands に記載する"
+)
+# `fnmatch` のワイルドカードの始まりの文字
+GLOB_WILDCARDS = "*?["
+# 先頭に固定した正規表現の、特殊文字か量指定子の付く文字の手前までの固定の文字列
+ANCHORED_LITERAL_PATTERN = re.compile(r"(?:\^|\\A)((?:[^\\.^$*+?{}\[\]|()](?![*+?{]))*)")
 
 
 def load_validator() -> Validator:
@@ -136,16 +146,61 @@ def _violations(
     return problems
 
 
+def _matches_no_mcp_tool(source: str) -> bool:
+    """パターンが `mcp__` で始まる名前に該当しえないと決められるかを返却する（決められなければ偽）。"""
+    if source.startswith(REGEX_PREFIX):
+        regex = source[len(REGEX_PREFIX) :]
+        anchored = ANCHORED_LITERAL_PATTERN.match(regex)
+        # 選択があるか、先頭に固定した文字列が無い正規表現は決められない
+        if "|" in regex or anchored is None or not anchored[1]:
+            return False
+        literal = anchored[1]
+    else:
+        literal = re.split(f"[{re.escape(GLOB_WILDCARDS)}]", source, maxsplit=1)[0]
+        # ワイルドカードの無い glob は、名前そのものとだけ該当する
+        if literal == source:
+            return not source.startswith(MCP_TOOL_PREFIX)
+    # 固定の文字列と `mcp__` のどちらも、もう一方の先頭でなければ該当しえない
+    return not literal.startswith(MCP_TOOL_PREFIX) and not MCP_TOOL_PREFIX.startswith(literal)
+
+
+def _tool_pattern_problems(outcomes: tuple[EntryOutcome, ...]) -> list[IndexProblem]:
+    """全てのエントリの `tools`・`read_by[].tools` のうち、どの MCP のツールにも該当しえないパターンを違反にする。"""
+    problems: list[IndexProblem] = []
+    for outcome in outcomes:
+        entry_location = f"rules[{outcome.position}]"
+        # パターンのリストごとの場所と値（エントリの `tools`、`read_by` の要素の順）
+        pattern_lists = [(f"{entry_location}.tools", outcome.raw.get("tools", []))]
+        pattern_lists.extend(
+            (f"{entry_location}.read_by[{number}].tools", condition["tools"])
+            for number, condition in enumerate(outcome.raw.get("read_by", []))
+        )
+        problems.extend(
+            IndexProblem(
+                kind="violation",
+                location=f"{location}[{number}]",
+                reason=UNMATCHABLE_TOOL_REASON.format(pattern=pattern),
+                position=outcome.position,
+                rev=outcome.rev,
+            )
+            for location, patterns in pattern_lists
+            for number, pattern in enumerate(patterns)
+            if _matches_no_mcp_tool(pattern)
+        )
+    return problems
+
+
 def check_index_text(
     index_path: str, text: str, env: Mapping[str, str], *, validator: Validator
 ) -> IndexCheck:
-    """索引の内容を、フックと同じ読み取り→ JSON Schema → ルールの場所の実在の順に確認する。"""
-    # フックが読めない索引は、その理由だけを返却する（JSON Schema に照らさず、ルールの場所も確認しない）
+    """索引の内容を、フックと同じ読み取り→ JSON Schema → ツール名のパターン → ルールの場所の実在の順に確認する。"""
+    # フックが読めない索引は、その理由だけを返却する（JSON Schema に照らさず、ツール名のパターンとルールの場所も確認しない）
     try:
         content = read_index_text(index_path, text, env)
     except IndexReadError as exc:
         return _hook_error(index_path, exc.reason)
     problems = _violations(text, content.outcomes, validator)
+    problems.extend(_tool_pattern_problems(content.outcomes))
     # 照合に使用するエントリのうち、解いたルールの場所にファイルが無いもの（無効のエントリは確認しない）
     problems.extend(
         IndexProblem(

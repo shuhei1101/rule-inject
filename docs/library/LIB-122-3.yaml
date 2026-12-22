@@ -67,6 +67,33 @@ catalogs:
         kind: 関数
         purpose: Streamable HTTP の MCP サーバーへ接続し、`ClientSession` でツールを呼び出す
         description: 接続できないときは、`ClientSession.initialize()` で `httpx2.ConnectError`（`httpx2.HTTPError` の子）を包んだ `ExceptionGroup` が送出される。HTTP のクライアントは依存の `httpx2` で、`httpx` は依存に含まれない。MCP のエラーの例外は `mcp.shared.exceptions.MCPError`
+      - name: Client.listen
+        kind: メソッド
+        purpose: サーバーの通知を購読する（`mcp.client.Client`）
+        description: |-
+          `subscriptions/listen` の POST を送信し、応答のストリームをクライアントが閉じるまで開いたままにする。使用できるのは、プロトコルのバージョンが `2026-07-28` の接続だけ（それより前の接続では `ListenNotSupportedError`）。サーバーの終了などで切れると `SubscriptionLost` を送出する。
+          このバージョンの接続の POST は `Mcp-Method` ヘッダーに要求のメソッド名を持つ。`ClientSession.initialize()` のハンドシェイクで接続する従来のバージョンの POST は、このヘッダーを持たない
+        params:
+          - name: tools_list_changed
+            type: '`bool`'
+            required: false
+            default: '`False`'
+            description: ツールの一覧の変更を購読するか
+          - name: prompts_list_changed
+            type: '`bool`'
+            required: false
+            default: '`False`'
+            description: プロンプトの一覧の変更を購読するか
+          - name: resources_list_changed
+            type: '`bool`'
+            required: false
+            default: '`False`'
+            description: リソースの一覧の変更を購読するか
+          - name: resource_subscriptions
+            type: '`Sequence[str]`'
+            required: false
+            default: '`()`'
+            description: 変更を購読するリソースの URI
 lead: Model Context Protocol の公式の Python SDK の利用方法を定め、MCP サーバーのツールや接続を実装・修正するときに参照する。
 purl: pkg:pypi/mcp
 dependency_scope: 任意
@@ -84,6 +111,7 @@ verification:
     | --- | --- | --- |
     | Claude Code からの stdio の呼び出し | [PoC 検証](https://github.com/shuhei1101/rule-inject/pull/4) | 呼び出せる |
     | Streamable HTTP の待ち受け（`run("streamable-http", host="127.0.0.1", port=...)`） | [PoC 検証](https://github.com/shuhei1101/rule-inject/pull/60) | 127.0.0.1 だけで待ち受ける。`claude mcp add --transport http -s user` で登録した Claude Code（2.1.312）の `claude -p` からツールを呼び出すと、`permission_denials` が空で戻り値が返却される。サーバーを停止しても `claude -p` が応答する |
+    | 通知の購読（`Client.listen(tools_list_changed=True)`）を開いた状態でのサーバーの停止 | 手元の一時サーバー（2026-12-22、WSL、uvicorn の `timeout_graceful_shutdown=3`） | 購読の POST の応答は、`should_exit` を真にしても閉じず、`timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る。購読側は `SubscriptionLost` を受け取る |
 selection:
   candidates: 公式の Python SDK（`mcp`）だけを候補にした。
   decision: 構成方針（MCP サーバーは Python の uv のプロジェクト）に合う公式の実装で、stdio のサーバーを数行で実装できる。

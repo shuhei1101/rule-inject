@@ -54,7 +54,7 @@ exceptions:
     notes: project-index の書き込みは解析できる YAML だけを指定するため、手で実行したときだけ起きる
 constraints:
   - item: 判定
-    constraint: '`write_index_entry` の書き込みのチェックと同じ関数で、エントリ 1 件だけの索引として「フックと同じ読み取り → JSON Schema → ルールの場所の実在」を確認し、スキーマの違反・ルールの場所にファイルが無い・フックが読み飛ばすエントリを違反にする'
+    constraint: '`write_index_entry` の書き込みのチェックと同じ関数で、エントリ 1 件だけの索引として「フックと同じ読み取り → JSON Schema → ツール名のパターン → ルールの場所の実在」を確認し、スキーマの違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無い・フックが読み飛ばすエントリを違反にする'
     notes: 書き込む前と後の比較はしない（配信元のほかのエントリは project-index が別の文書として検査する）
   - item: 変数参照
     constraint: '`rule` の `!{名前}` を CLI のプロセスの環境で展開する。展開できない名前が残るエントリは違反にせず、ルールの場所の実在も確認しない'
@@ -314,6 +314,33 @@ flows:
       - 標準出力の違反に `path` が `$` で、`rule` に `name は空でない文字列で記載してください` を含む要素がある
       - '`check_indexes` が同じエントリの索引に返却する、フックが読めない理由と同じ文言（行の番号を除く）'
     test: test_normal_when_name_empty
+  - name: 正常系（ツール名のパターンがどのMCPのツールにも該当しない）
+    summary: 照合されない `tools` のパターンを違反として返却する
+    setup:
+      - name: Mock
+        description: なし（コマンドを子プロセスで実行する）
+      - name: 配信元のフォルダ
+        description: 正常系と同じ
+      - name: 標準入力
+        description: '`tools: ["Bash"]` のエントリ 1 件'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as project-index
+        participant IF as 索引のエントリの検査
+
+        C->>IF: --index・エントリ（標準入力）
+        IF-->>C: 違反の配列（path: tools[0]）・終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の違反に `path` が `tools[0]` の要素が 1 件だけある
+      - '`rule` が `check_indexes` の同じパターンの違反の理由と同じ'
+    test: test_normal_when_tool_pattern_never_matches
 test_file: tests/integration/server/test_validate_entry.py
 callers:
   - SC-122-26#

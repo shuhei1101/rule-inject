@@ -1,6 +1,6 @@
 id: MOD-122-54
 visibility: internal
-title: "MCP サーバー / 索引のチェック"
+title: "索引のチェック"
 lead: 索引の読み取り・スキーマ・ルールの場所の実在・ヒットしないエントリとタグを確認するサブフィーチャーの構成を定め、索引のチェックを修正するときに参照する。
 notes:
   索引の JSON Schema: |-
@@ -9,11 +9,11 @@ notes:
     | 場所 | 許可する値 |
     | --- | --- |
     | 最上位 | マップ。キーは `default_on`・`rules` だけ |
-    | `default_on`・`rules[].on` | `read`・`write`・`mcp` のどれかを 1 つ以上、重なりなく並べたリスト |
+    | `default_on`・`rules[].on` | `read`・`write`・`mcp`・`command` のどれかを 1 つ以上、重なりなく並べたリスト |
     | `rules` | エントリのリストか `null`（`rules:` だけで値が無い） |
-    | `rules[]` | マップ。`rule` が必須で、キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`on`・`read_by`・`read_tool`・`enabled`・`name` だけ |
+    | `rules[]` | マップ。`rule` が必須で、キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name` だけ |
     | `rules[].rule` | 1 字以上の文字列 |
-    | `rules[].paths`・`exclude`・`tools` | 1 字以上の文字列を 1 つ以上並べたリスト |
+    | `rules[].paths`・`exclude`・`tools`・`commands` | 1 字以上の文字列を 1 つ以上並べたリスト |
     | `rules[].args`・`exclude_args`・`read_by[].args` | 引数のキー → 1 字以上の文字列を 1 つ以上並べたリストのマップ（キーを 1 つ以上持つ） |
     | `rules[].read_by` | `tools` が必須で、キーは `tools`・`args` だけのマップを 1 つ以上並べたリスト |
     | `rules[].enabled` | 真偽値 |
