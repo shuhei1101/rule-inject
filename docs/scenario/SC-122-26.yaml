@@ -198,6 +198,33 @@ scenarios:
       - 標準出力が `[]`
       - 索引のファイルが書き換わっていない
     test: test_normal_when_entry_has_name
+  - name: 正常シナリオ（ツール名のパターンがどのMCPのツールにも該当しない）
+    setup:
+      - name: Mock
+        description: 違反が無いシナリオと同じ（テストが検査の CLI を子プロセスとして起動する）
+      - name: 配信元のフォルダ
+        description: 違反が無いシナリオと同じ
+      - name: エントリ
+        description: MCP のツールでないツール名を `tools` に持ち、`rule` の場所にルールの本文があるエントリ 1 件の YAML
+        notes: '例: `tools: ["Bash"]`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant PI as project-index の書き込み
+        participant CLI as 検査の CLI
+
+        PI->>CLI: エントリ 1 件の YAML（標準入力）と索引のファイルの場所
+        CLI->>CLI: ツール名のパターンが MCP のツールの名前にヒットしうるかを確認する
+        CLI-->>PI: 違反の配列（標準出力。エントリの中の場所と理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力の違反に、エントリの中の場所（例 `tools[0]`）と、照合されない理由が載っている
+      - '`write_index_entry` に同じエントリを指定したときに断られる理由と同じ理由が載っている'
+    test: test_normal_when_tool_pattern_never_matches
 test_file: tests/e2e/単一ユースケース/test_validate_index_entry.py
 refs:
   - to: IF-122-2
