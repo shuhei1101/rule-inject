@@ -29,6 +29,16 @@ constants:
     container: features/record/service.py
     summary: 既読の記録の 1 行で、場所と本文のハッシュを区切る文字
     value: '`\t`'
+  - name: DISCARDED_SUFFIX
+    title: 破棄の記録ファイルの名前の末尾
+    container: features/record/service.py
+    summary: 破棄の記録ファイルは `{session_id}{DISCARDED_SUFFIX}`
+    value: '`.discarded.txt`'
+  - name: REPEATED_DISCARD_COUNT
+    title: 止めない案内に変える回数
+    container: features/record/service.py
+    summary: 今と同じ本文で捨てられた回数がこの値以上のルールを、止めない案内にする
+    value: '`2`'
 functions:
   - name: is_valid_session_id
     title: セッションの識別子の判定
@@ -216,7 +226,7 @@ functions:
     title: 既読の掃除
     container: features/record/service.py
     usecase: 終わったセッションの既読の記録が掃除される
-    summary: 保持期間を過ぎた別のセッションの既読の記録ファイルと案内済みの記録ファイルと既読の履歴ファイルを削除し、削除できなかったものを返却する
+    summary: 保持期間を過ぎた別のセッションの既読の記録ファイルと案内済みの記録ファイルと破棄の記録ファイルと既読の履歴ファイルを削除し、削除できなかったものを返却する
     kind: 関数
     scope: public
     side_effects: 記録ファイルを削除する
@@ -247,8 +257,8 @@ functions:
       description: 削除できなかった記録ファイルごとの失敗。全て削除できたか削除するものが無ければ空
     process: |-
       1. `os.scandir(state_dir)` で直下を列挙する。フォルダが無ければ（FileNotFoundError）空を返却する（フォルダは作らない）
-      2. 名前が `{session_id}{GUIDED_SUFFIX}`・`{session_id}{HISTORY_SUFFIX}`・`{session_id}{RECORD_SUFFIX}` の形式（末尾を `GUIDED_SUFFIX`・`HISTORY_SUFFIX` から先に除外し、残りが `is_valid_session_id` に合う）で、シンボリックリンクを辿らずに通常のファイルで、`keep_session_id` のものでない項目だけを対象にする
-      3. 最終更新（`st_mtime`）が `now() - retention_days 日` より前のものを削除する。既読の記録・案内済みの記録・既読の履歴は、それぞれ自分の最終更新で比べる。削除する前に無くなっていたもの（FileNotFoundError）は削除した状態と同じとして扱う
+      2. 名前が `{session_id}{GUIDED_SUFFIX}`・`{session_id}{DISCARDED_SUFFIX}`・`{session_id}{HISTORY_SUFFIX}`・`{session_id}{RECORD_SUFFIX}` の形式（末尾を `GUIDED_SUFFIX`・`DISCARDED_SUFFIX`・`HISTORY_SUFFIX` から先に除外し、残りが `is_valid_session_id` に合う）で、シンボリックリンクを辿らずに通常のファイルで、`keep_session_id` のものでない項目だけを対象にする
+      3. 最終更新（`st_mtime`）が `now() - retention_days 日` より前のものを削除する。既読の記録・案内済みの記録・破棄の記録・既読の履歴は、それぞれ自分の最終更新で比べる。削除する前に無くなっていたもの（FileNotFoundError）は削除した状態と同じとして扱う
       4. 削除できないもの（その他の OSError）は RecordDeleteError にして集め、残りの掃除を続ける
     exceptions:
       - name: OSError
@@ -297,6 +307,12 @@ functions:
         condition: 最終更新が 31 日前と 29 日前の `{id}.history.jsonl`、`keep_session_id` の 31 日前の `{id}.history.jsonl`、名前が形式に合わない 31 日前の `a b.history.jsonl`
         mock: '`now`'
         expected: 31 日前の別のセッションの `.history.jsonl` だけが無く、残りは残る
+      - name: test_sweep_records_when_discarded
+        case: 正常
+        summary: 保持期間を過ぎた破棄の記録ファイルも削除する
+        condition: 最終更新が 31 日前と 29 日前の `{id}.discarded.txt`、`keep_session_id` の 31 日前の `{id}.discarded.txt`、名前が形式に合わない 31 日前の `a b.discarded.txt`
+        mock: '`now`'
+        expected: 31 日前の別のセッションの `.discarded.txt` のみが無く、残りは残る
   - name: read_guided
     title: 案内済みの読み込み
     container: features/record/service.py
@@ -712,7 +728,7 @@ functions:
       description: 最終更新の新しい順のセッション。記録フォルダが無ければ空
     process: |-
       1. `os.scandir(state_dir)` で並べる。記録フォルダが無ければ空を返却する（フォルダは作らない）
-      2. 名前が `RECORD_SUFFIX` で終わり `GUIDED_SUFFIX` で終わらず、末尾を除外した名前が `is_valid_session_id` を通る通常のファイル（シンボリックリンクを辿らない）だけを取る
+      2. 名前が `RECORD_SUFFIX` で終わり `GUIDED_SUFFIX`・`DISCARDED_SUFFIX` で終わらず、末尾を除外した名前が `is_valid_session_id` を通る通常のファイル（シンボリックリンクを辿らない）だけを取る
       3. それぞれ `updated_at` を `st_mtime` の UTC、`rule_count` を `list_read_entries` の場所の重なりを落とした数にし、`updated_at` の新しい順に並べる。並べる間に削除されたファイルは飛ばす
     exceptions:
       - name: RecordReadError
@@ -722,7 +738,7 @@ functions:
       - name: test_list_record_sessions
         case: 正常
         summary: 既読の記録ファイルだけを最終更新の新しい順に返却する
-        condition: 最終更新をずらした `a.txt`（場所 2 つ・3 行）・`b.txt`（場所 1 つ）と、`a.guided.txt`・`a.history.jsonl`・`bad name.txt`
+        condition: 最終更新をずらした `a.txt`（場所 2 つ・3 行）・`b.txt`（場所 1 つ）と、`a.guided.txt`・`a.discarded.txt`・`a.history.jsonl`・`bad name.txt`
         mock: なし（`os.utime` で最終更新を決める）
         expected: 新しい方から `a`（`rule_count` 2）・`b`（`rule_count` 1）の順で、他のファイルを含まない
       - name: test_list_record_sessions_when_missing
@@ -731,4 +747,204 @@ functions:
         condition: 存在しない記録フォルダ
         mock: なし
         expected: 空で、フォルダを作らない
-lead: 既読の記録・案内済みの記録・既読の履歴の読み込み・追記・削除・掃除と本文のハッシュの関数を定め、既読の記録を修正するときに参照する。
+  - name: read_discarded
+    title: 破棄の記録の読み込み
+    container: features/record/service.py
+    usecase: 未読のルールの案内を受ける
+    summary: そのセッションで圧縮の後に捨てた既読の行を、破棄の記録ファイルの行の順に返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 記録フォルダ
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+    returns:
+      type: tuple[ReadEntry, ...]
+      description: 行の順の捨てた既読の行。同じ場所とハッシュの行も落とさない（行の数が捨てられた回数になる）。ファイルが無ければ空
+    process: |-
+      1. `{state_dir}/{session_id}{DISCARDED_SUFFIX}` を、`list_read_entries` と共通の内部の関数で読み込み、行ごとに場所とハッシュに分ける
+      2. ハッシュを持たない行を除いて返却する
+    exceptions:
+      - name: RecordReadError
+        condition: ファイルはあるが読み込めない（FileNotFoundError 以外の OSError）
+    unit_tests:
+      - name: test_read_discarded
+        case: 正常
+        summary: 重なった行を落とさずに行の順で返却する
+        condition: 場所 A とハッシュの同じ行が 2 行・場所 B の行が 1 行・ハッシュを持たない場所 C の行が 1 行の `{id}.discarded.txt` と、場所 D の行の `{id}.txt`
+        mock: なし
+        expected: A・A・B の 3 件（既読の記録を読み込まない）
+      - name: test_read_discarded_when_missing
+        case: 正常
+        summary: ファイルが無ければ空
+        condition: 破棄の記録ファイルが無い
+        mock: なし
+        expected: 空
+      - name: test_read_discarded_when_unreadable
+        case: 異常
+        summary: 読み込めない
+        condition: 読み取り権限の無い破棄の記録ファイル（`chmod 000`）
+        mock: なし
+        expected: RecordReadError（path が `{id}.discarded.txt`）
+        exception: ファイルはあるが読み込めない
+  - name: append_discarded
+    title: 破棄の記録の追記
+    container: features/record/service.py
+    usecase: 圧縮で既読の記録が捨てられる
+    summary: 捨てた既読の行を、重なりを除いて 1 行ずつ破棄の記録ファイルへ追記する
+    kind: 関数
+    scope: public
+    side_effects: 記録フォルダを作り、破棄の記録ファイルへ追記する
+    args:
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 記録フォルダ
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+      - name: entries
+        type: Sequence[ReadEntry]
+        required: true
+        passing: positional
+        description: 1 回の圧縮で捨てた既読の行（`list_read_entries` の戻り値）
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `entries` からハッシュを持たない行を除き、同じ場所とハッシュの組を 1 件にまとめる（初めて現れた順）
+      2. `append_record` と共通の内部の関数で、`{state_dir}/{session_id}{DISCARDED_SUFFIX}` へ同じ書式と同じ規則（空なら記載しない・フォルダを作る・`O_APPEND` で 1 回に書き込む）で追記する。既にファイルにある行との重なりは除かない
+    exceptions:
+      - name: RecordWriteError
+        condition: フォルダが作れない・追記できない（OSError）
+    unit_tests:
+      - name: test_append_discarded
+        case: 正常
+        summary: 1 回の追記の中の重なりのみを除いて追記する
+        condition: 場所 A の同じ行が 2 件・場所 A の別のハッシュの行・場所 B の行・ハッシュが空の行を引き渡し、同じ引数で 2 回呼ぶ
+        mock: なし
+        expected: '`{id}.discarded.txt` に、A・A（別のハッシュ）・B の `{場所}\t{ハッシュ}` の 3 行が 2 回分（6 行）ある。`{id}.txt` は作らない'
+      - name: test_append_discarded_when_empty
+        case: 正常
+        summary: 追記する行が無ければ記載しない
+        condition: '`entries` が空の呼び出しと、ハッシュが空の行のみの呼び出し'
+        mock: なし
+        expected: 破棄の記録ファイルもフォルダも作らない
+      - name: test_append_discarded_when_unwritable
+        case: 異常
+        summary: 書き込めない
+        condition: 書き込み権限の無い破棄の記録ファイル（`chmod 444`）
+        mock: なし
+        expected: RecordWriteError（path が `{id}.discarded.txt`）
+        exception: フォルダが作れない・追記できない
+  - name: delete_discarded
+    title: 破棄の記録の削除
+    container: features/record/service.py
+    usecase: 既読の記録を削除する
+    summary: そのセッションの破棄の記録ファイルを削除する（ファイルが無ければ何もしない）
+    kind: 関数
+    scope: public
+    side_effects: 破棄の記録ファイルを削除する
+    args:
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 記録フォルダ
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+    returns:
+      type: None
+      description: なし
+    process: 1. `delete_record` と共通の内部の関数で `{state_dir}/{session_id}{DISCARDED_SUFFIX}` を削除する。無ければ（FileNotFoundError）何もしない
+    exceptions:
+      - name: RecordDeleteError
+        condition: ファイルはあるが削除できない（FileNotFoundError 以外の OSError）
+    unit_tests:
+      - name: test_delete_discarded
+        case: 正常
+        summary: 破棄の記録ファイルのみを削除する
+        condition: 同じセッションの `{id}.txt` と `{id}.discarded.txt`
+        mock: なし
+        expected: '`{id}.discarded.txt` が無く `{id}.txt` が残る'
+      - name: test_delete_discarded_when_missing
+        case: 正常
+        summary: ファイルが無ければ何もしない
+        condition: 破棄の記録ファイルが無い
+        mock: なし
+        expected: 例外を送出しない
+      - name: test_delete_discarded_when_undeletable
+        case: 異常
+        summary: 削除できない
+        condition: 破棄の記録ファイルを配置し、記録フォルダを書き込み権限なし（`chmod 555`）
+        mock: なし
+        expected: RecordDeleteError（path が `{id}.discarded.txt`）
+        exception: ファイルはあるが削除できない
+  - name: repeatedly_discarded_locations
+    title: 繰り返し捨てられたルールの判定
+    container: features/record/service.py
+    usecase: 未読のルールの案内を受ける
+    summary: ルールの場所のうち、今と同じ本文で `REPEATED_DISCARD_COUNT` 回以上捨てられたものを返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: entries
+        type: Sequence[ReadEntry]
+        required: true
+        passing: positional
+        description: '`read_discarded` の戻り値'
+      - name: locations
+        type: Iterable[str]
+        required: true
+        passing: positional
+        description: 未読のルールの場所
+    returns:
+      type: frozenset[str]
+      description: 今と同じ本文で `REPEATED_DISCARD_COUNT` 回以上捨てられた場所
+    process: |-
+      1. `entries` の行の数を、場所とハッシュの組ごとに数え、`REPEATED_DISCARD_COUNT` 行以上ある組のみを残す
+      2. `locations` のうち、残した組に場所があるもののみ、今の本文のハッシュを `hash_locations` で取る（ほかの場所はファイルを読み込まない）
+      3. 場所と今のハッシュの組が、残した組にある場所を返却する。ハッシュを取れない場所は含めない
+    unit_tests:
+      - name: test_repeatedly_discarded_locations
+        case: 正常
+        summary: 今の本文の組が 2 行以上ある場所のみを返却する
+        condition: 今のハッシュの行が、場所 A は 2 行・B は 1 行・C は 3 行。場所は A・B・C と、行の無い D
+        mock: なし
+        expected: A と C の集合
+      - name: test_repeatedly_discarded_locations_when_changed
+        case: 正常
+        summary: 本文が変わった場所は含めない
+        condition: 場所 A の書き換える前のハッシュの行が 2 行と、書き換えた後のハッシュの行が 1 行
+        mock: なし
+        expected: 空の集合
+      - name: test_repeatedly_discarded_locations_when_unreadable
+        case: 正常
+        summary: 今のハッシュを取れない場所は含めない
+        condition: 場所 A の行が 2 行あり、A のファイルを削除する
+        mock: なし
+        expected: 空の集合
+lead: 既読の記録・案内済みの記録・破棄の記録・既読の履歴の読み込み・追記・削除・掃除と本文のハッシュの関数を定め、既読の記録を修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DISCARDED_SUFFIX` | 破棄・捨てる・SUFFIX・discard | `GUIDED_SUFFIX`・`HISTORY_SUFFIX` | 別に新規作成する（記録の種類ごとに末尾を 1 つ持つ。意味が違う） |
+    | `REPEATED_DISCARD_COUNT` | 回数・上限・count・repeat | なし | 別に新規作成する（同じ役割も似た役割も無い） |
+    | `read_discarded` | 読み込み・read_record・list_read_entries | `list_read_entries`・`read_record`・`read_guided` | 別に新規作成する（読み込むファイルが違い、`read_record` は重なりを落とす集合のため行の数を数えられない。ファイルの読み込みと行の分解は内部の関数を共用する） |
+    | `append_discarded` | 追記・append_record・append_guided | `append_record`・`append_guided` | 別に新規作成する（書き込むファイルが違い、重なりを除く。追記は内部の関数を共用する） |
+    | `delete_discarded` | 削除・delete_record・delete_guided | `delete_record`・`delete_guided` | 別に新規作成する（削除するファイルが違う。削除は内部の関数を共用する） |
+    | `repeatedly_discarded_locations` | 本文のハッシュ・current_read_locations・list_rule_states・件数 | `current_read_locations`・`list_rule_states` | 別に新規作成する（`current_read_locations` は組があるかのみを判定し、行の数を数えない。今の本文のハッシュは `hash_locations` を使用する） |

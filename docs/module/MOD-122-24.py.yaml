@@ -254,11 +254,57 @@ functions:
         condition: 空の `failures`
         mock: なし
         expected: None、`log_folder` にログのファイルが無い
+  - name: log_record_failure
+    title: 記録の失敗のログ
+    container: hooks/_runner.py
+    usecase: 共通
+    summary: 記録ファイルの読み込み・書き込み・削除の失敗を、場所と理由つきでログへ書き込む
+    kind: 関数
+    scope: public
+    side_effects: ログのファイルへ 1 行追記する
+    args:
+      - name: component
+        type: Component
+        required: true
+        passing: positional
+        description: 出した元
+      - name: operation
+        type: LogOperation
+        required: true
+        passing: positional
+        description: 失敗した操作（`READ_RECORD`・`WRITE_RECORD`・`DELETE_RECORD`）
+      - name: failure
+        type: RecordReadError | RecordWriteError | RecordDeleteError
+        required: true
+        passing: positional
+        description: 記録の失敗
+      - name: log_folder
+        type: Path
+        required: true
+        passing: positional
+        description: ログのフォルダ（`settings.log_dir`）
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+    returns:
+      type: None
+      description: なし
+    process: 1. `write_log(log_folder, component=component, operation=operation, reason=失敗の reason, session_id=session_id, path=失敗の path)` を記載する
+    unit_tests:
+      - name: test_log_record_failure
+        case: 正常
+        summary: 記録の失敗を 1 行書き込む
+        condition: '`Component.WORK_RULES`・`LogOperation.WRITE_RECORD`・`RecordWriteError` と、一時フォルダの `log_folder`'
+        mock: なし
+        expected: 'ログに `component: work_rules`・`operation: write_record` と、失敗の `path`・`reason`、`session_id` の 1 行'
 lead: フックに共通の標準入出力・想定外の例外・ログ・設定ファイルの誤りの扱いを定め、フックの共通処理を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `log_record_failure` | write_log・RecordReadError・記録の失敗・ログ | `rule_guide.py` と `search_guide.py` の `_log_record_failure`・`work_rules.py` の中の `write_log`・`sweep_read.py` の `_log_failure`・`record_read.py` の中の `write_log` | 既存を広げる（`work_rules.py` も読み込み・書き込みの失敗を扱い、同じ見た目のコードが 3 か所目になる。違うのは出した元だけで、分岐用の引数は増えない。`rule_guide.py` と `search_guide.py` の `_log_record_failure` は削除する。`sweep_read.py` はログの削除の失敗、`record_read.py` は既読の履歴の失敗も扱うため、まとめない） |
     | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
     | `HookPayloadBase`・`SessionStartPayload` | session_id・source・SessionStart・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
     | `index_failure_notice` | load_indexes・failures・INDEX_FAILURE・索引の失敗・通知 | `rule_guide.py` の `guide_rules` と `search_guide.py` の `search_guide` の中の同じ処理（失敗ごとの `write_log` と `build_failure_notice(INDEX_FAILURE, ...)`）・`settings_failure_notice`（設定ファイルの失敗の通知） | 既存を広げる（索引を読み込めないときのログと通知は 2 つのフックで意味が同じ知識で、違うのは出した元だけ。`settings_failure_notice` と同じく `component` を引数にして `_runner.py` に 1 か所で持つ） |

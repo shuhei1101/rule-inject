@@ -8,7 +8,7 @@ functions:
     title: 圧縮の後の通知の処理
     container: hooks/work_rules.py
     usecase: 圧縮で既読の記録が捨てられる
-    summary: 圧縮の後に、そのセッションの既読の記録と案内済みの記録を削除し、削除できなかった記録か設定ファイルが読めない理由を通知する
+    summary: 圧縮の後に、そのセッションの既読の記録と案内済みの記録を削除して、捨てた既読の行を破棄の記録に残し、削除できなかった記録か設定ファイルが読めない理由を通知する
     kind: フック
     scope: public
     inherits: HookHandler
@@ -36,9 +36,9 @@ functions:
       - name: test_work_rules_when_undeletable_after_compact
         case: 正常
         summary: 圧縮の後に削除できなかった記録を通知する
-        condition: '`source: compact` で記録ファイルがあり、記録フォルダを書き込み権限なし（`chmod 555`）。`XDG_STATE_HOME` は一時フォルダ'
+        condition: '`source: compact` で、既読の行が 1 行の記録ファイルと空の破棄の記録ファイルがあり、記録フォルダを書き込み権限なし（`chmod 555`）。`XDG_STATE_HOME` は一時フォルダ'
         mock: なし
-        expected: additionalContext が `LEFTOVER_NOTICE` に記録ファイルとログの場所を入れた文だけ。記録ファイルが残り、ログに `delete_record` が 1 行
+        expected: additionalContext が `LEFTOVER_NOTICE` に記録ファイルとログの場所を入れた文だけ。記録ファイルが残り、破棄の記録ファイルは空のままで、ログに `delete_record` が 1 行
       - name: test_work_rules_when_no_record_after_compact
         case: 正常
         summary: 圧縮の後でも記録が無ければ何も返却しない
@@ -59,22 +59,99 @@ functions:
         expected: '`None`。ログのファイルが無い'
       - name: test_work_rules_when_compact
         case: 正常
-        summary: 圧縮の後にそのセッションの既読の記録と案内済みの記録だけを削除する
-        condition: '`source: compact`。そのセッションの記録ファイル・案内済みの記録ファイル・既読の履歴ファイルと、別のセッションの記録ファイルと案内済みの記録ファイル'
+        summary: 圧縮の後にそのセッションの既読の記録と案内済みの記録だけを削除し、捨てた既読の行を破棄の記録に残す
+        condition: '`source: compact`。そのセッションの記録ファイル（A の組が 2 行・B の組が 1 行）・案内済みの記録ファイル・既読の履歴ファイルと、別のセッションの記録ファイルと案内済みの記録ファイル'
         mock: なし
-        expected: '`None`。そのセッションの記録ファイルと案内済みの記録ファイルが無く、既読の履歴ファイルと別のセッションのファイルが残る'
+        expected: '`None`。そのセッションの記録ファイルと案内済みの記録ファイルが無く、既読の履歴ファイルと別のセッションのファイルが残る。そのセッションの破棄の記録に A と B の組が 1 行ずつある'
       - name: test_work_rules_when_session_id_invalid
         case: 正常
         summary: session_id が形式に合わなければ何も削除しない
         condition: '`source: compact`、`session_id: ../x`。記録フォルダの 1 つ上のフォルダに `x.txt` と `x.guided.txt`'
         mock: なし
         expected: '`None`。`x.txt` と `x.guided.txt` が残る'
+      - name: test_work_rules_when_compact_again
+        case: 正常
+        summary: 前の圧縮の行を残したまま、捨てた既読の行を追記する
+        condition: '`source: compact`。既読の記録に A の組が 1 行、破棄の記録に A と B の組が 1 行ずつ'
+        mock: なし
+        expected: '`None`。破棄の記録に A の組が 2 行、B の組が 1 行'
+      - name: test_work_rules_when_record_unreadable
+        case: 正常
+        summary: 既読の記録が読み込めなくても削除を続ける
+        condition: '`source: compact`。読み取り権限の無い記録ファイル（`chmod 000`）と案内済みの記録ファイル'
+        mock: なし
+        expected: '`None`。記録ファイル・案内済みの記録ファイル・破棄の記録ファイルが無い。ログに `read_record` が 1 行'
+      - name: test_work_rules_when_discarded_unwritable
+        case: 正常
+        summary: 破棄の記録に書き込めなければログへ書き込む
+        condition: '`source: compact`。既読の記録に 1 行と、書き込み権限の無い破棄の記録ファイル（`chmod 444`）'
+        mock: なし
+        expected: '`None`。記録ファイルが無く、破棄の記録ファイルの中身が変わらない。ログに `write_record` が 1 行'
     process: |-
       1. `source` が `compact` でないか、session_id の形式に合わなければ、設定ファイルを読み込まず、何も削除せずに `None` を返却する
       2. `load_settings(env)` で設定を読み込む。SettingsReadError なら `settings_failure_notice` でログ（`read_settings`）へ記録し、その通知を additionalContext で返却する（何も削除しない）
-      3. `delete_record`・`delete_guided` の順に、`settings.state_dir` のそのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する（既読の履歴ファイルは削除しない）。RecordDeleteError はログ（`delete_record`、`path` は削除できなかったファイル）へ書き込み、削除できなかったファイルの場所を集めて、もう片方の削除を続ける
+      3. `_discard_read_record`・`_delete_or_log(delete_guided, settings, session_id)` の順に、`settings.state_dir` のそのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する（既読の履歴ファイルは削除しない）。返却された、削除できなかったファイルの場所を集めて、もう片方の削除を続ける
       4. 削除できなかったファイルがあれば `LEFTOVER_NOTICE`（`record` にその場所を `, ` でつないだ文字列、`log` に `settings.log_dir` のその日のログの場所）を additionalContext で返却する。無ければ `None` を返却する
-    side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する'
+    side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイルと案内済みの記録ファイルを削除し、捨てた既読の行を破棄の記録ファイルへ追記する。失敗はログへ書き込む'
+  - name: _discard_read_record
+    title: 既読の記録の破棄
+    container: hooks/work_rules.py
+    usecase: 圧縮で既読の記録が捨てられる
+    summary: 既読の記録ファイルを削除し、削除できたときのみ捨てた既読の行を破棄の記録へ追記する
+    kind: 関数
+    scope: internal
+    side_effects: 既読の記録ファイルを削除し、破棄の記録ファイルへ追記する。失敗はログへ書き込む
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 記録フォルダとログのフォルダを持つ設定
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+    returns:
+      type: str | None
+      description: 削除できなかった既読の記録ファイルの場所。削除できたか、ファイルが無ければ `None`
+    process: |-
+      1. `list_read_entries(settings.state_dir, session_id)` で既読の行を読み込む。RecordReadError なら `log_record_failure`（`_runner.py`）でログ（`read_record`）へ書き込み、行が無いものとして続ける
+      2. `_delete_or_log(delete_record, settings, session_id)` で既読の記録ファイルを削除する。削除できなければ、追記せずにその場所を返却する
+      3. `append_discarded(settings.state_dir, session_id, 読み込んだ行)` で追記する。RecordWriteError なら `log_record_failure` でログ（`write_record`）へ書き込む（削除した既読の記録は戻さない）
+      4. `None` を返却する
+    refs:
+      - IF-122-15#constraints[破棄の記録]
+  - name: _delete_or_log
+    title: 記録の削除と失敗のログ
+    container: hooks/work_rules.py
+    usecase: 圧縮で既読の記録が捨てられる
+    summary: 記録ファイルを削除し、削除できなければログへ書き込んでその場所を返却する
+    kind: 関数
+    scope: internal
+    side_effects: 記録ファイルを削除する。失敗はログへ書き込む
+    args:
+      - name: delete
+        type: Callable[[Path, str], None]
+        required: true
+        passing: positional
+        description: 削除する関数（`delete_record` か `delete_guided`）
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 記録フォルダとログのフォルダを持つ設定
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+    returns:
+      type: str | None
+      description: 削除できなかったファイルの場所。削除できたか、ファイルが無ければ `None`
+    process: |-
+      1. `delete(settings.state_dir, session_id)` を呼び、`None` を返却する
+      2. RecordDeleteError なら、`log_record_failure`（`_runner.py`）でログ（`delete_record`）へ書き込み、例外の `path` を返却する
 lead: 圧縮の後に既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの処理を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 constants:
   - name: LEFTOVER_NOTICE
@@ -82,3 +159,9 @@ constants:
     container: hooks/work_rules.py
     summary: 圧縮の後に削除できなかった既読の記録を通知する文面のプロンプトの名前（変数 `record`・`log`）。文面として指すときは `load_hook_prompt` で描画した本文を指す
     value: '`"compact-leftover"`'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_discard_read_record` | 破棄・圧縮・delete_record・捨てる | `record_tools.py` の `delete_read_records` | 別に新規作成する（`delete_read_records` は破棄の記録も削除し、捨てた行を残さない。意味が違う） |
+    | `_delete_or_log` | 削除・RecordDeleteError・ログ | `work_rules` の中の削除の繰り返し・`sweep_read.py` の `_log_failure` | 別に新規作成する（`work_rules` の中の同じ処理を関数に分ける。`_log_failure` は削除を持たない） |
