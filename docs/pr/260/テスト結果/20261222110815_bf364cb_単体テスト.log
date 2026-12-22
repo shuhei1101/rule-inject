@@ -1,0 +1,1449 @@
+# 実行の前の単体テスト（Red）
+
+実装の前から pass した、追加・変更したテスト:
+
+| テスト | 振る舞いを持つ箇所 | commit |
+| --- | --- | --- |
+| test_handle_when_discarded_once・test_handle_when_rule_changed_after_discarded | hooks/rule_guide.py の _output（未読で on に該当するルールは全て止める） | f7f9249 (#3) |
+| test_handle_when_not_blocking_with_discarded_unreadable | hooks/rule_guide.py の guide_rules（止めるルールが無ければ止めずに案内し、破棄の記録を読み込む処理が無い） | baea0c8 (#17) |
+| test_list_record_sessions | features/record/service.py の list_record_sessions（`a.discarded` は session_id の形式に合わないため除く） | 5f011a1 (#69) |
+| test_work_rules_when_undeletable_after_compact | hooks/work_rules.py の work_rules（削除できなかった記録を通知し、破棄の記録へ追記する処理が無い） | e0622ed (#249) |
+
+fail は全て、実装の無いこと（関数・定数・処理が無い）による。
+
+$ uv run pytest tests/unit -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-record-repeated-compaction-guidance/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-record-repeated-compaction-guidance
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 716 items
+
+tests/unit/hooks/test_run.py::test_main PASSED                           [  0%]
+tests/unit/hooks/test_run.py::test_main_when_python_too_old PASSED       [  0%]
+tests/unit/hooks/test_run.py::test_main_when_python_too_old_and_sweep_read PASSED [  0%]
+tests/unit/hooks/test_run.py::test_main_when_python_too_old_and_start_server PASSED [  0%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths PASSED [  0%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_pattern_arg PASSED [  0%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_not_full_read PASSED [  0%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_unparsable PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_glob PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_quoted_glob PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_glob_no_match PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop_multiline PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop_not_read PASSED [  1%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_for_loop_full_read PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_newline PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_line_continuation PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_heredoc PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_escaped_or_inner_quoted PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_escaped_glob PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_cd_literal_glob[quoted] PASSED [  2%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_read_paths_when_cd_literal_glob[escaped] PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_cd PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_ls_dir PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_not_search[git] PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_not_search[cat] PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_not_search[partial_name] PASSED [  3%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_unparsable PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_quoted_cd PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_escaped_cd PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_literal_glob[cd] PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_search_output_base_when_literal_glob[ls] PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_result_paths PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_result_paths_when_colon_in_name PASSED [  4%]
+tests/unit/rule_inject/features/command/test_service.py::test_extract_result_paths_when_over_limit PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_markdown PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_unclosed PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_nested PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_json_items PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_json_string PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_text_in_json PASSED [  5%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_not_json PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_attribute_missing PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_not_container[none] PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_not_container[integer] PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_extract_documents_when_returned PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_json_string PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_attributes PASSED [  6%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_body PASSED [  7%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_unclosed PASSED [  7%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_not_container[none] PASSED [  7%]
+tests/unit/rule_inject/features/document/test_service.py::test_has_returned_document_when_not_container[integer] PASSED [  7%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_blocking PASSED [  7%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_not_blocking PASSED [  7%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_too_long PASSED [  7%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_shown PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tools PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_no_read_tools PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_read_tool_too_long PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_guidance_when_tool_rule_omitted PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_tool_line PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_failure_notice PASSED [  8%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance PASSED [  9%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_unchecked PASSED [  9%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_too_long PASSED [  9%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_search_guidance_when_read_tools PASSED [  9%]
+tests/unit/rule_inject/features/guidance/test_service.py::test_build_server_start_notice PASSED [  9%]
+tests/unit/rule_inject/features/index/check/test_cli.py::test_main PASSED [  9%]
+tests/unit/rule_inject/features/index/check/test_cli.py::test_main_when_unparsable[paths: [a\n] PASSED [  9%]
+tests/unit/rule_inject/features/index/check/test_cli.py::test_main_when_unparsable[- a\n] PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_cli.py::test_main_when_index_missing PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_no_paths PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_time_limit PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_cursor PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_scan_unmatched_when_fingerprint_changed PASSED [ 10%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_iter_project_files PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_scan.py::test_iter_project_files_when_after PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_load_validator PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_when_missing PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_unparsable PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_violation PASSED [ 11%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_missing_rule PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_index_text_when_skipped PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_new_problems_when_existing PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_new_problems_when_changed_entry PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_new_problems_when_hook_error PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_change PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_violation PASSED [ 12%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_missing_rule PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_skipped[entry0-rules:\n  - rule: /r/a.md\n    paths:\n      - 're:['\n] PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_skipped[entry1-rules:\n  - rule: https://example.com/a.md\n] PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_variable_unresolved PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_check_entry_when_hook_error PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_service.py::test_load_validator_when_entry_keys PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_tags.py::test_tag_patterns PASSED [ 13%]
+tests/unit/rule_inject/features/index/check/test_tags.py::test_tag_patterns_when_exclude_args PASSED [ 14%]
+tests/unit/rule_inject/features/index/check/test_tags.py::test_tag_patterns_when_not_effective PASSED [ 14%]
+tests/unit/rule_inject/features/index/check/test_tags.py::test_unused_tag_patterns PASSED [ 14%]
+tests/unit/rule_inject/features/index/check/test_tags.py::test_unused_tag_patterns_when_fullwidth PASSED [ 14%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_new PASSED [ 14%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_no_rules[no_rules] PASSED [ 14%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_no_rules[empty_rules] PASSED [ 14%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_update PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_name_added PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_dry_run PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_rev_mismatch PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_position_missing PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_unparsable[unclosed_flow] PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_unparsable[top_level_list] PASSED [ 15%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_check_fails PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_scalar_notation[escaped_double_quote] PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_scalar_notation[numbers] PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_scalar_notation[null_like] PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_hook_unreadable PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[no_indent_update] PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[no_indent_new] PASSED [ 16%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[crlf_update] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_indent_and_newline[crlf_new] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[update] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[new] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[update_dry_run] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_write_entry_when_layout_not_kept[new_dry_run] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry[first] PASSED [ 17%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry[middle] PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry[last] PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_only_entry PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_rev_mismatch PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_hook_unreadable[invalid_on] PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_hook_unreadable[flow_rules] PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_service.py::test_delete_entry_when_crlf PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_types.py::test_lock_for PASSED [ 18%]
+tests/unit/rule_inject/features/index/edit/test_yaml.py::test_round_trip_yaml PASSED [ 19%]
+tests/unit/rule_inject/features/index/edit/test_yaml.py::test_to_yaml_value PASSED [ 19%]
+tests/unit/rule_inject/features/index/edit/test_yaml.py::test_to_yaml_value_when_read_tool PASSED [ 19%]
+tests/unit/rule_inject/features/index/edit/test_yaml.py::test_to_yaml_value_when_every_entry_key PASSED [ 19%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes PASSED [ 19%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_on_missing PASSED [ 19%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_unreadable PASSED [ 19%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_rule_has_variable PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_rule_variable_unset PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_regex_unreadable PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_read_by PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_rule_is_url PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_empty PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_load_indexes_when_entry_disabled PASSED [ 20%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_excluded PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_duplicate PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_not_blocking PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_regex[matched] PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_regex[excluded] PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_path_when_read_tool PASSED [ 21%]
+tests/unit/rule_inject/features/index/test_service.py::test_merge_matched PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_not_matched PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_args_match PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_args_partly_unmatched PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_exclude_args_match PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_exclude_args_partly_unmatched PASSED [ 22%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_exclude_args_key_absent PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_tool_when_regex_tool PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_by PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_args_unmatched PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_any_condition PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_guide_only PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_by_when_duplicate PASSED [ 23%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_args_unmatched[sections_differ] PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_args_unmatched[sections_missing] PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_args_unmatched[filter_values_differ] PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_array_contained PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_tool_unmatched PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_scalar_not_string[same_types] PASSED [ 24%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_scalar_not_string[bool_for_number] PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_scalar_not_string[string_for_number] PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_without_args PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_optional_args[optional_omitted] PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_optional_args[optional_differs] PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_read_tool_when_duplicate PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches[key_order_differs] PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches[array_order_differs] PASSED [ 25%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches[bool_to_number] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches[object_key_added] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[contained] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[nested_contained] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[partly_missing] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[empty_written] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_json_matches_when_array_contained[actual_not_array] PASSED [ 26%]
+tests/unit/rule_inject/features/index/test_service.py::test_rule_locations PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_double_star[/a/b/c.py] PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_double_star[/c.py] PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_single_star PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_braces[matched] PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_glob_match_when_braces[not_matched] PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_compile_pattern_when_regex PASSED [ 27%]
+tests/unit/rule_inject/features/index/test_service.py::test_compile_pattern_when_glob PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_compile_pattern_when_invalid_regex PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_pattern_when_regex_partial PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_pattern_when_regex_anchored PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_nested_array PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_scalars PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_missing PASSED [ 28%]
+tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_tree PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_argument_values_when_tree_in_array PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_args_when_empty PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_args_when_tree PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_args_when_tree_negated_only PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_read_index PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_read_index_when_unreadable[missing] PASSED [ 29%]
+tests/unit/rule_inject/features/index/test_service.py::test_read_index_when_unreadable[broken] PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_entry_rev_when_format_differs PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_entry_rev_when_value_differs PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_unparsable PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_tree_key PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_entry_revs PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_entry_revs_when_unparsable PASSED [ 30%]
+tests/unit/rule_inject/features/index/test_service.py::test_entry_matches_path PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_arg_pattern[glob_whole] PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_arg_pattern[glob_not_whole] PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_match_arg_pattern[regex_partial] PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_nested PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_negated PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_not_tree[string] PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_not_tree[no_field_no_group] PASSED [ 31%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_values_when_not_tree[group_not_array] PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_read_index_text_when_exclude_args PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_empty PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_all_elements_match PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_some_element_unmatched PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_any_condition_matches PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_no_values[key_absent] PASSED [ 32%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_no_values[object] PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_no_values[negated_only] PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_tree_values[all_match] PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_tree_values[some_unmatched] PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_element_without_key PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_excluded_by_args_when_tree_or_other_field PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_values PASSED [ 33%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[key_absent] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[element_without_key] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[element_not_object] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[object_value] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_untraceable[nested_array] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_tree[constrained] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_exclusion_values_when_tree[other_field] PASSED [ 34%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_and PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_or[all_branches] PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_or[other_field_branch] PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[not] PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[negated_op] PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[string] PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_service.py::test_tree_exclusion_values_when_unconstrained[empty_and] PASSED [ 35%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_no_default_on PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_unknown_key PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_rule_missing PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_invalid_on PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_args PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_args_flow_map PASSED [ 36%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args_invalid[flow_map] PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args_invalid[empty] PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_exclude_args_invalid[duplicated_key] PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_by PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_by_without_tools PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_enabled PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_invalid_enabled[not_boolean] PASSED [ 37%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_invalid_enabled[list] PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[tool_missing] PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[tool_not_mcp] PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[same_line_value] PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[unknown_key] PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[args_not_json] PASSED [ 38%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[args_not_object] PASSED [ 39%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_read_tool_invalid[optional_args_not_object] PASSED [ 39%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_name PASSED [ 39%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_name_empty PASSED [ 39%]
+tests/unit/rule_inject/features/index/test_yaml.py::test_parse_index_when_every_entry_key PASSED [ 39%]
+tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_applies[has_key] PASSED [ 39%]
+tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_applies[no_key] PASSED [ 39%]
+tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_applies[no_global] PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_apply PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/migrations/test_v0_2_3.py::test_apply_when_default PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_missing PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_current PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_old_version_only PASSED [ 40%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_newer PASSED [ 41%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_plan_migration_when_unreadable PASSED [ 41%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_apply_migration PASSED [ 41%]
+tests/unit/rule_inject/features/migrate/test_service.py::test_apply_migration_when_no_steps PASSED [ 41%]
+tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id PASSED [ 41%]
+tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[traversal] PASSED [ 41%]
+tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[empty] PASSED [ 41%]
+tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[too_long] PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_is_valid_session_id_when_invalid[none] PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_record PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_record_when_without_hash PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_record_when_missing PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_record_when_unreadable PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_record PASSED [ 42%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_record_when_empty PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_record_when_unwritable PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_record PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_record_when_missing PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_record_when_undeletable PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_kept_session PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_not_record PASSED [ 43%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_missing PASSED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_undeletable PASSED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_guided PASSED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_history PASSED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_discarded FAILED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_guided PASSED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_guided_when_missing PASSED [ 44%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_guided_when_unreadable PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_guided PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_guided_when_unwritable PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_guided PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_guided_when_missing PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_guided_when_undeletable PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_history PASSED [ 45%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_history_when_empty PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_history_when_unwritable PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_hash_locations PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_hash_locations_when_unreadable PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations_when_changed PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations_when_reread PASSED [ 46%]
+tests/unit/rule_inject/features/record/test_service.py::test_current_read_locations_when_unreadable PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_list_read_entries PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_list_read_entries_when_missing PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_list_rule_states PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_history PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_list_record_sessions PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_list_record_sessions_when_missing PASSED [ 47%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_discarded FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_missing FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_unreadable FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_discarded FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_discarded_when_empty FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_append_discarded_when_unwritable FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded FAILED [ 48%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded_when_missing FAILED [ 49%]
+tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded_when_undeletable FAILED [ 49%]
+tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations FAILED [ 49%]
+tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations_when_changed FAILED [ 49%]
+tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations_when_unreadable FAILED [ 49%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_server_responds PASSED [ 49%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_server_responds_when_refused PASSED [ 49%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_server_responds_when_timed_out PASSED [ 50%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start PASSED [ 50%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_not_enabled PASSED [ 50%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_systemctl_missing PASSED [ 50%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_check_timed_out PASSED [ 50%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_start_timed_out PASSED [ 50%]
+tests/unit/rule_inject/features/server_start/test_service.py::test_request_unit_start_when_start_failed PASSED [ 50%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config PASSED [ 50%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_env_absent PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[get_server_status] PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[reload_settings] PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[restart_server] PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[update_server] PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_tool_not_targeted[other_server] PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_input_not_object PASSED [ 51%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_index_has_variable PASSED [ 52%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_variable_unset PASSED [ 52%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_settings_unreadable PASSED [ 52%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_project_dir_differs PASSED [ 52%]
+tests/unit/rule_inject/hooks/test_fill_config.py::test_fill_config_when_prompt_unreadable PASSED [ 52%]
+tests/unit/rule_inject/hooks/test_init.py::test_find_hook PASSED         [ 52%]
+tests/unit/rule_inject/hooks/test_init.py::test_find_hook_when_unknown PASSED [ 52%]
+tests/unit/rule_inject/hooks/test_init.py::test_find_hook_matches_hooks_json PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_bash PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_not_rule PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_unwritable PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_tool PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_by_not_matched PASSED [ 53%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_rule_is_url PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_history_unwritable PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_partially PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_document PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_document_without_read_by PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_mcp_document_is_url PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_rule_unreadable PASSED [ 54%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_settings_unreadable PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_call PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_call_unmatched PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_call_and_document PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_tool_result_returned PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_read_by_result_returned PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_full_and_returned_documents PASSED [ 55%]
+tests/unit/rule_inject/hooks/test_record_read.py::test_record_read_when_unwritable_and_returned PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_blocked PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_already_read PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_not_blocking PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_bash PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_grep_folder PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_index_unreadable PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_record_unreadable PASSED [ 56%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_already_guided PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_guided_recorded PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_guided_unwritable PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_mcp_args PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_rule_changed PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_settings_unreadable PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_read_tool PASSED [ 57%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_read_tools_merged PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_read_tool_invalid PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rule_itself PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rules_matching_each_other PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rule_and_other_file PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_reading_rule_by_symlink PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_writing_rule_itself PASSED [ 58%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_once PASSED [ 59%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_twice FAILED [ 59%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_rule_changed_after_discarded PASSED [ 59%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_twice_with_blocking FAILED [ 59%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_unreadable FAILED [ 59%]
+tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_not_blocking_with_discarded_unreadable PASSED [ 59%]
+tests/unit/rule_inject/hooks/test_runner.py::test_run_hook PASSED        [ 59%]
+tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_none PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_unexpected PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_unexpected_and_settings_unreadable PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_prompt_unreadable PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_run_hook_when_notice_prompt_unreadable PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_log_settings_failure PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_index_failure_notice PASSED [ 60%]
+tests/unit/rule_inject/hooks/test_runner.py::test_index_failure_notice_when_none PASSED [ 61%]
+tests/unit/rule_inject/hooks/test_runner.py::test_log_failure FAILED     [ 61%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide PASSED [ 61%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_not_search PASSED [ 61%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_read_or_guided PASSED [ 61%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_invalid_session_id PASSED [ 61%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_guided_unwritable PASSED [ 61%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_rule_changed PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_settings_unreadable PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_search_guide.py::test_search_guide_when_read_tool PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_responding PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_not_requested[not_enabled] PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_not_requested[systemctl_missing] PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_check_failed PASSED [ 62%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_start_failed PASSED [ 63%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_settings_unreadable PASSED [ 63%]
+tests/unit/rule_inject/hooks/test_start_server.py::test_start_server_when_invalid_session_id PASSED [ 63%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read PASSED  [ 63%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_invalid_session_id PASSED [ 63%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_undeletable PASSED [ 63%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_old_logs PASSED [ 63%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_retention_configured PASSED [ 64%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_legacy_log PASSED [ 64%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_settings_unreadable PASSED [ 64%]
+tests/unit/rule_inject/hooks/test_sweep_read.py::test_sweep_read_when_guided PASSED [ 64%]
+tests/unit/rule_inject/hooks/test_tools.py::test_find_tool PASSED        [ 64%]
+tests/unit/rule_inject/hooks/test_tools.py::test_find_tool_when_mcp PASSED [ 64%]
+tests/unit/rule_inject/hooks/test_tools.py::test_find_tool_when_unknown PASSED [ 64%]
+tests/unit/rule_inject/hooks/test_tools.py::test_find_tool_matches_hooks_json PASSED [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules PASSED  [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_undeletable_after_compact PASSED [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_no_record_after_compact PASSED [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_settings_unreadable_after_compact PASSED [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_settings_unreadable_at_startup PASSED [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_compact FAILED [ 65%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_compact_again FAILED [ 66%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_record_unreadable FAILED [ 66%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_discarded_unwritable FAILED [ 66%]
+tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_session_id_invalid PASSED [ 66%]
+tests/unit/rule_inject/migrate/test_main.py::test_main_when_plan PASSED  [ 66%]
+tests/unit/rule_inject/migrate/test_main.py::test_main_when_newer PASSED [ 66%]
+tests/unit/rule_inject/migrate/test_main.py::test_main_when_unreadable PASSED [ 66%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_get_server_status PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_get_server_status_when_settings_unreadable PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_reload_settings PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_reload_settings_when_unreadable PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_restart_server PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_update_server PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_update_server_when_up_to_date PASSED [ 67%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_update_server_when_migration_required PASSED [ 68%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_update_server_when_failed PASSED [ 68%]
+tests/unit/rule_inject/server/test_admin_tools.py::test_reload_settings_when_key_specs PASSED [ 68%]
+tests/unit/rule_inject/server/test_app.py::test_build_server PASSED      [ 68%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_instructions PASSED [ 68%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_descriptions PASSED [ 68%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_when_prompt_missing PASSED [ 68%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_when_restarting PASSED [ 68%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_session_env PASSED [ 69%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_json_object_schema PASSED [ 69%]
+tests/unit/rule_inject/server/test_app.py::test_build_server_when_session_env PASSED [ 69%]
+tests/unit/rule_inject/server/test_app.py::test_session_environment PASSED [ 69%]
+tests/unit/rule_inject/server/test_app.py::test_session_environment_when_absent PASSED [ 69%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes PASSED [ 69%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_unmatched PASSED [ 69%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_include_global PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_time_limit PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_cursor_invalid PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_tag_unused PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_tag_check_skipped PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_no_tag_patterns PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_check_indexes_when_query_parallel PASSED [ 70%]
+tests/unit/rule_inject/server/test_check_tools.py::test_decode_scan_cursor PASSED [ 71%]
+tests/unit/rule_inject/server/test_check_tools.py::test_decode_scan_cursor_when_mismatched PASSED [ 71%]
+tests/unit/rule_inject/server/test_clone.py::test_find_clone PASSED      [ 71%]
+tests/unit/rule_inject/server/test_clone.py::test_read_version_when_missing PASSED [ 71%]
+tests/unit/rule_inject/server/test_clone.py::test_head_commit_when_not_git PASSED [ 71%]
+tests/unit/rule_inject/server/test_clone.py::test_run_command_when_timeout PASSED [ 71%]
+tests/unit/rule_inject/server/test_clone.py::test_pull PASSED            [ 71%]
+tests/unit/rule_inject/server/test_clone.py::test_pull_when_ahead PASSED [ 72%]
+tests/unit/rule_inject/server/test_clone.py::test_pull_when_diverged PASSED [ 72%]
+tests/unit/rule_inject/server/test_clone.py::test_pull_when_dirty PASSED [ 72%]
+tests/unit/rule_inject/server/test_clone.py::test_plan_migrations PASSED [ 72%]
+tests/unit/rule_inject/server/test_clone.py::test_plan_migrations_when_newer PASSED [ 72%]
+tests/unit/rule_inject/server/test_control.py::test_guard PASSED         [ 72%]
+tests/unit/rule_inject/server/test_control.py::test_guard_when_restarting PASSED [ 72%]
+tests/unit/rule_inject/server/test_control.py::test_guard_when_raises PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_begin_update_when_updating PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_begin_restart_when_restarting PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_begin_restart_when_updating PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_finish_update_and_restart PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_drain_and_stop PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_drain_and_stop_when_timeout PASSED [ 73%]
+tests/unit/rule_inject/server/test_control.py::test_drain_and_stop_when_request_in_flight PASSED [ 74%]
+tests/unit/rule_inject/server/test_control.py::test_track PASSED         [ 74%]
+tests/unit/rule_inject/server/test_control.py::test_track_when_get PASSED [ 74%]
+tests/unit/rule_inject/server/test_control.py::test_track_when_raises PASSED [ 74%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags PASSED [ 74%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_no_tag_group PASSED [ 74%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_no_documents PASSED [ 74%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_tool_error PASSED [ 75%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_unreadable[not_json] PASSED [ 75%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_unreadable[no_total_count] PASSED [ 75%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_timeout PASSED [ 75%]
+tests/unit/rule_inject/server/test_dev_docs.py::test_fetch_used_tags_when_unreachable PASSED [ 75%]
+tests/unit/rule_inject/server/test_format.py::test_respond[json] PASSED  [ 75%]
+tests/unit/rule_inject/server/test_format.py::test_respond[markdown] PASSED [ 75%]
+tests/unit/rule_inject/server/test_format.py::test_render_markdown PASSED [ 75%]
+tests/unit/rule_inject/server/test_format.py::test_fit_page PASSED       [ 76%]
+tests/unit/rule_inject/server/test_main.py::test_main_when_settings_unreadable PASSED [ 76%]
+tests/unit/rule_inject/server/test_main.py::test_main_when_port_in_use PASSED [ 76%]
+tests/unit/rule_inject/server/test_main.py::test_main_when_restart_requested PASSED [ 76%]
+tests/unit/rule_inject/server/test_main.py::test_main_when_stopped PASSED [ 76%]
+tests/unit/rule_inject/server/test_main.py::test_main_when_prompt_unreadable PASSED [ 76%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt PASSED   [ 76%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_missing PASSED [ 77%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_invalid_yaml PASSED [ 77%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_no_lang_text PASSED [ 77%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_undefined[body] PASSED [ 77%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_undefined[when] PASSED [ 77%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_invalid_part[part] PASSED [ 77%]
+tests/unit/rule_inject/server/test_prompts.py::test_load_prompt_when_invalid_part[text] PASSED [ 77%]
+tests/unit/rule_inject/server/test_record_tools.py::test_get_read_records PASSED [ 78%]
+tests/unit/rule_inject/server/test_record_tools.py::test_get_read_records_when_sessions PASSED [ 78%]
+tests/unit/rule_inject/server/test_record_tools.py::test_get_read_records_when_invalid_session PASSED [ 78%]
+tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records FAILED [ 78%]
+tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records_when_missing PASSED [ 78%]
+tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records_when_invalid_session PASSED [ 78%]
+tests/unit/rule_inject/server/test_tools.py::test_list_rules_when_paged PASSED [ 78%]
+tests/unit/rule_inject/server/test_tools.py::test_list_rules_when_entry_has_name PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_same_rule PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[both] PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[neither] PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[no_operation] PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_search_rules_when_invalid_arguments[relative_path] PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_write_index_entry_when_invalid_arguments[position_without_rev] PASSED [ 79%]
+tests/unit/rule_inject/server/test_tools.py::test_write_index_entry_when_invalid_arguments[remove_keys_without_position] PASSED [ 80%]
+tests/unit/rule_inject/server/test_tools.py::test_write_index_entry_when_invalid_arguments[same_key] PASSED [ 80%]
+tests/unit/rule_inject/server/test_tools.py::test_project_settings_when_project_matched PASSED [ 80%]
+tests/unit/rule_inject/server/test_tools.py::test_project_settings_when_relative PASSED [ 80%]
+tests/unit/rule_inject/server/test_tools.py::test_editable_index_when_symlink PASSED [ 80%]
+tests/unit/rule_inject/server/test_tools.py::test_editable_index_when_not_read PASSED [ 80%]
+tests/unit/rule_inject/server/test_tools.py::test_list_rules_when_every_entry_key PASSED [ 80%]
+tests/unit/rule_inject/shared/test_logger.py::test_write_log PASSED      [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_write_log_when_unwritable PASSED [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_write_log_when_date_changes PASSED [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_log_file_path PASSED  [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs PASSED     [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_retention_too_long PASSED [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_not_log PASSED [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_missing PASSED [ 81%]
+tests/unit/rule_inject/shared/test_logger.py::test_sweep_logs_when_undeletable PASSED [ 82%]
+tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log PASSED [ 82%]
+tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_missing[no_state_folder] PASSED [ 82%]
+tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_missing[no_legacy_log] PASSED [ 82%]
+tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_missing[legacy_log_is_folder] PASSED [ 82%]
+tests/unit/rule_inject/shared/test_logger.py::test_delete_legacy_log_when_undeletable PASSED [ 82%]
+tests/unit/rule_inject/shared/test_paths.py::test_resolve_location_when_relative PASSED [ 82%]
+tests/unit/rule_inject/shared/test_paths.py::test_resolve_location_when_home PASSED [ 83%]
+tests/unit/rule_inject/shared/test_paths.py::test_default_state_dir_when_xdg_state_home PASSED [ 83%]
+tests/unit/rule_inject/shared/test_paths.py::test_default_state_dir_when_no_env PASSED [ 83%]
+tests/unit/rule_inject/shared/test_paths.py::test_default_log_dir_when_xdg_state_home PASSED [ 83%]
+tests/unit/rule_inject/shared/test_paths.py::test_default_log_dir_when_no_env PASSED [ 83%]
+tests/unit/rule_inject/shared/test_paths.py::test_default_state_dir_when_state_dir_env PASSED [ 83%]
+tests/unit/rule_inject/shared/test_paths.py::test_default_log_dir_when_state_dir_env PASSED [ 83%]
+tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_missing PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_no_lang_text PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_undefined PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_unsupported_syntax PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_hook_prompts_render PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_load_hook_prompt_when_read_twice PASSED [ 84%]
+tests/unit/rule_inject/shared/test_prompts.py::test_parse_prompt PASSED  [ 85%]
+tests/unit/rule_inject/shared/test_prompts.py::test_parse_prompt_when_invalid PASSED [ 85%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_load_yaml_when_safe PASSED [ 85%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_load_yaml_when_invalid PASSED [ 85%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_dump_yaml_round_trip PASSED [ 85%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_dump_yaml_when_block_style PASSED [ 85%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_guess_indent PASSED [ 85%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_set_flow_style PASSED [ 86%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_set_block_style PASSED [ 86%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_key_line PASSED  [ 86%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_item_line PASSED [ 86%]
+tests/unit/rule_inject/shared/test_ruamel_yaml.py::test_insert_key PASSED [ 86%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings PASSED [ 86%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_no_config PASSED [ 86%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_default_missing PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_projects_order PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_indexes_empty PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_no_project_dir PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_home PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_missing PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_unknown_key PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_relative_global_path[indexes] PASSED [ 87%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_relative_global_path[state_dir] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_relative_global_path[log_dir] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[zero-record] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[zero-log] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[negative-record] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[negative-log] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[not_number-record] PASSED [ 88%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[not_number-log] PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[decimal-record] PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_retention[decimal-log] PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_match_missing PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_not_utf8 PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_absolute[same] PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_absolute[under] PASSED [ 89%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_absolute[prefix_only] PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_name[same_name] PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_name[other_name] PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_worktree[name] PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_worktree[absolute] PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_matches_project_when_worktree[worktree_name] PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_default_config PASSED [ 90%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_removed_port_key PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_port_env[from_env] PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_port_env[default] PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_port_env PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_dev_docs_url[from_config] PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_dev_docs_url[default] PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_dev_docs_url[no_scheme] PASSED [ 91%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_dev_docs_url[ftp] PASSED [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_project_indexes[projects_element] PASSED [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_project_indexes[default_location] PASSED [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_state_dir_env PASSED [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_config_path PASSED  [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_config_path_when_default PASSED [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_backup_dir PASSED   [ 92%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_server_service[from_config] PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_server_service[default] PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[space] PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[suffix] PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[empty] PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_invalid_server_service[too_long] PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings.py::test_load_settings_when_key_specs PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings PASSED [ 93%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_empty PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_empty_lists PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_unknown_key[top_level] PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_unknown_key[global] PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_unknown_key[projects] PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_flow_map PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_duplicate_key PASSED [ 94%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_version PASSED [ 95%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_removed_key PASSED [ 95%]
+tests/unit/rule_inject/shared/test_settings_yaml.py::test_parse_settings_when_every_key PASSED [ 95%]
+tests/unit/rule_inject/shared/test_variables.py::test_expand_variables PASSED [ 95%]
+tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_empty_value PASSED [ 95%]
+tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_unset PASSED [ 95%]
+tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_not_name PASSED [ 95%]
+tests/unit/rule_inject/shared/test_variables.py::test_expand_variables_when_value_has_reference PASSED [ 96%]
+tests/unit/rule_inject/shared/test_variables.py::test_variable_names PASSED [ 96%]
+tests/unit/rule_inject/shared/test_variables.py::test_variable_names_when_none PASSED [ 96%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_yaml_error PASSED [ 96%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_tokenize PASSED   [ 96%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_tokenize_when_hash_in_word PASSED [ 96%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_tokenize_when_tab_indent PASSED [ 96%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar[plain] PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar[double_quote] PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar[single_quote] PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_empty PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_unclosed_quote[no_closing] PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_unclosed_quote[quote_only] PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_scalar_when_reserved_head PASSED [ 97%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_empty PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_unclosed_bracket PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_unclosed_quote PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_parse_flow_list_when_empty_item PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_block_list PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_block_list_when_shallow PASSED [ 98%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key PASSED  [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key_when_invalid[no_colon] PASSED [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key_when_invalid[empty_key] PASSED [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_split_key_when_invalid[space_in_key] PASSED [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value[scalar] PASSED [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value[flow_list] PASSED [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value_when_block_list PASSED [ 99%]
+tests/unit/rule_inject/shared/test_yaml_lines.py::test_read_value_when_missing PASSED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_sweep_records_when_discarded _______________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_sweep_records_when_discar0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+now = <function now.<locals>.<lambda> at 0x7fb91753ea20>
+write_aged_record = <function write_aged_record.<locals>._write at 0x7fb91753e340>
+
+    def test_sweep_records_when_discarded(
+        state_dir: Path,
+        session_id: str,
+        now: Callable[[], float],
+        write_aged_record: Callable[..., Path],
+    ) -> None:
+        """保持期間を過ぎた破棄の記録ファイルも削除する（正常系）。"""
+        # 準備
+        suffix = ".discarded.txt"
+        expired = write_aged_record("expired-session", 31, base=now(), suffix=suffix)
+        within = write_aged_record("within-session", 29, base=now(), suffix=suffix)
+        kept = write_aged_record(session_id, 31, base=now(), suffix=suffix)
+        invalid_name = write_aged_record("a b", 31, base=now(), suffix=suffix)
+        # 実行
+        result = service.sweep_records(state_dir, session_id, now=now, retention_days=30)
+        # 検証
+>       assert not expired.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_sweep_records_when_discar0/state/expired-session.discarded.txt').exists
+
+tests/unit/rule_inject/features/record/test_service.py:392: AssertionError
+_____________________________ test_read_discarded ______________________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_read_discarded0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+write_record = <function write_record.<locals>._write at 0x7fb9175f0540>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f0680>
+
+    def test_read_discarded(
+        state_dir: Path,
+        session_id: str,
+        write_record: Callable[[Sequence[str]], Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+    ) -> None:
+        """重なった行を落とさずに行の順で返却する（正常系）。"""
+        # 準備
+        write_record([f"/r/d.md\t{HASH_A}"])
+        write_discarded([f"/r/a.md\t{HASH_A}", f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}", "/r/c.md"])
+        # 実行
+>       result = service.read_discarded(state_dir, session_id)
+                 ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'read_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:811: AttributeError
+_______________________ test_read_discarded_when_missing _______________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_read_discarded_when_missi0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+
+    def test_read_discarded_when_missing(state_dir: Path, session_id: str) -> None:
+        """ファイルが無ければ空を返却する（正常系）。"""
+        # 実行
+>       result = service.read_discarded(state_dir, session_id)
+                 ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'read_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:823: AttributeError
+_____________________ test_read_discarded_when_unreadable ______________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_read_discarded_when_unrea0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f0ea0>
+unwritable = <function unwritable.<locals>._apply at 0x7fb9175f0d60>
+
+    def test_read_discarded_when_unreadable(
+        state_dir: Path,
+        session_id: str,
+        write_discarded: Callable[[Sequence[str]], Path],
+        unwritable: Callable[[Path, int], Path],
+    ) -> None:
+        """読み込めない破棄の記録ファイルを RecordReadError にする（異常系）。"""
+        # 準備
+        discarded_file = unwritable(write_discarded([f"/r/a.md\t{HASH_A}"]), 0o000)
+        # 実行・検証
+        with pytest.raises(RecordReadError) as excinfo:
+>           service.read_discarded(state_dir, session_id)
+            ^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'rule_inject.features.record.service' has no attribute 'read_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:839: AttributeError
+____________________________ test_append_discarded _____________________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_append_discarded0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+read_lines = <function read_lines.<locals>._read at 0x7fb9175f1120>
+
+    def test_append_discarded(
+        state_dir: Path,
+        session_id: str,
+        read_lines: Callable[[Path], list[str]],
+    ) -> None:
+        """1 回の追記の中の重なりのみを除いて追記する（正常系）。"""
+        # 準備
+        entries = [
+            record_types.ReadEntry(location="/r/a.md", hash=HASH_A),
+            record_types.ReadEntry(location="/r/a.md", hash=HASH_A),
+            record_types.ReadEntry(location="/r/a.md", hash=HASH_B),
+            record_types.ReadEntry(location="/r/b.md", hash=HASH_A),
+            record_types.ReadEntry(location="/r/c.md", hash=""),
+        ]
+        # 実行
+>       service.append_discarded(state_dir, session_id, entries)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'append_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:858: AttributeError
+_______________________ test_append_discarded_when_empty _______________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_append_discarded_when_emp0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+
+    def test_append_discarded_when_empty(state_dir: Path, session_id: str) -> None:
+        """追記する行が無ければ記載しない（正常系）。"""
+        # 準備
+        without_hash = [record_types.ReadEntry(location="/r/a.md", hash="")]
+        # 実行
+>       service.append_discarded(state_dir, session_id, [])
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'append_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:877: AttributeError
+____________________ test_append_discarded_when_unwritable _____________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_append_discarded_when_unw0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f09a0>
+unwritable = <function unwritable.<locals>._apply at 0x7fb9175f1080>
+
+    def test_append_discarded_when_unwritable(
+        state_dir: Path,
+        session_id: str,
+        write_discarded: Callable[[Sequence[str]], Path],
+        unwritable: Callable[[Path, int], Path],
+    ) -> None:
+        """追記できないとき RecordWriteError にする（異常系）。"""
+        # 準備
+        discarded_file = unwritable(write_discarded([f"/r/a.md\t{HASH_A}"]), 0o444)
+        entries = [record_types.ReadEntry(location="/r/a.md", hash=HASH_A)]
+        # 実行・検証
+        with pytest.raises(RecordWriteError) as excinfo:
+>           service.append_discarded(state_dir, session_id, entries)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'rule_inject.features.record.service' has no attribute 'append_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:895: AttributeError
+____________________________ test_delete_discarded _____________________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_discarded0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+write_record = <function write_record.<locals>._write at 0x7fb9175f0c20>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f0680>
+
+    def test_delete_discarded(
+        state_dir: Path,
+        session_id: str,
+        write_record: Callable[[Sequence[str]], Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+    ) -> None:
+        """破棄の記録ファイルのみを削除する（正常系）。"""
+        # 準備
+        record_file = write_record([f"/r/a.md\t{HASH_A}"])
+        discarded_file = write_discarded([f"/r/a.md\t{HASH_A}"])
+        # 実行
+>       service.delete_discarded(state_dir, session_id)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'delete_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:910: AttributeError
+______________________ test_delete_discarded_when_missing ______________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_discarded_when_mis0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+
+    def test_delete_discarded_when_missing(state_dir: Path, session_id: str) -> None:
+        """ファイルが無ければ何もしない（正常系）。"""
+        # 実行
+>       service.delete_discarded(state_dir, session_id)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'delete_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:919: AttributeError
+____________________ test_delete_discarded_when_undeletable ____________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_discarded_when_und0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+write_discarded = <function write_discarded.<locals>._write at 0x7fb9175f1bc0>
+unwritable = <function unwritable.<locals>._apply at 0x7fb9175f11c0>
+
+    def test_delete_discarded_when_undeletable(
+        state_dir: Path,
+        session_id: str,
+        write_discarded: Callable[[Sequence[str]], Path],
+        unwritable: Callable[[Path, int], Path],
+    ) -> None:
+        """削除できない破棄の記録ファイルを RecordDeleteError にする（異常系）。"""
+        # 準備
+        discarded_file = write_discarded([f"/r/a.md\t{HASH_A}"])
+        unwritable(state_dir, 0o555)
+        # 実行・検証
+        with pytest.raises(RecordDeleteError) as excinfo:
+>           service.delete_discarded(state_dir, session_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'rule_inject.features.record.service' has no attribute 'delete_discarded'
+
+tests/unit/rule_inject/features/record/test_service.py:936: AttributeError
+_____________________ test_repeatedly_discarded_locations ______________________
+
+rule_file = <function rule_file.<locals>._make at 0x7fb9175f1760>
+
+    def test_repeatedly_discarded_locations(rule_file: Callable[..., Path]) -> None:
+        """今の本文の組が 2 行以上ある場所のみを返却する（正常系）。"""
+        # 準備
+        twice = str(rule_file("twice.md", "test"))
+        once = str(rule_file("once.md", "test"))
+        thrice = str(rule_file("thrice.md", "test"))
+        never = str(rule_file("never.md", "test"))
+        entries = [
+            record_types.ReadEntry(location=twice, hash=HASH_TEST),
+            record_types.ReadEntry(location=once, hash=HASH_TEST),
+            record_types.ReadEntry(location=thrice, hash=HASH_TEST),
+            record_types.ReadEntry(location=twice, hash=HASH_TEST),
+            record_types.ReadEntry(location=thrice, hash=HASH_TEST),
+            record_types.ReadEntry(location=thrice, hash=HASH_TEST),
+        ]
+        # 実行
+>       result = service.repeatedly_discarded_locations(entries, [twice, once, thrice, never])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'repeatedly_discarded_locations'
+
+tests/unit/rule_inject/features/record/test_service.py:956: AttributeError
+_______________ test_repeatedly_discarded_locations_when_changed _______________
+
+rule_file = <function rule_file.<locals>._make at 0x7fb9175f1d00>
+
+    def test_repeatedly_discarded_locations_when_changed(rule_file: Callable[..., Path]) -> None:
+        """本文が変わった場所は含めない（正常系）。"""
+        # 準備
+        rule = str(rule_file("python.md", "changed"))
+        entries = [
+            record_types.ReadEntry(location=rule, hash=HASH_TEST),
+            record_types.ReadEntry(location=rule, hash=HASH_TEST),
+            record_types.ReadEntry(location=rule, hash=HASH_CHANGED),
+        ]
+        # 実行
+>       result = service.repeatedly_discarded_locations(entries, [rule])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'repeatedly_discarded_locations'
+
+tests/unit/rule_inject/features/record/test_service.py:971: AttributeError
+_____________ test_repeatedly_discarded_locations_when_unreadable ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_repeatedly_discarded_loca2')
+
+    def test_repeatedly_discarded_locations_when_unreadable(tmp_path: Path) -> None:
+        """今のハッシュを取れない場所は含めない（正常系）。"""
+        # 準備
+        missing = str(tmp_path / "missing.md")
+        entries = [
+            record_types.ReadEntry(location=missing, hash=HASH_TEST),
+            record_types.ReadEntry(location=missing, hash=HASH_TEST),
+        ]
+        # 実行
+>       result = service.repeatedly_discarded_locations(entries, [missing])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'rule_inject.features.record.service' has no attribute 'repeatedly_discarded_locations'
+
+tests/unit/rule_inject/features/record/test_service.py:985: AttributeError
+_______________________ test_handle_when_discarded_twice _______________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi0')
+guide_env = <function guide_env.<locals>._env at 0x7fb91746e980>
+index_text = <function index_text.<locals>._text at 0x7fb91746e700>
+hook_payload = <function hook_payload.<locals>._make at 0x7fb91746ea20>
+rule_file = <function rule_file.<locals>._make at 0x7fb91746f100>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb91746f6a0>
+read_lines = <function read_lines.<locals>._read at 0x7fb91746f7e0>
+
+    def test_handle_when_discarded_twice(
+        state_dir: Path,
+        session_id: str,
+        tmp_path: Path,
+        guide_env: Callable[[str], dict[str, str]],
+        index_text: Callable[..., str],
+        hook_payload: Callable[..., JsonObject],
+        rule_file: Callable[..., Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+        read_lines: Callable[[Path], list[str]],
+    ) -> None:
+        """今と同じ本文で 2 回捨てられたルールは、止めずに 1 回のみ案内する（正常系）。"""
+        # 準備
+        rule = rule_file("python.md", "test")
+        env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+        write_discarded([f"{rule}\t{HASH_TEST}", f"{rule}\t{HASH_TEST}"])
+        payload = hook_payload(
+            "PreToolUse",
+            tool_name="Write",
+            tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+        )
+        # 実行
+        first = guide_rules(payload, env)
+        second = guide_rules(payload, env)
+        # 検証
+        output = _pre_tool_use(first)
+>       assert "permissionDecision" not in output
+E       AssertionError: assert 'permissionDecision' not in {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 'この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。\nパスを Read で参照してください。\n- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi0/rules/python.md'}
+
+tests/unit/rule_inject/hooks/test_rule_guide.py:665: AssertionError
+________________ test_handle_when_discarded_twice_with_blocking ________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+settings_env = <function settings_env.<locals>._make at 0x7fb91746cf40>
+make_index = <function make_index.<locals>._make at 0x7fb91746f4c0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1')
+index_text = <function index_text.<locals>._text at 0x7fb91746ed40>
+hook_payload = <function hook_payload.<locals>._make at 0x7fb91746f380>
+rule_file = <function rule_file.<locals>._make at 0x7fb91746ee80>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb91746e840>
+
+    def test_handle_when_discarded_twice_with_blocking(
+        state_dir: Path,
+        session_id: str,
+        settings_env: Callable[..., dict[str, str]],
+        make_index: Callable[..., Path],
+        tmp_path: Path,
+        index_text: Callable[..., str],
+        hook_payload: Callable[..., JsonObject],
+        rule_file: Callable[..., Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+    ) -> None:
+        """ほかに止めるルールがあれば両方を記載して止める（正常系）。"""
+        # 準備
+        discarded = rule_file("discarded.md", "test")
+        blocking = rule_file("blocking.md", "test")
+        first = make_index(index_text(str(discarded), paths=["**/*.py"], on=["write"]), "first.yaml")
+        second = make_index(index_text(str(blocking), paths=["**/*.py"], on=["write"]), "second.yaml")
+        env = settings_env(indexes=[str(first), str(second)])
+        write_discarded([f"{discarded}\t{HASH_TEST}", f"{discarded}\t{HASH_TEST}"])
+        payload = hook_payload(
+            "PreToolUse",
+            tool_name="Write",
+            tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+        )
+        # 実行
+        result = guide_rules(payload, env)
+        # 検証
+        output = _pre_tool_use(result)
+        assert output.get("permissionDecision", "") == "deny"
+        reason = output.get("permissionDecisionReason", "")
+>       assert [line for line in reason.splitlines() if line.startswith("- ")] == [
+            f"- {blocking}",
+            f"- {discarded}",
+        ]
+E       AssertionError: assert ['- /tmp/pyte.../blocking.md'] == ['- /tmp/pyte...discarded.md']
+E         
+E         At index 0 diff: '- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/rules/discarded.md' != '- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/rules/blocking.md'
+E         
+E         Full diff:
+E           [
+E               '- '
+E         +     '/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_twi1/rules/discarded.md',...
+E         
+E         ...Full output truncated (5 lines hidden), use '-vv' to show
+
+tests/unit/rule_inject/hooks/test_rule_guide.py:727: AssertionError
+____________________ test_handle_when_discarded_unreadable _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_unr0')
+guide_env = <function guide_env.<locals>._env at 0x7fb91746ede0>
+index_text = <function index_text.<locals>._text at 0x7fb91746eb60>
+hook_payload = <function hook_payload.<locals>._make at 0x7fb91746f880>
+rule_file = <function rule_file.<locals>._make at 0x7fb91746f9c0>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb91746fb00>
+unwritable = <function unwritable.<locals>._apply at 0x7fb91746fc40>
+read_daily_log = <function read_daily_log.<locals>._read at 0x7fb91746fec0>
+
+    def test_handle_when_discarded_unreadable(
+        tmp_path: Path,
+        guide_env: Callable[[str], dict[str, str]],
+        index_text: Callable[..., str],
+        hook_payload: Callable[..., JsonObject],
+        rule_file: Callable[..., Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+        unwritable: Callable[[Path, int], Path],
+        read_daily_log: Callable[[], list[JsonTree]],
+    ) -> None:
+        """破棄の記録が読み込めなければ止めずに案内する（正常系）。"""
+        # 準備
+        rule = rule_file("python.md", "test")
+        env = guide_env(index_text(str(rule), paths=["**/*.py"], on=["write"]))
+        discarded_file = unwritable(write_discarded([f"{rule}\t{HASH_TEST}"]), 0o000)
+        payload = hook_payload(
+            "PreToolUse",
+            tool_name="Write",
+            tool_input={"file_path": str(tmp_path / "src" / "app.py"), "content": ""},
+        )
+        # 実行
+        result = guide_rules(payload, env)
+        # 検証
+        output = _pre_tool_use(result)
+>       assert "permissionDecision" not in output
+E       AssertionError: assert 'permissionDecision' not in {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 'この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。\nパスを Read で参照してください。\n- /tmp/pytest-of-shuhei2441/pytest-40/test_handle_when_discarded_unr0/rules/python.md'}
+
+tests/unit/rule_inject/hooks/test_rule_guide.py:758: AssertionError
+_______________________________ test_log_failure _______________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_log_failure0')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+read_logs_in = <function read_logs_in.<locals>._read at 0x7fb9174b0400>
+
+    def test_log_failure(
+        tmp_path: Path,
+        session_id: str,
+        read_logs_in: Callable[[Path], list[JsonTree]],
+    ) -> None:
+        """失敗の場所と理由を 1 行書き込む（正常系）。"""
+        # 準備
+        log_folder = tmp_path / "logs"
+        failure = RecordWriteError("/s/a.discarded.txt", "PermissionError: 書き込めない")
+        # 実行
+>       _runner.log_failure(
+        ^^^^^^^^^^^^^^^^^^^
+            Component.WORK_RULES, LogOperation.WRITE_RECORD, failure, log_folder, session_id
+        )
+E       AttributeError: module 'rule_inject.hooks._runner' has no attribute 'log_failure'
+
+tests/unit/rule_inject/hooks/test_runner.py:303: AttributeError
+_________________________ test_work_rules_when_compact _________________________
+
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0'}
+hook_payload = <function hook_payload.<locals>._make at 0x7fb9174b1580>
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+write_record = <function write_record.<locals>._write at 0x7fb9174b0c20>
+write_guided = <function write_guided.<locals>._write at 0x7fb9174b02c0>
+read_lines = <function read_lines.<locals>._read at 0x7fb9174b22a0>
+
+    def test_work_rules_when_compact(
+        hook_env: dict[str, str],
+        hook_payload: Callable[..., JsonObject],
+        state_dir: Path,
+        session_id: str,
+        write_record: Callable[[Sequence[str]], Path],
+        write_guided: Callable[[Sequence[str]], Path],
+        read_lines: Callable[[Path], list[str]],
+    ) -> None:
+        """圧縮の後にそのセッションの既読の記録と案内済みの記録だけを削除し、捨てた既読の行を破棄の記録に残す（正常系）。"""
+        # 準備
+        record_file = write_record([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}", f"/r/a.md\t{HASH_A}"])
+        guided_file = write_guided(["/r/b.md"])
+        history_file = state_dir / f"{session_id}.history.jsonl"
+        history_file.write_text('{"location": "/r/a.md"}\n', encoding="utf-8")
+        other_record = state_dir / "other-session.txt"
+        other_record.write_text("/r/a.md\n", encoding="utf-8")
+        other_guided = state_dir / "other-session.guided.txt"
+        other_guided.write_text("/r/b.md\n", encoding="utf-8")
+        payload = hook_payload("SessionStart", source="compact")
+        # 実行
+        result = work_rules(payload, hook_env)
+        # 検証
+        assert result is None
+        assert not record_file.exists()
+        assert not guided_file.exists()
+        assert history_file.exists()
+        assert other_record.exists()
+        assert other_guided.exists()
+>       assert read_lines(state_dir / f"{session_id}.discarded.txt") == [
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            f"/r/a.md\t{HASH_A}",
+            f"/r/b.md\t{HASH_B}",
+        ]
+
+tests/unit/rule_inject/hooks/test_work_rules.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/conftest.py:421: in _read
+    return path.read_text(encoding="utf-8").splitlines()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/state/2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact0/state/2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt'
+
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: FileNotFoundError
+______________________ test_work_rules_when_compact_again ______________________
+
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact_a0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_compact_a0'}
+hook_payload = <function hook_payload.<locals>._make at 0x7fb9174b3ce0>
+write_record = <function write_record.<locals>._write at 0x7fb9174b3600>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb9174b39c0>
+read_lines = <function read_lines.<locals>._read at 0x7fb9174b3ec0>
+
+    def test_work_rules_when_compact_again(
+        hook_env: dict[str, str],
+        hook_payload: Callable[..., JsonObject],
+        write_record: Callable[[Sequence[str]], Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+        read_lines: Callable[[Path], list[str]],
+    ) -> None:
+        """前の圧縮の行を残したまま、捨てた既読の行を追記する（正常系）。"""
+        # 準備
+        write_record([f"/r/a.md\t{HASH_A}"])
+        discarded_file = write_discarded([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_B}"])
+        payload = hook_payload("SessionStart", source="compact")
+        # 実行
+        result = work_rules(payload, hook_env)
+        # 検証
+        assert result is None
+>       assert read_lines(discarded_file) == [
+            f"/r/a.md\t{HASH_A}",
+            f"/r/b.md\t{HASH_B}",
+            f"/r/a.md\t{HASH_A}",
+        ]
+E       AssertionError: assert ['/r/a.md\tsh...tsha256:bbbb'] == ['/r/a.md\tsh...tsha256:aaaa']
+E         
+E         Right contains one more item: '/r/a.md\tsha256:aaaa'
+E         
+E         Full diff:
+E           [
+E               '/r/a.md\tsha256:aaaa',
+E               '/r/b.md\tsha256:bbbb',
+E         -     '/r/a.md\tsha256:aaaa',
+E           ]
+
+tests/unit/rule_inject/hooks/test_work_rules.py:179: AssertionError
+____________________ test_work_rules_when_record_unreadable ____________________
+
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0'}
+hook_payload = <function hook_payload.<locals>._make at 0x7fb9174b3240>
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+log_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_record_un0/logs')
+write_record = <function write_record.<locals>._write at 0x7fb9174b37e0>
+write_guided = <function write_guided.<locals>._write at 0x7fb9174b3b00>
+unwritable = <function unwritable.<locals>._apply at 0x7fb9174b3c40>
+read_logs_in = <function read_logs_in.<locals>._read at 0x7fb9174b3920>
+
+    def test_work_rules_when_record_unreadable(
+        hook_env: dict[str, str],
+        hook_payload: Callable[..., JsonObject],
+        state_dir: Path,
+        session_id: str,
+        log_folder: Path,
+        write_record: Callable[[Sequence[str]], Path],
+        write_guided: Callable[[Sequence[str]], Path],
+        unwritable: Callable[[Path, int], Path],
+        read_logs_in: Callable[[Path], list[JsonObject]],
+    ) -> None:
+        """既読の記録が読み込めなくても削除を続ける（正常系）。"""
+        # 準備
+        record_file = unwritable(write_record([f"/r/a.md\t{HASH_A}"]), 0o000)
+        guided_file = write_guided(["/r/b.md"])
+        payload = hook_payload("SessionStart", source="compact")
+        # 実行
+        result = work_rules(payload, hook_env)
+        # 検証
+        assert result is None
+        assert not record_file.exists()
+        assert not guided_file.exists()
+        assert not (state_dir / f"{session_id}.discarded.txt").exists()
+        logged = read_logs_in(log_folder)
+>       assert [line["operation"] for line in logged] == ["read_record"]
+E       AssertionError: assert [] == ['read_record']
+E         
+E         Right contains one more item: 'read_record'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'read_record',
+E         - ]
+
+tests/unit/rule_inject/hooks/test_work_rules.py:210: AssertionError
+__________________ test_work_rules_when_discarded_unwritable ___________________
+
+hook_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_discarded0/config/settings.yaml', 'CLAUDE_PROJECT_DIR': '/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_discarded0'}
+hook_payload = <function hook_payload.<locals>._make at 0x7fb9173100e0>
+log_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_work_rules_when_discarded0/logs')
+write_record = <function write_record.<locals>._write at 0x7fb9173102c0>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb917310400>
+unwritable = <function unwritable.<locals>._apply at 0x7fb917310540>
+read_lines = <function read_lines.<locals>._read at 0x7fb917310680>
+read_logs_in = <function read_logs_in.<locals>._read at 0x7fb9173107c0>
+
+    def test_work_rules_when_discarded_unwritable(
+        hook_env: dict[str, str],
+        hook_payload: Callable[..., JsonObject],
+        log_folder: Path,
+        write_record: Callable[[Sequence[str]], Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+        unwritable: Callable[[Path, int], Path],
+        read_lines: Callable[[Path], list[str]],
+        read_logs_in: Callable[[Path], list[JsonObject]],
+    ) -> None:
+        """破棄の記録に書き込めなければログへ書き込む（正常系）。"""
+        # 準備
+        record_file = write_record([f"/r/a.md\t{HASH_A}"])
+        discarded_file = unwritable(write_discarded([f"/r/b.md\t{HASH_B}"]), 0o444)
+        payload = hook_payload("SessionStart", source="compact")
+        # 実行
+        result = work_rules(payload, hook_env)
+        # 検証
+        assert result is None
+        assert not record_file.exists()
+        assert read_lines(discarded_file) == [f"/r/b.md\t{HASH_B}"]
+        logged = read_logs_in(log_folder)
+>       assert [line["operation"] for line in logged] == ["write_record"]
+E       AssertionError: assert [] == ['write_record']
+E         
+E         Right contains one more item: 'write_record'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'write_record',
+E         - ]
+
+tests/unit/rule_inject/hooks/test_work_rules.py:235: AssertionError
+___________________________ test_delete_read_records ___________________________
+
+state_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_read_records0/state')
+session_id = '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10'
+record_env = {'RULE_INJECT_CONFIG': '/tmp/pytest-of-shuhei2441/pytest-40/test_delete_read_records0/config/settings.yaml'}
+write_record = <function write_record.<locals>._write at 0x7fb9157099e0>
+write_guided = <function write_guided.<locals>._write at 0x7fb9157098a0>
+write_discarded = <function write_discarded.<locals>._write at 0x7fb915709800>
+write_session_record = <function write_session_record.<locals>._write at 0x7fb915709440>
+
+    def test_delete_read_records(
+        state_dir: Path,
+        session_id: str,
+        record_env: dict[str, str],
+        write_record: Callable[[Sequence[str]], Path],
+        write_guided: Callable[[Sequence[str]], Path],
+        write_discarded: Callable[[Sequence[str]], Path],
+        write_session_record: Callable[..., Path],
+    ) -> None:
+        """既読の記録・案内済みの記録・破棄の記録を削除し、既読だった場所を返却する（正常系）。"""
+        from rule_inject.features.record import ReadMethod, append_history
+        from rule_inject.server.record_tools import delete_read_records
+    
+        # 準備
+        write_record([f"/r/a.md\t{HASH_A}", f"/r/b.md\t{HASH_A}"])
+        write_guided(["/r/a.md"])
+        write_discarded([f"/r/a.md\t{HASH_A}"])
+        append_history(
+            state_dir, session_id, ["/r/a.md", "/r/b.md"], method=ReadMethod.READ, tool="Read"
+        )
+        other = write_session_record("other-session", [f"/r/c.md\t{HASH_A}"], 1_700_000_000)
+        # 実行
+        result = delete_read_records(session_id=session_id, env=record_env)
+        # 検証
+        assert cast("JsonTree", result.structured_content)["locations"] == ["/r/a.md", "/r/b.md"]
+        assert not (state_dir / f"{session_id}.txt").exists()
+        assert not (state_dir / f"{session_id}.guided.txt").exists()
+>       assert not (state_dir / f"{session_id}.discarded.txt").exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = (PosixPath('/tmp/pytest-of-shuhei2441/pytest-40/test_delete_read_records0/state') / '2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10.discarded.txt').exists
+
+tests/unit/rule_inject/server/test_record_tools.py:169: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_sweep_records_when_discarded
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_read_discarded
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_missing
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_read_discarded_when_unreadable
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_append_discarded
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_append_discarded_when_empty
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_append_discarded_when_unwritable
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded_when_missing
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_delete_discarded_when_undeletable
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations_when_changed
+FAILED tests/unit/rule_inject/features/record/test_service.py::test_repeatedly_discarded_locations_when_unreadable
+FAILED tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_twice
+FAILED tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_twice_with_blocking
+FAILED tests/unit/rule_inject/hooks/test_rule_guide.py::test_handle_when_discarded_unreadable
+FAILED tests/unit/rule_inject/hooks/test_runner.py::test_log_failure - Attrib...
+FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_compact
+FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_compact_again
+FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_record_unreadable
+FAILED tests/unit/rule_inject/hooks/test_work_rules.py::test_work_rules_when_discarded_unwritable
+FAILED tests/unit/rule_inject/server/test_record_tools.py::test_delete_read_records
+======================== 22 failed, 694 passed in 5.25s ========================
