@@ -53,4 +53,6 @@ functions:
         mock: なし
         expected: '`SystemExit(2)` で、標準エラーに `--index`'
 refs:
-  - IF-122-24#
+  - to: IF-122-24
+    type: references
+    when: 引数・標準入力・終了コードを変える際に、検査コマンドの入出力の定義と突き合わせる。

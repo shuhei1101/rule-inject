@@ -224,4 +224,6 @@ constraints:
   - item: 最初の手順
     constraint: '`global.server_port` を削除し、値を `env` の `RULE_INJECT_PORT` として返却する。`.mcp.json` の既定と同じ `8783` のときは返却しない'
 refs:
-  - SC-122-18#
+  - to: SC-122-18
+    type: references
+    when: 移し替えの条件と出力を変える際に、端末をセットアップする流れと突き合わせる。

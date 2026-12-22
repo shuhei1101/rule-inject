@@ -297,6 +297,8 @@ constraints:
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「既読の記録の削除」の制約「設定ファイルの決め方」と同じ
 refs:
-  - SC-122-15#
+  - to: SC-122-15
+    type: references
+    when: 返却する既読の項目を変える際に、既読の記録を確認する流れと突き合わせる。
 test_file: tests/integration/server/test_get_read_records.py
 read_only: true

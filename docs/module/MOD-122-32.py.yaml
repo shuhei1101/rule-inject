@@ -121,7 +121,10 @@ functions:
       3. `append_discarded(settings.state_dir, session_id, 読み込んだ行)` で追記する。RecordWriteError なら `log_failure` でログ（`write_record`）へ書き込む（削除した既読の記録は戻さない）
       4. `None` を返却する
     refs:
-      - IF-122-15#constraints[破棄の記録]
+      - to: IF-122-15
+        item: constraints[破棄の記録]
+        type: references
+        when: 破棄の処理を変える際に、破棄の記録を残す条件の制約と突き合わせる。
   - name: _delete_or_log
     title: 記録の削除と失敗のログ
     container: hooks/work_rules.py

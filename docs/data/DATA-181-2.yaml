@@ -1,6 +1,6 @@
 id: DATA-181-2
 visibility: internal
-title: 'データ: 既読の記録'
+title: '既読の記録'
 lead: セッションで本文を参照したルールの場所とハッシュの組の 1 行。フックが書き込み、案内する側のフックが参照する。
 datastore: テキストファイル
 fields:
@@ -15,3 +15,11 @@ fields:
   required: true
   description: 既読にした時点のルールのファイルの中身（バイト列）の SHA-256。案内する側が今のハッシュと比べ、違えば未読として扱う
   example: sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+inject_when:
+  field: text
+  op: contains
+  values:
+  - 既読の記録ファイル
+  - 本文のハッシュ
+  - 既読の行
+  - 記録したハッシュ

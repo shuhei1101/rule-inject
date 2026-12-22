@@ -94,4 +94,7 @@ official_url: https://github.com/shuhei1101/project-index
 error_format: '引数の誤りは MCP のツールの結果の `isError: true` で返却され、本文に項目のパス・期待する型・実際の値が含まれる。'
 timeout: 非機能要件「project-index への問い合わせの待ち時間」
 refs:
-  - NFR-122-1#requirements[project-index への問い合わせの待ち時間]
+  - to: NFR-122-1
+    item: requirements[project-index への問い合わせの待ち時間]
+    type: references
+    when: 問い合わせのタイムアウトを変える際に、待ち時間の決定値と根拠を確認する。

@@ -16,7 +16,10 @@ constants:
     summary: '`session_env` を入れるツールの名前（`TOOL_PREFIX` の後ろ）。サーバー自身を扱うツールは入れない'
     value: '`frozenset({"list_rules", "search_rules", "check_indexes", "write_index_entry", "delete_index_entry", "get_read_records", "delete_read_records"})`'
     refs:
-      - IF-122-23#constraints[当てるツール]
+      - to: IF-122-23
+        item: constraints[当てるツール]
+        type: references
+        when: 対象のツールを増減する際に、設定を入れるツールの制約と突き合わせる。
   - name: SESSION_ENV_ARG
     title: 設定を入れる引数
     container: hooks/fill_config.py

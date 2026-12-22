@@ -1,6 +1,6 @@
 id: CFG-122-1
 visibility: internal
-title: "設定: プラグイン"
+title: "プラグイン"
 lead: プラグインが読み込む環境変数・設定ファイルのキーと、ルール索引のキーを定め、設定や索引のキーを追加・変更するときに参照する。
 files:
   - file: ~/.claude/settings.json
@@ -266,7 +266,10 @@ settings:
     reload: immediate
     allowed: '`http://` か `https://` で始まる URL。それ以外の値は設定ファイルの誤りとして扱う'
     refs:
-      - API-122-1#base_urls
+      - to: API-122-1
+        item: base_urls
+        type: references
+        when: 接続先の既定値を変える際に、project-index のベース URL を確認する。
     reason: 既定は project-index の既定の待ち受けに合わせる。サーバーは全てのプロジェクトで 1 つのため `global` だけに設定する
     visibility: user
   - key: version
@@ -334,3 +337,16 @@ settings:
     reload: immediate
     allowed: キー・パターンの記法（ドットの道筋・`{道筋}[{field}]` の条件の木・glob・`re:`）と、値をたどる規則（配列の要素・文字列以外のスカラー）は `rules[].args` と同じ。フローのマップ・空の `exclude_args`・キーの重複は索引を読み込めなくする。キーのどれか 1 つで、たどった値の全てがどれかのパターンにヒットする呼び出しを除外する。たどる途中（配列の要素を含む）にキーの無い値やオブジェクトでない値があるとき・たどり着いた値にオブジェクトか配列の中の配列があるとき・値が 0 件のとき・条件の木の `or` に `field` の一致する否定でない条件を持たない枝があるときは、そのキーで除外しない（インターフェース定義「ルール案内」の制約「引数の照合」「条件の木の照合」）
     visibility: user
+aliases:
+  - '設定: プラグイン'
+inject_when:
+  field: text
+  op: contains
+  values:
+    - '設定: プラグイン'
+    - RULE_INJECT_CONFIG
+    - record_retention_days
+    - log_retention_days
+    - dev_docs_url
+    - 設定ファイルのキー
+    - ルール索引のキー

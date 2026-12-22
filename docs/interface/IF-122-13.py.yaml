@@ -364,5 +364,7 @@ constraints:
   - item: 文面の原本
     constraint: '`additionalContext` の文面（起動を依頼した通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
 refs:
-  - SC-122-22#
+  - to: SC-122-22
+    type: references
+    when: 起動を依頼する条件と通知を変える際に、セッションの開始時に起動される流れと突き合わせる。
 test_file: tests/integration/plugin/test_start_server.py

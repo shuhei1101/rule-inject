@@ -60,8 +60,14 @@ constants:
     summary: 設定ファイル・既定の索引・既定の記録フォルダの場所を決める環境変数の名前。フック `fill_config` が `session_env` に入れ、サーバーがサーバーの環境変数から除いて `session_env` を重ねる
     value: '`(CONFIG_ENV, CONFIG_HOME_ENV, STATE_HOME_ENV)`'
     refs:
-      - IF-122-23#constraints[入れる環境変数]
-      - IF-122-7#constraints[設定ファイルの決め方]
+      - to: IF-122-23
+        item: constraints[入れる環境変数]
+        type: references
+        when: 環境変数を増減する際に、フックが入れる環境変数の制約と突き合わせる。
+      - to: IF-122-7
+        item: constraints[設定ファイルの決め方]
+        type: references
+        when: 環境変数を増減する際に、サーバーが設定ファイルを決める制約と突き合わせる。
 functions:
   - name: load_settings
     title: 設定の読み込み

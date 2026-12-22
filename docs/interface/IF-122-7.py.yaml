@@ -449,6 +449,8 @@ constraints:
     constraint: '`session_env` があるときは、サーバーの環境変数から `RULE_INJECT_CONFIG`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME` を除いて `session_env` を重ねた環境変数で、ルール案内の制約「設定ファイル」「索引」と同じ規則で設定ファイルと既定の配置場所を決める。`session_env` のその他のキー（索引に出る変数参照の名前）も重ねる。`session_env` が無いときは、サーバーを起動した環境の環境変数で決める'
     notes: フックとツールを呼んだセッションの判定を、同じ設定ファイル・同じ既定の配置場所にそろえる。応答の `config_path` は読んだ設定ファイルの場所
 refs:
-  - SC-122-9#
+  - to: SC-122-9
+    type: references
+    when: 返却する索引とエントリの項目を変える際に、一覧を確認する流れと突き合わせる。
 test_file: tests/integration/server/test_list_rules.py
 read_only: true

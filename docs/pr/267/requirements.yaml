@@ -1,0 +1,292 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-6.yaml
+    impact: none
+    detail: 流れは変わらず、参照の書式のみを v14.1.0 のスキーマに合わせる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: none
+    detail: 流れは変わらず、参照の書式のみを v14.1.0 のスキーマに合わせる
+    depends_on: []
+scope_out:
+  - item: 未実行の反映作業のスクリプトが後続の PR で書き換わり、照合で止まる不具合の修正
+    reason: 別の事象で、この作業 PR はマージに続けて実行するため影響を受けない
+    plan: '#259'
+  - item: mindstella の索引への read_tool の記載の依頼
+    reason: shuhei1101/mindstella#595 が同じ依頼を扱う
+    plan: none
+  - item: aituber の索引への read_tool の記載
+    reason: 起票する Issue で aituber の作業として扱う
+    plan: none
+  - item: モジュール構成の設計書の title からサブシステム名・分類名の前置きを除外する
+    reason: v14.1.0 のスキーマは物理ファイルの名前のみにする決まりだが、#266 の終了条件はデータ・設定・ER 図に限られる。除外すると service.py・types.py など同じ名前の設計書が複数になり、検索と用語の照合で見分けられなくなるため、見分ける方法を先に決める必要がある
+    plan: '#269'
+  - item: rules.yaml の knowledge の文書を指す 9 エントリの read_tool への outside_scope の追加
+    reason: 規約『ルール索引への登録』から外れているが、#266 の要望は索引の書式のエントリへの追加のみを求めている
+    plan: '#268'
+docs:
+  - page: docs/architecture/ARCH-122-1.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/config/CFG-122-1.yaml
+    new: false
+    change: title の前置きを除外して照合条件を付け、refs の書式を変換して参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/er/ER-122-1.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/er/ER-122-2.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/data/DATA-181-1.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/data/DATA-181-2.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/data/DATA-181-3.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/data/DATA-181-4.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/data/DATA-260-1.yaml
+    new: false
+    change: title の前置きを除外
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/layout/LAY-173-1.yaml
+    new: false
+    change: mdmark.config.yaml・app.js・style.css のエントリを追加し、削除した目次の README.md のエントリを除外し、refs の書式を変換して参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/mcp-server/MCP-122-1.yaml
+    new: false
+    change: refs を手で書き換え、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/dev-command/CMD-183-1.yaml
+    new: false
+    change: refs の書式を変換して参照する場面を記載し、目次の生成の対象を今の動きに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/external-api/API-122-1.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-1.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-2.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-3.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-4.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-5.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-6.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-7.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-8.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-9.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-10.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-11.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-12.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-13.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-20.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-21.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-22.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-23.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/interface/IF-122-24.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-1.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-4.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-21.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-27.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-28.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-32.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-37.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-49.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-63.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/module/MOD-122-64.py.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/scenario/SC-122-6.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/scenario/SC-122-26.yaml
+    new: false
+    change: refs の書式を変換し、参照する場面を記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:49.141795+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 索引の書式の説明を、目次に記載済みの内容に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:13:27.921319+00:00'

@@ -717,7 +717,9 @@ constraints:
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
 refs:
-  - SC-122-19#
+  - to: SC-122-19
+    type: references
+    when: 作成・書き換えの入出力を変える際に、索引のエントリを編集する流れと突き合わせる。
 test_file: tests/integration/server/test_write_index_entry.py
 read_only: false
 destructive: true

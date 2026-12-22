@@ -318,5 +318,9 @@ test_file: tests/integration/server/test_validate_entry.py
 callers:
   - SC-122-26#
 refs:
-  - IF-122-2#
-  - IF-122-11#
+  - to: IF-122-2
+    type: references
+    when: 検査の判定を変える際に、エントリを書き込むツールの判定と一致するかを確認する。
+  - to: IF-122-11
+    type: references
+    when: 報告する違反を変える際に、索引のチェックが報告する問題と突き合わせる。

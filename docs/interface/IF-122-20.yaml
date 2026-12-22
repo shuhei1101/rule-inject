@@ -98,9 +98,15 @@ constraints:
     constraint: クローンの `uv sync --extra server` の後に、`uv tool dir --bin` に `rule-inject-validate-entry` の名前で、クローンの `.venv/bin/rule-inject-validate-entry` へのシンボリックリンクを作成する。同じ名前のリンクがあれば作り直し、リンクでないファイルがあれば置き換えない
     notes: project-index の `validators[]` がコマンド名で呼ぶ（インターフェース定義「索引のエントリの検査」）。MCP サーバーと同じクローンの `.venv` を使用するため、「サーバーの更新」の `uv sync --extra server` だけでコードと依存がそろう。クローンの `.venv` を削除するとリンクが切れるため、スキルを再実行する
 refs:
-  - SC-122-18#
-  - IF-122-22#
-  - IF-122-24#
+  - to: SC-122-18
+    type: references
+    when: セットアップの手順を変える際に、利用者が端末を用意する流れと突き合わせる。
+  - to: IF-122-22
+    type: references
+    when: 既にある設定ファイルを今のバージョンへ移す手順を変える際に、コマンドの入出力を確認する。
+  - to: IF-122-24
+    type: references
+    when: 書き込みの検査を登録する手順を変える際に、検査コマンドの入出力を確認する。
 exceptions:
   - name: なし（正常終了）
     condition: 全ての手順を終えた

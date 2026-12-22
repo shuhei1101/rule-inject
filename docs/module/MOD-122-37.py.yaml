@@ -151,7 +151,10 @@ functions:
       1. `session_env` が None なら `env` をそのまま返却する
       2. `env` から `SESSION_ENV_KEYS` の名前を除いた dict に `session_env` を重ねて返却する（`session_env` の変数参照の名前も重ねる）
     refs:
-      - IF-122-7#constraints[設定ファイルの決め方]
+      - to: IF-122-7
+        item: constraints[設定ファイルの決め方]
+        type: references
+        when: 環境変数の重ね方を変える際に、設定ファイルの決め方の制約と突き合わせる。
     unit_tests:
       - name: test_session_environment
         case: 正常

@@ -10,21 +10,30 @@ constants:
     summary: サーバーの待ち受けのアドレス
     value: '`"127.0.0.1"`'
     refs:
-      - NFR-122-1#requirements[MCPサーバーの待ち受けのアドレス]
+      - to: NFR-122-1
+        item: requirements[MCPサーバーの待ち受けのアドレス]
+        type: references
+        when: アドレスを変える際に、サーバーが待ち受けるアドレスの決定値と一致するかを確認する。
   - name: PROBE_TIMEOUT_SECONDS
     title: 応答の確認の待ち
     container: features/server_start/service.py
     summary: ポートへ TCP で接続するときの待ちの上限（秒）
     value: '`0.1`'
     refs:
-      - NFR-122-1#requirements[サーバーの応答の確認の待ち]
+      - to: NFR-122-1
+        item: requirements[サーバーの応答の確認の待ち]
+        type: references
+        when: 待ちの上限を変える際に、応答確認の決定値と根拠を確認する。
   - name: SYSTEMCTL_TIMEOUT_SECONDS
     title: systemctl の打ち切り
     container: features/server_start/service.py
     summary: '`systemctl --user` の 1 回の呼び出しの打ち切り（秒）'
     value: '`0.3`'
     refs:
-      - NFR-122-1#requirements[ユニットの確認と起動の依頼の待ち]
+      - to: NFR-122-1
+        item: requirements[ユニットの確認と起動の依頼の待ち]
+        type: references
+        when: 打ち切りの秒数を変える際に、ユニット確認と起動依頼の決定値と根拠を確認する。
 functions:
   - name: server_responds
     title: サーバーの応答の確認
