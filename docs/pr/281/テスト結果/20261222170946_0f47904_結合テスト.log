@@ -1,0 +1,329 @@
+実行した commit: 4a9978b7c110c247de329a8f2daaca04caeee46a
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="tests/integration/server/test_server_start.py" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
+test	Set up job	﻿2026-12-22T08:09:11.9879410Z Current runner version: '2.338.2'
+test	Set up job	2026-12-22T08:09:11.9898165Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-22T08:09:11.9898788Z Hosted Compute Agent
+test	Set up job	2026-12-22T08:09:11.9899161Z Version: 20261207.648
+test	Set up job	2026-12-22T08:09:11.9899637Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-22T08:09:11.9900074Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-22T08:09:11.9900508Z Worker ID: {c9aa5d5b-cb1d-478a-8427-f81de36f72d4}
+test	Set up job	2026-12-22T08:09:11.9900975Z Region: westus2
+test	Set up job	2026-12-22T08:09:11.9901314Z Cloud: Azure
+test	Set up job	2026-12-22T08:09:11.9901674Z ##[endgroup]
+test	Set up job	2026-12-22T08:09:11.9902456Z ##[group]Operating System
+test	Set up job	2026-12-22T08:09:11.9902813Z Ubuntu
+test	Set up job	2026-12-22T08:09:11.9903219Z 26.04.1
+test	Set up job	2026-12-22T08:09:11.9903556Z LTS
+test	Set up job	2026-12-22T08:09:11.9903910Z ##[endgroup]
+test	Set up job	2026-12-22T08:09:11.9904243Z ##[group]Runner Image
+test	Set up job	2026-12-22T08:09:11.9904592Z Image: ubuntu-26.04
+test	Set up job	2026-12-22T08:09:11.9905446Z Version: 20261214.36.1
+test	Set up job	2026-12-22T08:09:11.9906055Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-22T08:09:11.9907088Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+test	Set up job	2026-12-22T08:09:11.9907651Z ##[endgroup]
+test	Set up job	2026-12-22T08:09:11.9908386Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-22T08:09:11.9909796Z Contents: read
+test	Set up job	2026-12-22T08:09:11.9910210Z Metadata: read
+test	Set up job	2026-12-22T08:09:11.9910550Z ##[endgroup]
+test	Set up job	2026-12-22T08:09:11.9911956Z Secret source: Actions
+test	Set up job	2026-12-22T08:09:11.9912532Z Cache mode: write
+test	Set up job	2026-12-22T08:09:11.9912979Z Prepare workflow directory
+test	Set up job	2026-12-22T08:09:12.0154750Z Prepare all required actions
+test	Set up job	2026-12-22T08:09:12.0200249Z Getting action download info
+test	Set up job	2026-12-22T08:09:12.4901992Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-22T08:09:12.5847689Z Download action repository 'astral-sh/setup-uv@v10.4.2' (SHA:36300bab3f61b84e19f32b6bd26b7897f3c7e951)
+test	Set up job	2026-12-22T08:09:12.8753159Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+test	Set up job	2026-12-22T08:09:12.9671794Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-22T08:09:13.0968753Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-22T08:09:13.2386099Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-22T08:09:13.2386668Z with:
+test	ブランチを取得する	2026-12-22T08:09:13.2387093Z   repository: shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T08:09:13.2389642Z   token: ***
+test	ブランチを取得する	2026-12-22T08:09:13.2389904Z   ssh-strict: true
+test	ブランチを取得する	2026-12-22T08:09:13.2390186Z   ssh-user: git
+test	ブランチを取得する	2026-12-22T08:09:13.2390473Z   persist-credentials: true
+test	ブランチを取得する	2026-12-22T08:09:13.2390782Z   clean: true
+test	ブランチを取得する	2026-12-22T08:09:13.2391065Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-22T08:09:13.2391392Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-22T08:09:13.2391677Z   fetch-tags: false
+test	ブランチを取得する	2026-12-22T08:09:13.2391964Z   show-progress: true
+test	ブランチを取得する	2026-12-22T08:09:13.2392264Z   lfs: false
+test	ブランチを取得する	2026-12-22T08:09:13.2392531Z   submodules: false
+test	ブランチを取得する	2026-12-22T08:09:13.2392814Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-22T08:09:13.2393135Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-22T08:09:13.2393574Z env:
+test	ブランチを取得する	2026-12-22T08:09:13.2393840Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-22T08:09:13.2394172Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:13.3182864Z Syncing repository: shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T08:09:13.3184296Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-22T08:09:13.3184774Z Working directory is '/home/runner/work/rule-inject/rule-inject'
+test	ブランチを取得する	2026-12-22T08:09:13.3186084Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-22T08:09:13.3186599Z git version 2.56.1
+test	ブランチを取得する	2026-12-22T08:09:13.3191443Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:13.3198861Z Temporarily overriding HOME='/home/runner/work/_temp/808f60d2-ad24-4b5d-9b92-f7c7ae2a12f0' before making global git config changes
+test	ブランチを取得する	2026-12-22T08:09:13.3200003Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-22T08:09:13.3202292Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rule-inject/rule-inject
+test	ブランチを取得する	2026-12-22T08:09:13.3255204Z Deleting the contents of '/home/runner/work/rule-inject/rule-inject'
+test	ブランチを取得する	2026-12-22T08:09:13.3257006Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-22T08:09:13.3258451Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:13.3259213Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-22T08:09:13.3261437Z [command]/usr/bin/git init /home/runner/work/rule-inject/rule-inject
+test	ブランチを取得する	2026-12-22T08:09:13.3341119Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-22T08:09:13.3341826Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-22T08:09:13.3342416Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-22T08:09:13.3342881Z hint: call:
+test	ブランチを取得する	2026-12-22T08:09:13.3343137Z hint:
+test	ブランチを取得する	2026-12-22T08:09:13.3343494Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-22T08:09:13.3343884Z hint:
+test	ブランチを取得する	2026-12-22T08:09:13.3344250Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-22T08:09:13.3344990Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-22T08:09:13.3345467Z hint:
+test	ブランチを取得する	2026-12-22T08:09:13.3345753Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-22T08:09:13.3346055Z hint:
+test	ブランチを取得する	2026-12-22T08:09:13.3346456Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-22T08:09:13.3349928Z Initialized empty Git repository in /home/runner/work/rule-inject/rule-inject/.git/
+test	ブランチを取得する	2026-12-22T08:09:13.3357424Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T08:09:13.3401731Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:13.3402257Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-22T08:09:13.3403865Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-22T08:09:13.3433080Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:13.3433967Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-22T08:09:13.3434328Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-22T08:09:13.3437255Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-22T08:09:13.3465554Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-22T08:09:13.3794191Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-22T08:09:13.3799605Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-22T08:09:13.3831158Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-22T08:09:13.4064255Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-22T08:09:13.4065620Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-22T08:09:13.4092994Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-22T08:09:13.4316087Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-22T08:09:13.4349954Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path /home/runner/work/_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	ブランチを取得する	2026-12-22T08:09:13.4378169Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	ブランチを取得する	2026-12-22T08:09:13.4408180Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	ブランチを取得する	2026-12-22T08:09:13.4435720Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	ブランチを取得する	2026-12-22T08:09:13.4460025Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:13.4460532Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-22T08:09:13.4464646Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4a9978b7c110c247de329a8f2daaca04caeee46a:refs/remotes/origin/chore/index/entry-create-direct-commit
+test	ブランチを取得する	2026-12-22T08:09:14.1078228Z From https://github.com/shuhei1101/rule-inject
+test	ブランチを取得する	2026-12-22T08:09:14.1080192Z  * [new ref]         4a9978b7c110c247de329a8f2daaca04caeee46a -> origin/chore/index/entry-create-direct-commit
+test	ブランチを取得する	2026-12-22T08:09:14.1087971Z [command]/usr/bin/git branch --list --remote origin/chore/index/entry-create-direct-commit
+test	ブランチを取得する	2026-12-22T08:09:14.1114110Z   origin/chore/index/entry-create-direct-commit
+test	ブランチを取得する	2026-12-22T08:09:14.1121569Z [command]/usr/bin/git rev-parse refs/remotes/origin/chore/index/entry-create-direct-commit
+test	ブランチを取得する	2026-12-22T08:09:14.1143766Z 4a9978b7c110c247de329a8f2daaca04caeee46a
+test	ブランチを取得する	2026-12-22T08:09:14.1148294Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:14.1149711Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-22T08:09:14.1220297Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:14.1221609Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-22T08:09:14.1224299Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-22T08:09:14.1230611Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-22T08:09:14.1233739Z [command]/usr/bin/git checkout --progress --force -B chore/index/entry-create-direct-commit refs/remotes/origin/chore/index/entry-create-direct-commit
+test	ブランチを取得する	2026-12-22T08:09:14.2069809Z Switched to a new branch 'chore/index/entry-create-direct-commit'
+test	ブランチを取得する	2026-12-22T08:09:14.2073057Z branch 'chore/index/entry-create-direct-commit' set up to track 'origin/chore/index/entry-create-direct-commit'.
+test	ブランチを取得する	2026-12-22T08:09:14.2082913Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T08:09:14.2125796Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-22T08:09:14.2150776Z 4a9978b7c110c247de329a8f2daaca04caeee46a
+test	uv をインストールする	﻿2026-12-22T08:09:14.2532835Z ##[group]Run astral-sh/setup-uv@v10.4.2
+test	uv をインストールする	2026-12-22T08:09:14.2533627Z with:
+test	uv をインストールする	2026-12-22T08:09:14.2534150Z   enable-cache: false
+test	uv をインストールする	2026-12-22T08:09:14.2534764Z   activate-environment: false
+test	uv をインストールする	2026-12-22T08:09:14.2535533Z   no-project: false
+test	uv をインストールする	2026-12-22T08:09:14.2536291Z   working-directory: /home/runner/work/rule-inject/rule-inject
+test	uv をインストールする	2026-12-22T08:09:14.2537210Z   require-checksums: false
+test	uv をインストールする	2026-12-22T08:09:14.2544157Z   github-token: ***
+test	uv をインストールする	2026-12-22T08:09:14.2546452Z   cache-dependency-glob: **/*requirements*.txt
+test	uv をインストールする	**/*requirements*.in
+test	uv をインストールする	**/*constraints*.txt
+test	uv をインストールする	**/*constraints*.in
+test	uv をインストールする	**/pyproject.toml
+test	uv をインストールする	**/uv.lock
+test	uv をインストールする	**/*.py.lock
+test	uv をインストールする	
+test	uv をインストールする	2026-12-22T08:09:14.2548752Z   restore-cache: true
+test	uv をインストールする	2026-12-22T08:09:14.2549737Z   save-cache: auto
+test	uv をインストールする	2026-12-22T08:09:14.2550308Z   prune-cache: false
+test	uv をインストールする	2026-12-22T08:09:14.2550918Z   cache-python: false
+test	uv をインストールする	2026-12-22T08:09:14.2551651Z   ignore-nothing-to-cache: false
+test	uv をインストールする	2026-12-22T08:09:14.2553195Z   ignore-empty-workdir: false
+test	uv をインストールする	2026-12-22T08:09:14.2553894Z   download-from-astral-mirror: true
+test	uv をインストールする	2026-12-22T08:09:14.2555844Z   add-problem-matchers: true
+test	uv をインストールする	2026-12-22T08:09:14.2556486Z   quiet: false
+test	uv をインストールする	2026-12-22T08:09:14.2557079Z   resolution-strategy: highest
+test	uv をインストールする	2026-12-22T08:09:14.2558376Z env:
+test	uv をインストールする	2026-12-22T08:09:14.2558920Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv をインストールする	2026-12-22T08:09:14.2559620Z ##[endgroup]
+test	uv をインストールする	2026-12-22T08:09:14.3695078Z Trying to find version for uv in: /home/runner/work/rule-inject/rule-inject/uv.toml
+test	uv をインストールする	2026-12-22T08:09:14.3697042Z Could not find file: /home/runner/work/rule-inject/rule-inject/uv.toml
+test	uv をインストールする	2026-12-22T08:09:14.3698376Z Trying to find version for uv in: /home/runner/work/rule-inject/rule-inject/pyproject.toml
+test	uv をインストールする	2026-12-22T08:09:14.3700478Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv をインストールする	2026-12-22T08:09:14.3702800Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+test	uv をインストールする	2026-12-22T08:09:14.4293986Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv をインストールする	2026-12-22T08:09:14.5997676Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/1d6b9069-ebab-474d-81dc-052fd093f451 -f /home/runner/work/_temp/6d010bc5-cf76-4ffa-b91d-88867bb27e89
+test	uv をインストールする	2026-12-22T08:09:14.8825197Z Added /home/runner/.local/bin to the path
+test	uv をインストールする	2026-12-22T08:09:14.8827271Z Added /opt/hostedtoolcache/uv/0.14.0/x86_64 to the path
+test	uv をインストールする	2026-12-22T08:09:14.8828496Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+test	uv をインストールする	2026-12-22T08:09:14.8829687Z Added /home/runner/work/_temp/uv-python-dir to the path
+test	uv をインストールする	2026-12-22T08:09:14.8849784Z Successfully installed uv version 0.14.0
+test	uv のフォルダを取得する	﻿2026-12-22T08:09:15.0163855Z ##[group]Run echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0165077Z ^[[36;1mecho "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0166017Z ^[[36;1mecho "python=$(uv python dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0203415Z shell: /usr/bin/bash -e {0}
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0204056Z env:
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0204584Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0205575Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	uv のフォルダを取得する	2026-12-22T08:09:15.0206440Z ##[endgroup]
+test	依存のキャッシュを復元する	﻿2026-12-22T08:09:15.0936098Z ##[group]Run actions/cache@v6
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0936822Z with:
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0937567Z   path: .venv
+test	依存のキャッシュを復元する	/home/runner/.cache/uv
+test	依存のキャッシュを復元する	/home/runner/work/_temp/uv-python-dir
+test	依存のキャッシュを復元する	
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0938922Z   key: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0940065Z   enableCrossOsArchive: false
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0940718Z   fail-on-cache-miss: false
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0941337Z   lookup-only: false
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0941900Z   save-always: false
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0942438Z env:
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0942960Z   UV_PYTHON_PREFERENCE: only-managed
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0943788Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.0944669Z ##[endgroup]
+test	依存のキャッシュを復元する	2026-12-22T08:09:15.4450507Z Cache hit for: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	依存のキャッシュを復元する	2026-12-22T08:09:16.7467041Z Received 33554432 of 133059723 (25.2%), 32.0 MBs/sec
+test	依存のキャッシュを復元する	2026-12-22T08:09:17.4470792Z Received 133059723 of 133059723 (100.0%), 74.6 MBs/sec
+test	依存のキャッシュを復元する	2026-12-22T08:09:17.4472007Z Cache Size: ~127 MB (133059723 B)
+test	依存のキャッシュを復元する	2026-12-22T08:09:17.4498290Z [command]/usr/bin/tar -xf /home/runner/work/_temp/f4e1c026-db85-4a9d-8af2-681d72bdc390/cache.tzst -P -C /home/runner/work/rule-inject/rule-inject --use-compress-program unzstd
+test	依存のキャッシュを復元する	2026-12-22T08:09:18.7383115Z Cache restored successfully
+test	依存のキャッシュを復元する	2026-12-22T08:09:18.7502140Z Cache restored from key: python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f
+test	テストを実行する	﻿2026-12-22T08:09:18.8517848Z ##[group]Run : > test.log
+test	テストを実行する	2026-12-22T08:09:18.8518139Z ^[[36;1m: > test.log^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8518286Z ^[[36;1mfail() {^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8518439Z ^[[36;1m  echo "$1" | tee -a test.log^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8518627Z ^[[36;1m  exit 1^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8518758Z ^[[36;1m}^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8518877Z ^[[36;1m^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8519010Z ^[[36;1mtargets=("tests/$LAYER")^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8519222Z ^[[36;1mif [[ "$PATHS" =~ [^[:space:]] ]]; then^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8519421Z ^[[36;1m  if [ "$LAYER" != integration ]; then^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8519684Z ^[[36;1m    fail "paths は layer が integration の場合のみ指定できます: layer=$LAYER"^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8519908Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8520076Z ^[[36;1m  if ! [[ "$PATHS" =~ ^[A-Za-z0-9_./\ -]+$ ]]; then^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8520377Z ^[[36;1m    fail "paths に使用できない文字があります（使用できるのは英数字・_・.・/・-・空白）: $PATHS"^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8520598Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8520754Z ^[[36;1m  read -r -a targets <<< "$PATHS"^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8520978Z ^[[36;1m  for target in "${targets[@]}"; do^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8521161Z ^[[36;1m    case "$target" in^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8521356Z ^[[36;1m      *..*) fail "paths に .. を含むパスがあります: $target" ;;^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8521563Z ^[[36;1m      tests/integration/*) ;;^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8521777Z ^[[36;1m      *) fail "paths に tests/integration/ の外のパスがあります: $target" ;;^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8521983Z ^[[36;1m    esac^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8522134Z ^[[36;1m  done^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8522312Z ^[[36;1mfi^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8522569Z ^[[36;1m^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8522722Z ^[[36;1m# 停止するときに子プロセスも含めて停止できるように、別のセッションで実行する^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8523045Z ^[[36;1msetsid bash -c 'set -o pipefail; uv run --frozen pytest "$@" -v 2>&1 | tee -a test.log' _ "${targets[@]}" &^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8523346Z ^[[36;1mpid=$!^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8523478Z ^[[36;1msize=-1^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8523614Z ^[[36;1mchanged=$SECONDS^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8523780Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8523974Z ^[[36;1m  sleep 1^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8524123Z ^[[36;1m  current=$(stat -c %s test.log)^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8524307Z ^[[36;1m  if [ "$current" != "$size" ]; then^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8524481Z ^[[36;1m    size=$current^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8524638Z ^[[36;1m    changed=$SECONDS^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8524934Z ^[[36;1m  elif [ $((SECONDS - changed)) -gt "$OUTPUT_LIMIT_SEC" ]; then^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8525156Z ^[[36;1m    kill -KILL -- "-$pid"^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8525359Z ^[[36;1m    fail "出力が $OUTPUT_LIMIT_SEC 秒を超えて変わらないため、テストを停止しました"^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8525579Z ^[[36;1m  fi^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8525704Z ^[[36;1mdone^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8525831Z ^[[36;1mwait "$pid"^[[0m
+test	テストを実行する	2026-12-22T08:09:18.8559152Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+test	テストを実行する	2026-12-22T08:09:18.8559371Z env:
+test	テストを実行する	2026-12-22T08:09:18.8559512Z   UV_PYTHON_PREFERENCE: only-managed
+test	テストを実行する	2026-12-22T08:09:18.8559729Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	テストを実行する	2026-12-22T08:09:18.8559948Z   LAYER: integration
+test	テストを実行する	2026-12-22T08:09:18.8560120Z   PATHS: tests/integration/server/test_server_start.py
+test	テストを実行する	2026-12-22T08:09:18.8560317Z   OUTPUT_LIMIT_SEC: 146
+test	テストを実行する	2026-12-22T08:09:18.8560464Z   PYTHONUNBUFFERED: 1
+test	テストを実行する	2026-12-22T08:09:18.8560609Z ##[endgroup]
+test	テストを実行する	2026-12-22T08:09:19.0098776Z    Building rule-inject @ file:///home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T08:09:19.2576335Z       Built rule-inject @ file:///home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T08:09:19.2591212Z Uninstalled 1 package in 0.24ms
+test	テストを実行する	2026-12-22T08:09:19.2599178Z Installed 1 package in 0.81ms
+test	テストを実行する	2026-12-22T08:09:20.4440132Z ============================= test session starts ==============================
+test	テストを実行する	2026-12-22T08:09:20.4440759Z platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.6.0 -- /home/runner/work/rule-inject/rule-inject/.venv/bin/python
+test	テストを実行する	2026-12-22T08:09:20.4449840Z cachedir: .pytest_cache
+test	テストを実行する	2026-12-22T08:09:20.4450322Z rootdir: /home/runner/work/rule-inject/rule-inject
+test	テストを実行する	2026-12-22T08:09:20.4451077Z configfile: pyproject.toml
+test	テストを実行する	2026-12-22T08:09:20.4451355Z plugins: anyio-4.15.1, timeout-2.4.0
+test	テストを実行する	2026-12-22T08:09:20.4600002Z collecting ... collected 6 items
+test	テストを実行する	2026-12-22T08:09:20.4605238Z 
+test	テストを実行する	2026-12-22T08:09:21.3910029Z tests/integration/server/test_server_start.py::test_normal PASSED        [ 16%]
+test	テストを実行する	2026-12-22T08:09:22.1097127Z tests/integration/server/test_server_start.py::test_normal_when_stopped PASSED [ 33%]
+test	テストを実行する	2026-12-22T08:09:22.6246185Z tests/integration/server/test_server_start.py::test_error_when_port_in_use PASSED [ 50%]
+test	テストを実行する	2026-12-22T08:09:23.1412329Z tests/integration/server/test_server_start.py::test_error_when_settings_unreadable PASSED [ 66%]
+test	テストを実行する	2026-12-22T08:09:23.6577426Z tests/integration/server/test_server_start.py::test_error_when_removed_key PASSED [ 83%]
+test	テストを実行する	2026-12-22T08:09:24.8951753Z tests/integration/server/test_server_start.py::test_error_when_prompt_unreadable PASSED [100%]
+test	テストを実行する	2026-12-22T08:09:24.8952469Z 
+test	テストを実行する	2026-12-22T08:09:24.8952863Z ============================== 6 passed in 4.45s ===============================
+test	ログを成果物に保存する	﻿2026-12-22T08:09:26.0071583Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に保存する	2026-12-22T08:09:26.0071786Z with:
+test	ログを成果物に保存する	2026-12-22T08:09:26.0071914Z   name: test-log
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072044Z   path: test.log
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072178Z   if-no-files-found: ignore
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072339Z   compression-level: 6
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072480Z   overwrite: false
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072619Z   include-hidden-files: false
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072768Z   archive: true
+test	ログを成果物に保存する	2026-12-22T08:09:26.0072892Z env:
+test	ログを成果物に保存する	2026-12-22T08:09:26.0073028Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に保存する	2026-12-22T08:09:26.0073367Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	ログを成果物に保存する	2026-12-22T08:09:26.0073571Z ##[endgroup]
+test	ログを成果物に保存する	2026-12-22T08:09:26.1063583Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に保存する	2026-12-22T08:09:26.1066947Z Artifact name is valid!
+test	ログを成果物に保存する	2026-12-22T08:09:26.1067218Z Root directory input is valid!
+test	ログを成果物に保存する	2026-12-22T08:09:26.4971803Z Uploading artifact: test-log.zip
+test	ログを成果物に保存する	2026-12-22T08:09:26.4993102Z Beginning upload of artifact content to blob storage
+test	ログを成果物に保存する	2026-12-22T08:09:26.7974521Z Uploaded bytes 547
+test	ログを成果物に保存する	2026-12-22T08:09:26.8675520Z Finished uploading artifact content to blob storage!
+test	ログを成果物に保存する	2026-12-22T08:09:26.8676144Z SHA256 digest of uploaded artifact is 9d2d23e7c7365f3469f229a4a91921547e80884edc5e259a1452467e418aeb04
+test	ログを成果物に保存する	2026-12-22T08:09:26.8676646Z Finalizing artifact upload
+test	ログを成果物に保存する	2026-12-22T08:09:27.4045780Z Artifact test-log successfully finalized. Artifact ID 17524632321
+test	ログを成果物に保存する	2026-12-22T08:09:27.4046401Z Artifact test-log has been successfully uploaded! Final size is 547 bytes. Artifact ID is 17524632321
+test	ログを成果物に保存する	2026-12-22T08:09:27.4047101Z Artifact download URL: https://github.com/shuhei1101/rule-inject/actions/runs/51007361341/artifacts/17524632321
+test	Post 依存のキャッシュを復元する	﻿2026-12-22T08:09:27.4572258Z Post job cleanup.
+test	Post 依存のキャッシュを復元する	2026-12-22T08:09:27.5417575Z Cache hit occurred on the primary key python-deps-Linux-2641d3fab7af7c4ad10ec74cf948c543fe8637342642d71589ad2d3a7a5c8d0f, not saving cache.
+test	Post uv をインストールする	﻿2026-12-22T08:09:27.5525264Z Post job cleanup.
+test	Post uv をインストールする	2026-12-22T08:09:27.6363864Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+test	Post ブランチを取得する	﻿2026-12-22T08:09:27.6491735Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-22T08:09:27.7088857Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-22T08:09:27.7123438Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-22T08:09:27.7145321Z Temporarily overriding HOME='/home/runner/work/_temp/c7ac34b3-33c6-4cfd-9b17-0142476f4874' before making global git config changes
+test	Post ブランチを取得する	2026-12-22T08:09:27.7145800Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-22T08:09:27.7149197Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rule-inject/rule-inject
+test	Post ブランチを取得する	2026-12-22T08:09:27.7180701Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-22T08:09:27.7185268Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-22T08:09:27.7215578Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-22T08:09:27.7447227Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-22T08:09:27.7451379Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-22T08:09:27.7480783Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-22T08:09:27.7699778Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-22T08:09:27.7704754Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-22T08:09:27.7726866Z includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7727381Z includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7727799Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7728145Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7733989Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7754363Z /home/runner/work/_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7762075Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-b10654bc\-071f\-4d7a\-87e1\-1d4d3693c07c\.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7793463Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7814405Z /home/runner/work/_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7821585Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rule-inject/rule-inject/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-b10654bc\-071f\-4d7a\-87e1\-1d4d3693c07c\.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7849293Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7868448Z /github/runner_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7873441Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-b10654bc\-071f\-4d7a\-87e1\-1d4d3693c07c\.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7900296Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T08:09:27.7919356Z /github/runner_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7924224Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-b10654bc\-071f\-4d7a\-87e1\-1d4d3693c07c\.config
+test	Post ブランチを取得する	2026-12-22T08:09:27.7951436Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-22T08:09:27.8167063Z Removing credentials config '/home/runner/work/_temp/git-credentials-b10654bc-071f-4d7a-87e1-1d4d3693c07c.config'
+test	Complete job	﻿2026-12-22T08:09:27.8338910Z Cleaning up orphan processes
