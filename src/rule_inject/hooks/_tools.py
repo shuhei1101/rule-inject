@@ -4,7 +4,7 @@
 from dataclasses import dataclass
 from typing import Literal, TypedDict
 
-from rule_inject.features.index.types import MCP_TOOL_PREFIX, Operation
+from rule_inject.features.index.types import BASH_TOOL_NAME, MCP_TOOL_PREFIX, Operation
 from rule_inject.features.record import ReadMethod
 from rule_inject.hooks._runner import HookPayloadBase
 from rule_inject.shared.json_types import JsonValue
@@ -21,7 +21,7 @@ class ToolSpec:
 
     # MCP のツールは `MCP_TOOL_PREFIX`
     name: str
-    # ルール案内で照合する操作の種別。None のツールはルール案内で照合しない
+    # ルール案内で照合する操作の種別。None のツールはルール案内で照合しない（Bash はパスの照合の種別。コマンドの照合は `command`）
     operation: Operation | None
     # ルール案内が操作の対象のパスを取り出す入力のキー。None はパスで照合しない
     target: TargetSource | None
@@ -126,7 +126,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         result=None,
     ),
     ToolSpec(
-        name="Bash",
+        name=BASH_TOOL_NAME,
         operation="read",
         target="command",
         read_method=ReadMethod.BASH,

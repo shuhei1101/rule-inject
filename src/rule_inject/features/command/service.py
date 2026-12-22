@@ -1,10 +1,12 @@
-"""Bash のコマンドの文字列から、読むコマンドが読むファイルの絶対パスを取り出し、検索のコマンドとその結果の行から実在するファイルを取得する。"""
+"""Bash のコマンドの文字列から、読むコマンドが読むファイルの絶対パスと、索引のパターンに照合する文字列を取り出し、検索のコマンドとその結果の行から実在するファイルを取得する。"""
 
 from __future__ import annotations
 
 import glob
 import os
+import re
 import shlex
+import string
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +48,21 @@ LOOP_COMMANDS = frozenset({"while", "until"})
 DO_COMMAND = "do"
 DONE_COMMAND = "done"
 OPTION_PREFIX = "-"
+# 照合の前に、区切ったコマンドの先頭から除くシェルの予約語
+SHELL_PREFIX_WORDS = frozenset(
+    {"if", "then", "elif", "else", "while", "until", "do", "!", "time", "{"}
+)
+# コマンドを実行しない区切りの先頭の単語
+FRAME_WORDS = frozenset({"for", "done", "fi", "}"})
+# 先頭に並ぶ環境変数の代入の単語
+ASSIGNMENT_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
+# 次の単語を対象に取るリダイレクトの単語（`<(` などのプロセス置換は該当せず、区切りになる）
+REDIRECT_PATTERN = re.compile(r"&?(?:<>|<{1,3}|>{1,2})[&|]?")
+# リダイレクトの記号の始まりの文字
+REDIRECT_CHARS = frozenset("<>")
+DIGITS = frozenset(string.digits)
+# 引用符か `\` で文字どおりにした部分を持つ単語の目印（コマンドに現れない文字。単語を返却する前に除く）
+QUOTE_MARK = "\x00"
 
 # ループの変数と単語の並び（変数を持たないループの変数は空）
 type Loop = tuple[str, list[str]]
@@ -61,29 +78,41 @@ class ResultPaths:
     unchecked: int
 
 
-def _protect_quoted(char: str, following: str, quote: str) -> tuple[str, int, str]:
+def _protect_quoted(
+    char: str, following: str, quote: str, glob_chars: frozenset[str]
+) -> tuple[str, int, str]:
     """引用符の中の 1 文字を置き換え、追加する文字列・進める文字数・その後の引用符の状態を返却する。"""
     # 閉じる引用符、二重引用符の中のエスケープ、glob の文字の順に確認する
     if char == quote:
         return char, 1, ""
     if quote == DOUBLE_QUOTE and char == ESCAPE_CHAR and following in DOUBLE_QUOTE_ESCAPED:
         return char + following, 2, quote
-    if char in GLOB_CHARS:
+    if char in glob_chars:
         return f"[{char}]", 1, quote
     return char, 1, quote
 
 
-def _protect_escaped(following: str) -> str:
-    """引用符の外の `\\` と直後の文字を、行継続は空白、glob の文字は文字どおり、他はそのままに置き換える。"""
+def _protect_escaped(following: str, glob_chars: frozenset[str]) -> str:
+    """引用符の外の `\\` と直後の文字を、行継続は空白、`glob_chars` の文字は文字どおり、他はそのままに置き換える。"""
     if following == NEWLINE:
         return " "
-    if following in GLOB_CHARS:
-        return f"[{following}]"
-    return ESCAPE_CHAR + following
+    if following in glob_chars:
+        return f"{QUOTE_MARK}[{following}]"
+    return QUOTE_MARK + ESCAPE_CHAR + following
 
 
-def _protect_literals(command: str) -> str:
-    """行継続とコメントを除き、引用符の中と `\\` の直後の glob の文字を文字どおりに扱うようにする。"""
+def _drop_redirect_number(protected: list[str]) -> None:
+    """リダイレクトの記号の直前に付いた番号（`2>&1` の `2`）を、組み立てている文字の並びの末尾から除く。"""
+    start = len(protected)
+    while start > 0 and protected[start - 1] in DIGITS:
+        start -= 1
+    # 単語の途中の数字（`a2>b` の `2`）は番号ではないため残す
+    if start == 0 or protected[start - 1] in COMMENT_PRECEDERS:
+        del protected[start:]
+
+
+def _protect_literals(command: str, glob_chars: frozenset[str]) -> str:
+    """行継続・コメント・リダイレクトの番号を除き、引用符の中と `\\` の直後の `glob_chars` の文字を文字どおりに扱うようにする。"""
     protected: list[str] = []
     quote = ""
     index = 0
@@ -93,33 +122,42 @@ def _protect_literals(command: str) -> str:
         # 進める文字数の既定は 1 文字
         step = 1
         if quote:
-            text, step, quote = _protect_quoted(char, following, quote)
+            text, step, quote = _protect_quoted(char, following, quote, glob_chars)
             protected.append(text)
         elif char == ESCAPE_CHAR:
-            protected.append(_protect_escaped(following))
+            protected.append(_protect_escaped(following, glob_chars))
             step = 2
         elif char in QUOTE_CHARS:
             quote = char
-            protected.append(char)
+            protected.append(QUOTE_MARK + char)
         elif char == COMMENT_CHAR and (index == 0 or command[index - 1] in COMMENT_PRECEDERS):
             # コメントは行末まで捨てる（改行は残す）
             end = command.find(NEWLINE, index)
             step = (end if end >= 0 else len(command)) - index
         else:
+            if char in REDIRECT_CHARS:
+                _drop_redirect_number(protected)
             protected.append(char)
         index += step
     return "".join(protected)
 
 
-def _split_words(command: str) -> list[str] | None:
+def _split_words(command: str, glob_chars: frozenset[str]) -> list[str] | None:
     """コマンドを単語に分ける。引用符が閉じていないなど、分けられなければ None を返却する。"""
-    lexer = shlex.shlex(_protect_literals(command), posix=True, punctuation_chars=PUNCTUATION_CHARS)
+    lexer = shlex.shlex(
+        _protect_literals(command, glob_chars), posix=True, punctuation_chars=PUNCTUATION_CHARS
+    )
     lexer.whitespace = WHITESPACE_CHARS
     lexer.whitespace_split = True
     try:
         return list(lexer)
     except ValueError:
         return None
+
+
+def _is_operator(word: str) -> bool:
+    """引用符の外の記号だけでできた単語か（引用符の中の記号は `QUOTE_MARK` を持つため該当しない）。"""
+    return bool(word) and set(word) <= set(PUNCTUATION_CHARS)
 
 
 def _drop_heredocs(words: list[str]) -> list[str]:
@@ -132,9 +170,11 @@ def _drop_heredocs(words: list[str]) -> list[str]:
     line: list[str] = []
     iterator = iter(words)
     for word in iterator:
+        # 引用符の中の改行は行の区切りにしない
+        ends_line = NEWLINE in word and _is_operator(word)
         if terminator:
             # 本文: 終わりの単語だけの行で終える
-            if NEWLINE not in word:
+            if not ends_line:
                 line.append(word)
             else:
                 finished = line == [terminator]
@@ -145,31 +185,73 @@ def _drop_heredocs(words: list[str]) -> list[str]:
         kept.append(word)
         if word == HEREDOC_OPERATOR:
             # `<<-` の `-` は終わりの単語に含めない
-            pending.append(next(iterator, "").lstrip(OPTION_PREFIX))
-        elif NEWLINE in word and pending:
+            pending.append(next(iterator, "").replace(QUOTE_MARK, "").lstrip(OPTION_PREFIX))
+        elif ends_line and pending:
             # 宣言した行が終わったので、次の行から本文を捨てる
             terminator = pending.pop(0)
     return kept
 
 
 def _split_segments(words: list[str]) -> list[list[str]]:
-    """記号だけの単語でコマンドごとに区切る。"""
+    """記号だけの単語でコマンドごとに区切り、リダイレクトを除く。"""
     segments: list[list[str]] = [[]]
-    for word in words:
-        # 記号だけの単語は次のコマンドの始まり
-        if set(word) <= set(PUNCTUATION_CHARS):
+    iterator = iter(words)
+    for word in iterator:
+        if REDIRECT_PATTERN.fullmatch(word):
+            # リダイレクト: 対象の単語とともに捨てて、同じコマンドを続ける（`<<` の対象は捨て済み）
+            if word != HEREDOC_OPERATOR:
+                next(iterator, None)
+        elif _is_operator(word):
+            # ほかの記号だけの単語: 次のコマンドの始まり
             segments.append([])
         else:
-            segments[-1].append(word)
+            segments[-1].append(word.replace(QUOTE_MARK, ""))
     return [segment for segment in segments if segment]
 
 
-def _command_segments(command: str) -> list[list[str]] | None:
+def _command_segments(
+    command: str, glob_chars: frozenset[str] = GLOB_CHARS
+) -> list[list[str]] | None:
     """コマンドを区切ったコマンドごとの単語にする。分けられなければ None を返却する。"""
-    words = _split_words(command)
+    words = _split_words(command, glob_chars)
     if words is None:
         return None
     return _split_segments(_drop_heredocs(words))
+
+
+def _drop_prefixes(segment: list[str]) -> list[str]:
+    """区切ったコマンドの先頭に並ぶ環境変数の代入とシェルの予約語を除く。"""
+    start = 0
+    while start < len(segment) and (
+        segment[start] in SHELL_PREFIX_WORDS or ASSIGNMENT_PATTERN.match(segment[start])
+    ):
+        start += 1
+    return segment[start:]
+
+
+def command_texts(command: str) -> tuple[str, ...]:
+    """コマンドを区切り、索引のパターンに照合する文字列を区切ったコマンドごとに返却する。"""
+    # 引用符の中の glob の文字も、入力の文字のまま照合する
+    segments = _command_segments(command, frozenset())
+    # 区切れないコマンドは全体を照合する
+    if segments is None:
+        return (command,)
+    stripped = (_drop_prefixes(segment) for segment in segments)
+    return tuple(" ".join(words) for words in stripped if words)
+
+
+def reads_only(command: str, commands: frozenset[str]) -> bool:
+    """区切ったコマンドの全てが、指定のコマンドか `cd` かを返却する。"""
+    segments = _command_segments(command)
+    if not segments:
+        return False
+    stripped = (_drop_prefixes(segment) for segment in segments)
+    return all(
+        os.path.basename(words[0]) in commands | {CD_COMMAND}
+        for words in stripped
+        # 前置きだけの区切りと、コマンドを実行しない区切りは確認しない
+        if words and words[0] not in FRAME_WORDS
+    )
 
 
 def _resolve(argument: str, base: str) -> str:

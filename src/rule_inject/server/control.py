@@ -8,11 +8,14 @@ import inspect
 import logging
 import os
 import threading
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.shared.inbound import MCP_METHOD_HEADER
+from starlette.datastructures import Headers
 
 if TYPE_CHECKING:
     import uvicorn
@@ -24,12 +27,21 @@ STOP_DRAIN_TIMEOUT = 356
 GRACEFUL_SHUTDOWN_TIMEOUT = 3
 # 停止の待ちで、処理中の呼び出しの数を見直す間隔（秒）
 DRAIN_POLL_INTERVAL = 0.1
+# 通知の購読のメソッド名。クライアントが閉じるまで応答が終わらないため、停止の待ちで数えない
+SUBSCRIPTION_METHOD = "subscriptions/listen"
+# `Mcp-Method` ヘッダーの無い要求の、数とログでの名前
+UNKNOWN_METHOD = "unknown"
 
 logger = logging.getLogger(__name__)
 
 
 class RestartInProgressError(ToolError):
     """再起動を始めた後か、更新が動いている間の呼び出しを断る。"""
+
+
+def _request_method(scope: Scope) -> str:
+    """HTTP の要求の `Mcp-Method` ヘッダーの値を返却する。ハンドシェイクで接続する従来のバージョンは持たない。"""
+    return Headers(scope=scope).get(MCP_METHOD_HEADER, UNKNOWN_METHOD)
 
 
 class ServerControl:
@@ -43,8 +55,8 @@ class ServerControl:
         # 同期のツールは SDK がスレッドで動かすため、数とマーカーの読み込み・書き込みを 1 つずつ行う
         self._lock = threading.Lock()
         self._in_flight = 0
-        # 応答を送信し終えていない POST の要求の数（ツールの関数が戻った後も、応答の送信が終わるまで数える）
-        self._requests = 0
+        # 応答を送信し終えていない POST の要求の、メソッド名ごとの数（ツールの関数が戻った後も、応答の送信が終わるまで数える）
+        self._requests: Counter[str] = Counter()
         self._restarting = False
         self._updating = False
         self._server: uvicorn.Server | None = None
@@ -98,19 +110,24 @@ class ServerControl:
         """ASGI のアプリを包み、POST の要求を受けてから包んだアプリが戻るまでを処理中の要求として数える。"""
 
         async def tracked(scope: Scope, receive: Receive, send: Send) -> None:
-            """POST の要求だけを数えて、包んだアプリへそのまま引き渡す。"""
+            """通知の購読を除いた POST の要求だけを数えて、包んだアプリへそのまま引き渡す。"""
             # GET（SSE のストリーム）・DELETE・lifespan は終わりを待たないため数えない
             if scope["type"] != "http" or scope["method"] != "POST":
                 await app(scope, receive, send)
                 return
+            method = _request_method(scope)
+            # 通知の購読は応答が終わらないため数えない
+            if method == SUBSCRIPTION_METHOD:
+                await app(scope, receive, send)
+                return
             with self._lock:
-                self._requests += 1
+                self._requests[method] += 1
             try:
                 # SSE の応答は、応答を送信し終えるか接続が切れた後に戻る
                 await app(scope, receive, send)
             finally:
                 with self._lock:
-                    self._requests -= 1
+                    self._requests[method] -= 1
 
         return tracked
 
@@ -176,17 +193,20 @@ class ServerControl:
                 # 処理中の呼び出しか、応答を送信し終えていない要求が残っている間は待つ（新しい呼び出しは guard が断る）
                 # should_exit を設定すると sse-starlette が送信中の応答をキャンセルするため、要求の応答の送信も待つ
                 # 数は同期のツールのスレッドからも減るため、asyncio.Event でなく間隔を配置して見直す
-                while self._in_flight > 0 or self._requests > 0:  # noqa: ASYNC110
+                while self._in_flight > 0 or self._requests.total() > 0:  # noqa: ASYNC110
                     await asyncio.sleep(DRAIN_POLL_INTERVAL)
         except TimeoutError:
-            # 上限を過ぎた: 待つのをやめ、残った応答は sse-starlette がキャンセルする
+            # 上限を過ぎた: 待つのをやめ、残った応答は待ち受けを閉じるときに切る
+            remaining = "、".join(
+                f"{method} {count} 件" for method, count in self._requests.items() if count > 0
+            )
             logger.warning(
-                "再起動の停止の待ちが %s 秒を過ぎたため、処理中の呼び出し %d 件・要求 %d 件を待たずに止めます",
+                "再起動の停止の待ちが %s 秒を過ぎたため、処理中の呼び出し %d 件・要求（%s）を待たずに止めます",
                 STOP_DRAIN_TIMEOUT,
                 self._in_flight,
-                self._requests,
+                remaining or "なし",
             )
-        # uvicorn は次の周回で待ち受けを閉じて serve から返る。SSE のストリームは sse-starlette がキャンセルし、
-        # SSE でない残りの接続は GRACEFUL_SHUTDOWN_TIMEOUT で切る
+        # uvicorn は次の周回で待ち受けを閉じて serve から返る。GET のストリームと従来のバージョンの POST の応答は
+        # sse-starlette がキャンセルし、通知の購読を含む残りの接続は GRACEFUL_SHUTDOWN_TIMEOUT で切る
         if self._server is not None:
             self._server.should_exit = True
