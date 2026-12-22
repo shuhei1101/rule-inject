@@ -41,6 +41,13 @@ COMMENT_CHAR = "#"
 # コメントの始まりになる、直前の文字
 COMMENT_PRECEDERS = frozenset(" \t\r\n;&|()<>")
 HEREDOC_OPERATOR = "<<"
+# ヒアドキュメントの始まり（`<<`・`<<-` と、引用符を含んでよい終わりの単語）
+HEREDOC_PATTERN = re.compile(
+    r"""<<(?P<strip>-?)[ \t]*(?P<word>(?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|()<>'"\\])+)"""
+)
+# 終わりの単語から除く引用符と `\`
+HEREDOC_QUOTES = re.compile(r"""['"\\]""")
+COMMAND_SUBSTITUTION = "$("
 FOR_COMMAND = "for"
 FOR_IN = "in"
 # `for` と同じく本体を `do` と `done` で囲むループ
@@ -66,6 +73,18 @@ QUOTE_MARK = "\x00"
 
 # ループの変数と単語の並び（変数を持たないループの変数は空）
 type Loop = tuple[str, list[str]]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Heredoc:
+    """コマンドの行で宣言されたヒアドキュメント。"""
+
+    # 引用符を除いた終わりの単語
+    terminator: str
+    # `<<-` で、終わりの行の先頭のタブを除いて比べるか
+    strip_tabs: bool
+    # 宣言（`<<` から終わりの単語まで）の次の位置
+    end: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -111,17 +130,96 @@ def _drop_redirect_number(protected: list[str]) -> None:
         del protected[start:]
 
 
+def _protect_quoted_text(text: str, glob_chars: frozenset[str]) -> str:
+    """二重引用符の中の文字列を、引用符と `\\` も文字どおりに扱うように置き換える。"""
+    return "".join(
+        ESCAPE_CHAR + char
+        if char in DOUBLE_QUOTE_ESCAPED
+        else f"[{char}]"
+        if char in glob_chars
+        else char
+        for char in text
+    )
+
+
+def _body_end(command: str, start: int, heredoc: Heredoc) -> int | None:
+    """`start` の行から始まる本文の、終わりの単語のみの行の末尾の位置を返却する。その行が無ければ None。"""
+    position = start
+    while position <= len(command):
+        newline = command.find(NEWLINE, position)
+        line_end = newline if newline >= 0 else len(command)
+        line = command[position:line_end]
+        if (line.lstrip("\t") if heredoc.strip_tabs else line) == heredoc.terminator:
+            return line_end
+        position = line_end + 1
+    return None
+
+
+def _find_heredoc(command: str, index: int, quote: str, quote_start: int) -> Heredoc | None:
+    """`index` から始まるヒアドキュメントの宣言を返却する。宣言でなければ None。"""
+    # `<<<` の 2 文字目からは宣言として読まない
+    if not command.startswith(HEREDOC_OPERATOR, index) or command[index - 1 : index] == "<":
+        return None
+    # 引用符の中は、二重引用符の中のコマンド置換だけがヒアドキュメントを持つ
+    if quote and (quote != DOUBLE_QUOTE or COMMAND_SUBSTITUTION not in command[quote_start:index]):
+        return None
+    matched = HEREDOC_PATTERN.match(command, index)
+    newline = command.find(NEWLINE, matched.end()) if matched is not None else -1
+    if matched is None or newline < 0:
+        return None
+    heredoc = Heredoc(
+        terminator=HEREDOC_QUOTES.sub("", matched["word"]),
+        strip_tabs=bool(matched["strip"]),
+        end=matched.end(),
+    )
+    # 終わりの行が無いもの（算術式のシフト `1<<2` など）は宣言として扱わない
+    return heredoc if _body_end(command, newline + 1, heredoc) is not None else None
+
+
+def _bodies_end(command: str, newline: int, heredocs: list[Heredoc]) -> int:
+    """`newline` の次の行から宣言の順に続く本文の、最後の終わりの行の末尾の位置を返却する。"""
+    position = newline
+    for heredoc in heredocs:
+        end = _body_end(command, position + 1, heredoc)
+        # 前の本文に含まれて残りが無い宣言は、本文を持たないものとして扱う
+        if end is not None:
+            position = end
+    return position
+
+
 def _protect_literals(command: str, glob_chars: frozenset[str]) -> str:
-    """行継続・コメント・リダイレクトの番号を除き、引用符の中と `\\` の直後の `glob_chars` の文字を文字どおりに扱うようにする。"""
+    """行継続・コメント・リダイレクトの番号・ヒアドキュメントを除き、引用符の中と `\\` の直後の `glob_chars` の文字を文字どおりに扱うようにする。"""
     protected: list[str] = []
     quote = ""
+    quote_start = 0
+    # 今の行で宣言され、本文がまだ始まっていないヒアドキュメント
+    pending: list[Heredoc] = []
     index = 0
     while index < len(command):
         char = command[index]
         following = command[index + 1 : index + 2]
         # 進める文字数の既定は 1 文字
         step = 1
-        if quote:
+        heredoc = (
+            _find_heredoc(command, index, quote, quote_start) if char in REDIRECT_CHARS else None
+        )
+        if heredoc is not None:
+            # 宣言: 引用符の外は宣言ごと除き、二重引用符の中は単語の一部として残す
+            pending.append(heredoc)
+            step = heredoc.end - index
+            if quote:
+                protected.append(_protect_quoted_text(command[index : heredoc.end], glob_chars))
+            else:
+                _drop_redirect_number(protected)
+                protected.append(" ")
+        elif char == NEWLINE and pending:
+            # 宣言した行の終わり: 続く本文を、引用符の外は除き、二重引用符の中は文字どおりに残す
+            end = _bodies_end(command, index, pending)
+            pending = []
+            step = max(end - index, 1)
+            text = command[index : index + step]
+            protected.append(_protect_quoted_text(text, glob_chars) if quote else NEWLINE)
+        elif quote:
             text, step, quote = _protect_quoted(char, following, quote, glob_chars)
             protected.append(text)
         elif char == ESCAPE_CHAR:
@@ -129,6 +227,7 @@ def _protect_literals(command: str, glob_chars: frozenset[str]) -> str:
             step = 2
         elif char in QUOTE_CHARS:
             quote = char
+            quote_start = index
             protected.append(QUOTE_MARK + char)
         elif char == COMMENT_CHAR and (index == 0 or command[index - 1] in COMMENT_PRECEDERS):
             # コメントは行末まで捨てる（改行は残す）
@@ -160,47 +259,14 @@ def _is_operator(word: str) -> bool:
     return bool(word) and set(word) <= set(PUNCTUATION_CHARS)
 
 
-def _drop_heredocs(words: list[str]) -> list[str]:
-    """ヒアドキュメントの終わりの単語と、次の行からの本文の単語を捨てる。"""
-    kept: list[str] = []
-    # 宣言されたが、本文がまだ始まっていない終わりの単語
-    pending: list[str] = []
-    # 本文を捨てている間の、終わりの単語と今の行の単語
-    terminator = ""
-    line: list[str] = []
-    iterator = iter(words)
-    for word in iterator:
-        # 引用符の中の改行は行の区切りにしない
-        ends_line = NEWLINE in word and _is_operator(word)
-        if terminator:
-            # 本文: 終わりの単語だけの行で終える
-            if not ends_line:
-                line.append(word)
-            else:
-                finished = line == [terminator]
-                line = []
-                if finished:
-                    terminator = pending.pop(0) if pending else ""
-            continue
-        kept.append(word)
-        if word == HEREDOC_OPERATOR:
-            # `<<-` の `-` は終わりの単語に含めない
-            pending.append(next(iterator, "").replace(QUOTE_MARK, "").lstrip(OPTION_PREFIX))
-        elif ends_line and pending:
-            # 宣言した行が終わったので、次の行から本文を捨てる
-            terminator = pending.pop(0)
-    return kept
-
-
 def _split_segments(words: list[str]) -> list[list[str]]:
     """記号だけの単語でコマンドごとに区切り、リダイレクトを除く。"""
     segments: list[list[str]] = [[]]
     iterator = iter(words)
     for word in iterator:
         if REDIRECT_PATTERN.fullmatch(word):
-            # リダイレクト: 対象の単語とともに捨てて、同じコマンドを続ける（`<<` の対象は捨て済み）
-            if word != HEREDOC_OPERATOR:
-                next(iterator, None)
+            # リダイレクト: 対象の単語とともに捨てて、同じコマンドを続ける
+            next(iterator, None)
         elif _is_operator(word):
             # ほかの記号だけの単語: 次のコマンドの始まり
             segments.append([])
@@ -216,7 +282,7 @@ def _command_segments(
     words = _split_words(command, glob_chars)
     if words is None:
         return None
-    return _split_segments(_drop_heredocs(words))
+    return _split_segments(words)
 
 
 def _drop_prefixes(segment: list[str]) -> list[str]:
