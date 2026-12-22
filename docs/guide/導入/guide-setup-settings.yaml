@@ -69,12 +69,12 @@ steps:
             - rules/project.yaml
       ```
   - body: |-
-      Claude Code に、設定の再読み込みを依頼する。
+      Claude Code に、設定ファイルと索引の場所の表示を依頼する。
 
       ```text
-      rule-inject の reload_settings で、このプロジェクトの設定を読み込んでください
+      rule-inject の list_rules で、このプロジェクトの設定ファイルと索引の場所を表示してください
       ```
-  - body: 表示された索引の場所と保持日数が、記載した値になっていることを確認する。
+  - body: 表示された設定ファイルが編集したファイルで、索引の場所が記載した値になっていることを確認する。
 tips:
   - title: 変更できる主なキー
     body: |-
@@ -118,6 +118,11 @@ tips:
       MCP サーバーを起動する環境にも、同じ値を指定してください。
       プロジェクトの `.claude/settings.json` には記載しないでください。
       プロジェクトごとの違いは、設定ファイルの `projects` に記載します。
+  - title: 保持日数とフォルダの値を確認する
+    body: |-
+      `reload_settings` の実行を依頼すると、保持日数と保存先のフォルダも表示します。
+      表示するのは、MCP サーバーを起動した環境の設定です。
+      `RULE_INJECT_CONFIG` などの環境変数が Claude Code と異なる場合は、フックが使用する値と一致しません。
   - title: ログを参照する
     body: |-
       フックは、失敗した操作をログのフォルダの `{yyyymmdd}_rule-inject.log` に記録します。

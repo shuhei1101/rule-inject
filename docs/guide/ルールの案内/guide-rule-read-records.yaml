@@ -132,4 +132,4 @@ troubleshooting:
   - problem: 履歴を記録できなかったと表示される
     solution: 履歴のファイルに書き込めない。ルールは既読になっているため、操作は続けられる。表示された場所の権限と空き容量を確認する
   - problem: セッションの一覧が空になる
-    solution: ルールを参照したセッションが無いか、設定ファイルの `global.state_dir` が変わっている。`reload_settings` で保存先のフォルダを確認する
+    solution: ルールを参照したセッションが無いか、設定ファイルの `global.state_dir` が変わっている。`get_read_records` の応答の `state_dir` で、参照しているフォルダを確認する
