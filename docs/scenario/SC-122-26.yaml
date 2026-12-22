@@ -9,9 +9,11 @@ tags:
   - name: topic:ルール
   - name: topic:エントリ
   - name: topic:スキーマ
+  - name: topic:違反
   - name: tool:project-index
   - name: action:検査
   - name: action:書き込み
+  - name: action:配信
 lead: 索引を配信する配信元で、project-index の書き込みが `validators[]` から rule-inject の検査を呼び、索引のエントリの違反を受け取る流れを示し、書き込みの検査を変えるときに参照する。
 primary_actor: project-index の書き込み（`write_docs`・画面のサーバーの書き込みの API）
 trigger: project-index が、索引を配信する行の文書（索引のエントリ）を書き込む前に `validators[]` のコマンドを実行する
