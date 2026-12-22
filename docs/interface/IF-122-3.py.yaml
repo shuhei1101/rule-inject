@@ -154,7 +154,7 @@ constraints:
     constraint: 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ。`Mcp-Method` ヘッダーが `subscriptions/listen` の POST（通知の購読）は、クライアントが閉じるまで応答が終わらないため数えない。ヘッダーの無い POST は数える。上限は非機能要件の決定値。過ぎたら待つのをやめ、残った要求のメソッド名ごとの件数をログの警告に記載して待ち受けを閉じる
     decided_by: NFR-122-1#requirements[再起動の停止の待ち]
   - item: 待ち受けの閉じ方
-    constraint: インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる。`uvicorn.Config` の `timeout_graceful_shutdown` に非機能要件の決定値を指定し、SSE のストリーム（`GET /mcp` のストリームと、停止の待ちを過ぎた呼び出しの POST の応答）は、外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする。通知の購読の POST の応答は SDK が sse-starlette を使用せずに送信するため、`timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る。`timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にもする
+    constraint: インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる。`uvicorn.Config` の `timeout_graceful_shutdown` に非機能要件の決定値を指定し、SSE のストリームのうち、`GET /mcp` のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答（停止の待ちを過ぎた呼び出し）は、外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする。ハンドシェイクを使用しないバージョン（`2026-07-28`）の POST の応答（通知の購読と、停止の待ちを過ぎた呼び出し）は、SDK が sse-starlette を使用せずに送信するため、`timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る。`timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にもする
     decided_by: NFR-122-1#requirements[待ち受けを閉じた後の接続の待ち]
     notes: 上限を指定するのは、クライアントが閉じない接続で停止が終わらなくなるのを防ぐため。処理中の呼び出しは停止の待ちで応答を送信し終えるまで待っているため、閉じた後に残るのは SSE のストリーム・通知の購読と、停止の待ちを過ぎた呼び出しだけ
   - item: 再起動する方法

@@ -242,6 +242,7 @@ flows:
         description: '`commands: ["gh issue create*"]` を持つ、`on: [command]` のエントリと `on: [write]` のエントリ（ルールは別々）と、`paths: ["**/*.py"]`・`on: [read]` のエントリ'
       - name: 引数
         description: '`tool_name: Bash` と `arguments: {command: "cat app.py && gh issue create --title a"}`'
+        notes: 実在する `app.py` を `project_dir` に配置する
     flow: |-
       <!-- map -->
 

@@ -2131,6 +2131,36 @@ flows:
       - 1 回目は `permissionDecision` が無く、`additionalContext` にルール B の場所が載っている
       - 2 回目は `permissionDecision` が `deny` で、案内にルール B の場所が載っている
     test: test_normal_when_command_reads_rule
+  - name: 正常系（リダイレクトか引用符の中の記号を含むコマンドに該当する）
+    summary: リダイレクトの番号を除き、引用符の中の `*`・`?` は入力の文字のまま照合する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: "`commands: [\"gh pr merge\", 're:--title a\\* b\\?$']`・`on: [command]` のエントリを 1 つ持つ"
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_input.command` を `gh pr merge 2>&1`・`gh issue create --title "a* b?"` の 2 通りで 1 回ずつ呼ぶ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む
+        H->>H: 区切ったコマンドごとに commands と照合する
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらの呼び出しも `permissionDecision` が `deny`
+    test: test_normal_when_command_has_redirect_or_quoted_symbol
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録と破棄の記録は読むだけ）
@@ -2309,8 +2339,8 @@ constraints:
     constraint: 操作の種別が `on` に該当する未読のルールのうち、破棄の記録（`{state_dir}/{session_id}.discarded.txt`）に、場所と今のルールのファイルの中身の SHA-256 が同じ行が 2 行以上あるものは止めないルールとして扱う。ほかに止めるルールが無ければ、止めない案内に記載する。破棄の記録は、操作の種別が `on` に該当する未読のルールがあるときだけ読む
     notes: 書式は ER 図「既読の記録」の破棄の記録。圧縮の後に再び参照したルールが、圧縮のたびに操作を止め続けないようにする。本文が変わったルールは行が一致しないため止める
   - item: コマンドの照合
-    constraint: '`tool_name` が `Bash` のとき、`tool_input.command` を、引用符の外の `&&`・`||`・`;`・`|`・`&`・`(`・`)`・`<`・`>` と改行で区切り、ヒアドキュメントの本文（引用符の外で始まるもの）を除く。区切ったコマンドごとに、引用符を除いた単語を半角空白 1 つで結んだ文字列を作り、エントリの `commands` のどれかのパターンが、どれか 1 つの文字列にヒットすれば該当とする。先頭に並ぶ環境変数の代入（`{名前}={値}`）と、シェルの予約語（`if`・`then`・`elif`・`else`・`while`・`until`・`do`・`!`・`time`・`{`）は除いてから結ぶ。glob は文字列の全体に適用し、`*` は `/` と改行を含む全ての文字にヒットする。引用符が閉じていないなどで区切れないコマンドは、入力の文字列の全体を 1 つの文字列として照合する。操作の種別は `command` で、エントリの `on` に `command` があれば止める'
-    notes: 除かない前置き（`env`・`timeout`・`sudo`・`xargs`・`bash -c "…"`）の後ろのコマンドと、二重引用符の中のコマンド置換は、先頭に固定したパターン（例 `gh issue create*`）にはヒットしない。先頭に固定しないパターン（例 `*gh issue create*`）は、引用符の中の文字列（コミットメッセージと、その中の `$(cat <<'EOF' … EOF)` の本文を含む）にもヒットする。止めるエントリには、先頭に固定したパターンを使用する
+    constraint: '`tool_name` が `Bash` のとき、`tool_input.command` を、引用符の外の `&&`・`||`・`;`・`|`・`&`・`(`・`)`・`<`・`>` と改行で区切り、ヒアドキュメントの本文（引用符の外で始まるもの）を除く。区切ったコマンドごとに、引用符を除いた単語を半角空白 1 つで結んだ文字列を作り（引用符の中の `*`・`?`・`[` は入力の文字のまま使用し、`2>&1` の `2` のような、`<`・`>` の直前に空白を挟まずに付く番号は除く）、エントリの `commands` のどれかのパターンが、どれか 1 つの文字列にヒットすれば該当とする。先頭に並ぶ環境変数の代入（`{名前}={値}`）と、シェルの予約語（`if`・`then`・`elif`・`else`・`while`・`until`・`do`・`!`・`time`・`{`）は除いてから結ぶ。glob は文字列の全体に適用し、`*` は `/` と改行を含む全ての文字にヒットする。引用符が閉じていないなどで区切れないコマンドは、入力の文字列の全体を 1 つの文字列として照合する。操作の種別は `command` で、エントリの `on` に `command` があれば止める'
+    notes: 除かない前置き（`env`・`timeout`・`sudo`・`xargs`・`bash -c "…"`）の後ろのコマンドと、二重引用符の中のコマンド置換は、先頭に固定したパターン（例 `gh issue create*`）にはヒットしない。先頭に固定しないパターン（例 `*gh issue create*`）は、引用符の中の文字列（コミットメッセージと、その中の `$(cat <<'EOF' … EOF)` の本文を含む）にもヒットする。リダイレクトの後ろに続く引数（例 `gh pr merge 2>&1 --squash` の `--squash`）は、前のコマンドの文字列に含まない。止めるエントリには、先頭に固定したパターンを使用する
 identifier: rule_guide
 test_file: tests/integration/plugin/test_rule_guide.py
 notes:

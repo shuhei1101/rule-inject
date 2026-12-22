@@ -32,7 +32,7 @@ official_url: https://github.com/sysid/sse-starlette
 docs_url: https://github.com/sysid/sse-starlette#readme
 selection:
   candidates: '`mcp` が依存に持つ sse-starlette だけを候補にした。'
-  decision: '`mcp` の Streamable HTTP は GET と POST のどちらの応答にも `EventSourceResponse` を使用する（通知の購読 `subscriptions/listen` の POST を除く）ため、直接は呼び出さず、停止の振る舞いだけを既定のまま使用する。'
+  decision: '`mcp` の Streamable HTTP は GET と POST のどちらの応答にも `EventSourceResponse` を使用する（ハンドシェイクを使用しないバージョン `2026-07-28` の POST を除く。このバージョンの応答は、`mcp` が ASGI の `send` で直接送信する）ため、直接は呼び出さず、停止の振る舞いだけを既定のまま使用する。'
   consequences: 依存は `mcp` の依存のまま増やさない。バージョンは `mcp` の依存の範囲に従う
 catalogs:
   - name: API

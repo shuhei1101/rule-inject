@@ -37,7 +37,7 @@ flows:
     expected:
       - '`config_path` が `RULE_INJECT_CONFIG` の場所'
       - '`indexes` がユーザーの索引・プロジェクトの索引の順'
-      - '`entries` の 4 件がそれぞれ解いたルールの場所を持ち、`on` を記載しないエントリの `on` が `[read, write, mcp]`'
+      - '`entries` の 4 件がそれぞれ解いたルールの場所を持ち、`on` を記載しないエントリの `on` が `[read, write, mcp, command]`'
       - '`total` が 4 で `next_cursor` が `None`'
     test: test_normal
   - name: 正常系（読めない索引と除いたエントリがある）
