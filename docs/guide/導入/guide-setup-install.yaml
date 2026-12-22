@@ -107,11 +107,14 @@ tips:
       | `--yes`・`--no` | 設定を移すか、登録を削除するかの確認への回答 |
   - title: 新しいバージョンに更新する
     body: |-
-      マーケットプレイスを更新した後に、スキル `global-setup` をもう一度実行してください。
+      端末のシェルで次のコマンドを順に実行してから、Claude Code を再起動してください。
 
-      ```text
-      /plugin marketplace update rule-inject
+      ```bash
+      claude plugin marketplace update rule-inject
+      claude plugin update rule-inject@rule-inject
       ```
+
+      再起動した後に、スキル `global-setup` をもう一度実行してください。
 
       MCP サーバーのクローンは、[MCP サーバーを再起動・更新する](id:guide-server-update) の手順で更新します。
       再インストールと端末の移行の後にも、`global-setup` を実行してください。
