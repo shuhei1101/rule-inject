@@ -3,13 +3,13 @@ use_cases:
     scenario: docs/scenario/SC-122-16.yaml
     impact: changed
     detail: Bash で特定のコマンドを実行する直前に、該当する未読のルールを案内する。止めるか、止めずに案内するかはエントリごとに選べる
-    depends_on: []
+    depends_on:
+      - docs/scenario/SC-122-23.yaml
   - kind: composite
     scenario: docs/scenario/SC-122-23.yaml
     impact: changed
     detail: コマンドの実行を止められた後、ルールを参照してから同じコマンドを再実行して通る流れを追加する
-    depends_on:
-      - docs/scenario/SC-122-16.yaml
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-12.yaml
     impact: changed
