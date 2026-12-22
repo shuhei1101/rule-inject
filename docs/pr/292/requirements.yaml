@@ -1,0 +1,20 @@
+docs:
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: run_runner 3 か所を、実行の status が completed になるまで上限 1620 秒で待機を再開し、conclusion で終了コードを決めるコマンドに変更
+    status: todo
+  - page: docs/guide/索引の管理/guide-index-commit.yaml
+    new: false
+    change: 手順 2 の project-index へのリンクを、移動先の「直コミットを許可する」に変更
+    status: todo
+  - page: docs/guide/導入/guide-setup-install.yaml
+    new: false
+    change: Tips「新しいバージョンに更新する」に、プラグイン本体を更新するコマンドと Claude Code の再起動を追加
+    status: todo
+scope_out:
+  - item: tests/e2e/workflow/conftest.py の run_waiter の変更
+    reason: status が completed になるまで再確認し、結論で判定する処理を実装済みのため、変更は不要
+    plan: none
+  - item: ほかのリポジトリの run_runner の修正
+    reason: 別のリポジトリの作業で、knowledge#760 がリポジトリごとに起票済み
+    plan: none
