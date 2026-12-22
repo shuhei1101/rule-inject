@@ -112,6 +112,12 @@ catalogs:
         description: '`strict` で `error` になる。'
         verification_state: verified
         verified_at: '2026-12-17T23:40:00+09:00'
+      - name: include
+        kind: 設定のキー
+        purpose: 検査するフォルダを指定する
+        description: コマンドの引数にパスを指定すると、`include` の代わりにそのパスを検査する。`exclude` に該当するファイルは、パスを指定しても検査しない（0 件で成功する）。`--writebaseline` は、`include` の外にあるファイルの記録をベースラインから削除しない。
+        verification_state: verified
+        verified_at: '2026-12-22T13:30:00+09:00'
 limitations:
   - item: 抑止の理由
     content: 抑止のコメントの理由の本文の有無は検査しない
