@@ -1,0 +1,116 @@
+# 条件 1: 追加・変更したスクリプトが無い（テスト実行方法の TL-4 の全件実行）
+
+$ (rc=0; p='#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*\breport(?:Explicit)?Any\b[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$'; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP "$p" -- '*.py' ':!docs/pr' || rc=1; b=$(git merge-base origin/develop HEAD) || rc=1; mapfile -d '' -t s < <(git diff -z -M --name-only --diff-filter=AM "$b" -- 'docs/pr/*.py'); if [ ${#s[@]} -gt 0 ]; then uv run ruff check "${s[@]}" || rc=1; uv run ruff format --check "${s[@]}" || rc=1; uv run basedpyright --baselinemode=lock "${s[@]}" || rc=1; uv run ty check "${s[@]}" || rc=1; ! git grep -nP "$p" -- "${s[@]}" || rc=1; fi; uv run lint-imports || rc=1; (cd docs && npx -y github:shuhei1101/mdmark#develop check) || rc=1; (cd docs/guide && npx -y github:shuhei1101/mdmark#develop check) || rc=1; exit $rc)
+
+All checks passed!
+166 files already formatted
+0 errors, 0 warnings, 0 notes
+All checks passed!
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 72 files, 229 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+ずれ 0 件
+ずれ 0 件
+exit=0
+
+# 条件 2: 違反のあるスクリプト docs/pr/270/反映作業/試 験/実行.py を git add -N で一時的に追加（mdmark check を除く。実行後に削除）
+
+$ cat "docs/pr/270/反映作業/試 験/実行.py"
+"""lint の層の確認用のスクリプト。"""
+
+count: int = "a"
+value = 1  # pyright: ignore[reportAny]
+print(count,value )
+raise ValueError("a")
+
+$ (rc=0; p='#\s*pyright:(?!\s*ignore\b)|#\s*ruff:\s*noqa|#\s*pyright:\s*ignore\s*\[[^\]]*\breport(?:Explicit)?Any\b[^\]]*\]\s*$|#\s*noqa:[\sA-Z0-9,]*\bANN401\b[\sA-Z0-9,]*$'; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright --baselinemode=lock || rc=1; uv run ty check || rc=1; ! git grep -nP "$p" -- '*.py' ':!docs/pr' || rc=1; b=$(git merge-base origin/develop HEAD) || rc=1; mapfile -d '' -t s < <(git diff -z -M --name-only --diff-filter=AM "$b" -- 'docs/pr/*.py'); if [ ${#s[@]} -gt 0 ]; then uv run ruff check "${s[@]}" || rc=1; uv run ruff format --check "${s[@]}" || rc=1; uv run basedpyright --baselinemode=lock "${s[@]}" || rc=1; uv run ty check "${s[@]}" || rc=1; ! git grep -nP "$p" -- "${s[@]}" || rc=1; fi; uv run lint-imports || rc=1; exit $rc)
+
+All checks passed!
+166 files already formatted
+0 errors, 0 warnings, 0 notes
+All checks passed!
+raw-string-in-exception: Exception must not use a string literal, assign to variable first
+ --> docs/pr/270/反映作業/試 験/実行.py:6:18
+  |
+4 | value = 1  # pyright: ignore[reportAny]
+5 | print(count,value )
+6 | raise ValueError("a")
+  |                  ^^^
+help: Assign to variable; remove string literal
+  |
+5 | print(count,value )
+  - raise ValueError("a")
+6 + msg = "a"
+7 + raise ValueError(msg)
+  |
+note: This is an unsafe fix and may change runtime behavior
+
+Found 1 error.
+1 unsafe fix available with `--fix --unsafe-fixes`.
+unformatted: File would be reformatted
+ --> docs/pr/270/反映作業/試 験/実行.py:5:13
+  |
+4 | value = 1  # pyright: ignore[reportAny]
+  - print(count,value )
+5 + print(count, value)
+6 | raise ValueError("a")
+  |
+
+1 file would be reformatted
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-lint-exclude-reflection-scripts/docs/pr/270/反映作業/試 験/実行.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-lint-exclude-reflection-scripts/docs/pr/270/反映作業/試 験/実行.py:3:14 - error: Type "Literal['a']" is not assignable to declared type "int"
+    "Literal['a']" is not assignable to "int" (reportAssignmentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/fix-lint-exclude-reflection-scripts/docs/pr/270/反映作業/試 験/実行.py:4:30 - error: Unnecessary "# pyright: ignore" rule: "reportAny" (reportUnnecessaryTypeIgnoreComment)
+2 errors, 0 warnings, 0 notes
+error[invalid-assignment]: Object of type `Literal["a"]` is not assignable to `int`
+ --> docs/pr/270/反映作業/試 験/実行.py:3:14
+  |
+3 | count: int = "a"
+  |        ---   ^^^ Incompatible value of type `Literal["a"]`
+  |        |
+  |        Declared type
+
+Found 1 diagnostic
+docs/pr/270/反映作業/試 験/実行.py:4:value = 1  # pyright: ignore[reportAny]
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 72 files, 229 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+exit=1
