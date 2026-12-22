@@ -46,6 +46,9 @@ addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importli
 line-length = 100
 target-version = "py312"
 src = ["src"]
+# 未実行の反映作業のスクリプトを後続の作業で書き換えないため、マージ済みの作業 PR のファイルを検査しない。
+# 作業中のスクリプトは、テスト実行方法の lint の層がパスを指定して検査する（basedpyright の include・ty の exclude も同じ）
+extend-exclude = ["docs/pr"]
 
 [tool.ruff.lint]
 # 標準テンプレートとの差: PLC2701・PLW1514 は preview の規則のため、select で名前を挙げた preview の規則だけを有効にする
@@ -87,8 +90,7 @@ ignore = [
 # テストの assert と期待値の数値は許可する。テストはサーバー・git・フックを固定の引数の子プロセスとして起動し、非公開の関数・モジュールを直接確認する
 "tests/**" = ["S101", "PLR2004", "S603", "S607", "PLC2701"]
 # 反映作業・実測のスクリプトは print で結果を出力し、固定の引数で git・uv・サーバーを起動し、ローカルの URL を開き、同じフォルダの共通の処理（`_common` など）を import する。
-# マージ済みの作業の記録で再実行しないため、bool の位置引数は修正しない
-"docs/pr/**" = ["T20", "S603", "S607", "S310", "PLC2701", "FBT"]
+"docs/pr/**" = ["T20", "S603", "S607", "S310", "PLC2701"]
 # CLI の入口は標準出力・標準エラーへ結果とエラーを出力する。logger はログを書き込めないときに標準エラーへ出す
 "hooks/run.py" = ["T20"]
 "src/rule_inject/features/index/check/cli.py" = ["T20"]
@@ -100,14 +102,6 @@ ignore = [
 "src/rule_inject/server/clone.py" = ["S603"]
 # Markdown の本文を描き、HTML として出力しない
 "src/rule_inject/server/prompts.py" = ["S701"]
-# 既存の違反（複雑度・型注釈の無い関数）。修正したファイルは一覧から除外する
-"docs/pr/186/反映作業/プロジェクトの索引の設定ファイルへの移行/実行.py" = ["C901"]
-"docs/pr/186/反映作業/配布先の移した文書の写しの削除/実行.py" = ["C901"]
-"docs/pr/186/反映作業/各プロジェクトのスキーマの参照への移行/common.py" = ["ANN001", "ANN201"]
-"docs/pr/186/反映作業/配布先のデータの設計書の作成/common.py" = ["ANN001", "ANN201"]
-"docs/pr/201/反映作業/配布先の配信元の設定への種類の行の追加/*.py" = ["ANN001", "ANN201", "C901"]
-"docs/pr/52/反映作業/利用者の設定ファイルへの移行/実行.py" = ["C901"]
-"docs/pr/90/実測/measure.py" = ["ANN001", "ANN002", "ANN003", "ANN202"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -117,6 +111,7 @@ indent-style = "space"
 known-first-party = ["rule_inject"]
 
 [tool.basedpyright]
+include = ["src", "hooks", "tests"]   # exclude に docs/pr を指定すると、パスを指定した検査もできない
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
 reportExplicitAny = "error"   # 型引数の中を含む明示した Any
@@ -133,40 +128,8 @@ extraPaths = ["src"]
 python-version = "3.12"
 extra-paths = ["src"]
 
-# 配布先で実行する反映作業のスクリプトは、配布先の環境の PyYAML を import する
-[[tool.ty.overrides]]
-include = ["docs/pr/186/反映作業/**"]
-
-[tool.ty.overrides.rules]
-import-not-found = "ignore"
-
-# 既存の違反。修正したファイルは一覧から除外する
-[[tool.ty.overrides]]
-include = ["docs/pr/102/反映作業/索引の参照するツールの記載の依頼/実行.py"]
-
-[tool.ty.overrides.rules]
-redundant-condition = "ignore"
-
-[[tool.ty.overrides]]
-include = ["docs/pr/104/反映作業/メインのクローンへの索引の取り込み/確認.py"]
-
-[tool.ty.overrides.rules]
-unsupported-operator = "ignore"
-
-[[tool.ty.overrides]]
-include = ["docs/pr/201/反映作業/配布先の配信元の設定への種類の行の追加/実行.py"]
-
-[tool.ty.overrides.rules]
-invalid-argument-type = "ignore"
-missing-union-attribute = "ignore"
-no-matching-overload = "ignore"
-
-[[tool.ty.overrides]]
-include = ["docs/pr/90/実測/measure.py"]
-
-[tool.ty.overrides.rules]
-invalid-argument-type = "ignore"
-invalid-assignment = "ignore"
+[tool.ty.src]
+exclude = ["docs/pr"]
 
 [tool.importlinter]
 root_package = "rule_inject"

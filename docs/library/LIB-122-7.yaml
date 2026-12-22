@@ -112,6 +112,12 @@ catalogs:
         description: '`strict` で `error` になる。'
         verification_state: verified
         verified_at: '2026-12-17T23:40:00+09:00'
+      - name: include
+        kind: 設定のキー
+        purpose: 検査するフォルダを指定する
+        description: コマンドの引数にパスを指定すると、`include` の代わりにそのパスを検査する。`exclude` に該当するファイルは、パスを指定しても検査しない（0 件で成功する）。`--writebaseline` は、`include` の外にあるファイルの記録をベースラインから削除しない。
+        verification_state: verified
+        verified_at: '2026-12-22T13:28:59+09:00'
 limitations:
   - item: 抑止の理由
     content: 抑止のコメントの理由の本文の有無は検査しない
@@ -141,8 +147,9 @@ used_in:
 verification:
   state: 済
   date: '2026-12-08'
-  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した。2026-12-17 に 1.40.2 で、`reportAny`・`reportImplicitOverride`・`reportUnreachable` を `"error"` にすると、`json.loads` の戻り値・`@override` の無い上書き・`isinstance` で到達しない分岐をそれぞれ検知し、`strict` だけで型スタブの無い `pycparser` の import を `reportMissingTypeStubs` で、`StrEnum` を網羅しない `match` を `reportMatchNotExhaustive` で検知することを確認した'
+  detail: '1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、`--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した。2026-12-17 に 1.40.2 で、`reportAny`・`reportImplicitOverride`・`reportUnreachable` を `"error"` にすると、`json.loads` の戻り値・`@override` の無い上書き・`isinstance` で到達しない分岐をそれぞれ検知し、`strict` だけで型スタブの無い `pycparser` の import を `reportMissingTypeStubs` で、`StrEnum` を網羅しない `match` を `reportMatchNotExhaustive` で検知することを確認した。2026-12-22 に 1.40.2 で、`include` の外のファイルをパスで指定すると検査すること、`exclude` に該当するファイルはパスで指定しても検査せず 0 件・終了コード 0 になること、`--writebaseline` が `include` の外のファイルの記録をベースラインに残すことを確認した'
 tags:
   - name: tool:basedpyright
     main: true
   - name: topic:型
+  - name: topic:ベースライン

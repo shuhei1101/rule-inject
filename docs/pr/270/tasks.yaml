@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書のある既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 検査対象の除外とパスの指定での検査は、着手時に一時フォルダで成立を確認済み
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作とシナリオの流れを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: MCP のツール・フックの入出力を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーの構成を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼び出さない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を持たない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: クラス・関数の構成を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: TP-122-1 の lint の層と LIB-122-7 の include を記載した
+    updated_by: planner
+    updated_at: '2026-12-22T04:20:58.426494+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: 検査の設定のみを変え、テストするコードが無い。既存の単体テストと lint の層を実装の後に実行して確認する
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
+  - process: 実装
+    status: done
+    note: pyproject.toml の検査対象とベースラインを変更し、単体テストの全件と lint の層を 2 条件で実行した
+    updated_by: planner
+    updated_at: '2026-12-22T04:36:33.006687+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: 振る舞いを変えないため追加する結合テストが無い
+    updated_by: planner
+    updated_at: '2026-12-22T04:14:02.188880+00:00'
