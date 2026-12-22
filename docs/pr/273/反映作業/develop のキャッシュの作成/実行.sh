@@ -1,6 +1,7 @@
 #!/bin/sh
-# develop の先頭の commit で test.yml のジョブ cache を動かした実行を待ち、develop のキャッシュが作られた状態にする。
-# ジョブ cache は workflow_dispatch で起動できず、マージの squash commit が test.yml を変えるため、develop への push で起動した実行を待つ
+# develop で test.yml のジョブ cache を動かした最新の実行を待ち、develop のキャッシュが作られた状態にする。
+# ジョブ cache は workflow_dispatch で起動できず、マージの squash commit が test.yml を変えるため、develop への push で起動した実行を待つ。
+# 後から develop に入った commit は test.yml を起動しない場合があるため、commit では絞らない
 set -eu
 
 REPO=shuhei1101/rule-inject
@@ -15,12 +16,12 @@ if [ $# -gt 1 ] || { [ $# -eq 1 ] && [ "$1" != "--dry-run" ]; }; then
   echo "受け付ける引数は --dry-run だけです: $*"
   exit 1
 fi
-if ! sha=$(git ls-remote "https://github.com/$REPO" refs/heads/develop | cut -f1) || [ -z "$sha" ]; then
+if ! gh api "repos/$REPO/contents/.github/workflows/test.yml?ref=develop" --silent; then
   echo "前提確認: failed"
-  echo "git ls-remote https://github.com/$REPO refs/heads/develop"
+  echo "gh api repos/$REPO/contents/.github/workflows/test.yml?ref=develop"
   exit 1
 fi
-echo "前提確認: ok（develop の先頭: $sha）"
+echo "前提確認: ok（develop に test.yml がある）"
 
 # 計画（--dry-run もここを通る）
 n=$(gh cache list --repo "$REPO" --ref refs/heads/develop --key "$KEY_PREFIX" --limit 1 --json key --jq 'length')
@@ -29,15 +30,15 @@ if [ "$n" != "0" ]; then
   exit 0
 fi
 if [ "${1:-}" = "--dry-run" ]; then
-  echo "develop のキャッシュの作成: changed（develop の先頭 $sha の push・schedule の実行のジョブ cache の成功を待つ）"
+  echo "develop のキャッシュの作成: changed（develop の最新の push・schedule の実行のジョブ cache の成功を待つ）"
   exit 0
 fi
 
-# 適用（develop の先頭の commit の push・schedule の実行を探して終わるまで待つ）
+# 適用（develop の最新の push・schedule の実行を探して終わるまで待つ）
 i=0
 run_id=""
 while [ $i -lt $WAIT_TRIES ]; do
-  run_id=$(gh run list --repo "$REPO" --workflow test.yml --branch develop --commit "$sha" --json databaseId,event \
+  run_id=$(gh run list --repo "$REPO" --workflow test.yml --branch develop --json databaseId,event \
     --jq '[.[] | select(.event == "push" or .event == "schedule")][0].databaseId // empty')
   if [ -n "$run_id" ]; then
     break
@@ -47,8 +48,8 @@ while [ $i -lt $WAIT_TRIES ]; do
 done
 if [ -z "$run_id" ]; then
   echo "実行の検索: failed"
-  echo "gh run list --repo $REPO --workflow test.yml --branch develop --commit $sha"
-  echo "develop の先頭 $sha の push・schedule の実行が $((WAIT_TRIES * WAIT_INTERVAL)) 秒で見つかりません"
+  echo "gh run list --repo $REPO --workflow test.yml --branch develop"
+  echo "develop の push・schedule の実行が $((WAIT_TRIES * WAIT_INTERVAL)) 秒で見つかりません"
   exit 1
 fi
 echo "実行の検索: ok（$run_id）"
