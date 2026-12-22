@@ -1,0 +1,350 @@
+id: IF-273-1
+visibility: internal
+title: テストの全件実行
+tags:
+  - name: topic:testing
+    main: true
+  - name: topic:ci
+  - name: topic:ランナー
+  - name: topic:キャッシュ
+  - name: tool:github-actions
+  - name: tool:pytest
+  - name: tool:uv
+  - name: action:実行
+entry:
+  kind: trigger
+  value: "`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`uv.lock`・`.python-version` に該当するもの、定期の起動 `schedule` の `cron: '0 18 * * 0,3'`）"
+lead: 単体・結合・非機能要件テストを GitHub Actions のランナーで実行する workflow の入力とフローを定め、テストの workflow を修正する際に参照する。
+test_file: tests/e2e/workflow/test_test_yml.py
+permissions: '`contents: read`'
+side_effects: テストの出力を成果物 `test-log` に保存する。キーに一致するキャッシュが無い場合は、依存を Actions のキャッシュに保存する。リポジトリには書き込まない
+exclusivity: "同じブランチ・同じ層の実行は、先に起動した実行を停止する（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}`・`cancel-in-progress: true`）"
+idempotent: true
+request:
+  - name: layer
+    type: choice
+    required: true
+    location: argument
+    description: 実行する層。`unit`（単体テスト）/ `integration`（結合テスト）/ `nfr`（非機能要件テスト）
+  - name: paths
+    type: string
+    required: false
+    location: argument
+    default: なし（層の全件を実行する）
+    description: 実行する結合テストのファイルかフォルダを空白で区切って並べたもの。`layer` が `integration` の場合のみ使用する
+    constraints: 文字は英数字・`_`・`.`・`/`・`-`・空白のみ。各パスは `tests/integration/` で始まり、`..` を含まない
+constraints:
+  - item: ランナー
+    constraint: '`ubuntu-latest`'
+  - item: ジョブの構成
+    constraint: "テストを実行するジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存のキャッシュを保存するのみのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`）の 2 つ"
+  - item: 実行するコマンド
+    constraint: '`uv run --frozen pytest {対象} -v`。対象は `unit` が `tests/unit`、`integration` が `paths` の値か `tests/integration`、`nfr` が `tests/nfr`'
+    notes: テスト実行方法の全件実行と同じテストを実行する
+  - item: パスの検証
+    constraint: '`integration` 以外の `layer` で `paths` を指定された場合と、`paths` が制限に合わない場合は、理由を `test.log` に出力し、テストを実行せずに失敗で終わる'
+    notes: 入力は環境変数で受け取り、`run` のスクリプトに直接埋め込まない
+  - item: Python
+    constraint: '両方のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`.python-version` の Python を uv にインストールさせる'
+    notes: ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
+  - item: 依存のキャッシュ
+    constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）で、`.venv`・uv のキャッシュ（`uv cache dir` の値）・Python（`uv python dir` の値）を、キー `python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}` で保存・復元する。復元できた場合は step「依存をインストールする」（`uv sync --frozen`）を実行しない。2 つのジョブで同じパスとキーにする。`astral-sh/setup-uv` は `enable-cache: false` にする"
+    notes: uv のキャッシュは、サーバーの更新の結合テストが実行する `uv sync` が使用する。キャッシュが空の場合も PyPI から取得して pass することを、手元の一時フォルダで確認した
+  - item: 定期の起動の間隔
+    constraint: "最大 4 日（`cron: '0 18 * * 0,3'`。UTC の日曜と水曜）"
+    notes: 7 日アクセスの無いキャッシュが削除される上限から、安全率 20% を減算した 5.6 日以内にする
+  - item: 無出力の時間
+    constraint: step「テストを実行する」で、`test.log` のサイズが 146 秒を超えて変わらない場合は、テストを停止して失敗で終わる。停止した理由を `test.log` に出力する
+    notes: 手元で測定した出力間隔の最長 14.6 秒（結合テスト）の 10 倍。単体テストは 8.0 秒、非機能要件テストは 0.9 秒で、最も長い結合テストの値を全ての層で使用する
+  - item: 実行時間の上限
+    constraint: step「テストを実行する」の `timeout-minutes` を 23 分にする
+    notes: 出力が続いたまま終わらない場合の上限。手元で測定した結合テストの全件実行 136 秒の 10 倍を分に切り上げた。超えた場合は step が失敗し、テストの fail と同じ流れで終わる
+  - item: ログ
+    constraint: 'pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。`test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）'
+overall_flow: |-
+  <!-- map -->
+
+  ```mermaid
+  flowchart TD
+    s([workflow_dispatch で起動])
+    p([develop への push・schedule で起動])
+    subgraph test
+      a[ブランチを取得する] -- 成功 --> b[uv をインストールする]
+      b -- 成功 --> f[uv のフォルダを取得する]
+      f -- 成功 --> r[依存のキャッシュを復元する]
+      r -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| i[依存をインストールする]
+      r -- 復元できた --> t[テストを実行する]
+      i -- 成功 --> t
+      a & b & f & r & i -->|"失敗（if: always()）"| l[ログを成果物に保存する]
+      t -->|"pass・fail・停止・パスの検証の失敗（if: always()）"| l
+    end
+    subgraph cache
+      ca[ブランチを取得する] -- 成功 --> cb[uv をインストールする]
+      cb -- 成功 --> cf[uv のフォルダを取得する]
+      cf -- 成功 --> cr[依存のキャッシュを復元する]
+      cr -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| ci[依存をインストールする]
+    end
+    s -->|"if: github.event_name == 'workflow_dispatch'"| a
+    p -->|"if: github.event_name != 'workflow_dispatch'"| ca
+    l -->|"全ての step が成功"| ok([成功])
+    l -->|"失敗した step がある"| ng([失敗])
+    ci -->|"成功（ジョブの終了時にキャッシュを保存する）"| cok([成功])
+    cr -- 復元できた --> cok
+    ca & cb & cf & cr & ci -- 失敗 --> cng([失敗])
+  ```
+
+  <!-- /map -->
+flows:
+  - name: 正常系
+    summary: develop のキャッシュを復元し、層の全件が pass して成功で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+      - name: ブランチ
+        description: '`tests/unit/` を pass するテスト 1 件のみに置き換え、`uv.lock`・`.python-version` が develop と同じブランチ'
+        notes: '`layer: unit`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> t[テストを実行する]
+        t -- 全件 pass --> l[ログを成果物に保存する] --> e([成功])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success`
+      - step「依存をインストールする」の結論が `skipped`
+      - ジョブ `cache` の結論が `skipped`
+      - 成果物 `test-log` の `test.log` に、pytest の集計 `1 passed` がある
+    test: test_normal
+  - name: 正常系（結合テストのパスを指定）
+    summary: 指定した結合テストのみを実行して成功で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+      - name: ブランチ
+        description: '`tests/integration/` を、pass するテストを 1 件ずつ持つフォルダ `a/`・`b/` のみに置き換えたブランチ'
+        notes: '`layer: integration`・`paths: tests/integration/a`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: integration・paths を指定して起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> t[テストを実行する]
+        t -- 指定したテストが pass --> l[ログを成果物に保存する] --> e([成功])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success`
+      - '`test.log` に `tests/integration/a/` のテストの結果があり、`tests/integration/b/` のテストの結果が無い'
+    test: test_normal_when_paths_given
+  - name: 正常系（キャッシュが無い）
+    summary: キーに一致するキャッシュが無く、依存をインストールしてテストを実行し、キャッシュを保存する
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: ブランチ
+        description: '`tests/nfr/` を pass するテスト 1 件のみに置き換え、`uv.lock` の末尾に実行ごとに異なるコメントを追加したブランチ'
+        notes: '`layer: nfr`。コメントはキーのハッシュのみを変える。保存されたキャッシュは、テストの後に削除する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: nfr で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できない --> i[依存をインストールする] --> t[テストを実行する]
+        t -- 全件 pass --> l[ログを成果物に保存する] --> e([成功。キャッシュを保存する])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success`
+      - step「依存をインストールする」の結論が `success`
+      - Actions のキャッシュの一覧に、ブランチの ref で `python-deps-` のキーがある
+    test: test_normal_when_cache_missing
+  - name: 正常系（キャッシュの作成）
+    summary: develop への push で、テストを実行せずに依存のキャッシュを保存する
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: '`uv.lock` か `.python-version` を変更した作業 PR のマージの直後'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        p([develop への push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
+        cr -- 復元できない --> ci[依存をインストールする] --> e([成功。キャッシュを保存する])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success` で、ジョブ `test` の結論が `skipped`
+      - Actions のキャッシュの一覧に、develop の ref で `python-deps-` のキーがある
+  - name: 正常系（キャッシュが残っている）
+    summary: 定期の起動でキャッシュを復元し、依存をインストールせずに終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        p([schedule で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
+        cr -- 復元できた --> e([成功])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success` で、ジョブ `test` の結論が `skipped`
+      - step「依存をインストールする」の結論が `skipped`
+  - name: 異常系（テストの fail・failure）
+    summary: テストが fail し、ログを保存して失敗で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+      - name: ブランチ
+        description: '`tests/unit/` を fail するテスト 1 件のみに置き換えたブランチ'
+        notes: '`layer: unit`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> t[テストを実行する]
+        t -- fail --> l[ログを成果物に保存する] --> e([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure`
+      - step「テストを実行する」の結論が `failure`
+      - '`test.log` に、fail したテストの名前と pytest の集計 `1 failed` がある'
+    test: test_error_when_test_fails
+  - name: 異常系（無出力の時間の超過・failure）
+    summary: テストの出力が止まり、テストを停止してログを保存し、失敗で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+      - name: ブランチ
+        description: '`tests/unit/` を、出力せずに 600 秒待つテスト 1 件のみに置き換えたブランチ'
+        notes: '`layer: unit`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> t[テストを実行する]
+        t -- 無出力で停止 --> l[ログを成果物に保存する] --> e([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure`
+      - '`test.log` に、出力が変わらないためテストを停止した旨がある'
+      - step「テストを実行する」の実行時間が 600 秒未満
+    test: test_error_when_output_stops
+  - name: 異常系（パスの検証・failure）
+    summary: '`paths` が制限に合わず、テストを実行せずに失敗で終わる'
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存のキャッシュがある
+      - name: ブランチ
+        description: develop と同じ内容のブランチ
+        notes: '次の組をケースごとに指定する。`layer: unit`・`paths: tests/integration/plugin`（結合テスト以外の層）/ `layer: integration`・`paths: tests/unit`（フォルダの外）/ `layer: integration`・`paths: tests/integration/../unit`（`..`）/ `layer: integration`・`paths: tests/integration/*`（使用できない文字）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([制限に合わない paths で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> t[テストを実行する]
+        t -- パスの検証の失敗 --> l[ログを成果物に保存する] --> e([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure`
+      - '`test.log` に、`paths` を受け付けない理由があり、pytest の集計が無い'
+    test: test_error_when_paths_invalid
+  - name: 異常系（依存のインストールの失敗・failure）
+    summary: 依存をインストールできず、テストを実行せずに失敗で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: ブランチ
+        description: '`uv.lock` を TOML として解釈できない内容に置き換えたブランチ'
+        notes: '`layer: unit`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> f[uv のフォルダを取得する] --> r[依存のキャッシュを復元する]
+        r -- 復元できない --> i[依存をインストールする]
+        i -- 失敗 --> l[ログを成果物に保存する] --> e([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure`
+      - step「依存をインストールする」の結論が `failure`
+      - step「テストを実行する」の結論が `skipped`
+      - 成果物 `test-log` が無い
+    test: test_error_when_sync_fails
+  - name: 異常系（キャッシュの作成の失敗・failure）
+    summary: develop への push で依存をインストールできず、キャッシュを保存せずに失敗で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で実行する）
+      - name: develop
+        description: 依存をインストールできない `uv.lock` がマージされた直後
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        p([develop への push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cf[uv のフォルダを取得する] --> cr[依存のキャッシュを復元する]
+        cr -- 復元できない --> ci[依存をインストールする]
+        ci -- 失敗 --> e([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure` で、ジョブ `test` の結論が `skipped`
+      - develop の ref に、変更後の `uv.lock` のキーのキャッシュが無い
+refs:
+  - to: TP-122-1
+    type: references
+    when: 層ごとの全件実行のコマンドと実行場所を確認する場合。
+  - to: LIB-273-1
+    type: references
+    when: workflow のキーと公式の Action の入力を確認する場合。
+  - to: LIB-273-2
+    type: references
+    when: uv をインストールする Action の入力を確認する場合。
+notes:
+  対応テストを持たないフロー: |-
+    ジョブ `cache` は develop への push か定期の起動でのみ実行されるため、ジョブ `cache` のフローはテスト関数を持たない。
+    キャッシュの作成は、マージの後に実行の結論とキャッシュの一覧で確認する。
