@@ -414,6 +414,51 @@ functions:
       type: str | None
       description: '`~` を展開した `RULE_INJECT_CONFIG` の値。無いか空なら `None`'
     process: 1. `CONFIG_ENV` の値が空でなければ `~` を展開して返却し、無ければ `None` を返却する
+  - name: _entry_matcher
+    title: エントリを照合する関数の決定
+    container: server/tools.py
+    usecase: 操作に該当するルールを検索する
+    summary: '`search_rules` の引数から、照合に使用する操作の種別と、エントリ 1 件を照合する関数を決める'
+    kind: 関数
+    scope: internal
+    args:
+      - name: entries
+        type: Sequence[IndexEntry]
+        required: true
+        passing: positional
+        description: 読み込んだ索引の全ての有効なエントリ
+      - name: project_dir
+        type: str
+        required: true
+        passing: keyword
+        description: コマンドの相対パスを解く基準
+      - name: path
+        type: str | None
+        required: true
+        passing: keyword
+        description: 操作の対象のパス。ツールの呼び出しのときは None
+      - name: operation
+        type: Literal['read', 'write'] | None
+        required: true
+        passing: keyword
+        description: パスへの操作の種別
+      - name: tool_name
+        type: str
+        required: true
+        passing: keyword
+        description: MCP のツールの完全名か `BASH_TOOL_NAME`
+      - name: arguments
+        type: JsonObject
+        required: true
+        passing: keyword
+        description: ツールの引数。Bash の `command` は確認済み
+    returns:
+      type: tuple[Operation, Callable[[IndexEntry], list[MatchedRule]]]
+      description: 応答の操作の種別と、エントリ 1 件を照合する関数
+    process: |-
+      1. `path` があれば、`operation` と `match_path` の関数を返却する
+      2. `tool_name` が `BASH_TOOL_NAME` なら、コマンドの解析の結果と `rule_locations(entries)` を 1 回だけ求め、`command` と `match_bash` の関数を返却する
+      3. それ以外は、`mcp` と `match_tool` の関数を返却する
 lead: ルールの一覧・検索・エントリの書き込み・削除のツールを定め、索引を扱うツールを修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-
@@ -423,5 +468,6 @@ notes:
     | --- | --- | --- | --- |
     | `project_settings`（`check_tools.py` から呼ぶ公開の関数） | project_settings・設定・load_settings | `tools._project_settings`（同じ処理の非公開の関数） | 既存を広げる。非公開の名前を他のモジュールから参照すると `reportPrivateUsage` になるため、公開にする |
     | `configured_config_path`（`check_tools.py`・`record_tools.py` から呼ぶ公開の関数） | config_path・設定ファイルの場所・RULE_INJECT_CONFIG | `tools._config_path`（同じ処理の非公開の関数）・`settings.config_path`（環境変数が無いときも既定のパスを返却する）・`admin_tools._read_config_path`（ファイルが無いときに `None` を返却する） | 既存を広げる。`tools._config_path` を公開にする。`settings.config_path`・`admin_tools._read_config_path` は環境変数が無いときの値が違うため使用しない |
+    | `_entry_matcher` | matcher・照合・match_path・match_bash | `match_path`・`match_tool`・`match_bash`（エントリの照合） | 別に新規作成する（検索の引数から既存の 3 つのどれを使用するかを決める処理で、`search_rules` の複雑さを ruff の `C901` の上限の内に収めるために分ける） |
 
     <!-- /table -->

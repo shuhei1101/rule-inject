@@ -54,6 +54,16 @@ constants:
     container: features/command/service.py
     summary: 引用符か `\` で文字どおりにした部分を持つ単語に付ける目印。コマンドの文字列に現れない文字にし、単語を返却する前に除く
     value: '`"\x00"`'
+  - name: REDIRECT_CHARS
+    title: リダイレクトの始まりの文字
+    container: features/command/service.py
+    summary: 直前に付いた番号を `_drop_redirect_number` で除く文字
+    value: '`frozenset("<>")`'
+  - name: DIGITS
+    title: 番号の文字
+    container: features/command/service.py
+    summary: リダイレクトの番号として扱う文字（ASCII の数字のみ）
+    value: '`frozenset(string.digits)`'
 functions:
   - name: extract_read_paths
     title: 読み込むパスの取り出し
@@ -673,5 +683,6 @@ notes:
     | `command_texts`・`reads_only` | コマンド 文字列 照合・segments・読むだけ | `extract_read_paths`・`search_output_base`・`_command_segments` | 別に新規作成する（区切る処理は `_command_segments` を使用する。既存の 2 つはパスとフォルダを返却し、照合する文字列とコマンドの種類の判定を持たない） |
     | `_drop_prefixes`・`_drop_redirect_number` | 代入・予約語・then・do・リダイレクト・redirect | `_loop_segment`（`do` を除く） | 別に新規作成する（`_loop_segment` はループの変数のスタックを扱い、代入と `if` などを扱わない） |
     | `QUOTE_MARK`・`_is_operator` | 引用符・記号だけ・区切り・PUNCTUATION_CHARS | `PUNCTUATION_CHARS`・`_split_segments` の記号の判定 | 別に新規作成する（`shlex` の単語は引用符の有無を持たないため、目印を付ける。判定は `_drop_heredocs` と `_split_segments` の両方で使用する） |
+    | `REDIRECT_CHARS`・`DIGITS` | リダイレクト・数字・isdecimal | `REDIRECT_PATTERN`・`PUNCTUATION_CHARS` | 別に新規作成する（1 文字ずつの走査で判定する集合のため。`str.isdecimal` は全角の数字も該当するため使用しない） |
     | 引数 `glob_chars` | glob・エスケープ・literal | `GLOB_CHARS`・`_protect_literals` | 既存を広げる（文字どおりに扱う文字の集合を引数にし、照合する文字列を作るときは空の集合を引き渡して入力の文字を残す） |
     | `_loop_segment` | loop・for・done・ループ | `_start_loop`（ループの始まりから変数と単語の並びを作る）・`_loop_words` | 別に新規作成する（どちらもスタックの操作と `do`・`done` の区切りを受け持たない。`_start_loop` は中で使用する） |

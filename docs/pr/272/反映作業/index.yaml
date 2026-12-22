@@ -6,10 +6,10 @@ MCP サーバーの更新:
   回数: 1 回限り
   起動し直す対象: rule-inject.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: MCP サーバーの更新/疎通確認.py
+  実行: MCP サーバーの更新/実行.py
+  確認: MCP サーバーの更新/確認.py
+  切り戻し: MCP サーバーの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: MCP の tools/list の search_rules の description に、Bash のコマンドを検索できる旨がある（サーバーは description を起動時に 1 回読むため、作業 PR を取り込んだ後に起動したプロセスだけが返却する）
   状態: skipped
@@ -20,10 +20,10 @@ MCP サーバーの更新:
   時期: master へ入った後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: 後続の着手の連絡/疎通確認.py
+  実行: 後続の着手の連絡/実行.py
+  確認: 後続の着手の連絡/確認.py
+  切り戻し: 後続の着手の連絡/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: 'shuhei1101/ai-monitor の Issue #4026 のコメントに、rule-inject の作業 PR #272 と後続に着手できる旨が載っている'
   状態: skipped
