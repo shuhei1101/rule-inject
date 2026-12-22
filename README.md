@@ -2,7 +2,7 @@
 
 Claude Code がファイルを触る前に、そのファイルに該当する未読のルールだけを案内し、ルールの読み忘れを防ぐプラグイン。
 
-[使い方](./docs/guide/) ・ [導入](./docs/guide/セットアップ.md) ・ [変更履歴](./docs/guide/変更履歴.md)
+[使い方](./docs/guide/セットアップ.md) ・ [導入](./docs/guide/セットアップ.md#手順) ・ [変更履歴](./docs/guide/変更履歴.md)
 
 ```mermaid
 flowchart LR
