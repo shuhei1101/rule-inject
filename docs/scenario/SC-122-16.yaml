@@ -714,12 +714,12 @@ scenarios:
         description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
       - name: ルールの本文
         description: ローカルに配置したルールの Markdown
-        notes: 参照した時点から変えない
+        notes: 破棄の記録に記載したハッシュの本文から変えない
       - name: 索引
         description: 止めて案内するシナリオと同じエントリを 1 つ持つ YAML
-      - name: 圧縮を 1 回受けたセッション
-        description: ルールを Read で参照した後に圧縮され、破棄の記録に場所の行が 1 行あり、既読の記録が無いセッション
-        notes: 圧縮は `claude -p "/compact" --resume {session_id}` で発生させ、同じセッションを `--resume` で続ける
+      - name: 破棄の記録
+        description: そのセッションの破棄の記録に、ルールの場所と本文のハッシュの行が 1 行ある。既読の記録は無い
+        notes: ER 図『既読の記録』の書式でテストが用意し、同じ ID を `--session-id {session_id}` で指定して新規のセッションを起動する
       - name: 操作
         description: プロンプトで、対象のファイルを Write で書き込むよう指示する
         notes: 対象のファイルはまだ無いパス
@@ -756,12 +756,12 @@ scenarios:
         description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
       - name: ルールの本文
         description: ローカルに配置したルールの Markdown
-        notes: 参照した時点から変えない
+        notes: 破棄の記録に記載したハッシュの本文から変えない
       - name: 索引
         description: 止めて案内するシナリオと同じエントリを 1 つ持つ YAML
-      - name: 圧縮を 2 回受けたセッション
-        description: ルールを Read で参照して圧縮する操作を 2 回繰り返し、破棄の記録に同じ場所と本文のハッシュの行が 2 行あり、既読の記録が無いセッション
-        notes: 圧縮の発生と再開の方法は 1 回目の圧縮の後のシナリオと同じ
+      - name: 破棄の記録
+        description: そのセッションの破棄の記録に、ルールの場所と本文のハッシュの同じ組の行が 2 行ある。既読の記録と案内済みの記録は無い
+        notes: 用意の仕方とセッションの起動は 1 回目の圧縮の後のシナリオと同じ
       - name: 操作
         description: プロンプトで、対象のファイルを Write で書き込むよう指示する
         notes: 対象のファイルはまだ無いパス。既読のため案内しないシナリオと同じく、`--allowedTools` で Write と Edit を許可する
@@ -805,10 +805,10 @@ scenarios:
         description: 止めて案内するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）
       - name: 索引
         description: 止めて案内するシナリオと同じエントリを 1 つ持つ YAML
-      - name: 圧縮を 2 回受けたセッション
-        description: 圧縮のたびに参照したルールのシナリオと同じ状態のセッション
+      - name: 破棄の記録
+        description: 圧縮のたびに参照したルールのシナリオと同じ（書き換える前の本文のハッシュの行が 2 行ある）
       - name: ルールの本文
-        description: 2 回目の圧縮の後に、本文を書き換えたルールの Markdown
+        description: 破棄の記録を用意した後に、本文を書き換えたルールの Markdown
       - name: 操作
         description: プロンプトで、対象のファイルを Write で書き込むよう指示する
         notes: 対象のファイルはまだ無いパス
@@ -862,6 +862,7 @@ notes:
     - ヒットした `projects` の要素の索引を `global` の索引の後ろに追加し、`projects` の中の相対パスを起動したプロジェクトの直下から解くこと
     - 設定ファイルに知らないキーがあるときに、読めない設定ファイルと同じく理由を記載すること
     - 案内済みの記録が読めない・書き込めないときの扱い
+    - 破棄の記録が読めないときの扱い
     - 止める案内に記載したルールを、案内済みにしないこと（読むまで止め続ける）
     - 無効のエントリに MCP のツールの呼び出しがヒットしても案内しないことと、同じルールの場所を指す有効なエントリがあればそのエントリで案内すること
     - `enabled` が `true` / `false` 以外のとき、読めない索引と同じく索引の場所と理由を記載すること

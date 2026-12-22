@@ -85,6 +85,7 @@ scenarios:
         notes: ルールの本文は 1 回目の参照から変えない
       - name: 圧縮
         description: '`claude -p "/compact" --resume {session_id}` で 2 回目の圧縮を発生させる'
+        notes: '再参照の会話のみを挟んだ 2 回目の `/compact` でも圧縮が成立し、同じ session_id に `PreCompact`（`trigger: manual`）の後で `SessionStart`（`source: compact`）が再び走る（2026-12-22、Claude Code 2.1.354 で確認）'
     flow: |-
       <!-- map -->
 

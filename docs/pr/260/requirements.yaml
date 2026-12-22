@@ -2,12 +2,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-122-11.yaml
     impact: changed
-    detail: 圧縮が続くセッションで再び参照したルールを、次の圧縮の後は止めずに案内する状態にする（要件の案 A の場合）
+    detail: 圧縮の後に捨てた既読のルールを破棄の記録に残し、次の圧縮の後に止めずに案内する判定に使用する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-16.yaml
     impact: changed
-    detail: 圧縮の後に再び参照したことがあるルールは、操作を止める種別でも止めずに案内する（要件の案 A の場合）
+    detail: 今と同じ本文で 2 回以上捨てられたルールは、操作を止める種別でも止めずに案内する
     depends_on:
       - docs/scenario/SC-122-11.yaml
   - kind: single
@@ -19,7 +19,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-122-21.yaml
     impact: changed
-    detail: 保持期間を過ぎたセッションの掃除の対象に、止めずに案内するルールの記録を追加する（データ設計で新規の記録を持つと決めた場合）
+    detail: 保持期間を過ぎたセッションの掃除の対象に、破棄の記録を追加する
     depends_on:
       - docs/scenario/SC-122-11.yaml
   - kind: single
@@ -39,8 +39,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-17.yaml
-    impact: none
-    detail: 検索結果の案内は元から操作を止めない
+    impact: run_only
+    detail: 流れは変わらないが、表示の回数を伝える案内の文面の変更が壊しうる
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-15.yaml
@@ -50,7 +50,7 @@ use_cases:
 docs:
   - page: docs/guide/コアコンセプト-ルールの案内.md
     new: false
-    change: '`## 案内` と `## 圧縮での破棄` に、圧縮が続くセッションで止めずに案内する条件を追加し、`## 既読の記録` に案内の引数と違う呼び出しが既読にならない場合を追加する'
+    change: '`## 案内` と `## 圧縮での破棄` に、圧縮が続くセッションで止めずに案内する条件と、止めない案内を圧縮ごとに 1 回出すことを追加する。`## 既読の記録` に案内の引数と違う呼び出しが既読にならない場合と、`delete_read_records` が破棄の記録も削除することを追加する'
     status: todo
   - page: docs/guide/MCPの結果の書式.md
     new: false
@@ -72,7 +72,19 @@ docs:
     updated_at: '2026-12-22T00:58:16.388270+00:00'
   - page: docs/interface/index.yaml
     new: false
-    change: IF-122-15 の行の概要を、変更後の振る舞いに合わせる（README.md も同じ）
+    change: IF-122-15 と IF-122-9 の行の概要を、破棄の記録の追記と削除を含む振る舞いに合わせる（README.md も同じ）
+    status: todo
+  - page: docs/guide/コアコンセプト-MCPサーバー.md
+    new: false
+    change: '`delete_read_records` の行の削除する記録に、破棄の記録を追加する'
+    status: todo
+  - page: docs/data/index.yaml
+    new: false
+    change: 破棄の記録のデータの設計書の行を追加する（README.md も同じ）
+    status: todo
+  - page: src/files.yaml
+    new: false
+    change: '`features/record/service.py` と `hooks/work_rules.py` の行の概要文に、破棄の記録を追加する'
     status: todo
 scope_out:
   - item: 自動の圧縮で PreCompact の破棄が実行されたか分からず、圧縮の後の通知が毎回出てログが無い事象（Issue の 2）
