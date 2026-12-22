@@ -22,12 +22,14 @@ def test_normal(
     record_server: RunningServer,
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
+    write_discarded: Callable[..., Path],
     write_history: Callable[..., Path],
 ) -> None:
-    """既読の記録と案内済みの記録を削除し、既読だったルールの場所を返却する（正常系）。"""
+    """既読の記録・案内済みの記録・破棄の記録を削除し、既読だったルールの場所を返却する（正常系）。"""
     # 準備
     write_record([f"/r/a.md\t{HASH}", f"/r/b.md\t{HASH}"])
     write_guided(["/r/a.md"])
+    write_discarded([f"/r/a.md\t{HASH}"])
     history = write_history()
     other = write_record([f"/r/c.md\t{HASH}"], name="other-session")
     # 実行
@@ -36,6 +38,7 @@ def test_normal(
     assert cast("JsonTree", result.structured_content)["locations"] == ["/r/a.md", "/r/b.md"]
     assert not (state_dir / f"{session_id}.txt").exists()
     assert not (state_dir / f"{session_id}.guided.txt").exists()
+    assert not (state_dir / f"{session_id}.discarded.txt").exists()
     assert history.exists()
     assert other.exists()
 

@@ -103,6 +103,7 @@ def test_normal_when_session_omitted(
     record_server: RunningServer,
     write_record: Callable[..., Path],
     write_guided: Callable[..., Path],
+    write_discarded: Callable[..., Path],
     write_history_rows: Callable[..., Path],
     set_age_days: Callable[[Path, int], Path],
 ) -> None:
@@ -113,6 +114,7 @@ def test_normal_when_session_omitted(
     set_age_days(newer, 1)
     set_age_days(older, 3)
     write_guided(["/r/a.md"], name="newer")
+    write_discarded([f"/r/a.md\t{MISSING_HASH}"], name="newer")
     write_history_rows([], name="newer")
     # 実行
     result = record_server.call("get_read_records", format="json")
