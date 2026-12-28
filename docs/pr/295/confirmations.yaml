@@ -17,3 +17,15 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596
+  - topic: タイムアウトの値を、処理全体の実測に余裕を加えた値へ再決定してよいか
+    decision: 再決定する。承認済みのフックの値も、処理時間 5 秒・サーバーの起動の補助 10 秒・外側の上限 30 秒・設定の最大 20 秒に変更する（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ad66259
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275
+  - topic: 検索 1 回に加わるフックの遅延の目標を、1 秒以内としてよいか
+    decision: 1 秒以内とし、照合する件数は 100 件を維持する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ad66259
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888677
