@@ -17,7 +17,7 @@ tags:
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-22'
+last_reviewed: '2026-12-28'
 lead: |-
   MCP サーバーのクローンを最新にして再起動し、動作中のバージョンを確認します。
 mechanism:
@@ -102,4 +102,6 @@ troubleshooting:
   - problem: 上流が設定されていないと表示される
     solution: '`git branch --set-upstream-to=origin/{ブランチ名}` で設定してから、もう一度依頼する'
   - problem: 再起動の途中と表示され、ツールを使用できない
-    solution: 処理中の呼び出しが終わるのを待っている。最大で約 6 分後に再起動するため、時間を空けて `/mcp` で再接続する
+    solution: 処理中の呼び出しが終わるのを待っている。既定では 1 分を過ぎると、待つのをやめて再起動する。時間を空けて `/mcp` で再接続する
+  - problem: コマンドが上限の秒数で終わらないと表示され、更新できない
+    solution: ネットワークか端末の処理が遅い。もう一度依頼し、繰り返す場合は、表示された `global.timeouts` のキーを延長する（[設定ファイルを変更する](id:guide-setup-settings)）

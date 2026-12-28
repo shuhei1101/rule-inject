@@ -19,7 +19,7 @@ tags:
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-22'
+last_reviewed: '2026-12-28'
 lead: |-
   ルールの場所と適用するファイルを索引に登録し、Claude Code が操作の前にルールを参照するようにします。
 mechanism:
@@ -200,5 +200,5 @@ troubleshooting:
     solution: 参照した後にルールの本文が変わったか、会話が圧縮された。案内されたルールをもう一度参照させる
   - problem: ルールを参照しても、操作が停止し続ける
     solution: ルールの一部のみを参照しており、既読になっていない。ファイルの先頭から末尾までを参照させる
-  - problem: 索引に誤りが無いのに、案内されない場合がある
-    solution: フックの実行が 1 秒を超え、Claude Code が案内なしで操作を続けた。登録するルールの数と `paths` の範囲を減らす
+  - problem: 処理時間の上限を過ぎたと表示され、案内されない
+    solution: フックの処理が終わらず、案内なしで操作を続けた。登録するルールの数と `paths` の範囲を減らすか、`global.timeouts.hook_seconds` を延長する（[設定ファイルを変更する](id:guide-setup-settings)）

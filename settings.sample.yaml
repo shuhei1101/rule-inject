@@ -20,6 +20,30 @@ global:
   dev_docs_url: http://127.0.0.1:8786/mcp
   # セッションの開始時に応答しない MCP サーバーを起動する systemd --user のユニットのサービス名。英数字・_・- の 1〜64 文字（既定: rule-inject）
   server_service: rule-inject
+  # 待ちの上限（秒）。1 以上の整数。延長するキーだけ、timeouts: の行と一緒に先頭の # を外して記載する（値は既定）
+  # timeouts:
+  #   # フックの 1 回の処理。20 以下
+  #   hook_seconds: 5
+  #   # サーバーの起動の補助のフックの 1 回の処理。20 以下。省くと、server_probe_seconds・systemctl_seconds に合わせて延長する
+  #   server_start_hook_seconds: 10
+  #   # MCP サーバーの応答の確認
+  #   server_probe_seconds: 2
+  #   # systemctl --user の 1 回の実行
+  #   systemctl_seconds: 5
+  #   # check_indexes の project-index への問い合わせ
+  #   project_index_query_seconds: 30
+  #   # check_indexes の 1 回の呼び出しで、プロジェクトのファイルを辿る時間
+  #   file_scan_seconds: 30
+  #   # MCP サーバーの再起動で、処理中の呼び出しが終わるのを待つ時間。省くと、project_index_query_seconds・file_scan_seconds に合わせて延長する
+  #   restart_drain_seconds: 60
+  #   # MCP サーバーが待ち受けを閉じた後に、残った接続を切るまでの時間。変更はサーバーの再起動の後に有効になる
+  #   connection_close_seconds: 3
+  #   # MCP サーバーの更新と状態の確認での git の 1 回の実行
+  #   git_seconds: 60
+  #   # MCP サーバーの更新での uv sync
+  #   dependency_sync_seconds: 300
+  #   # MCP サーバーの更新での設定の移し替えの確認
+  #   migration_plan_seconds: 60
 projects:
   # 絶対パスかプロジェクト名。絶対パスは起動したプロジェクトがそのパスかその配下のとき、プロジェクト名はフォルダ名が一致したときに該当する
   - match: project-name

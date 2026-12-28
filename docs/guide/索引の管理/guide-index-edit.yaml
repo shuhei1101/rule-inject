@@ -18,7 +18,7 @@ tags:
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-22'
+last_reviewed: '2026-12-28'
 lead: |-
   Claude Code に依頼して、有効なルールの確認・検索と、索引のエントリの編集をします。
 mechanism:
@@ -129,6 +129,6 @@ troubleshooting:
   - problem: 索引の書式を保って書き込めないと表示される
     solution: 対象の外にあるエントリが `~`・アンカーなどの記法を使用している。表示された行を確認し、索引を手動で編集する
   - problem: 索引のチェックが途中で終わり、続きの位置が表示される
-    solution: ファイルの数が多く、30 秒以内に確認を終えられていない。表示された `next_cursor` の値を `cursor` に指定して、続きのチェックを依頼する
+    solution: ファイルの数が多く、上限の時間内に確認を終えられていない。表示された `next_cursor` の値を `cursor` に指定して、続きのチェックを依頼するか、`global.timeouts.file_scan_seconds` を延長する（[設定ファイルを変更する](id:guide-setup-settings)）
   - problem: 使用していないタグの検出が省かれる
-    solution: project-index の MCP サーバーに接続できていない。ほかのチェックの結果は使用できる。タグも確認する場合は、設定ファイルの `global.dev_docs_url` を確認する
+    solution: project-index の MCP サーバーに接続できていないか、応答が上限の時間内に返っていない。ほかのチェックの結果は使用できる。タグも確認する場合は、設定ファイルの `global.dev_docs_url` を確認するか、`global.timeouts.project_index_query_seconds` を延長する
