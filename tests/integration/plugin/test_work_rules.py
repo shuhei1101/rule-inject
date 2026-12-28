@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -276,4 +277,54 @@ def test_error_when_discard_record_unwritable(
     assert read_lines(discarded) == [f"/r/a.md\t{HASH_A}"]
     assert [entry["operation"] for entry in read_log()] == ["write_record"]
     assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_error_when_hook_timed_out(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """セッションを特定する前に上限を過ぎた場合、何も出力せず、ログへ上限の設定のキーを記録する（異常系）。"""
+    # 実行
+    completed = run_hook("work_rules", None, global_values={"timeouts": {"hook_seconds": 1}})
+    # 検証
+    assert completed.stdout == ""
+    logged = read_log()
+    assert len(logged) == 1
+    assert logged[0]["component"] == "work_rules"
+    assert logged[0]["operation"] == "hook_timeout"
+    assert "1 秒" in str(logged[0]["reason"])
+    assert "global.timeouts.hook_seconds" in str(logged[0]["reason"])
+    assert completed.returncode == 0
+
+
+def test_error_when_hook_timed_out_with_record_left(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., JsonObject],
+    state_dir: Path,
+    session_id: str,
+    log_folder: Path,
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """圧縮の後に、記録を削除する前に上限を過ぎた場合、記録が残ったことを通知し、ログへ記録する（異常系）。"""
+    # 準備: 書き込む側の無い名前付きパイプは、読み取りが終わらない
+    state_dir.mkdir()
+    record_file = state_dir / f"{session_id}.txt"
+    os.mkfifo(record_file)
+    payload = hook_payload("SessionStart", source="compact")
+    # 実行
+    completed = run_hook("work_rules", payload, global_values={"timeouts": {"hook_seconds": 1}})
+    # 検証
+    context = str(
+        cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]["additionalContext"]
+    )
+    assert "削除できませんでした" in context
+    assert str(record_file) in context
+    assert str(log_folder / f"{datetime.now(UTC):%Y%m%d}_rule-inject.log") in context
+    logged = read_log()
+    assert len(logged) == 1
+    assert logged[0]["component"] == "work_rules"
+    assert logged[0]["operation"] == "hook_timeout"
+    assert "1 秒" in logged[0]["reason"]
+    assert "global.timeouts.hook_seconds" in logged[0]["reason"]
     assert completed.returncode == 0

@@ -239,3 +239,21 @@ def test_error_when_settings_unreadable(
     assert logged[0]["operation"] == "read_settings"
     assert completed.stdout == ""
     assert completed.returncode == 0
+
+
+def test_error_when_hook_timed_out(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """処理が上限を過ぎた場合、何も出力せず、ログへ上限の設定のキーを記録する（異常系）。"""
+    # 実行
+    completed = run_hook("sweep_read", None, global_values={"timeouts": {"hook_seconds": 1}})
+    # 検証
+    assert completed.stdout == ""
+    logged = read_log()
+    assert len(logged) == 1
+    assert logged[0]["component"] == "sweep_read"
+    assert logged[0]["operation"] == "hook_timeout"
+    assert "1 秒" in str(logged[0]["reason"])
+    assert "global.timeouts.hook_seconds" in str(logged[0]["reason"])
+    assert completed.returncode == 0

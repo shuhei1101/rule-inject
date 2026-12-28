@@ -17,28 +17,31 @@ if TYPE_CHECKING:
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 HOOK_RUN = PROJECT_ROOT / "hooks" / "run.py"
-HOOK_TIMEOUT_SEC = 30
 SEARCH_RULES = "mcp__plugin_rule-inject_rule-inject__search_rules"
 LIST_RULES = "mcp__plugin_rule-inject_rule-inject__list_rules"
 GET_SERVER_STATUS = "mcp__plugin_rule-inject_rule-inject__get_server_status"
 
 
 @pytest.fixture
-def run_fill_config() -> Callable[..., subprocess.CompletedProcess[str]]:
+def run_fill_config(
+    run_with_open_stdin: Callable[..., subprocess.CompletedProcess[str]],
+) -> Callable[..., subprocess.CompletedProcess[str]]:
     """環境変数を指定したとおりに組み立ててフック `fill_config` を子プロセスとして起動する factory。"""
 
     def _run(
-        env: Mapping[str, str], stdin: str, *, plugin_root: Path | None = None
+        env: Mapping[str, str], stdin: str | None, *, plugin_root: Path | None = None
     ) -> subprocess.CompletedProcess[str]:
-        """env だけを環境変数にし（`PATH` と `HOME` は引き継ぐ）、stdin を標準入力へ引き渡す。plugin_root があれば、その hooks/run.py を起動する。"""
+        """env だけを環境変数にし（`PATH` と `HOME` は引き継ぐ）、stdin を標準入力へ引き渡す（None なら何も書き込まず、終わるまで開いたままにする）。plugin_root があれば、その hooks/run.py を起動する。"""
         hook_run = plugin_root / "hooks" / "run.py" if plugin_root else HOOK_RUN
+        args = [sys.executable, str(hook_run), "fill_config"]
+        if stdin is None:
+            return run_with_open_stdin(args, env)
         return subprocess.run(
-            [sys.executable, str(hook_run), "fill_config"],
+            args,
             input=stdin,
             capture_output=True,
             text=True,
             env=dict(env),
-            timeout=HOOK_TIMEOUT_SEC,
             check=False,
         )
 
@@ -212,4 +215,29 @@ def test_error_when_prompt_unreadable(
     assert [(entry["operation"], entry["path"]) for entry in logged] == [
         ("read_prompt", str(removed))
     ]
+    assert completed.returncode == 0
+
+
+def test_error_when_hook_timed_out(
+    isolated_env: dict[str, str],
+    run_fill_config: Callable[..., subprocess.CompletedProcess[str]],
+    config_path: Path,
+    settings_text: Callable[..., str],
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """処理が上限を過ぎた場合、入力を変えず、ログへ上限の設定のキーを記録する（異常系）。"""
+    # 準備
+    config_path.parent.mkdir()
+    config_path.write_text(settings_text(timeouts={"hook_seconds": 1}), encoding="utf-8")
+    env = {**isolated_env, "RULE_INJECT_CONFIG": str(config_path)}
+    # 実行
+    completed = run_fill_config(env, None)
+    # 検証
+    assert completed.stdout == ""
+    logged = read_log()
+    assert len(logged) == 1
+    assert logged[0]["component"] == "fill_config"
+    assert logged[0]["operation"] == "hook_timeout"
+    assert "1 秒" in logged[0]["reason"]
+    assert "global.timeouts.hook_seconds" in logged[0]["reason"]
     assert completed.returncode == 0

@@ -11,7 +11,7 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Coroutine, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -27,10 +27,8 @@ if TYPE_CHECKING:
 
 
 HOST = "127.0.0.1"
-# 1 回の起動で、標準エラーに待ち受けの開始の行が出るまでを待つ上限（導き方はテスト実行方法の結合テスト（バック）の補足「起動を待つ上限」）
-START_TIMEOUT_SEC = 51
+# 後片付けで、サーバーの停止を待ってから強制終了へ切り替えるまでの秒数
 STOP_TIMEOUT_SEC = 15
-CALL_TIMEOUT_SEC = 30
 POLL_INTERVAL_SEC = 0.1
 # 待ち受けに失敗して子プロセスが終わったとき、別の空いているポートで再起動する回数の上限（導き方はテスト実行方法の結合テスト（バック）の補足「再起動の回数」）
 START_ATTEMPTS = 5
@@ -69,7 +67,7 @@ class RunningServer:
                 await session.initialize()
                 return await session.call_tool(name, arguments)
 
-        return _run_with_timeout(_call())
+        return asyncio.run(_call())
 
     def tool_names(self) -> list[str]:
         """ツールの一覧の名前を返却する。"""
@@ -83,7 +81,7 @@ class RunningServer:
                 await session.initialize()
                 return [tool.name for tool in (await session.list_tools()).tools]
 
-        return _run_with_timeout(_list())
+        return asyncio.run(_list())
 
     def instructions(self) -> str | None:
         """接続時の initialize の応答の instructions を返却する。"""
@@ -96,18 +94,7 @@ class RunningServer:
             ):
                 return (await session.initialize()).instructions
 
-        return _run_with_timeout(_initialize())
-
-
-def _run_with_timeout[T](coroutine: Coroutine[object, object, T]) -> T:
-    """コルーチンを CALL_TIMEOUT_SEC の上限を掛けて実行する。"""
-
-    async def _bounded() -> T:
-        """上限を掛けて待つ。"""
-        async with asyncio.timeout(CALL_TIMEOUT_SEC):
-            return await coroutine
-
-    return asyncio.run(_bounded())
+        return asyncio.run(_initialize())
 
 
 def listening_addresses(port: int) -> set[str]:
@@ -148,23 +135,23 @@ def _wait_ready(process: subprocess.Popen[bytes], stderr_path: Path, port: int) 
     """標準エラーに `port` の待ち受けの開始の行が出るまで待つ。
 
     先に子プロセスが終わったときは、待ち受けに失敗したとして False を返却する。
-    時間を超えたときは子プロセスを止めて失敗にする。
+    待つ時間はテスト 1 件の上限で決まり、中断されたときは子プロセスを止めて標準エラーを出力する。
     """
-    deadline = time.monotonic() + START_TIMEOUT_SEC
-    while True:
-        stderr = stderr_path.read_text(encoding="utf-8", errors="replace")
-        # 行が出ている: このポートで待ち受けている（他のプロセスの待ち受けでは出ない）
-        if ready_line(port) in stderr:
-            return True
-        # 行が出ないまま終わった: 待ち受けに失敗した（ポートを他のプロセスに取られた等）
-        if process.poll() is not None:
-            return False
-        # 終わらず行も出ない: 時間の上限まで待ち、超えたら止めて失敗にする
-        if time.monotonic() > deadline:
-            process.kill()
-            process.wait()
-            pytest.fail(f"{START_TIMEOUT_SEC} 秒で待ち受けなかった: {stderr}")
-        time.sleep(POLL_INTERVAL_SEC)
+    try:
+        while True:
+            # 行が出ている: このポートで待ち受けている（他のプロセスの待ち受けでは出ない）
+            if ready_line(port) in stderr_path.read_text(encoding="utf-8", errors="replace"):
+                return True
+            # 行が出ないまま終わった: 待ち受けに失敗した（ポートを他のプロセスに取られた等）
+            if process.poll() is not None:
+                return False
+            time.sleep(POLL_INTERVAL_SEC)
+    except BaseException:
+        # 起動の途中の子プロセスは、後片付けの対象にまだ入っていない
+        process.kill()
+        process.wait()
+        sys.stderr.write(stderr_path.read_text(encoding="utf-8", errors="replace"))
+        raise
 
 
 def _launch(
@@ -193,12 +180,13 @@ LIMITED_SERVER_CODE = (
     "from rule_inject.server.app import build_server\n"
     "from rule_inject.server.clone import find_clone\n"
     "from rule_inject.server.control import ServerControl\n"
+    "from rule_inject.shared.timeouts import TimeLimit\n"
     "port = int(os.environ['RULE_INJECT_PORT'])\n"
     "server = build_server(\n"
     "    os.environ,\n"
     "    control=ServerControl(port=port),\n"
     "    clone=find_clone(Path(package.__file__).parent),\n"
-    "    scan_time_limit=0,\n"
+    "    scan_time_limit=TimeLimit(key='global.timeouts.file_scan_seconds', seconds=0),\n"
     ")\n"
     f"server.run('streamable-http', host='{HOST}', port=port)\n"
 )
@@ -418,7 +406,7 @@ def project_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def config_text() -> Callable[..., str]:
-    """`global.indexes`・`global.dev_docs_url`・`projects` を持つ設定ファイルの文字列を返却する factory。"""
+    """`global.indexes`・`global.dev_docs_url`・`global.timeouts`・`projects` を持つ設定ファイルの文字列を返却する factory。"""
 
     def _text(
         *,
@@ -426,14 +414,18 @@ def config_text() -> Callable[..., str]:
         match: Path | None = None,
         project_indexes: Sequence[Path] = (),
         dev_docs_url: str | None = None,
+        timeouts: Mapping[str, int] | None = None,
     ) -> str:
-        """引き渡した索引・プロジェクトの要素・project-index の接続先を記載した設定ファイルの文字列を作る。"""
+        """引き渡した索引・プロジェクトの要素・project-index の接続先・タイムアウトを記載した設定ファイルの文字列を作る。"""
         lines: list[str] = []
         # global のキーがあるときだけ見出しを配置する
-        if dev_docs_url is not None or global_indexes:
+        if dev_docs_url is not None or global_indexes or timeouts:
             lines.append("global:")
         if dev_docs_url is not None:
             lines.append(f"  dev_docs_url: {dev_docs_url}")
+        if timeouts:
+            lines.append("  timeouts:")
+            lines.extend(f"    {name}: {seconds}" for name, seconds in timeouts.items())
         if global_indexes:
             lines.append("  indexes:")
             lines.extend(f"    - {index}" for index in global_indexes)
@@ -457,13 +449,15 @@ def running_server(
         *project_indexes: Path,
         global_indexes: Sequence[Path] = (),
         dev_docs_url: str | None = None,
+        timeouts: Mapping[str, int] | None = None,
     ) -> RunningServer:
-        """project_indexes を `projects` の要素の `indexes` に、global_indexes を `global.indexes` に、dev_docs_url を `global.dev_docs_url` に配置する。"""
+        """project_indexes を `projects` の要素の `indexes` に、global_indexes を `global.indexes` に、dev_docs_url を `global.dev_docs_url` に、timeouts を `global.timeouts` に配置する。"""
         text = config_text(
             global_indexes=global_indexes,
             match=project_dir if project_indexes else None,
             project_indexes=project_indexes,
             dev_docs_url=dev_docs_url,
+            timeouts=timeouts,
         )
         shared_server.config_path.write_text(text, encoding="utf-8")
         return shared_server
@@ -576,10 +570,6 @@ def text_of() -> Callable[[CallToolResult], str]:
     return _text
 
 
-# 再起動の後に再接続できるようになるまで、状態の確認を再度呼び出す上限（秒）。起動を待つ上限と同じ
-RESTART_WAIT_SEC = START_TIMEOUT_SEC
-
-
 def call_quietly(server: RunningServer, name: str, **arguments: object) -> CallToolResult | None:
     """ツールを呼び、接続できない・接続が切れたときは None を返却する。"""
     # 接続の失敗は SDK が ExceptionGroup に包んで送出する（mcp の外部ライブラリの設計書）
@@ -594,16 +584,15 @@ def wait_restarted() -> Callable[[RunningServer, str], JsonTree]:
     """`get_server_status` の `started_at` が before より新しくなるまで再度呼び出し、その応答を返却する関数。"""
 
     def _wait(server: RunningServer, before: str) -> JsonTree:
-        """再起動の後に再接続できるまで待つ。上限を過ぎたら失敗にする。"""
-        deadline = time.monotonic() + RESTART_WAIT_SEC
-        while time.monotonic() < deadline:
+        """再起動の後に再接続できるまで待つ。再起動せずにプロセスが終わったら失敗にする。"""
+        while server.process.poll() is None:
             result = call_quietly(server, "get_server_status")
             # 接続でき、起動した時刻が新しくなった: 再起動した
             content = None if result is None else cast("JsonTree", result.structured_content)
             if content is not None and str(content["started_at"]) > before:
                 return content
             time.sleep(POLL_INTERVAL_SEC)
-        pytest.fail(f"{RESTART_WAIT_SEC} 秒で再起動しなかった: {server.stderr_text()}")
+        pytest.fail(f"再起動せずに終わった: {server.stderr_text()}")
 
     return _wait
 
@@ -668,7 +657,8 @@ CLONE_SERVER_CODE = (
     "from rule_inject.server import __main__ as entry\n"
     "from rule_inject.server.app import build_server\n"
     "from rule_inject.server.clone import CommandResult, find_clone, run_command\n"
-    "from rule_inject.server.control import GRACEFUL_SHUTDOWN_TIMEOUT, ServerControl\n"
+    "from rule_inject.server.control import ServerControl\n"
+    "from rule_inject.shared.settings import load_settings\n"
     "def failing_uv(args, *, cwd, timeout, env=None):\n"
     "    if 'sync' in args:\n"
     "        return CommandResult(returncode=1, stdout='', stderr='error: uv sync に失敗した')\n"
@@ -680,8 +670,9 @@ CLONE_SERVER_CODE = (
     "control = ServerControl(port=port)\n"
     "clone = find_clone(Path(package.__file__).parent)\n"
     "app = build_server(os.environ, control=control, clone=clone, run_command=failing_uv)\n"
+    "close = int(load_settings(os.environ).timeouts.connection_close_seconds.seconds)\n"
     f"server = uvicorn.Server(uvicorn.Config(app.streamable_http_app(host='{HOST}'), "
-    f"host='{HOST}', port=port, timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_TIMEOUT))\n"
+    f"host='{HOST}', port=port, timeout_graceful_shutdown=close))\n"
     "control.attach(server)\n"
     "server.run()\n"
 )

@@ -1454,13 +1454,13 @@ def test_normal_when_discard_record_large(
     write_discarded: Callable[..., Path],
     other_discarded_lines: list[str],
 ) -> None:
-    """破棄の記録が 10,000 行あっても、フックの timeout の 1 秒以内に止めて案内する（正常系）。"""
+    """破棄の記録が 10,000 行あっても、処理時間の上限以内に止めて案内する（正常系）。"""
     # 準備
     rule = rule_file("python.md")
     index = write_index({"rule": str(rule), "paths": ["**/*.py"], "on": ["write"]})
     write_discarded([*other_discarded_lines, f"{rule}\t{HASH_RULE}"])
-    # 実行（1 秒以内に終わらなければ例外になる）
-    completed = run_hook("rule_guide", write_payload(), index=index, timeout=1)
+    # 実行（フックの処理時間の上限の既定値の 5 秒以内に終わらなければ例外になる）
+    completed = run_hook("rule_guide", write_payload(), index=index, timeout=5)
     # 検証
     output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
     assert output["permissionDecision"] == "deny"
@@ -1647,3 +1647,27 @@ def test_normal_when_command_has_redirect_or_quoted_symbol(
     # 検証
     assert output is not None
     assert output["permissionDecision"] == "deny"
+
+
+def test_error_when_hook_timed_out(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    log_folder: Path,
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """処理が上限を過ぎたとき、操作を止めずに、動かなかったことと上限の設定のキーを記載する（異常系）。"""
+    # 実行
+    completed = run_hook("rule_guide", None, global_values={"timeouts": {"hook_seconds": 1}})
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert "permissionDecision" not in output
+    assert "ルールの案内が動きませんでした" in output["additionalContext"]
+    assert "1 秒" in output["additionalContext"]
+    assert "global.timeouts.hook_seconds" in output["additionalContext"]
+    assert str(log_folder) in output["additionalContext"]
+    logged = read_log()
+    assert len(logged) == 1
+    assert logged[0]["component"] == "rule_guide"
+    assert logged[0]["operation"] == "hook_timeout"
+    assert "1 秒" in logged[0]["reason"]
+    assert "global.timeouts.hook_seconds" in logged[0]["reason"]
+    assert completed.returncode == 0

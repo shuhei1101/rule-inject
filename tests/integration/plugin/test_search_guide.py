@@ -450,3 +450,26 @@ def test_error_when_prompt_unreadable(
     logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
     assert completed.returncode == 0
+
+
+def test_error_when_hook_timed_out(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    log_folder: Path,
+    read_log: Callable[[], list[JsonTree]],
+) -> None:
+    """処理が上限を過ぎた場合、動かなかったことと上限の設定のキーを記載する（異常系）。"""
+    # 実行
+    completed = run_hook("search_guide", None, global_values={"timeouts": {"hook_seconds": 1}})
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert "検索結果の案内が動きませんでした" in output["additionalContext"]
+    assert "1 秒" in output["additionalContext"]
+    assert "global.timeouts.hook_seconds" in output["additionalContext"]
+    assert str(log_folder) in output["additionalContext"]
+    logged = read_log()
+    assert len(logged) == 1
+    assert logged[0]["component"] == "search_guide"
+    assert logged[0]["operation"] == "hook_timeout"
+    assert "1 秒" in logged[0]["reason"]
+    assert "global.timeouts.hook_seconds" in logged[0]["reason"]
+    assert completed.returncode == 0

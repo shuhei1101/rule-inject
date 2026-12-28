@@ -20,10 +20,8 @@ if TYPE_CHECKING:
 
 # 偽の project-index が応答を返却するまでの秒数（check_indexes を処理中のままにする時間）
 SLOW_DEV_DOCS_SEC = 10
-# 処理中の呼び出しを始めてから、再起動を呼ぶまでの秒数
-CALL_START_SEC = 1
-# 購読を始めるまでと、再起動の後に購読が切れるまでを待つ上限（秒）
-SUBSCRIPTION_WAIT_SEC = 30
+# 処理中の呼び出しが偽の project-index に届いたかを確認する間隔（秒）
+POLL_INTERVAL_SEC = 0.1
 
 
 def _slow_server(
@@ -32,8 +30,8 @@ def _slow_server(
     make_index: Callable[..., Path],
     config_text: Callable[..., str],
     project_dir: Path,
-) -> RunningServer:
-    """タグのパターンを持つ索引と、応答の遅い偽の project-index を指した設定ファイルで、サーバーを起動する。"""
+) -> tuple[RunningServer, FakeDevDocs]:
+    """タグのパターンを持つ索引と、応答の遅い偽の project-index を指した設定ファイルで、サーバーを起動する。サーバーと偽の project-index を返却する。"""
     fake = start_fake_dev_docs(
         {"total_count": 1, "groups": [{"value": "python", "count": 1}]}, delay=SLOW_DEV_DOCS_SEC
     )
@@ -41,9 +39,16 @@ def _slow_server(
     index = make_index(
         f'rules:\n  - rule: {rule}\n    args:\n      filter[tags]: ["python"]\n', "slow.yaml"
     )
-    return start_server(
+    server = start_server(
         lambda: config_text(match=project_dir, project_indexes=[index], dev_docs_url=fake.url)
     )
+    return server, fake
+
+
+def _wait_called(fake: FakeDevDocs) -> None:
+    """処理中の呼び出しの問い合わせが、偽の project-index に届くまで待つ。"""
+    while not fake.calls():
+        time.sleep(POLL_INTERVAL_SEC)
 
 
 def _call_in_background(
@@ -51,7 +56,9 @@ def _call_in_background(
 ) -> tuple[threading.Thread, list[CallToolResult]]:
     """別の接続でツールを呼ぶスレッドを始め、スレッドと結果を入れるリストを返却する。"""
     results: list[CallToolResult] = []
-    thread = threading.Thread(target=lambda: results.append(server.call(name, **arguments)))
+    thread = threading.Thread(
+        target=lambda: results.append(server.call(name, **arguments)), daemon=True
+    )
     thread.start()
     return thread, results
 
@@ -113,12 +120,14 @@ def test_normal_when_call_in_flight(
 ) -> None:
     """処理中の呼び出しの応答を返却し終えてから待ち受けを閉じる（正常系）。"""
     # 準備
-    server = _slow_server(start_server, start_fake_dev_docs, make_index, config_text, project_dir)
+    server, fake = _slow_server(
+        start_server, start_fake_dev_docs, make_index, config_text, project_dir
+    )
     before = cast("JsonTree", server.call("get_server_status").structured_content)
     thread, results = _call_in_background(
         server, "check_indexes", project_dir=str(project_dir), format="json"
     )
-    time.sleep(CALL_START_SEC)
+    _wait_called(fake)
     # 実行
     restarted = server.call("restart_server")
     thread.join()
@@ -141,12 +150,14 @@ def test_error_when_restart_in_progress(
 ) -> None:
     """処理中の呼び出しを待つ間の 2 回目の再起動を断る（異常系）。"""
     # 準備
-    server = _slow_server(start_server, start_fake_dev_docs, make_index, config_text, project_dir)
+    server, fake = _slow_server(
+        start_server, start_fake_dev_docs, make_index, config_text, project_dir
+    )
     before = cast("JsonTree", server.call("get_server_status").structured_content)
     thread, _ = _call_in_background(
         server, "check_indexes", project_dir=str(project_dir), format="json"
     )
-    time.sleep(CALL_START_SEC)
+    _wait_called(fake)
     server.call("restart_server")
     # 実行
     second = server.call("restart_server")
@@ -174,11 +185,11 @@ def test_normal_when_subscription_open(
     server = start_server(config_text)
     before = cast("JsonTree", server.call("get_server_status").structured_content)
     thread, subscribed, lost = _subscribe_in_background(server)
-    assert subscribed.wait(SUBSCRIPTION_WAIT_SEC)
+    subscribed.wait()
     # 実行
     server.call("restart_server")
     after = wait_restarted(server, before["started_at"])
-    thread.join(SUBSCRIPTION_WAIT_SEC)
+    thread.join()
     # 検証
     assert after["started_at"] > before["started_at"]
     assert "再起動の停止の待ちが" not in server.stderr_text()
