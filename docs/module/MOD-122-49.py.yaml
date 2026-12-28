@@ -582,3 +582,6 @@ notes:
     | `_resolve_timeouts` | _resolve_server_port・_retention_days・算出 | `_resolve_server_port`・`_resolve_dev_docs_url`・`_resolve_server_service` | 別に新規作成する（どれも 1 つのキーを決める関数で、キーどうしの関係を扱わない） |
     | `OUTER_MARGIN`・`OUTER_STEP_SECONDS` | 倍率・余裕・切り上げ・margin・step | なし | 別に新規作成する（同じ役割も似た役割も無い。このファイルの `_resolve_timeouts` のみが使用するため、ファイル先頭の定数にする） |
     | `_integer_value` | 整数・INTEGER_PATTERN・範囲 | `_retention_days`・`_resolve_server_port` の中の整数の確認 | 既存を広げる（同じ確認が 3 か所目になる。範囲を引数にして 1 つの関数へ移す） |
+    | `_timeout_seconds` | 秒数・inner・算出・既定値 | `_retention_days`（記載があれば確認し、無ければ既定値にする） | 別に新規作成する（内側の値との比較と、内側の値からの算出が要る。`_resolve_timeouts` のキー 1 つ分の処理を分けたもの） |
+    | `_timeout_key` | global.timeouts・キーの名前 | なし | 別に新規作成する（`TimeLimit.key` と誤りの文面で同じ名前にする） |
+    | `MIN_TIMEOUT_SECONDS` | 最小・MIN_ | `MIN_RETENTION_DAYS` | 別に新規作成する（単位と対象が異なる） |

@@ -113,3 +113,9 @@ functions:
         expected: 行番号つきの ValueError
         exception: 許さないキー・形式がある
 lead: 設定ファイルの YAML からフックが使用するキーだけを読み取る関数を定め、設定ファイルの書式の読み取りを修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_read_block_map` | ブロックのマップ・indent・split_key・重複 | `_read_global` の中のマップの読み取り・`yaml_lines.py` の `read_value`・`read_block_list` | 既存を広げる（`_read_global` の中の、桁と重複を確認しながらキーを読み込む処理を関数へ移し、`global` と `timeouts` の両方で使用する。`read_value` は文字列とリストのみを読み込む） |
+    | `_read_timeouts` | timeouts・マップ・read_value | `_read_global`・`_read_project` | 別に新規作成する（許可するキーと値の種類が異なる） |

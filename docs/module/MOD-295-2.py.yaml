@@ -60,6 +60,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `time_limit` | SIGALRM・setitimer・timeout・中断・打ち切り | `control.py` と `dev_docs.py` の `asyncio.timeout`・`subprocess.run` の `timeout` | 別に新規作成する（どちらも同期の処理全体を中断できない） |
+    | `MIN_TIMER_SECONDS` | 最小・秒・タイマー | `control.py` の `DRAIN_POLL_INTERVAL` | 別に新規作成する（`setitimer` の最小の単位で、確認の間隔とは役割が異なる） |
 tags:
   - name: topic:フック
     main: true

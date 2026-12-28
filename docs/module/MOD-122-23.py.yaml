@@ -109,3 +109,4 @@ notes:
     | --- | --- | --- | --- |
     | `HookSpec`・`HOOK_SPECS` | フック 登録・HOOKS・Component | `HOOKS`（`tuple[Component, HookHandler, UnexpectedNotifier]` の辞書。名前の文字列と `Component` を 2 回記載する） | 既存を広げる（名前を `Component` の値から作り、要素に名前を付けた登録にする）。`Component` はフックの処理がログに記載する値として `shared/logger.py` に残し、`HOOKS` との一致は `test_find_hook_matches_hooks_json` で確認する |
     | `find_hook` | フック 取得 | run.py の `HOOKS[argv[0]]` | 別に新規作成する（登録の無い名前を None で返却し、run.py と単体テストの両方が使用する） |
+    | `_hook_limit`・`_server_start_limit` | Timeouts・上限・pick_limit | なし | 別に新規作成する（`HookSpec` の `pick_limit` に指定する関数。同じ役割も似た役割も無い） |

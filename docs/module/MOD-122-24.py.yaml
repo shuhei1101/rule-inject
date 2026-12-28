@@ -361,6 +361,9 @@ notes:
     | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
     | `HookPayloadBase`・`SessionStartPayload` | session_id・source・SessionStart・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
     | `index_failure_notice` | load_indexes・failures・INDEX_FAILURE・索引の失敗・通知 | `rule_guide.py` の `guide_rules` と `search_guide.py` の `search_guide` の中の同じ処理（失敗ごとの `write_log` と `build_failure_notice(INDEX_FAILURE, ...)`）・`settings_failure_notice`（設定ファイルの失敗の通知） | 既存を広げる（索引を読み込めないときのログと通知は 2 つのフックで意味が同じ知識で、違うのは出した元だけ。`settings_failure_notice` と同じく `component` を引数にして `_runner.py` に 1 か所で持つ） |
+    | `_log_unexpected` | unexpected・write_log・想定外・ログ | `log_failure`・`run_hook` の中の `write_log(operation="unexpected")` | 既存を広げる（`run_hook` の中の処理を関数へ移す。処理の例外と通知の作成の例外の 2 か所で使用する。想定外の例外は `path` と `reason` を持たないため、`log_failure` は使用できない） |
+    | `_create_notice` | on_unexpected・通知・PromptLoadError | `run_hook` の中の `on_unexpected` の呼び出しと `PromptLoadError` の捕捉 | 既存を広げる（`run_hook` の中の処理を関数へ移す。時間切れと想定外の例外の 2 か所で使用する） |
+    | `LimitPicker` | Callable・Timeouts・TimeLimit | `HookHandler`・`UnexpectedNotifier` | 別に新規作成する（引数と戻り値が異なる。`run_hook` と `HookSpec` の両方で使用する） |
 data_models:
   - name: HookPayloadBase
     title: フックの入力の共通部分

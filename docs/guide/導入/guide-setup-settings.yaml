@@ -167,3 +167,5 @@ troubleshooting:
     solution: 以前のバージョンの設定が残っている。`/rule-inject:global-setup` を実行して、今の構造へ移す
   - problem: タイムアウトの値が、ほかのタイムアウト以上ではないと表示される
     solution: '`server_start_hook_seconds` か `restart_drain_seconds` に、中で待つ処理のタイムアウトより短い値を記載している。その行を削除するか、表示された秒数以上にする'
+  - problem: '`server_start_hook_seconds` について、算出した値が 1〜20 の整数ではないと表示される'
+    solution: '`systemctl_seconds` か `server_probe_seconds` を 14 以上にしたため、自動で延長した値が最大の 20 を超えている。その値を 13 以下にするか、`server_start_hook_seconds` に、中で待つ処理の値以上で 20 以下の値を記載する'
