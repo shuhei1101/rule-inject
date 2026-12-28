@@ -16,12 +16,9 @@ if TYPE_CHECKING:
 
     from rule_inject.features.index.check.types import ScanCursor, UnmatchedScan
     from rule_inject.features.index.types import IndexContent
+    from rule_inject.shared.timeouts import TimeLimit
 
 
-# 辿る時間の上限（秒）。辿り終えられる値
-SCAN_TIME_LIMIT = 30
-# project-index への問い合わせの待ち時間の上限（秒）。待ち終えられる値
-DEV_DOCS_TIMEOUT = 108
 # 設定ファイルの `global.dev_docs_url` に書き込む接続先
 DEV_DOCS_URL = "http://docs.example/mcp"
 
@@ -71,8 +68,10 @@ def build_tag_env(
 ) -> Callable[..., dict[str, str]]:
     """`global.indexes` とプロジェクトの索引に、`pyhton` のパターンを持つエントリを 1 つずつ配置した設定ファイルを指す環境変数を返却する factory。"""
 
-    def _make(*, key: str = "filter[tags]", project_extra: str = "") -> dict[str, str]:
-        """`args` のキーと、プロジェクトの索引に加えるエントリ（YAML）を指定して環境変数を作る。"""
+    def _make(
+        *, key: str = "filter[tags]", project_extra: str = "", global_extra: str = ""
+    ) -> dict[str, str]:
+        """`args` のキーと、プロジェクトの索引に加えるエントリ・`global` に加えるキー（YAML）を指定して環境変数を作る。"""
         global_index = make_index(
             f'rules:\n  - rule: {rule_file("global.md")}\n    args:\n      {key}: ["pyhton"]\n',
             "global.yaml",
@@ -85,6 +84,7 @@ def build_tag_env(
         return server_env(
             "global:\n"
             f"  dev_docs_url: {DEV_DOCS_URL}\n"
+            f"{global_extra}"
             "  indexes:\n"
             f"    - {global_index}\n"
             "projects:\n"
@@ -108,7 +108,7 @@ def stub_fetch_used_tags(
 
         calls: list[tuple[str, str]] = []
 
-        async def fake(url: str, project_dir: str, **_: float) -> UsedTags:
+        async def fake(url: str, project_dir: str, **_: TimeLimit) -> UsedTags:
             """呼び出しを記録して、決めた結果を返却する。"""
             calls.append((url, project_dir))
             return UsedTags(tags=tags, reason=reason)
@@ -142,8 +142,7 @@ def test_check_indexes(
             format="json",
             env=env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
@@ -171,8 +170,7 @@ def test_check_indexes_when_unmatched(
             format="json",
             env=unmatched_env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
@@ -202,8 +200,7 @@ def test_check_indexes_when_include_global(
             include_global=True,
             env=unmatched_env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
@@ -219,6 +216,7 @@ def test_check_indexes_when_include_global(
 
 
 def test_check_indexes_when_time_limit(
+    make_limit: Callable[..., TimeLimit],
     project_dir: Path,
     unmatched_env: dict[str, str],
 ) -> None:
@@ -238,8 +236,7 @@ def test_check_indexes_when_time_limit(
             format="json",
             env=unmatched_env,
             validator=validator,
-            scan_time_limit=0,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=make_limit(0, "file_scan_seconds"),
         )
     )
     second = asyncio.run(
@@ -249,8 +246,7 @@ def test_check_indexes_when_time_limit(
             cursor=str(cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"]),
             env=unmatched_env,
             validator=validator,
-            scan_time_limit=0,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=make_limit(0, "file_scan_seconds"),
         )
     )
     # 検証
@@ -258,7 +254,8 @@ def test_check_indexes_when_time_limit(
     second_scan = cast("JsonTree", second.structured_content)["unmatched_scan"]
     assert first_scan["completed"] is False
     assert "cursor" in first_scan["reason"]
-    assert "秒" in first_scan["reason"]
+    assert "0 秒" in first_scan["reason"]
+    assert "global.timeouts.file_scan_seconds" in first_scan["reason"]
     assert first_scan["next_cursor"] is not None
     assert second_scan["completed"] is True
     assert second_scan["scanned_files"] == 2
@@ -281,8 +278,7 @@ def test_check_indexes_when_cursor_invalid(
                 cursor="broken",
                 env=unmatched_env,
                 validator=load_validator(),
-                scan_time_limit=SCAN_TIME_LIMIT,
-                dev_docs_timeout=DEV_DOCS_TIMEOUT,
+                scan_time_limit=None,
             )
         )
 
@@ -306,8 +302,7 @@ def test_check_indexes_when_tag_unused(
             format="json",
             env=env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
@@ -346,8 +341,7 @@ def test_check_indexes_when_tag_check_skipped(
             format="json",
             env=env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
@@ -379,8 +373,7 @@ def test_check_indexes_when_no_tag_patterns(
             format="json",
             env=env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
@@ -407,7 +400,7 @@ def test_check_indexes_when_query_parallel(
     observed: list[bool] = []
     real_scan = check_tools.scan_unmatched
 
-    async def fake_fetch(url: str, project_dir: str, **_: float) -> UsedTags:
+    async def fake_fetch(url: str, project_dir: str, **_: TimeLimit) -> UsedTags:
         """呼ばれたら Event を設定して、使用中のタグを返却する。"""
         started.set()
         return UsedTags(tags=("a",), reason=None)
@@ -433,13 +426,64 @@ def test_check_indexes_when_query_parallel(
             format="json",
             env=env,
             validator=load_validator(),
-            scan_time_limit=SCAN_TIME_LIMIT,
-            dev_docs_timeout=DEV_DOCS_TIMEOUT,
+            scan_time_limit=None,
         )
     )
     # 検証
     assert observed == [True]
     assert cast("JsonTree", result.structured_content)["tag_check"]["state"] == "checked"
+
+
+def test_check_indexes_when_timeouts(
+    project_dir: Path,
+    build_tag_env: Callable[..., dict[str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """呼び出した時点の設定ファイルのタイムアウトを使用する（正常系）。"""
+    from rule_inject.features.index.check import load_validator
+    from rule_inject.server import check_tools
+    from rule_inject.server.check_tools import check_indexes
+    from rule_inject.server.dev_docs import UsedTags
+
+    # 準備
+    received: dict[str, float] = {}
+    real_scan = check_tools.scan_unmatched
+
+    async def fake_fetch(url: str, project_dir: str, *, timeout: TimeLimit) -> UsedTags:  # noqa: ASYNC109 -- 差し替える関数の引数に合わせる
+        """上限を記録して、使用中のタグを返却する。"""
+        received["fetch_used_tags"] = timeout.seconds
+        return UsedTags(tags=("a",), reason=None)
+
+    def fake_scan(
+        project_dir: str,
+        contents: Sequence[IndexContent],
+        *,
+        cursor: ScanCursor | None,
+        time_limit: float,
+    ) -> UnmatchedScan:
+        """上限を記録して、本物を呼ぶ。"""
+        received["scan_unmatched"] = time_limit
+        return real_scan(project_dir, contents, cursor=cursor, time_limit=time_limit)
+
+    monkeypatch.setattr(check_tools, "fetch_used_tags", fake_fetch)
+    monkeypatch.setattr(check_tools, "scan_unmatched", fake_scan)
+    env = build_tag_env(
+        global_extra=(
+            "  timeouts:\n    file_scan_seconds: 40\n    project_index_query_seconds: 50\n"
+        )
+    )
+    # 実行
+    asyncio.run(
+        check_indexes(
+            project_dir=str(project_dir),
+            format="json",
+            env=env,
+            validator=load_validator(),
+            scan_time_limit=None,
+        )
+    )
+    # 検証
+    assert received == {"scan_unmatched": 40, "fetch_used_tags": 50}
 
 
 def test_decode_scan_cursor() -> None:

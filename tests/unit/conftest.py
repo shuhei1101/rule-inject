@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from rule_inject.features.index.types import ArgCondition, IndexEntry, Operation, ReadTool
     from rule_inject.shared.json_types import JsonObject, JsonValue
+    from rule_inject.shared.timeouts import TimeLimit
 
 
 class ReadByInput(TypedDict, total=False):
@@ -94,8 +95,12 @@ def settings_env(
         values.update(global_values)
         lines = ["global:"]
         for key, value in values.items():
-            # リストは空なら `[]`、あればブロックのリストにする
-            if isinstance(value, (list, tuple)):
+            # マップは 1 段深いキーを並べ、リストは空なら `[]`、あればブロックのリストにする
+            if isinstance(value, dict):
+                entries = cast("Mapping[str, object]", value)
+                lines.append(f"  {key}:")
+                lines.extend(f"    {name}: {entry}" for name, entry in entries.items())
+            elif isinstance(value, (list, tuple)):
                 items = cast("Sequence[object]", value)
                 lines.append(f"  {key}: []" if not items else f"  {key}:")
                 lines.extend(f'    - "{item}"' for item in items)
@@ -173,6 +178,19 @@ def unwritable() -> Iterator[Callable[[Path, int], Path]]:
     for path, original in reversed(changed):
         if path.exists():
             path.chmod(original)
+
+
+@pytest.fixture
+def make_limit() -> Callable[..., TimeLimit]:
+    """待ちの上限（TimeLimit）を作る factory。"""
+
+    def _make(seconds: float, name: str = "hook_seconds") -> TimeLimit:
+        """`global.timeouts` の name のキーと seconds から作る。"""
+        from rule_inject.shared.timeouts import TimeLimit
+
+        return TimeLimit(key=f"global.timeouts.{name}", seconds=seconds)
+
+    return _make
 
 
 @pytest.fixture

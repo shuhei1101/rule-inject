@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import socket
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn, cast
 
@@ -118,6 +119,7 @@ def test_main_when_restart_requested(
 
 
 def test_main_when_stopped(
+    make_settings: Callable[..., Path],
     monkeypatch: pytest.MonkeyPatch,
     free_port_env: int,
     run_spy: list[uvicorn.Config],
@@ -125,9 +127,11 @@ def test_main_when_stopped(
 ) -> None:
     """Ctrl+C・SIGTERM で終わったときは再起動しない（正常系）。"""
     from rule_inject.server.__main__ import main
-    from rule_inject.server.control import GRACEFUL_SHUTDOWN_TIMEOUT, ServerControl
+    from rule_inject.server.control import ServerControl
 
     # 準備
+    config = make_settings("global:\n  timeouts:\n    connection_close_seconds: 4\n")
+    monkeypatch.setenv("RULE_INJECT_CONFIG", str(config))
     tracked: list[ASGIApp] = []
 
     def _track(self: ServerControl, app: ASGIApp) -> ASGIApp:
@@ -142,7 +146,7 @@ def test_main_when_stopped(
     # 検証
     assert execv_spy == []
     assert len(run_spy) == 1
-    assert run_spy[0].timeout_graceful_shutdown == GRACEFUL_SHUTDOWN_TIMEOUT
+    assert run_spy[0].timeout_graceful_shutdown == 4
     assert run_spy[0].port == free_port_env
     assert len(tracked) == 1
     assert run_spy[0].app is tracked[0]

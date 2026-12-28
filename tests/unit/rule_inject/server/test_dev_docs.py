@@ -7,16 +7,17 @@ import json
 import socket
 from collections.abc import AsyncGenerator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from mcp import ClientSession
 from mcp.types import CallToolResult, TextContent
 
+if TYPE_CHECKING:
+    from rule_inject.shared.timeouts import TimeLimit
+
 DEV_DOCS_URL = "http://127.0.0.1:8786/mcp"
 PROJECT_DIR = "/p/project"
-# 待ち時間の上限（秒）。応答を待ち終えられる値
-TIMEOUT = 5.0
 
 OpenSession = Callable[[str], AbstractAsyncContextManager[ClientSession]]
 
@@ -39,6 +40,12 @@ class FakeSession:
         self._calls.append({"name": name, "arguments": arguments})
         await asyncio.sleep(self._delay)
         return self._result
+
+
+@pytest.fixture
+def query_limit(make_limit: Callable[..., TimeLimit]) -> TimeLimit:
+    """応答を待ち終えられる、問い合わせの待ちの上限（5 秒）。"""
+    return make_limit(5, "project_index_query_seconds")
 
 
 @pytest.fixture
@@ -66,6 +73,7 @@ def fake_open_session() -> Callable[..., tuple[OpenSession, list[dict[str, objec
 
 def test_fetch_used_tags(
     fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
+    query_limit: TimeLimit,
 ) -> None:
     """groups の値を使用中のタグにする（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -78,7 +86,7 @@ def test_fetch_used_tags(
     open_session, calls = fake_open_session(json.dumps(body))
     # 実行
     result = asyncio.run(
-        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=TIMEOUT, open_session=open_session)
+        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=query_limit, open_session=open_session)
     )
     # 検証
     assert result.tags == ("Python", "mcp")
@@ -94,6 +102,7 @@ def test_fetch_used_tags(
 
 def test_fetch_used_tags_when_no_tag_group(
     fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
+    query_limit: TimeLimit,
 ) -> None:
     """タグを持たない文書のグループは使用中のタグに含めない（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -106,7 +115,7 @@ def test_fetch_used_tags_when_no_tag_group(
     open_session, _ = fake_open_session(json.dumps(body))
     # 実行
     result = asyncio.run(
-        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=TIMEOUT, open_session=open_session)
+        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=query_limit, open_session=open_session)
     )
     # 検証
     assert result.tags == ("python",)
@@ -115,6 +124,7 @@ def test_fetch_used_tags_when_no_tag_group(
 
 def test_fetch_used_tags_when_no_documents(
     fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
+    query_limit: TimeLimit,
 ) -> None:
     """読める文書が 0 件なら飛ばす理由を返却する（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -123,7 +133,7 @@ def test_fetch_used_tags_when_no_documents(
     open_session, _ = fake_open_session(json.dumps({"total_count": 0, "returned": 0}))
     # 実行
     result = asyncio.run(
-        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=TIMEOUT, open_session=open_session)
+        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=query_limit, open_session=open_session)
     )
     # 検証
     assert result.tags == ()
@@ -134,6 +144,7 @@ def test_fetch_used_tags_when_no_documents(
 
 def test_fetch_used_tags_when_tool_error(
     fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
+    query_limit: TimeLimit,
 ) -> None:
     """ツールのエラーを飛ばす理由にする（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -142,7 +153,7 @@ def test_fetch_used_tags_when_tool_error(
     open_session, _ = fake_open_session("bad argument", is_error=True)
     # 実行
     result = asyncio.run(
-        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=TIMEOUT, open_session=open_session)
+        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=query_limit, open_session=open_session)
     )
     # 検証
     assert result.tags == ()
@@ -161,6 +172,7 @@ def test_fetch_used_tags_when_tool_error(
 def test_fetch_used_tags_when_unreadable(
     fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
     text: str,
+    query_limit: TimeLimit,
 ) -> None:
     """読めない応答を飛ばす理由にする（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -169,7 +181,7 @@ def test_fetch_used_tags_when_unreadable(
     open_session, _ = fake_open_session(text)
     # 実行
     result = asyncio.run(
-        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=TIMEOUT, open_session=open_session)
+        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=query_limit, open_session=open_session)
     )
     # 検証
     assert result.tags == ()
@@ -180,6 +192,7 @@ def test_fetch_used_tags_when_unreadable(
 
 def test_fetch_used_tags_when_timeout(
     fake_open_session: Callable[..., tuple[OpenSession, list[dict[str, object]]]],
+    make_limit: Callable[..., TimeLimit],
 ) -> None:
     """待ち時間の上限を超えたら飛ばす理由を返却する（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
@@ -188,16 +201,22 @@ def test_fetch_used_tags_when_timeout(
     open_session, _ = fake_open_session(json.dumps({"total_count": 1, "groups": []}), delay=1)
     # 実行
     result = asyncio.run(
-        fetch_used_tags(DEV_DOCS_URL, PROJECT_DIR, timeout=0.01, open_session=open_session)
+        fetch_used_tags(
+            DEV_DOCS_URL,
+            PROJECT_DIR,
+            timeout=make_limit(0.01, "project_index_query_seconds"),
+            open_session=open_session,
+        )
     )
     # 検証
     assert result.tags == ()
     assert result.reason is not None
     assert DEV_DOCS_URL in result.reason
-    assert "0.01" in result.reason
+    assert "0.01 秒" in result.reason
+    assert "global.timeouts.project_index_query_seconds" in result.reason
 
 
-def test_fetch_used_tags_when_unreachable() -> None:
+def test_fetch_used_tags_when_unreachable(query_limit: TimeLimit) -> None:
     """接続できないときは飛ばす理由を返却する（正常系）。"""
     from rule_inject.server.dev_docs import fetch_used_tags
 
@@ -207,7 +226,7 @@ def test_fetch_used_tags_when_unreachable() -> None:
         held.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{cast('tuple[str, int]', held.getsockname())[1]}/mcp"
         # 実行
-        result = asyncio.run(fetch_used_tags(url, PROJECT_DIR, timeout=TIMEOUT))
+        result = asyncio.run(fetch_used_tags(url, PROJECT_DIR, timeout=query_limit))
     # 検証
     assert result.tags == ()
     assert result.reason is not None

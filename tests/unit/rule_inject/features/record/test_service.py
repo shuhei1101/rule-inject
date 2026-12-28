@@ -985,3 +985,25 @@ def test_repeatedly_discarded_locations_when_unreadable(tmp_path: Path) -> None:
     result = service.repeatedly_discarded_locations(entries, [missing])
     # 検証
     assert result == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        pytest.param(("s1.txt", "s1.guided.txt"), ("s1.txt", "s1.guided.txt"), id="both"),
+        pytest.param(("s1.txt",), ("s1.txt",), id="record_only"),
+        pytest.param((), (), id="none"),
+    ],
+)
+def test_list_remaining_records(
+    state_dir: Path, written: tuple[str, ...], expected: tuple[str, ...]
+) -> None:
+    """残っているファイルのみを返却する（正常系）。"""
+    # 準備
+    state_dir.mkdir()
+    for name in (*written, "s2.txt", "s2.guided.txt"):
+        (state_dir / name).write_text("", encoding="utf-8")
+    # 実行
+    result = service.list_remaining_records(state_dir, "s1")
+    # 検証
+    assert result == tuple(str(state_dir / name) for name in expected)
