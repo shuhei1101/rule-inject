@@ -154,3 +154,6 @@ scope_out:
   - item: 'rule_guide への onFailure: "block" の指定'
     reason: フックの障害で対象の操作が全て停止するため。指定しないことはユーザーが決定した
     plan: none
+  - item: 変更後の test.yml と tests/e2e/workflow/ の、ランナーでの実行による確認
+    reason: GitHub Actions が 2027-01-01 まで利用制限中で、ジョブが開始されない。制限の終了後に実施する
+    plan: '#297'
