@@ -159,7 +159,7 @@ constraints:
     constraint: 再起動を始めてから待ち受けを閉じるまでは待ち受けを続け、`get_server_status` 以外のツールの呼び出しを `ToolError`（再起動の途中）で断る
     notes: 新しい呼び出しを受け付け続けると、処理中の呼び出しが尽きずに待ちが終わらないため。断った要求と `get_server_status`・`initialize` などツールの呼び出しでない要求は、すぐに応答を送信して終わるため、停止の待ちで数えても待ちを延ばし続けない。応答が終わらない通知の購読は、停止の待ちで数えない
   - item: 停止の待ち
-    constraint: 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ。`Mcp-Method` ヘッダーが `subscriptions/listen` の POST（通知の購読）は、クライアントが閉じるまで応答が終わらないため数えない。ヘッダーの無い POST は数える。上限は、再起動を始めた時点の設定ファイルの `global.timeouts.restart_drain_seconds`（既定値は非機能要件の決定値。設定ファイルを読み込めない場合も既定値にする）。過ぎたら待つのをやめ、残った要求のメソッド名ごとの件数・上限の秒数・設定のキーをログの警告に記載して待ち受けを閉じる
+    constraint: 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ。`Mcp-Method` ヘッダーが `subscriptions/listen` の POST（通知の購読）は、クライアントが閉じるまで応答が終わらないため数えない。ヘッダーの無い POST は数える。上限は、再起動を始めた時点の設定ファイルの `global.timeouts.restart_drain_seconds`（既定値は非機能要件の決定値。設定ファイルを読み込めない場合も既定値にし、設定ファイルの場所と理由をログの警告に出力する）。過ぎたら待つのをやめ、残った要求のメソッド名ごとの件数・上限の秒数・設定のキーをログの警告に記載して待ち受けを閉じる
     decided_by: NFR-122-1#requirements[再起動の停止の待ち]
   - item: 待ち受けの閉じ方
     constraint: インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる。`uvicorn.Config` の `timeout_graceful_shutdown` に、サーバーの起動時に読み込んだ `global.timeouts.connection_close_seconds`（既定値は非機能要件の決定値）を指定し、SSE のストリームのうち、`GET /mcp` のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答（停止の待ちを過ぎた呼び出し）は、外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする。ハンドシェイクを使用しないバージョン（`2026-07-28`）の POST の応答（通知の購読と、停止の待ちを過ぎた呼び出し）は、SDK が sse-starlette を使用せずに送信するため、`timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る。`timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にもする
