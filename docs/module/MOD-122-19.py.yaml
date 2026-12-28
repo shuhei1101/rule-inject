@@ -986,6 +986,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `list_remaining_records` | 残っている・実在・exists・list_record_sessions・delete_record | `list_record_sessions`・`read_record`・`read_guided`・`delete_record` | 別に新規作成する（`list_record_sessions` は全てのセッションの既読の記録を返却し、`read_record`・`read_guided` は中身を読み込む。1 つのセッションのファイルの有無のみを返却する関数が無い） |
     | `DISCARDED_SUFFIX` | 破棄・捨てる・SUFFIX・discard | `GUIDED_SUFFIX`・`HISTORY_SUFFIX` | 別に新規作成する（記録の種類ごとに末尾を 1 つ持つ。意味が違う） |
     | `REPEATED_DISCARD_COUNT` | 回数・上限・count・repeat | なし | 別に新規作成する（同じ役割も似た役割も無い） |
     | `read_discarded` | 読み込み・read_record・list_read_entries | `list_read_entries`・`read_record`・`read_guided` | 別に新規作成する（読み込むファイルが違い、`read_record` は重なりを落とす集合のため行の数を数えられない。ファイルの読み込みと行の分解は内部の関数を共用する） |

@@ -108,7 +108,7 @@ functions:
       4. `HookTimeoutError` は捕まえ、`log_failure(component, LogOperation.HOOK_TIMEOUT, 例外, ...)` でログへ書き込む。`on_timeout` があり、入力を読み込めていれば `on_timeout(payload, env)`、それ以外は `on_unexpected(例外の reason, ログの場所)` の結果を出す。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
       5. そのほかの例外は捕まえ、`write_log(component, operation="unexpected")` を記載し、`on_unexpected` の結果を出す（ログのフォルダの決め方は 4 と同じ）
       6. 2 で送出された例外が `PromptLoadError` の場合は、5 の代わりに `log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない（ログのフォルダの決め方は 4 と同じ）
-      7. 4 と 5 の通知の作成が `PromptLoadError` を送出した場合も、`log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない
+      7. 4 と 5 の通知の作成（`on_timeout`・`on_unexpected`）が例外を送出した場合も捕まえ、ログへ書き込んで何も出さない。`PromptLoadError` は `log_failure(component, LogOperation.READ_PROMPT, 例外, ...)`、そのほかの例外は `write_log(component, operation="unexpected")` で書き込む
     unit_tests:
       - name: test_run_hook
         case: 正常
@@ -169,6 +169,13 @@ functions:
         mock: stdin（`read` が待つ代わり）
         expected: '`on_timeout` を呼ばず、stdout に on_unexpected の JSON。ログの `session_id` が null'
         exception: 処理時間の上限を過ぎた
+      - name: test_run_hook_when_notice_failed
+        case: 異常
+        summary: 通知の作成が想定外の例外を送出しても、終了コード 0 で終える
+        condition: 時間切れの後に `on_timeout` が RuntimeError を送出する場合と、handle の RuntimeError の後に `on_unexpected` が RuntimeError を送出する場合（パラメータ展開）
+        mock: なし
+        expected: '戻り値 0、stdout が空。ログに、元の失敗の `operation`（`hook_timeout`・`unexpected`）の行と、通知の作成の失敗の `operation: unexpected` の行が 1 行ずつ'
+        exception: 通知の作成が想定外の例外を送出した
   - name: log_settings_failure
     title: 設定ファイルの誤りのログ
     container: hooks/_runner.py

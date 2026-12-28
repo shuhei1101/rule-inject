@@ -119,3 +119,8 @@ classes:
     kind: クラス
     inherits: RuleInjectError
 lead: 設定ファイル・索引・既読の記録・既読の履歴・ログ・ユニットの操作で送出する例外を定め、失敗の扱いを修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `HookTimeoutError` | 時間切れ・打ち切り・Timeout・上限 | `UnitCheckError`・`UnitStartError`（`systemctl` の打ち切りを含む）・標準の `TimeoutError` | 別に新規作成する（`UnitCheckError`・`UnitStartError` はユニットの操作の失敗で、意味が違う。`TimeoutError` は `OSError` を継承し、処理の途中で捕捉される） |

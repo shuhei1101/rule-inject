@@ -149,6 +149,12 @@ functions:
         condition: イベントループの中で呼ぶ
         mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
         expected: '`restarting` が真で、`control.restarting` が真'
+      - name: test_restart_server_when_timeouts
+        case: 正常
+        summary: 再起動を始めた時点の設定ファイルの停止の待ちを引き渡す
+        condition: '`global.timeouts.restart_drain_seconds: 70` の設定ファイル'
+        mock: '`control.begin_restart`（受けた引数を記録する）'
+        expected: '`begin_restart` の `drain.seconds` が 70'
   - name: update_server
     title: サーバーの更新
     container: server/admin_tools.py
@@ -222,9 +228,9 @@ functions:
       - name: test_update_server_when_timeouts
         case: 正常
         summary: 更新を始めた時点の設定ファイルのタイムアウトを引き渡す
-        condition: '`global.timeouts` に `git_seconds: 180`・`dependency_sync_seconds: 600`・`migration_plan_seconds: 90` を持つ設定ファイル。`pull` が `pulled=True`、`plan_migrations` が空を返却する'
-        mock: '`pull`・`sync_dependencies`・`plan_migrations`（受けた引数を記録する）、`uvicorn.Server` の代わり'
-        expected: '`timeout.seconds` が順に 180・600・90'
+        condition: '`global.timeouts` に `git_seconds: 180`・`dependency_sync_seconds: 600`・`migration_plan_seconds: 90`・`restart_drain_seconds: 70` を持つ設定ファイル。`pull` が `pulled=True`、`plan_migrations` が空を返却する'
+        mock: '`pull`・`sync_dependencies`・`plan_migrations`（受けた引数を記録する）、`control.finish_update_and_restart`（受けた引数を記録する）'
+        expected: '`timeout.seconds` が順に 180・600・90 で、`finish_update_and_restart` の `drain.seconds` が 70'
   - name: _read_settings
     title: 設定の読み取り
     container: server/admin_tools.py
