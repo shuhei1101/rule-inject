@@ -17,7 +17,7 @@ scenarios:
       - name: Mock
         description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
-        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追記する
+        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追記し、project-index への問い合わせのタイムアウトを 120 秒に延長する
         notes: '`RULE_INJECT_CONFIG` で指す'
     flow: |-
       sequenceDiagram
@@ -31,8 +31,12 @@ scenarios:
         SV-->>CL: 読めた・読んだ値
     expected:
       - 応答に、設定ファイルの場所と読めたことが載っている
-      - 応答に、読んだ値（読む索引・記録フォルダ・保持日数・project-index の接続先）が載り、追記した索引が読む索引に含まれている
+      - 応答に、読んだ値（読む索引・記録フォルダ・保持日数・project-index の接続先・タイムアウト）が載り、追記した索引が読む索引に含まれている
       - 続けて呼んだ `list_rules` の応答の索引に、追記した索引が載っている
+      - 応答のタイムアウトに、project-index への問い合わせの上書きした値が載っている
+      - 応答のタイムアウトに、再起動で処理中の呼び出しを待つ上限が、上書きした値から算出した値で載っている
+      - 応答のタイムアウトに、上書きの影響を受けない、ファイルを辿る時間の上限が、既定値で載っている
+      - 応答に、サーバーの再起動の後に適用される、待ち受けを閉じた後の接続の待ちの上限が載っていない
     test: test_normal
   - name: 異常シナリオ（設定ファイルが読めない）
     setup:
@@ -62,6 +66,6 @@ stakeholders:
 trigger: Claude Code が再読込のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code からプラグインの `.mcp.json` の接続先で接続できる
-success_guarantee: 設定ファイルを再度読み込み、読めたかと、読んだ値（読む索引・記録フォルダ・保持日数・project-index の接続先）を返却する。
+success_guarantee: 設定ファイルを再度読み込み、読めたかと、読んだ値（読む索引・記録フォルダ・保持日数・project-index の接続先・次のツールの呼び出しかフックの実行から適用されるタイムアウト）を返却する。
 minimal_guarantee: 設定ファイル・索引・既読の記録を書き換えず、待ち受けを止めない。読めないときは場所と理由を返却する。
 test_file: tests/e2e/単一ユースケース/test_reload_server_settings.py

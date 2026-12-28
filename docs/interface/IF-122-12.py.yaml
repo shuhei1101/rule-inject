@@ -21,7 +21,7 @@ flows:
       - name: Mock
         description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
       - name: 設定ファイル
-        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追加し、`global.log_retention_days` を 7 にする
+        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追加し、`global.log_retention_days` を 7、`global.timeouts.project_index_query_seconds` を 120 にする
     flow: |-
       sequenceDiagram
         participant C as クライアント
@@ -31,11 +31,13 @@ flows:
         C->>IF: 引数なし
         IF->>CF: 読む
         CF-->>IF: 読めた
-        IF-->>C: config_path・indexes・state_dir・保持日数・dev_docs_url
+        IF-->>C: config_path・indexes・state_dir・保持日数・dev_docs_url・timeouts
     expected:
       - '`config_path` が `RULE_INJECT_CONFIG` と同じ'
       - '`indexes` に追加した索引が載り、`log_retention_days` が 7'
       - 設定ファイルが書き換わっていない
+      - '`timeouts` の `project_index_query_seconds` が 120 で、`restart_drain_seconds` が 180（算出した値）'
+      - '`timeouts` に `connection_close_seconds` が無い'
     test: test_normal
   - name: 正常系（プロジェクトを指す）
     summary: '`project_dir` を受けると、そのプロジェクトで読む索引を返却する'
@@ -123,6 +125,10 @@ response:
   - name: dev_docs_url
     type: str
     description: '`check_indexes` が問い合わせる project-index の接続先'
+  - name: timeouts
+    type: dict[str, int]
+    description: 次のツールの呼び出しかフックの実行から適用されるタイムアウト（秒）。キーは設定『プラグイン』の `global.timeouts` の下のキー
+    notes: 上書きした値・算出した値・既定値のどれかを、`connection_close_seconds` を除く全てのキーについて返却する
 response_example: |-
   ```json
   {
@@ -133,15 +139,27 @@ response_example: |-
     "state_dir": "/home/user/.local/state/rule-inject",
     "record_retention_days": 30,
     "log_retention_days": 3,
-    "dev_docs_url": "http://127.0.0.1:8786/mcp"
+    "dev_docs_url": "http://127.0.0.1:8786/mcp",
+    "timeouts": {
+      "hook_seconds": 5,
+      "server_start_hook_seconds": 10,
+      "server_probe_seconds": 2,
+      "systemctl_seconds": 5,
+      "project_index_query_seconds": 120,
+      "file_scan_seconds": 30,
+      "restart_drain_seconds": 180,
+      "git_seconds": 60,
+      "dependency_sync_seconds": 300,
+      "migration_plan_seconds": 60
+    }
   }
   ```
-response_notes: '待ち受けのポートは起動したプロセスの環境変数 `RULE_INJECT_PORT` だけから読み、動いているプロセスでは変わらないため返却しない（`get_server_status` の `port`）。'
+response_notes: '待ち受けのポートは起動したプロセスの環境変数 `RULE_INJECT_PORT` だけから読み、動いているプロセスでは変わらないため返却しない（`get_server_status` の `port`）。再起動の後に適用される `global.timeouts.connection_close_seconds` も返却しない。'
 exceptions:
   - name: なし（正常終了）
     condition: 設定ファイルを読めた
   - name: ToolError（設定ファイルが読めない）
-    condition: 設定ファイルが読めない・書式に合わない・知らないキーか許す値の外の値を持つ
+    condition: 設定ファイルが読めない・書式に合わない・知らないキーか許す値の外の値を持つ（外側のタイムアウトに記載した値が、内側の値を下回る場合を含む）
     notes: インターフェース定義「ルールの一覧」と同じく、設定ファイルの場所と理由を返却する
   - name: ToolError（project_dir が絶対パスでない）
     condition: '`project_dir` が絶対パスでない'

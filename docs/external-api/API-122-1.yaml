@@ -91,17 +91,35 @@ used_in:
   - src/rule_inject/server/check_tools.py
 verification:
   state: 済
-  date: '2026-11-12'
-  detail: 'project-index の develop の 6f739dd（[project-index#15](https://github.com/shuhei1101/project-index/pull/15) の c19c617 を含む）を、`PROJECT_INDEX_PORT=8786 project-index serve` で起動した。端末の設定は、dev-docs の端末の設定と同じ配信元の並び（knowledge の develop の 11150b1 を含む）を一時のファイルにコピーして使用した。
+  date: '2026-12-28'
+  detail: '2026-12-28 に、常駐の project-index（`http://127.0.0.1:8786/mcp`）へ、rule-inject の `fetch_used_tags` で `check_indexes` と同じ引数（`{"source": "*", "group_by": "tags", "format": "json"}`）の問い合わせを 2,000 回実行した。
+
+    2 本を並行して実行し、測定中はほかの処理も動作していた（8 コアで load average 約 28）。
+
+    記録は[測定の結果](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/295/%E5%AE%9F%E6%B8%AC)にある。
+
+
+    | `cwd` | 回数 | 失敗 | p50 | p99 | p99.9 | 最大 |
+
+    | --- | --- | --- | --- | --- | --- | --- |
+
+    | shuhdev-gateway のクローン | 1,000 | 0 | 3.07 秒 | 9.07 秒 | 16.97 秒 | 18.01 秒 |
+
+    | claude-balancer のクローン | 1,000 | 0 | 3.06 秒 | 9.36 秒 | 12.77 秒 | 12.84 秒 |
+
+
+    2026-11-12 に、project-index の develop の 6f739dd（[project-index#15](https://github.com/shuhei1101/project-index/pull/15) の c19c617 を含む）を `PROJECT_INDEX_PORT=8786 project-index serve` で起動し、返却する値を確認した。
+
+    端末の設定は、dev-docs の端末の設定と同じ配信元の並び（knowledge の develop の 11150b1 を含む）を一時のファイルにコピーして使用した。
 
 
     | 呼び出し | 引数 | 結果 |
 
     | --- | --- | --- |
 
-    | rule-inject の `fetch_used_tags` | `check_indexes` と同じ（`{"source": "*", "group_by": "tags", "format": "json"}`、`cwd`: rule-inject のクローン） | 21.9 秒でタグ 799 件が返却され、`{` で始まる値は 0 件 |
+    | rule-inject の `fetch_used_tags` | `check_indexes` と同じ。`cwd` は rule-inject のクローン | タグ 799 件が返却され、`{` で始まる値は 0 件 |
 
-    | `check_indexes` | `filter[tags]` に `topic:フロントエンド`・`scope:next`・`re:^topic:`・`re:^scope:`・`topic:存在しないタグ` を持つ一時の索引、`global.dev_docs_url` に `http://127.0.0.1:8786/mcp` | 10.6 秒で `tag_check.state` が `checked`、`unused_tag_patterns` は `topic:存在しないタグ` の 1 件だけ |'
+    | `check_indexes` | `filter[tags]` に `topic:フロントエンド`・`scope:next`・`re:^topic:`・`re:^scope:`・`topic:存在しないタグ` を持つ一時の索引、`global.dev_docs_url` に `http://127.0.0.1:8786/mcp` | `tag_check.state` が `checked`、`unused_tag_patterns` は `topic:存在しないタグ` の 1 件だけ |'
 base_urls:
   - env: 既定
     url: http://127.0.0.1:8786/mcp

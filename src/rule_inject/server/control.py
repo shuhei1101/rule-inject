@@ -21,10 +21,8 @@ if TYPE_CHECKING:
     import uvicorn
     from starlette.types import ASGIApp, Receive, Scope, Send
 
-# 再起動で、処理中の呼び出しの終わりを待つ上限（秒）
-STOP_DRAIN_TIMEOUT = 356
-# 待ち受けを閉じた後に残った接続を切るまでの上限（秒）。`uvicorn.Config` の `timeout_graceful_shutdown`
-GRACEFUL_SHUTDOWN_TIMEOUT = 3
+    from rule_inject.shared.timeouts import TimeLimit
+
 # 停止の待ちで、処理中の呼び出しの数を見直す間隔（秒）
 DRAIN_POLL_INTERVAL = 0.1
 # 通知の購読のメソッド名。クライアントが閉じるまで応答が終わらないため、停止の待ちで数えない
@@ -148,7 +146,7 @@ class ServerControl:
         with self._lock:
             self._updating = False
 
-    def begin_restart(self) -> None:
+    def begin_restart(self, *, drain: TimeLimit) -> None:
         """再起動の途中か更新が動いていれば断り、再起動のマーカーを設定して停止を進めるタスクを作る。"""
         with self._lock:
             # 再起動を始めた後か、更新が動いている: 断る（更新は自分で再起動を始める）
@@ -159,15 +157,15 @@ class ServerControl:
                 )
                 raise RestartInProgressError(msg)
             self._restarting = True
-        self._start_stop()
+        self._start_stop(drain)
 
-    def finish_update_and_restart(self) -> None:
+    def finish_update_and_restart(self, *, drain: TimeLimit) -> None:
         """更新のマーカーを下ろすのと再起動のマーカーを設定するのを 1 回で行い、停止を進めるタスクを作る。"""
         with self._lock:
             # 更新のマーカーを設定している間は begin_restart が断るため、再起動のマーカーはまだ設定されていない
             self._updating = False
             self._restarting = True
-        self._start_stop()
+        self._start_stop(drain)
 
     def _enter(self) -> None:
         """再起動の途中なら断り、それ以外は処理中の数を 1 増やす。"""
@@ -182,14 +180,14 @@ class ServerControl:
         with self._lock:
             self._in_flight -= 1
 
-    def _start_stop(self) -> None:
+    def _start_stop(self, drain: TimeLimit) -> None:
         """停止を進めるタスクを、動いているイベントループに作る。"""
-        self._stop_task = asyncio.get_running_loop().create_task(self._drain_and_stop())
+        self._stop_task = asyncio.get_running_loop().create_task(self._drain_and_stop(drain))
 
-    async def _drain_and_stop(self) -> None:
+    async def _drain_and_stop(self, drain: TimeLimit) -> None:
         """処理中の呼び出しと要求の終わりを上限まで待ち、待ち受けのサーバーに停止を合図する。"""
         try:
-            async with asyncio.timeout(STOP_DRAIN_TIMEOUT):
+            async with asyncio.timeout(drain.seconds):
                 # 処理中の呼び出しか、応答を送信し終えていない要求が残っている間は待つ（新しい呼び出しは guard が断る）
                 # should_exit を設定すると sse-starlette が送信中の応答をキャンセルするため、要求の応答の送信も待つ
                 # 数は同期のツールのスレッドからも減るため、asyncio.Event でなく間隔を配置して見直す
@@ -201,12 +199,12 @@ class ServerControl:
                 f"{method} {count} 件" for method, count in self._requests.items() if count > 0
             )
             logger.warning(
-                "再起動の停止の待ちが %s 秒を過ぎたため、処理中の呼び出し %d 件・要求（%s）を待たずに止めます",
-                STOP_DRAIN_TIMEOUT,
+                "再起動の停止の待ちが上限の %s を過ぎたため、処理中の呼び出し %d 件・要求（%s）を待たずに止めます",
+                drain.label,
                 self._in_flight,
                 remaining or "なし",
             )
         # uvicorn は次の周回で待ち受けを閉じて serve から返る。GET のストリームと従来のバージョンの POST の応答は
-        # sse-starlette がキャンセルし、通知の購読を含む残りの接続は GRACEFUL_SHUTDOWN_TIMEOUT で切る
+        # sse-starlette がキャンセルし、通知の購読を含む残りの接続は uvicorn の timeout_graceful_shutdown で切る
         if self._server is not None:
             self._server.should_exit = True

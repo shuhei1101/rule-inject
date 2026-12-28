@@ -244,7 +244,8 @@ def test_normal_when_scan_timed_out(
     content = cast("JsonTree", result.structured_content)
     scan = content["unmatched_scan"]
     assert scan["completed"] is False
-    assert "秒" in scan["reason"]
+    assert "0 秒" in scan["reason"]
+    assert "global.timeouts.file_scan_seconds" in scan["reason"]
     assert "cursor" in scan["reason"]
     assert scan["scanned_files"] == 1
     assert scan["next_cursor"] is not None
@@ -482,6 +483,34 @@ def test_normal_when_dev_docs_unreachable(
     assert report["unused_tag_patterns"] == []
     assert len(report["missing_rules"]) == 1
     assert content["problem_count"] == 1
+
+
+def test_normal_when_dev_docs_timed_out(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """project-index の応答が待ち時間の上限を過ぎた場合は、タグの確認を飛ばし、上限の設定のキーを含む理由を返却する（正常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    index = make_index(f'rules:\n  - rule: {rule}\n    args:\n      filter[tags]: ["python"]\n')
+    # 接続を受けるのみで、応答を返却しない
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        url = f"http://127.0.0.1:{cast('tuple[str, int]', silent.getsockname())[1]}/mcp"
+        server = running_server(
+            index, dev_docs_url=url, timeouts={"project_index_query_seconds": 1}
+        )
+        # 実行
+        result = server.call("check_indexes", project_dir=str(project_dir), format="json")
+    # 検証
+    content = cast("JsonTree", result.structured_content)
+    assert result.is_error is False
+    assert content["success"] is True
+    assert content["tag_check"]["state"] == "skipped"
+    assert url in content["tag_check"]["reason"]
+    assert "1 秒" in content["tag_check"]["reason"]
+    assert "global.timeouts.project_index_query_seconds" in content["tag_check"]["reason"]
+    assert content["indexes"][0]["unused_tag_patterns"] == []
 
 
 def test_normal_when_dev_docs_returns_nothing(

@@ -574,6 +574,9 @@ data_models:
       - name: dev_docs_url
         type: str
         description: '`Settings.dev_docs_url`'
+      - name: timeouts
+        type: dict[str, int]
+        description: '`Settings.timeouts` の秒数。キーは `TIMEOUT_KEY_SPECS` の `reported` が真の `name`'
   - name: RestartResult
     title: サーバーの再起動の応答
     container: server/types.py

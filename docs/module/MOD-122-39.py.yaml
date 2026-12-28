@@ -17,6 +17,7 @@ tags:
   - name: action:確認
   - name: action:移行
   - name: action:読み取り
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/rule_inject/server/test_clone.py
 constants:
@@ -25,21 +26,6 @@ constants:
     container: server/clone.py
     summary: クローンの直下のバージョンのファイル
     value: '`"version.ini"`'
-  - name: GIT_TIMEOUT
-    title: git のコマンドの打ち切り
-    container: server/clone.py
-    summary: 非機能要件「更新のコマンドの打ち切り」の git の各コマンドの決定値（秒）
-    value: '`49`'
-  - name: UV_SYNC_TIMEOUT
-    title: uv sync の打ち切り
-    container: server/clone.py
-    summary: 非機能要件「更新のコマンドの打ち切り」の `uv sync` の決定値（秒）
-    value: '`864`'
-  - name: MIGRATE_PLAN_TIMEOUT
-    title: migrate --plan の打ち切り
-    container: server/clone.py
-    summary: 非機能要件「更新のコマンドの打ち切り」の `migrate --plan` の決定値（秒）
-    value: '`57`'
   - name: STDERR_TAIL_LINES
     title: 標準エラーの末尾の行数
     container: server/clone.py
@@ -63,10 +49,10 @@ function_types:
         passing: keyword
         description: 実行するフォルダ
       - name: timeout
-        type: float
+        type: TimeLimit
         required: true
         passing: keyword
-        description: 打ち切りの上限（秒）
+        description: 打ち切りの上限
       - name: env
         type: Mapping[str, str] | None
         required: false
@@ -188,6 +174,11 @@ functions:
         required: true
         passing: keyword
         description: コマンドの実行
+      - name: timeout
+        type: TimeLimit
+        required: true
+        passing: keyword
+        description: 打ち切りの上限（`Timeouts.git_seconds`）
     returns:
       type: str | None
       description: commit。0 以外の終了コード・打ち切り・git が無いときは `None`
@@ -217,10 +208,10 @@ functions:
         passing: keyword
         description: 実行するフォルダ
       - name: timeout
-        type: float
+        type: TimeLimit
         required: true
         passing: keyword
-        description: 打ち切りの上限（秒）
+        description: 打ち切りの上限
       - name: env
         type: Mapping[str, str] | None
         required: false
@@ -230,18 +221,18 @@ functions:
     returns:
       type: CommandResult
       description: 終了コードと出力
-    process: '1. `subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout, check=False)` を `CommandResult` にして返却する。`TimeoutExpired` は `UpdateFailedError`（コマンドと上限の秒数）、`FileNotFoundError` は `UpdateFailedError`（コマンドが見つからない旨）'
+    process: '1. `subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout.seconds, check=False)` を `CommandResult` にして返却する。`TimeoutExpired` は `UpdateFailedError`（コマンドと、上限の秒数と設定キー（`timeout.label`））、`FileNotFoundError` は `UpdateFailedError`（コマンドが見つからない旨）'
     exceptions:
       - name: UpdateFailedError
         condition: 上限を超えた、またはコマンドが見つからない
-        message: コマンドと、上限の秒数か見つからない旨
+        message: コマンドと、上限の秒数と設定キーか、見つからない旨
     unit_tests:
       - name: test_run_command_when_timeout
         case: 異常
         summary: 上限を超えたら打ち切る
-        condition: '`[sys.executable, "-c", "import time; time.sleep(5)"]` を `timeout=0.2` で呼ぶ'
+        condition: '`[sys.executable, "-c", "import time; time.sleep(5)"]` を 0.2 秒の `timeout` で呼ぶ'
         mock: なし
-        expected: '`UpdateFailedError` に上限の秒数'
+        expected: '`UpdateFailedError` に上限の秒数と設定キー'
         exception: 上限を超えた、またはコマンドが見つからない
   - name: pull
     title: 上流の取り込み
@@ -262,6 +253,11 @@ functions:
         required: true
         passing: keyword
         description: コマンドの実行
+      - name: timeout
+        type: TimeLimit
+        required: true
+        passing: keyword
+        description: git の 1 回のコマンドの打ち切りの上限（`Timeouts.git_seconds`）
     returns:
       type: PullOutcome
       description: 取り込みの前後の commit と、取り込んだか
@@ -272,7 +268,7 @@ functions:
       4. 同じか、`git merge-base --is-ancestor @{u} HEAD` が 0 なら `pulled=False` を返却する
       5. `git merge-base --is-ancestor HEAD @{u}` が 0 でなければ `UpdateFailedError`（fast-forward できない・両方の commit）
       6. `git merge --ff-only @{u}` の後の `HEAD` を `after` にして `pulled=True` を返却する
-      git の各コマンドは `GIT_TIMEOUT` で呼び、0 以外の終了コード（4・5 の祖先の確認を除く）は `_failed` で `UpdateFailedError` にする
+      git の各コマンドは `timeout` で呼び、0 以外の終了コード（4・5 の祖先の確認を除く）は `_failed` で `UpdateFailedError` にする
     exceptions:
       - name: UpdateFailedError
         condition: commit していない変更がある・上流のブランチが無い・fast-forward できない・コマンドが失敗した
@@ -308,7 +304,7 @@ functions:
     title: 依存の再インストール
     container: server/clone.py
     usecase: rule-injectを更新する
-    summary: クローンで `uv sync --extra server` を `UV_SYNC_TIMEOUT` で実行する
+    summary: クローンで `uv sync --extra server` を実行する
     kind: 関数
     scope: public
     side_effects: クローンの `.venv` を書き換える
@@ -328,6 +324,11 @@ functions:
         required: true
         passing: keyword
         description: コマンドの実行
+      - name: timeout
+        type: TimeLimit
+        required: true
+        passing: keyword
+        description: 打ち切りの上限（`Timeouts.dependency_sync_seconds`）
     returns:
       type: None
       description: なし
@@ -359,10 +360,15 @@ functions:
         required: true
         passing: keyword
         description: コマンドの実行
+      - name: timeout
+        type: TimeLimit
+        required: true
+        passing: keyword
+        description: 打ち切りの上限（`Timeouts.migration_plan_seconds`）
     returns:
       type: list[str]
       description: '`version` の更新を除いた移し替えの手順。空なら要らない'
-    process: '1. `[{clone}/.venv/bin/python, "-m", "rule_inject.migrate", "--plan"]` を `MIGRATE_PLAN_TIMEOUT` と `env` で呼ぶ。0 以外の終了コード（6 を含む）は `_failed`。標準出力の JSON の `migrations` を返却する'
+    process: '1. `[{clone}/.venv/bin/python, "-m", "rule_inject.migrate", "--plan"]` を `timeout` と `env` で呼ぶ。0 以外の終了コード（6 を含む）は `_failed`。標準出力の JSON の `migrations` を返却する'
     exceptions:
       - name: UpdateFailedError
         condition: 0 以外の終了コード・打ち切り・JSON に `migrations` が無い

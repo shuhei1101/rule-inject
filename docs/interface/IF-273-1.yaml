@@ -40,7 +40,7 @@ constraints:
   - item: ジョブの構成
     constraint: "テストを実行するジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存のキャッシュを保存するのみのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`）の 2 つ"
   - item: 実行するコマンド
-    constraint: '`uv run --frozen pytest {対象} -v`。対象は `unit` が `tests/unit`、`integration` が `paths` の値か `tests/integration`、`nfr` が `tests/nfr`'
+    constraint: '`uv run --frozen pytest {対象} -v --timeout 120`。対象は `unit` が `tests/unit`、`integration` が `paths` の値か `tests/integration`、`nfr` が `tests/nfr`'
     notes: テスト実行方法の全件実行と同じテストを実行する
   - item: パスの検証
     constraint: '`integration` 以外の `layer` で `paths` を指定された場合と、`paths` が制限に合わない場合は、理由を `test.log` に出力し、テストを実行せずに失敗で終わる'
@@ -55,15 +55,16 @@ constraints:
     constraint: "最大 4 日（`cron: '0 18 * * 0,3'`。UTC の日曜と水曜）"
     notes: 7 日アクセスの無いキャッシュが削除される上限から、安全率 20% を減算した 5.6 日以内にする
   - item: 無出力の時間
-    constraint: step「テストを実行する」で、`test.log` のサイズが 146 秒を超えて変わらない場合は、テストを停止して失敗で終わる。停止した理由を `test.log` に出力する
-    notes: 手元で測定した出力間隔の最長 14.6 秒（結合テスト）の 10 倍。単体テストは 8.0 秒、非機能要件テストは 0.9 秒で、最も長い結合テストの値を全ての層で使用する
+    constraint: step「テストを実行する」で、`test.log` のサイズが 180 秒を超えて変わらない場合は、テストを停止して失敗で終わる。停止した理由を `test.log` に出力する
+    notes: テスト 1 件の上限 120 秒に、余裕 50% を加算した値。手元で測定した出力間隔の最長 14.6 秒（結合テスト）の 10 倍も上回る。全ての層で同じ値を使用する
   - item: 実行時間の上限
-    constraint: step「テストを実行する」の `timeout-minutes` を 19 分、ジョブ `test` を 23 分、ジョブ `cache` を 4 分にする
+    constraint: step「テストを実行する」の `timeout-minutes` を 10 分、ジョブ `test` を 15 分、ジョブ `cache` を 5 分にする
     notes: |-
-      step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒の 10 倍を分に切り上げた。
-      ジョブ `cache` の値は、同じ構成（Python の依存・キャッシュ無し）の [claude-balancer の実行](https://github.com/shuhei1101/claude-balancer/actions/runs/48646392979)で、テスト以外の step の合計が 24 秒だったため、その 10 倍にした。
-      ジョブ `test` の値は、step の 19 分に、同じ 4 分を加えた。
-      [ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)では、結合テストの step が 70 秒、キャッシュ無しのジョブ `cache` が 13 秒で、どちらも導出元の値より短いため、上限を変更しない。
+      step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒に、約 5 倍の余裕を見込んだ。
+      ジョブ `cache` の値は、キャッシュ無しの[ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)の 13 秒に、取得元の遅延を見込んだ。
+      ジョブ `test` の値は、step の 10 分に、準備の step の上限としてジョブ `cache` と同じ 5 分を加えた。
+      ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      テストと workflow の上限は、ユーザー設定での上書きの対象にしない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596)）。
       step の上限を超えた場合は `failure`、ジョブの上限を超えた場合は `cancelled` で終わる
   - item: ログ
     constraint: 'pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。`test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）'
@@ -262,8 +263,8 @@ flows:
       - name: develop
         description: 依存のキャッシュがある
       - name: ブランチ
-        description: '`tests/unit/` を、出力せずに 600 秒待つテスト 1 件のみに置き換えたブランチ'
-        notes: '`layer: unit`'
+        description: '`tests/unit/` を、出力せずに 300 秒待ち、`@pytest.mark.timeout(0)` を付けたテスト 1 件のみに置き換えたブランチ'
+        notes: '`layer: unit`。マーカーで `--timeout` を無効にし、テスト 1 件の上限より先に無出力の上限で停止させる'
     flow: |-
       <!-- map -->
 
@@ -278,7 +279,7 @@ flows:
     expected:
       - 実行の結論が `failure`
       - '`test.log` に、出力が変わらないためテストを停止した旨がある'
-      - step「テストを実行する」の実行時間が 600 秒未満
+      - step「テストを実行する」の実行時間が 300 秒未満
     test: test_error_when_output_stops
   - name: 異常系（パスの検証・failure）
     summary: '`paths` が制限に合わず、テストを実行せずに失敗で終わる'
@@ -362,7 +363,7 @@ flows:
       - name: develop
         description: 依存のキャッシュがある
       - name: ブランチ
-        description: '`tests/unit/` を、出力せずに 600 秒待つテスト 1 件のみに置き換えたブランチ'
+        description: '`tests/unit/` を、出力せずに 300 秒待ち、`@pytest.mark.timeout(0)` を付けたテスト 1 件のみに置き換えたブランチ'
         notes: '`layer: unit` で起動し、step「テストを実行する」の実行中に、同じブランチ・同じ `layer` でもう 1 回起動する。後の実行は、確認の後にテストが取り消す'
     flow: |-
       <!-- map -->

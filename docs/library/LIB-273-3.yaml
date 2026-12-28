@@ -36,7 +36,14 @@ catalogs:
         kind: オプション
         purpose: テスト 1 件（fixture の準備と後片付けを含む）の時間の上限（秒）を指定する
         description: '上限を超えたテストは `Failed: Timeout (>{秒}s) from pytest-timeout.` で fail になる'
+  - name: マーカー
+    version: 2.4.0
+    entries:
+      - name: pytest.mark.timeout
+        kind: マーカー
+        purpose: テスト 1 件の時間の上限（秒）を、`--timeout` の値より優先して指定する
+        description: '`0` を指定すると、そのテストの上限を無効にする'
 verification:
   state: 済
-  date: '2026-12-22'
-  detail: '2.4.0 で、20 秒待つテストを `--timeout 2` で実行し、`Failed: Timeout (>2.0s) from pytest-timeout.` で fail になることを確認した'
+  date: '2026-12-28'
+  detail: '2.4.0 で、20 秒待つテストを `--timeout 2` で実行し、`Failed: Timeout (>2.0s) from pytest-timeout.` で fail になることを確認した。4 秒待つテストに `@pytest.mark.timeout(0)` を付けて `--timeout 2` で実行し、上限が無効になって pass することを確認した'

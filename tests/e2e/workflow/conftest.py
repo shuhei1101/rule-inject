@@ -32,14 +32,8 @@ BRANCH_PREFIX = "test-workflow/"
 LOCK_FILES = ("uv.lock", ".python-version")
 CACHE_KEY_PREFIX = "python-deps-Linux-"
 
-# git・gh の 1 回の操作を待つ上限の秒数。最長の実測（gh run download の 6.87 秒）の 10 倍を切り上げた値
-COMMAND_TIMEOUT_SEC = 70
-# ランナーの割り当てを待つ上限の秒数。GitHub Actions のジョブ 116 件の、作成から開始までの最長の実測（22 秒）の 10 倍を分に切り上げた値
-RUNNER_WAIT_SEC = 4 * 60
-# 実行の終了を待つ上限の秒数。ジョブ test の timeout-minutes（23 分）に、ランナーの割り当ての待ちを加えた値
-RUN_TIMEOUT_SEC = 23 * 60 + RUNNER_WAIT_SEC
-# step の開始を待つ上限の秒数。テスト以外の step の上限（4 分）に、ランナーの割り当ての待ちを加えた値
-STEP_TIMEOUT_SEC = 4 * 60 + RUNNER_WAIT_SEC
+# git・gh の 1 回の操作を待つ上限の秒数。最長の実測（gh run download の 6.87 秒）に、ネットワークの遅延を見込んだ値
+COMMAND_TIMEOUT_SEC = 120
 # 起動した実行を参照できるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 0.7 秒）の 10 倍を切り上げた値
 VISIBLE_TRIES = 10
 # push で起動した実行が一覧に現れるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 3 秒）の 10 倍
@@ -107,10 +101,10 @@ def _run(
     args: list[str],
     cwd: Path = PROJECT_ROOT,
     *,
-    timeout: int = COMMAND_TIMEOUT_SEC,
+    timeout: int | None = COMMAND_TIMEOUT_SEC,
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
-    """コマンドを終わるまで待つ。check が真なら、0 以外で終わった場合に標準エラーを出してテストを失敗にする。"""
+    """コマンドを終わるまで待つ。timeout が None なら、テスト 1 件の上限まで待つ。check が真なら、0 以外で終わった場合に標準エラーを出してテストを失敗にする。"""
     result = subprocess.run(
         args,
         cwd=cwd,
@@ -127,7 +121,7 @@ def _retry(
     operation: Callable[[], subprocess.CompletedProcess[str]],
 ) -> subprocess.CompletedProcess[str]:
     """読み取りの操作が失敗した場合に、間隔を空けて再試行する。最後の結果を返却し、最後の時間切れは送出する。"""
-    # 試す回数の上限。全て時間切れになっても約 3.6 分で終わり、テスト 1 件の上限に収まる
+    # 試す回数の上限。全て時間切れになっても約 6 分で終わり、テスト 1 件の上限に収まる
     tries = 3
     # 次に試すまで待つ秒数。試すごとに 2 倍にする
     backoff = 1
@@ -325,14 +319,11 @@ def run_waiter() -> RunWaiter:
     """実行が終わるまで待ち、結果を返却する関数を返却する。"""
 
     def _wait(run_id: str) -> RunResult:
-        deadline = time.monotonic() + RUN_TIMEOUT_SEC
         # 異常系は 0 以外で終わるため、終了コードではなく結論で確認する
         watch = ["gh", "run", "watch", run_id, "--interval", str(POLL_SEC), "--exit-status"]
-        _run(watch, timeout=RUN_TIMEOUT_SEC, check=False)
+        _run(watch, timeout=None, check=False)
         # gh run watch が実行の終了の前に終わる場合があるため、状態を再確認する
         while (result := _view(run_id)).status != "completed":
-            if time.monotonic() >= deadline:
-                pytest.fail(f"実行 {run_id} が {RUN_TIMEOUT_SEC} 秒で終わりません")
             time.sleep(POLL_SEC)
         return result
 
@@ -344,10 +335,9 @@ def step_waiter() -> StepWaiter:
     """ジョブの step が実行中になるまで待つ関数を返却する。"""
 
     def _wait(run_id: str, job: str, step: str) -> None:
-        deadline = time.monotonic() + STEP_TIMEOUT_SEC
-        while time.monotonic() < deadline:
+        while True:
             result = _view(run_id)
-            # step の開始の前に実行が終わった場合は、上限まで待たずに失敗にする
+            # step の開始の前に実行が終わった場合は、待ち続けずに失敗にする
             if result.status == "completed":
                 pytest.fail(f"実行 {run_id} が「{step}」の前に {result.conclusion} で終わりました")
             current = result.jobs.get(job)
@@ -355,7 +345,6 @@ def step_waiter() -> StepWaiter:
             if running is not None and running.status == "in_progress":
                 return
             time.sleep(POLL_SEC)
-        pytest.fail(f"実行 {run_id} の「{step}」が {STEP_TIMEOUT_SEC} 秒で始まりません")
 
     return _wait
 

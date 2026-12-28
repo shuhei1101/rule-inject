@@ -38,7 +38,7 @@ jobs:
   test:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 23
+    timeout-minutes: 15
     # ランナーのイメージの Python を使用せず、キャッシュするフォルダに uv が Python をインストールする
     env:
       UV_PYTHON_PREFERENCE: only-managed
@@ -74,13 +74,13 @@ jobs:
         run: uv sync --frozen
 
       - name: テストを実行する
-        timeout-minutes: 19
+        timeout-minutes: 10
         shell: bash
         env:
           LAYER: ${{ inputs.layer }}
           PATHS: ${{ inputs.paths }}
           # test.log が変わらない時間の上限（秒）
-          OUTPUT_LIMIT_SEC: '146'
+          OUTPUT_LIMIT_SEC: '180'
           PYTHONUNBUFFERED: '1'
         run: |
           : > test.log
@@ -108,7 +108,7 @@ jobs:
           fi
 
           # 停止するときに子プロセスも含めて停止できるように、別のセッションで実行する
-          setsid bash -c 'set -o pipefail; uv run --frozen pytest "$@" -v 2>&1 | tee -a test.log' _ "${targets[@]}" &
+          setsid bash -c 'set -o pipefail; uv run --frozen pytest "$@" -v --timeout 120 2>&1 | tee -a test.log' _ "${targets[@]}" &
           pid=$!
           size=-1
           changed=$SECONDS
@@ -136,7 +136,7 @@ jobs:
   cache:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     env:
       UV_PYTHON_PREFERENCE: only-managed
     steps:

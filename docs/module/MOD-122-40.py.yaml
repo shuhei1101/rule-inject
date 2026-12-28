@@ -9,19 +9,10 @@ tags:
   - name: tool:mcp
   - name: action:再起動
   - name: action:停止
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/rule_inject/server/test_control.py
 constants:
-  - name: STOP_DRAIN_TIMEOUT
-    title: 再起動の停止の待ち
-    container: server/control.py
-    summary: 非機能要件「再起動の停止の待ち」の決定値（秒）
-    value: '`356`'
-  - name: GRACEFUL_SHUTDOWN_TIMEOUT
-    title: 待ち受けを閉じた後の接続の待ち
-    container: server/control.py
-    summary: 非機能要件「待ち受けを閉じた後の接続の待ち」の決定値（秒）。`uvicorn.Config` の `timeout_graceful_shutdown`
-    value: '`3`'
   - name: DRAIN_POLL_INTERVAL
     title: 処理中の呼び出しを確認する間隔
     container: server/control.py
@@ -209,7 +200,7 @@ classes:
           description: なし
         process: |-
           1. `_lock` の中で `_restarting` か `_updating` が真なら `RestartInProgressError` を送出し、偽なら `_restarting` を設定する
-          2. `_start_stop()` で停止を進めるタスクを作る
+          2. `_start_stop(drain)` で停止を進めるタスクを作る
         exceptions:
           - name: RestartInProgressError
             condition: '`_restarting` か `_updating` が真'
@@ -229,6 +220,12 @@ classes:
             mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
             expected: '`RestartInProgressError` で、`restarting` が偽のまま、タスクが作られない'
             exception: '`_restarting` か `_updating` が真'
+        args:
+          - name: drain
+            type: TimeLimit
+            required: true
+            passing: keyword
+            description: 停止の待ちの上限（再起動を始めた時点の `Timeouts.restart_drain_seconds`）
       - name: finish_update_and_restart
         title: 更新を終えて再起動
         summary: '`_lock` の中で 1 回で `_updating` を下ろして `_restarting` を設定し、停止を進めるタスクを作る。`update_server` が取り込みを終えたときに呼ぶ'
@@ -240,7 +237,7 @@ classes:
           description: なし
         process: |-
           1. `_lock` の中で `_updating` を下ろし、`_restarting` を設定する（`_updating` を設定している間は `begin_restart` が断るため、`_restarting` は偽のまま）
-          2. `_start_stop()` で停止を進めるタスクを作る
+          2. `_start_stop(drain)` で停止を進めるタスクを作る
         unit_tests:
           - name: test_finish_update_and_restart
             case: 正常
@@ -248,25 +245,37 @@ classes:
             condition: '`begin_update` の後に、イベントループの中で `finish_update_and_restart` を呼ぶ'
             mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
             expected: '`restarting` が真で、タスクが 1 つ。続けて `begin_update` を呼ぶと `RestartInProgressError`'
+        args:
+          - name: drain
+            type: TimeLimit
+            required: true
+            passing: keyword
+            description: 停止の待ちの上限（更新を始めた時点の `Timeouts.restart_drain_seconds`）
       - name: _start_stop
         title: 停止のタスクの作成
-        summary: '`asyncio.get_running_loop().create_task(self._drain_and_stop())` を `_stop_task` に持つ'
+        summary: '`asyncio.get_running_loop().create_task(self._drain_and_stop(drain))` を `_stop_task` に持つ'
         kind: メソッド
         scope: internal
         returns:
           type: None
           description: なし
+        args:
+          - name: drain
+            type: TimeLimit
+            required: true
+            passing: positional
+            description: 処理中の呼び出しと要求の終わりを待つ上限
       - name: _drain_and_stop
         title: 停止を進める
-        summary: 処理中の呼び出しと要求の終わりを `STOP_DRAIN_TIMEOUT` まで待ち、`_server.should_exit` を設定する
+        summary: 処理中の呼び出しと要求の終わりを `drain` の上限まで待ち、`_server.should_exit` を設定する
         kind: メソッド
         scope: internal
         returns:
           type: None
           description: なし
         process: |-
-          1. `async with asyncio.timeout(STOP_DRAIN_TIMEOUT)` の中で、`_in_flight` と `_requests.total()` がどちらも 0 になるまで `DRAIN_POLL_INTERVAL` ごとに見直す。上限を過ぎたら待つのをやめる（`TimeoutError` を捕まえ、残った呼び出しの数と、残った要求のメソッド名ごとの件数をログの警告に書き込む。件数が 0 のメソッド名は書き込まない）
-          2. `_server.should_exit = True` を設定する。`uvicorn.Server.serve` は待ち受けを閉じて返る。`GET /mcp` の SSE のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答は sse-starlette が `should_exit` に気づいてキャンセルし、残りの接続（通知の購読など、`2026-07-28` の POST の応答を含む）は `GRACEFUL_SHUTDOWN_TIMEOUT` で切る
+          1. `async with asyncio.timeout(drain.seconds)` の中で、`_in_flight` と `_requests.total()` がどちらも 0 になるまで `DRAIN_POLL_INTERVAL` ごとに見直す。上限を過ぎたら待つのをやめる（`TimeoutError` を捕まえ、上限の秒数と設定キー（`drain.label`）、残った呼び出しの数と、残った要求のメソッド名ごとの件数をログの警告に書き込む。件数が 0 のメソッド名は書き込まない）
+          2. `_server.should_exit = True` を設定する。`uvicorn.Server.serve` は待ち受けを閉じて返る。`GET /mcp` の SSE のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答は sse-starlette が `should_exit` に気づいてキャンセルし、残りの接続（通知の購読など、`2026-07-28` の POST の応答を含む）は `uvicorn.Config` の `timeout_graceful_shutdown` で切る
         unit_tests:
           - name: test_drain_and_stop
             case: 正常
@@ -277,7 +286,7 @@ classes:
           - name: test_drain_and_stop_when_timeout
             case: 正常
             summary: 上限を過ぎたら待つのをやめて止める
-            condition: '`STOP_DRAIN_TIMEOUT` を 0.2 に差し替え、終わらない呼び出しを処理中にしたまま `begin_restart`'
+            condition: '終わらない呼び出しを処理中にしたまま、`drain` を 0.2 秒にして `begin_restart`'
             mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
             expected: 約 0.2 秒で `should_exit` が真
           - name: test_drain_and_stop_when_request_in_flight
@@ -295,9 +304,15 @@ classes:
           - name: test_drain_and_stop_when_timeout_logged
             case: 正常
             summary: 上限を過ぎた警告に、残った要求のメソッド名ごとの件数を記載する
-            condition: '`STOP_DRAIN_TIMEOUT` を 0.2 に差し替え、`tools/call` とヘッダーの無い終わらない要求を 1 件ずつ処理中にしたまま `begin_restart`'
+            condition: '`tools/call` とヘッダーの無い終わらない要求を 1 件ずつ処理中にしたまま、`drain` を 0.2 秒にして `begin_restart`'
             mock: '`uvicorn.Server`（`should_exit` だけを持つ代わり）'
-            expected: 警告に `tools/call` と `UNKNOWN_METHOD` の件数が 1 ずつ載っている
+            expected: 警告に `tools/call` と `UNKNOWN_METHOD` の件数が 1 ずつと、上限の秒数と設定キーが載っている
+        args:
+          - name: drain
+            type: TimeLimit
+            required: true
+            passing: positional
+            description: 処理中の呼び出しと要求の終わりを待つ上限
       - name: track
         title: 要求の見張り
         summary: ASGI のアプリを包み、POST の要求を受けてから、包んだアプリが戻る（応答を送信し終えるか、接続が切れる）までを処理中の要求として数える
@@ -351,13 +366,13 @@ classes:
             expected: アプリの中で `tools/call` の数が 1、戻った後に合計が 0
 notes:
   停止の 2 工程: |-
-    処理中のツールの呼び出しと POST の要求の応答は `_drain_and_stop` が `STOP_DRAIN_TIMEOUT` まで待つ。
+    処理中のツールの呼び出しと POST の要求の応答は `_drain_and_stop` が `drain` の上限まで待つ。
     通知の購読（`subscriptions/listen` の POST）は、クライアントが閉じるまで応答が終わらないため数えない。
 
     | 待ち受けを閉じた後に残る接続 | 切るもの |
     | --- | --- |
     | `GET /mcp` の SSE のストリーム・従来のバージョンの POST の応答 | sse-starlette が `should_exit` に気づいてキャンセルする |
-    | `2026-07-28` の POST の応答（通知の購読を含む）・SSE でない接続 | uvicorn が `GRACEFUL_SHUTDOWN_TIMEOUT` で切る |
+    | `2026-07-28` の POST の応答（通知の購読を含む）・SSE でない接続 | uvicorn が `timeout_graceful_shutdown`（起動時の `Timeouts.connection_close_seconds`）で切る |
 
     `should_exit` を設定すると送信中の応答も切れるため、ツールの関数が戻っただけでは止めず、`track` で要求の応答を送信し終えるまでを数える。
   再利用と新規作成の判定: |-

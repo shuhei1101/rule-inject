@@ -43,7 +43,7 @@ notes:
     | 場面 | 動作 | 定義 |
     | --- | --- | --- |
     | 書き込み・削除のツール（`write_index_entry`・`delete_index_entry`・`delete_read_records`）を呼び出す | Claude Code の既定の確認は出ない。実行の前に確認する場合は、Claude Code の設定の `permissions.ask` にツール名を記載する | [ツールの引数への設定の記入](id:IF-122-23) |
-    | 設定ファイルを読み込めない | `get_server_status` 以外で設定ファイルを使用するツールは、場所と理由をエラーで返却する | [設定](id:CFG-122-1#notes[設定ファイルの誤り]) |
+    | 設定ファイルを読み込めない | `get_server_status`・`restart_server`・`update_server` は、タイムアウトを既定値にして動作する。ほかの設定ファイルを使用するツールは、場所と理由をエラーで返却する | [設定](id:CFG-122-1#notes[設定ファイルの誤り]) |
     | 再起動の途中に呼び出す | `get_server_status` 以外はエラーになる | [サーバーの再起動](id:IF-122-3#constraints[再起動の途中の呼び出し]) |
 tags:
   - name: topic:MCPサーバー

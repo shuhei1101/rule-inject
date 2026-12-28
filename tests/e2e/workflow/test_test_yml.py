@@ -53,9 +53,12 @@ FAILING_TEST = (
     '"""検証用のテスト。"""\n\n\ndef test_always_fail() -> None:\n'
     '    """必ず fail する。"""\n    assert False\n'
 )
-SILENT_SEC = 600
+# 出力せずに待つ秒数。無出力の上限（180 秒）より長く、step の上限（10 分）より短くする
+SILENT_SEC = 300
+# マーカーでテスト 1 件の上限を無効にし、無出力の上限で停止させる
 SILENT_TEST = (
-    '"""検証用のテスト。"""\n\nimport time\n\n\ndef test_silent() -> None:\n'
+    '"""検証用のテスト。"""\n\nimport time\n\nimport pytest\n\n\n'
+    "@pytest.mark.timeout(0)\ndef test_silent() -> None:\n"
     f'    """出力せずに待つ。"""\n    time.sleep({SILENT_SEC})\n'
 )
 INVALID_LOCK = "TOML として解釈できない内容 [[[\n"

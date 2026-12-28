@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import MutableMapping
+from collections.abc import Callable, MutableMapping
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -13,9 +13,23 @@ import pytest
 if TYPE_CHECKING:
     import uvicorn
     from starlette.types import ASGIApp, Receive, Scope, Send
+
+    from rule_inject.shared.timeouts import TimeLimit
 from mcp.server.mcpserver.exceptions import ToolError
 
 PORT = 8783
+
+
+@pytest.fixture
+def drain_limit(make_limit: Callable[..., TimeLimit]) -> TimeLimit:
+    """処理中の呼び出しと要求の終わりを待ち終えられる、停止の待ちの上限（60 秒）。"""
+    return make_limit(60, "restart_drain_seconds")
+
+
+@pytest.fixture
+def short_drain_limit(make_limit: Callable[..., TimeLimit]) -> TimeLimit:
+    """上限を過ぎた動作を確認する、停止の待ちの上限（0.2 秒）。"""
+    return make_limit(0.2, "restart_drain_seconds")
 
 
 def _fake_server() -> uvicorn.Server:
@@ -51,7 +65,7 @@ def test_guard() -> None:
     assert control._in_flight == 0  # pyright: ignore[reportPrivateUsage] 処理中の呼び出しの数を外から確認する手段が無いため、内部の値を確認する
 
 
-def test_guard_when_restarting() -> None:
+def test_guard_when_restarting(drain_limit: TimeLimit) -> None:
     """再起動を始めた後は断る（異常系）。"""
     from rule_inject.server.control import RestartInProgressError, ServerControl
 
@@ -66,7 +80,7 @@ def test_guard_when_restarting() -> None:
 
     async def scenario() -> None:
         """イベントループの中で再起動を始め、包んだ関数を呼ぶ。"""
-        control.begin_restart()
+        control.begin_restart(drain=drain_limit)
         control.guard(tool)()
 
     # 実行・検証
@@ -105,7 +119,7 @@ def test_begin_update_when_updating() -> None:
         control.begin_update()
 
 
-def test_begin_restart_when_restarting() -> None:
+def test_begin_restart_when_restarting(drain_limit: TimeLimit) -> None:
     """再起動の途中の 2 回目を断る（異常系）。"""
     from rule_inject.server.control import RestartInProgressError, ServerControl
 
@@ -116,9 +130,9 @@ def test_begin_restart_when_restarting() -> None:
 
     async def scenario() -> int:
         """再起動を 2 回始め、作られたタスクの数を返却する。"""
-        control.begin_restart()
+        control.begin_restart(drain=drain_limit)
         try:
-            control.begin_restart()
+            control.begin_restart(drain=drain_limit)
         except RestartInProgressError as exc:
             errors.append(str(exc))
         return len(asyncio.all_tasks()) - 1
@@ -131,7 +145,7 @@ def test_begin_restart_when_restarting() -> None:
     assert task_count == 1
 
 
-def test_begin_restart_when_updating() -> None:
+def test_begin_restart_when_updating(drain_limit: TimeLimit) -> None:
     """更新の途中の再起動を断る（異常系）。"""
     from rule_inject.server.control import RestartInProgressError, ServerControl
 
@@ -144,7 +158,7 @@ def test_begin_restart_when_updating() -> None:
     async def scenario() -> int:
         """更新の途中に再起動を始め、作られたタスクの数を返却する。"""
         try:
-            control.begin_restart()
+            control.begin_restart(drain=drain_limit)
         except RestartInProgressError as exc:
             errors.append(str(exc))
         return len(asyncio.all_tasks()) - 1
@@ -158,7 +172,7 @@ def test_begin_restart_when_updating() -> None:
     assert task_count == 0
 
 
-def test_finish_update_and_restart() -> None:
+def test_finish_update_and_restart(drain_limit: TimeLimit) -> None:
     """更新の途中から再起動を始める（正常系）。"""
     from rule_inject.server.control import RestartInProgressError, ServerControl
 
@@ -169,7 +183,7 @@ def test_finish_update_and_restart() -> None:
 
     async def scenario() -> int:
         """更新を終えて再起動を始め、作られたタスクの数を返却する。"""
-        control.finish_update_and_restart()
+        control.finish_update_and_restart(drain=drain_limit)
         return len(asyncio.all_tasks()) - 1
 
     # 実行
@@ -182,7 +196,7 @@ def test_finish_update_and_restart() -> None:
         control.begin_update()
 
 
-def test_drain_and_stop() -> None:
+def test_drain_and_stop(drain_limit: TimeLimit) -> None:
     """処理中の呼び出しが終わってから止める（正常系）。"""
     from rule_inject.server.control import ServerControl
 
@@ -191,17 +205,19 @@ def test_drain_and_stop() -> None:
     server = _fake_server()
     control.attach(server)
     observed: list[bool] = []
+    started = asyncio.Event()
 
     async def slow_tool() -> None:
         """0.3 秒かかる呼び出し。途中で止める合図が出ていないかを記録する。"""
+        started.set()
         await asyncio.sleep(0.3)
         observed.append(server.should_exit)
 
     async def scenario() -> None:
         """処理中の呼び出しがある間に再起動を始め、停止のタスクの終わりを待つ。"""
         call = asyncio.create_task(control.guard(slow_tool)())
-        await asyncio.sleep(0.05)
-        control.begin_restart()
+        await started.wait()
+        control.begin_restart(drain=drain_limit)
         await call
         assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
@@ -213,27 +229,28 @@ def test_drain_and_stop() -> None:
     assert server.should_exit is True
 
 
-def test_drain_and_stop_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_drain_and_stop_when_timeout(short_drain_limit: TimeLimit) -> None:
     """上限を過ぎたら待つのをやめて止める（正常系）。"""
-    from rule_inject.server import control as control_module
     from rule_inject.server.control import ServerControl
 
     # 準備
-    monkeypatch.setattr(control_module, "STOP_DRAIN_TIMEOUT", 0.2)
     control = ServerControl(port=PORT)
     server = _fake_server()
     control.attach(server)
 
+    called = asyncio.Event()
+
     async def endless_tool() -> None:
         """終わらない呼び出し。"""
-        await asyncio.sleep(60)
+        called.set()
+        await asyncio.Event().wait()
 
     async def scenario() -> float:
         """終わらない呼び出しを処理中にしたまま再起動を始め、止まるまでの秒数を返却する。"""
         call = asyncio.create_task(control.guard(endless_tool)())
-        await asyncio.sleep(0.05)
+        await called.wait()
         started = time.monotonic()
-        control.begin_restart()
+        control.begin_restart(drain=short_drain_limit)
         assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         elapsed = time.monotonic() - started
@@ -262,9 +279,15 @@ async def _send(message: MutableMapping[str, object]) -> None:
     """応答を捨てる `send`。"""
 
 
-async def _endless_app(scope: Scope, receive: Receive, send: Send) -> None:
-    """応答が終わらない ASGI のアプリ。"""
-    await asyncio.sleep(60)
+def _endless_app(started: asyncio.Event) -> ASGIApp:
+    """呼ばれたら started を設定し、応答が終わらない ASGI のアプリを作る。"""
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        """終わらない応答。"""
+        started.set()
+        await asyncio.Event().wait()
+
+    return app
 
 
 async def _call(app: ASGIApp, method: str, send: Send, mcp_method: str | None = None) -> None:
@@ -272,7 +295,7 @@ async def _call(app: ASGIApp, method: str, send: Send, mcp_method: str | None = 
     await app(_http_scope(method, mcp_method), _receive, send)
 
 
-def test_drain_and_stop_when_request_in_flight() -> None:
+def test_drain_and_stop_when_request_in_flight(drain_limit: TimeLimit) -> None:
     """要求の応答を送信し終えてから止める（正常系）。"""
     from rule_inject.server.control import ServerControl
 
@@ -282,9 +305,11 @@ def test_drain_and_stop_when_request_in_flight() -> None:
     control.attach(server)
     observed: list[bool] = []
     sent: list[MutableMapping[str, object]] = []
+    started = asyncio.Event()
 
     async def slow_app(scope: Scope, receive: Receive, send: Send) -> None:
         """0.3 秒待ってから応答を送信する。送信の前に止める合図が出ていないかを記録する。"""
+        started.set()
         await asyncio.sleep(0.3)
         observed.append(server.should_exit)
         await send({"type": "http.response.body", "body": b"done", "more_body": False})
@@ -296,8 +321,8 @@ def test_drain_and_stop_when_request_in_flight() -> None:
     async def scenario() -> None:
         """要求の応答を送信している間に再起動を始め、停止のタスクの終わりを待つ。"""
         request = asyncio.create_task(_call(control.track(slow_app), "POST", send))
-        await asyncio.sleep(0.05)
-        control.begin_restart()
+        await started.wait()
+        control.begin_restart(drain=drain_limit)
         await request
         assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
@@ -418,7 +443,9 @@ def test_track_when_method_header() -> None:
     assert control._requests.total() == 0  # pyright: ignore[reportPrivateUsage] 処理中の要求の数を外から確認する手段が無いため、内部の値を確認する
 
 
-def test_drain_and_stop_when_subscription_open(caplog: pytest.LogCaptureFixture) -> None:
+def test_drain_and_stop_when_subscription_open(
+    drain_limit: TimeLimit, caplog: pytest.LogCaptureFixture
+) -> None:
     """通知の購読が開いたままでも待たずに止める（正常系）。"""
     from rule_inject.server.control import SUBSCRIPTION_METHOD, ServerControl
 
@@ -427,15 +454,17 @@ def test_drain_and_stop_when_subscription_open(caplog: pytest.LogCaptureFixture)
     server = _fake_server()
     control.attach(server)
 
+    started = asyncio.Event()
+
     async def scenario() -> None:
-        """購読を開いたまま再起動を始め、停止のタスクの終わりを 1 秒まで待つ。"""
+        """購読を開いたまま再起動を始め、停止のタスクの終わりを 5 秒まで待つ。"""
         request = asyncio.create_task(
-            _call(control.track(_endless_app), "POST", _send, SUBSCRIPTION_METHOD)
+            _call(control.track(_endless_app(started)), "POST", _send, SUBSCRIPTION_METHOD)
         )
-        await asyncio.sleep(0.05)
-        control.begin_restart()
+        await started.wait()
+        control.begin_restart(drain=drain_limit)
         assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
-        async with asyncio.timeout(1):
+        async with asyncio.timeout(5):
             await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         request.cancel()
 
@@ -447,27 +476,30 @@ def test_drain_and_stop_when_subscription_open(caplog: pytest.LogCaptureFixture)
 
 
 def test_drain_and_stop_when_timeout_logged(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    short_drain_limit: TimeLimit, caplog: pytest.LogCaptureFixture
 ) -> None:
     """上限を過ぎた警告に、残った要求のメソッド名ごとの件数を記載する（正常系）。"""
-    from rule_inject.server import control as control_module
     from rule_inject.server.control import UNKNOWN_METHOD, ServerControl
 
     # 準備
-    monkeypatch.setattr(control_module, "STOP_DRAIN_TIMEOUT", 0.2)
     control = ServerControl(port=PORT)
     server = _fake_server()
     control.attach(server)
 
+    named = asyncio.Event()
+    unnamed = asyncio.Event()
+
     async def scenario() -> None:
         """終わらない要求を 2 件処理中にしたまま再起動を始め、停止のタスクの終わりを待つ。"""
-        app = control.track(_endless_app)
         requests = [
-            asyncio.create_task(_call(app, "POST", _send, mcp_method))
-            for mcp_method in ("tools/call", None)
+            asyncio.create_task(
+                _call(control.track(_endless_app(named)), "POST", _send, "tools/call")
+            ),
+            asyncio.create_task(_call(control.track(_endless_app(unnamed)), "POST", _send)),
         ]
-        await asyncio.sleep(0.05)
-        control.begin_restart()
+        await named.wait()
+        await unnamed.wait()
+        control.begin_restart(drain=short_drain_limit)
         assert control._stop_task is not None  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         await control._stop_task  # pyright: ignore[reportPrivateUsage] 停止のタスクの終わりを待つ手段が無いため、内部のタスクを待つ
         for request in requests:
@@ -481,3 +513,5 @@ def test_drain_and_stop_when_timeout_logged(
     message = caplog.records[0].getMessage()
     assert "tools/call 1 件" in message
     assert f"{UNKNOWN_METHOD} 1 件" in message
+    assert "0.2 秒" in message
+    assert "global.timeouts.restart_drain_seconds" in message

@@ -40,6 +40,7 @@ from rule_inject.server.types import (
 )
 from rule_inject.shared.errors import IndexReadError
 from rule_inject.shared.json_types import JsonValue
+from rule_inject.shared.timeouts import TimeLimit
 
 # `paths` の該当しないエントリの検出を、続きから辿るための `cursor` の中身のキー
 CURSOR_KEYS = (
@@ -203,11 +204,14 @@ async def check_indexes(
     cursor: str | None = None,
     env: Mapping[str, str],
     validator: Validator,
-    scan_time_limit: float,
-    dev_docs_timeout: float,
+    scan_time_limit: TimeLimit | None,
 ) -> CallToolResult:
     """プロジェクトで読む索引ごとに、フックが読めない理由・JSON Schema への違反・ルールの場所にファイルが無いエントリ・`paths` の該当しないエントリ・使用されていないタグのパターンを返却する。"""
     settings = project_settings(project_dir, env)
+    # 辿る時間の上限は、引き渡されなければ呼び出した時点の設定ファイルの値にする
+    scan_limit = (
+        scan_time_limit if scan_time_limit is not None else settings.timeouts.file_scan_seconds
+    )
     scan_cursor = (
         _decode_scan_cursor(cursor, project_dir, include_global=include_global)
         if cursor is not None
@@ -238,13 +242,21 @@ async def check_indexes(
     async with asyncio.TaskGroup() as group:
         used_task = (
             group.create_task(
-                fetch_used_tags(settings.dev_docs_url, project_dir, timeout=dev_docs_timeout)
+                fetch_used_tags(
+                    settings.dev_docs_url,
+                    project_dir,
+                    timeout=settings.timeouts.project_index_query_seconds,
+                )
             )
             if patterns
             else None
         )
         scan = await asyncio.to_thread(
-            scan_unmatched, project_dir, contents, cursor=scan_cursor, time_limit=scan_time_limit
+            scan_unmatched,
+            project_dir,
+            contents,
+            cursor=scan_cursor,
+            time_limit=scan_limit.seconds,
         )
     used: UsedTags | None = used_task.result() if used_task is not None else None
     unmatched_by_index = {check.index: check.problems for check in scan.checks}
@@ -287,7 +299,7 @@ async def check_indexes(
             reason=None
             if scan.completed
             else (
-                f"辿る時間の上限（{scan_time_limit:g} 秒）で止まりました。"
+                f"辿る時間の上限の {scan_limit.label} で止まりました。"
                 "next_cursor を cursor に指定して再度呼び出すと、続きから辿ります"
             ),
             next_cursor=next_cursor,

@@ -1,0 +1,20 @@
+$ python3 "docs/pr/295/反映作業/MCP サーバーの再起動/疎通確認.py"
+クローン: ok
+bde6b32ebd1a9c51b6d01892255d928ee7c32f1b	refs/heads/develop
+リモート: ok
+uv 0.10.12 (x86_64-unknown-linux-gnu)
+uv: ok
+rule-inject.service: 稼働中
+ユニット: ok
+{'success': True, 'output': 'rule-inject v0.4.0（bde6b32）を 127.0.0.1:8783 で待ち受けています', 'port': 8783, 'pid': 73082, 'started_at': '2026-12-22T16:55:55.955789+00:00', 'version': 'v0.4.0', 'clone': '/home/shuhei2441/repo/rule-inject/.claude/worktrees/develop', 'commit': 'bde6b32ebd1a9c51b6d01892255d928ee7c32f1b', 'config': {'path': '/home/shuhei2441/.config/rule-inject/settings.yaml', 'readable': True, 'error': None}, 'restarting': False}
+MCP サーバー: ok
+終了コード: 0
+
+$ python3 "docs/pr/295/反映作業/MCP サーバーの再起動/確認.py"
+稼働中のプロセス: failed
+待ちの合計の上限 280 秒を過ぎました
+最後の結果: description が期待の状態になりません
+終了コード: 1
+
+$ python3 "docs/pr/295/反映作業/MCP サーバーの再起動/切り戻し-import.py"
+終了コード: 0

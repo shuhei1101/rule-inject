@@ -67,10 +67,10 @@ functions:
         passing: positional
         description: '`cwd` に引き渡すプロジェクトの直下'
       - name: timeout
-        type: float
+        type: TimeLimit
         required: true
         passing: keyword
-        description: 問い合わせを始めてから応答を読み込み終えるまでの待ち時間の上限（秒）
+        description: 問い合わせを始めてから応答を読み込み終えるまでの待ち時間の上限
       - name: open_session
         type: Callable[[str], AbstractAsyncContextManager[ClientSession]]
         required: false
@@ -81,8 +81,8 @@ functions:
       type: UsedTags
       description: 使用されているタグか、取得できなかった理由
     process: |-
-      1. `async with asyncio.timeout(timeout)` の中で、`open_session(url)` のセッションの `call_tool(SEARCH_DOCS_TOOL, {**TAG_GROUP_ARGUMENTS, "cwd": project_dir})` を呼ぶ
-      2. 上限を超えた（`TimeoutError`）ら、接続先と待ち時間の上限の秒数を含む理由を返却する
+      1. `async with asyncio.timeout(timeout.seconds)` の中で、`open_session(url)` のセッションの `call_tool(SEARCH_DOCS_TOOL, {**TAG_GROUP_ARGUMENTS, "cwd": project_dir})` を呼ぶ
+      2. 上限を超えた（`TimeoutError`）ら、接続先と、待ち時間の上限の秒数と設定キー（`timeout.label`）を含む理由を返却する
       3. 接続・通信に失敗した（`httpx2.HTTPError`・`OSError`・`mcp.shared.exceptions.MCPError`。`anyio` の TaskGroup が包んだ `ExceptionGroup` の中のものを含む）ら、接続先と接続できなかった旨と例外の内容を含む理由を返却する
       4. 結果の `is_error` が True なら、接続先とエラーを返却した旨と結果の文字列を含む理由を返却する
       5. 結果の文字列を JSON として解釈する。読み込めない、または `total_count` が整数でないときは、接続先と応答を読み込めない旨を含む理由を返却する
@@ -116,9 +116,9 @@ functions:
       - name: test_fetch_used_tags_when_timeout
         case: 正常
         summary: 待ち時間の上限を超えたら飛ばす理由を返却する
-        condition: '`call_tool` が 1 秒待つセッションと `timeout=0.01`'
+        condition: '`call_tool` が 1 秒待つセッションと 0.01 秒の `timeout`'
         mock: 同上
-        expected: '`reason` に接続先と `0.01` 秒'
+        expected: '`reason` に接続先・`0.01` 秒・設定キー'
       - name: test_fetch_used_tags_when_unreachable
         case: 正常
         summary: 接続できないときは飛ばす理由を返却する

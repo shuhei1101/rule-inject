@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -13,6 +13,7 @@ from rule_inject.features.record import (
     delete_record,
     is_valid_session_id,
     list_read_entries,
+    list_remaining_records,
 )
 from rule_inject.hooks._runner import (
     HookOutput,
@@ -60,9 +61,30 @@ def work_rules(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None
         # 無い: 通知することが無い
         return None
     # ある: 記録ファイルとログの場所を通知する
+    return _leftover_output(settings, leftovers)
+
+
+def notify_leftover(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | None:
+    """圧縮の後の通知の処理が時間切れになったときに、残っている記録を通知する。残っていなければ None を返却する。"""
+    hook_input = cast("SessionStartPayload", payload)
+    session_id = hook_input.get("session_id")
+    # 圧縮の後でなければ、残っている記録は破棄の対象でない
+    if hook_input.get("source") != COMPACT_SOURCE or not is_valid_session_id(session_id):
+        return None
+    try:
+        settings = load_settings(env)
+    except SettingsReadError:
+        # 記録フォルダの場所が分からないため、残っているかを確認できない
+        return None
+    locations = list_remaining_records(settings.state_dir, session_id)
+    return _leftover_output(settings, locations) if locations else None
+
+
+def _leftover_output(settings: Settings, locations: Sequence[str]) -> HookOutput:
+    """残った記録の場所とログの場所を記載した通知を作る。"""
     log_path = log_file_path(settings.log_dir, datetime.now(UTC).date())
     return _context(
-        load_hook_prompt(LEFTOVER_NOTICE, {"record": ", ".join(leftovers), "log": log_path})
+        load_hook_prompt(LEFTOVER_NOTICE, {"record": ", ".join(locations), "log": log_path})
     )
 
 

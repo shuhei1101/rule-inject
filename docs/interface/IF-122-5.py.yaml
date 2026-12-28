@@ -167,7 +167,7 @@ constraints:
     constraint: サーバーのパッケージ（`rule_inject`）の場所から上へ辿った、`version.ini` を持つフォルダ
     notes: 起動の作業ディレクトリに依存しない（規約『MCP サーバー作成ルール』の `structure-02`）
   - item: git の呼び出し
-    constraint: '`git -C {clone} rev-parse HEAD` を 1 回呼ぶ。上限はインターフェース定義「サーバーの更新」の git と同じ'
+    constraint: '`git -C {clone} rev-parse HEAD` を 1 回呼ぶ。上限は `global.timeouts.git_seconds`（既定値は非機能要件の決定値）。設定ファイルを読み込めない場合も既定値にし、`config.error` で理由を返却したうえで、設定ファイルの場所と理由をログの警告に出力する'
     decided_by: NFR-122-1#requirements[更新のコマンドの打ち切り]
   - item: 認可
     constraint: 制限なし

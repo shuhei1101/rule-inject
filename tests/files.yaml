@@ -499,6 +499,16 @@ files:
     related:
       - to: src/rule_inject/hooks/start_server.py
         type: tests
+  - path: unit/rule_inject/hooks/test_time_limit.py
+    name: フックの処理時間の制限の単体テスト
+    description: フックの処理時間の制限の振る舞いを確認する単体テストで、フックの処理時間の制限を修正したときに実行する。
+    tags:
+      - topic:フック
+      - topic:タイムアウト
+      - tool:pytest
+    related:
+      - to: src/rule_inject/hooks/_time_limit.py
+        type: tests
   - path: unit/rule_inject/hooks/test_tools.py
     name: フックが扱うツールの表の単体テスト
     description: ツールの扱いの取得と hooks.json の matcher との一致を確認する単体テストで、フックが扱うツールを追加・修正したときに実行する。
@@ -687,6 +697,16 @@ files:
       - tool:pytest
     related:
       - to: src/rule_inject/shared/_settings_yaml.py
+        type: tests
+  - path: unit/rule_inject/shared/test_timeouts.py
+    name: タイムアウトの型の単体テスト
+    description: タイムアウトの型の振る舞いを確認する単体テストで、タイムアウトの型を修正したときに実行する。
+    tags:
+      - topic:設定ファイル
+      - topic:タイムアウト
+      - tool:pytest
+    related:
+      - to: src/rule_inject/shared/timeouts.py
         type: tests
   - path: unit/rule_inject/shared/test_variables.py
     name: 索引の変数参照の展開の単体テスト

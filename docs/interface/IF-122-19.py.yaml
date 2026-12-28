@@ -13,7 +13,7 @@ tags:
   - name: action:検索
 entry:
   kind: trigger
-  value: '`PostToolUse` フック（matcher `Grep|Glob|Bash`、timeout 1 秒）'
+  value: '`PostToolUse` フック（matcher `Grep|Glob|Bash`）'
 flows:
   - name: 正常系
     summary: Grep のファイル名の結果に該当する未読のルールを案内し、案内済みにする
@@ -502,6 +502,36 @@ flows:
       - 案内済みの記録にルールの場所が追記されていない
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable
+  - name: 異常系（処理時間の上限を過ぎる・HookTimeoutError）
+    summary: 処理が上限を過ぎた場合、動かなかったことと上限の設定のキーを記載する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 設定ファイル
+        description: '`global.timeouts.hook_seconds: 1`'
+      - name: 入力
+        description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as 検索結果の案内
+        participant LG as ログ
+
+        CC->>H: 起動する（標準入力は開いたまま）
+        H->>H: 標準入力を待ち、1 秒で処理をやめる
+        H->>LG: hook_timeout を追記する
+        H-->>CC: additionalContext（動かなかったことと理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`additionalContext` に、検索結果の案内が動かなかった旨・`1 秒`・`global.timeouts.hook_seconds`・ログの場所が載っている'
+      - '今日のログのファイルに `component: search_guide`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_hook_timed_out
 lead: 検索の結果に出たファイルにヒットする未読・未案内のルールを止めずに案内するフックの入出力を定め、検索結果の案内を修正するときに参照する。
 identifier: search_guide
 idempotent: false
@@ -596,9 +626,12 @@ exceptions:
   - name: PromptLoadError（プロンプトファイルが読めない）
     condition: 出力する文面のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い・本文の変数を描画できない
     notes: フックの中で捕まえ、何も出力せず案内済みの記録にも追記せず、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
+  - name: HookTimeoutError（処理時間の上限を過ぎる）
+    condition: 制約「処理時間の上限」を過ぎた
+    notes: 最上位で捕まえ、想定外の例外と同じ通知で、`additionalContext` へ「検索結果の案内が動かなかったこと」とログの場所を記載し、通知の理由に上限の秒数と設定のキーを含める。ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える
 constraints:
-  - item: タイムアウト
-    constraint: 1 秒（`hooks.json` の `timeout`）
+  - item: 処理時間の上限
+    constraint: インターフェース定義「ルール案内」の制約「処理時間の上限」と同じ
     decided_by: NFR-122-1#requirements[フックの実行時間]
   - item: 案内文の長さ
     constraint: 10,000 字。超えるときは収まるところまで場所を記載して残りの件数を添える
@@ -632,4 +665,7 @@ constraints:
   - item: 文面の原本
     constraint: '`additionalContext` の文面（制約「参照するツールの案内」の 1 行目と末尾の行・照合しなかった件数の行・失敗の通知・想定外の例外の通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面は、1 行目の表示の回数の文を除いて、プロンプトファイルへ移す前と同じ'
     notes: 2 行目（参照の方法）はルール案内と同じプロンプトファイルを使用する
+  - item: 外側のタイムアウト
+    constraint: インターフェース定義「ルール案内」の制約「外側のタイムアウト」と同じ
+    decided_by: NFR-122-1#requirements[フックの外側の上限]
 test_file: tests/integration/plugin/test_search_guide.py

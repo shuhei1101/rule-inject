@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 SESSION_ID = "2f9c1b7e-0d54-4b7a-9d4f-5c3a1e2b7f10"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 HOOK_RUN = PROJECT_ROOT / "hooks" / "run.py"
-HOOK_TIMEOUT_SEC = 30
 SECONDS_PER_DAY = 86_400
 
 
@@ -73,12 +72,16 @@ def settings_text(state_dir: Path, log_folder: Path) -> Callable[..., str]:
     """記録フォルダとログのフォルダに global の値を重ねた設定ファイルの YAML の文字列を返却する factory。"""
 
     def _text(**global_values: object) -> str:
-        """global の値（リストはブロックのリスト、空のリストは `[]`）を並べた設定ファイルの文字列を返却する。"""
+        """global の値（マップは 1 段深いキー、リストはブロックのリスト、空のリストは `[]`）を並べた設定ファイルの文字列を返却する。"""
         values: dict[str, object] = {"state_dir": str(state_dir), "log_dir": str(log_folder)}
         values.update(global_values)
         lines = ["global:"]
         for key, value in values.items():
-            if isinstance(value, (list, tuple)):
+            if isinstance(value, dict):
+                entries = cast("Mapping[str, object]", value)
+                lines.append(f"  {key}:")
+                lines.extend(f"    {name}: {entry}" for name, entry in entries.items())
+            elif isinstance(value, (list, tuple)):
                 items = cast("Sequence[object]", value)
                 lines.append(f"  {key}: []" if not items else f"  {key}:")
                 lines.extend(f'    - "{item}"' for item in items)
@@ -102,14 +105,42 @@ def base_env(tmp_path: Path, xdg_state_home: Path) -> dict[str, str]:
 
 
 @pytest.fixture
+def run_with_open_stdin() -> Callable[
+    [Sequence[str], Mapping[str, str]], subprocess.CompletedProcess[str]
+]:
+    """標準入力へ何も書き込まず、終わるまで開いたままにしてコマンドを実行する関数。"""
+
+    def _run(args: Sequence[str], env: Mapping[str, str]) -> subprocess.CompletedProcess[str]:
+        """args を env で実行し、終わってから標準入力のパイプを閉じる。"""
+        read_end, write_end = os.pipe()
+        try:
+            return subprocess.run(
+                list(args),
+                stdin=read_end,
+                capture_output=True,
+                text=True,
+                env=dict(env),
+                check=False,
+            )
+        finally:
+            os.close(read_end)
+            os.close(write_end)
+
+    return _run
+
+
+@pytest.fixture
 def run_hook(
-    base_env: dict[str, str], config_path: Path, settings_text: Callable[..., str]
+    base_env: dict[str, str],
+    config_path: Path,
+    settings_text: Callable[..., str],
+    run_with_open_stdin: Callable[..., subprocess.CompletedProcess[str]],
 ) -> Callable[..., subprocess.CompletedProcess[str]]:
     """フックを子プロセスとして起動し、標準入力へ JSON を引き渡して結果を返却する factory。"""
 
     def _run(
         name: str,
-        payload: dict[str, object],
+        payload: dict[str, object] | None,
         *,
         index: Path | str | Sequence[Path | str] | None = None,
         global_values: Mapping[str, object] | None = None,
@@ -118,14 +149,15 @@ def run_hook(
         project_dir: Path | None = None,
         extra_env: Mapping[str, str] | None = None,
         plugin_root: Path | None = None,
-        timeout: float = HOOK_TIMEOUT_SEC,
+        timeout: float | None = None,
     ) -> subprocess.CompletedProcess[str]:
         """hooks/run.py に name を引き渡して起動する。
 
         設定ファイルは、config_text があればその文字列で、無ければ記録フォルダとログのフォルダに
         index（`global.indexes`）と global_values を重ねた文字列で書き込み、`RULE_INJECT_CONFIG` で指す。
         no_config なら設定ファイルを引き渡さない。project_dir は `CLAUDE_PROJECT_DIR` を差し替え、extra_env を環境変数に追加する。
-        plugin_root があれば、そのフォルダの hooks/run.py を起動する。timeout 秒以内に終わらなければ例外を送出する。
+        plugin_root があれば、そのフォルダの hooks/run.py を起動する。timeout があれば、その秒数以内に終わらないときに例外を送出する。
+        payload が None なら、標準入力へ何も書き込まず、フックが終わるまで開いたままにする。
         """
         env = {**base_env, **(extra_env or {})}
         if project_dir is not None:
@@ -144,12 +176,15 @@ def run_hook(
                 encoding="utf-8",
             )
             env["RULE_INJECT_CONFIG"] = str(config_path)
+        args = [
+            sys.executable,
+            str((plugin_root / "hooks" / "run.py") if plugin_root else HOOK_RUN),
+            name,
+        ]
+        if payload is None:
+            return run_with_open_stdin(args, env)
         return subprocess.run(
-            [
-                sys.executable,
-                str((plugin_root / "hooks" / "run.py") if plugin_root else HOOK_RUN),
-                name,
-            ],
+            args,
             input=json.dumps(payload),
             capture_output=True,
             text=True,

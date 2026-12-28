@@ -17,7 +17,6 @@ if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
 
-TIMEOUT_SEC = 30
 # 子プロセスの環境から除く変数参照の名前（展開できない変数参照を再現する）
 UNSET_NAME = "RULE_INJECT_TEST_UNSET"
 COMMAND = Path(sys.executable).parent / "rule-inject-validate-entry"
@@ -49,7 +48,6 @@ def run_validate(source_dir: Path) -> Callable[..., subprocess.CompletedProcess[
             env=env,
             capture_output=True,
             text=True,
-            timeout=TIMEOUT_SEC,
             check=False,
         )
 

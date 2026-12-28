@@ -17,7 +17,6 @@ if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
 
-TIMEOUT_SEC = 30
 OLD_SETTINGS = "# 端末の設定\nglobal:\n  server_port: 9000\n"
 
 
@@ -42,7 +41,6 @@ def run_migrate(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str
             env=env,
             capture_output=True,
             text=True,
-            timeout=TIMEOUT_SEC,
             check=False,
         )
 

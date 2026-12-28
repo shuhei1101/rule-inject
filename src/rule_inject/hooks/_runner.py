@@ -6,12 +6,15 @@ import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Literal, Required, TextIO, TypedDict, cast
 
 from rule_inject.features.guidance import INDEX_FAILURE, build_failure_notice
 from rule_inject.features.record.service import is_valid_session_id
+from rule_inject.hooks._time_limit import time_limit
 from rule_inject.shared.errors import (
+    HookTimeoutError,
     IndexReadError,
     PromptLoadError,
     RuleInjectError,
@@ -21,7 +24,8 @@ from rule_inject.shared.errors import (
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.logger import Component, LogOperation, log_file_path, write_log
 from rule_inject.shared.paths import default_log_dir
-from rule_inject.shared.settings import load_settings
+from rule_inject.shared.settings import load_settings, load_timeouts
+from rule_inject.shared.timeouts import TimeLimit, Timeouts
 
 # 設定ファイルを読めなかったときに `build_failure_notice` へ引き渡す 1 文のプロンプトの名前
 SETTINGS_FAILURE_SUMMARY = "settings-unreadable"
@@ -78,6 +82,8 @@ class HookOutput(TypedDict):
 type HookHandler = Callable[[JsonObject, Mapping[str, str]], HookOutput | None]
 # 想定外の例外の文面とログの場所から、通知の JSON（無ければ None）を作る
 type UnexpectedNotifier = Callable[[str, Path], HookOutput | None]
+# 使用するタイムアウトから、フックの処理時間の上限を選ぶ
+type LimitPicker = Callable[[Timeouts], TimeLimit]
 
 
 def log_failure(
@@ -152,44 +158,82 @@ def _log_prompt_failure(
     log_failure(component, LogOperation.READ_PROMPT, error, _log_folder(env), session_id)
 
 
+def _log_unexpected(
+    component: Component, error: Exception, env: Mapping[str, str], session_id: str | None
+) -> tuple[str, Path]:
+    """想定外の例外をログへ書き込み、文面とログのファイルの場所を返却する。"""
+    log_folder = _log_folder(env)
+    reason = describe(error)
+    write_log(
+        log_folder,
+        component=component,
+        operation=LogOperation.UNEXPECTED,
+        reason=reason,
+        session_id=session_id,
+    )
+    return reason, log_file_path(log_folder, datetime.now(UTC).date())
+
+
+def _create_notice(
+    component: Component,
+    create: Callable[[], HookOutput | None],
+    env: Mapping[str, str],
+    session_id: str | None,
+) -> HookOutput | None:
+    """失敗の通知を作る。作れなければログにだけ書き込んで None を返却する。"""
+    try:
+        return create()
+    except PromptLoadError as exc:
+        _log_prompt_failure(component, exc, env, session_id)
+    except Exception as exc:  # noqa: BLE001 -- フックの最上位。操作を止めないため全ての例外を捕まえる
+        _log_unexpected(component, exc, env, session_id)
+    return None
+
+
 def run_hook(
     component: Component,
     handle: HookHandler,
     on_unexpected: UnexpectedNotifier,
     *,
+    pick_limit: LimitPicker,
+    on_timeout: HookHandler | None = None,
     stdin: TextIO = sys.stdin,
     stdout: TextIO = sys.stdout,
     env: Mapping[str, str] = os.environ,
 ) -> int:
-    """標準入力を読んで処理を呼び、結果を標準出力へ出す。想定外の例外も捕まえて 0 を返却する。"""
+    """標準入力を読んで上限の時間内で処理を呼び、結果を標準出力へ出す。時間切れと想定外の例外も捕まえて 0 を返却する。"""
     session_id: str | None = None
+    payload: JsonObject | None = None
     try:
-        # Claude Code はオブジェクトを指定する
-        payload = cast("JsonObject", json.load(stdin))
-        raw_session_id = payload.get("session_id")
-        session_id = raw_session_id if is_valid_session_id(raw_session_id) else None
-        output = handle(payload, env)
+        # 設定ファイルを読めなければ既定値の上限にする（理由の通知とログは handle が受け持つ）
+        timeouts, _ = load_timeouts(env)
+        with time_limit(pick_limit(timeouts)):
+            # Claude Code はオブジェクトを指定する
+            payload = cast("JsonObject", json.load(stdin))
+            raw_session_id = payload.get("session_id")
+            session_id = raw_session_id if is_valid_session_id(raw_session_id) else None
+            output = handle(payload, env)
+    except HookTimeoutError as exc:
+        # 時間切れ: ログに書き込み、時間切れの後の処理か、想定外の例外と同じ通知の結果を出す
+        log_folder = _log_folder(env)
+        log_failure(component, LogOperation.HOOK_TIMEOUT, exc, log_folder, session_id)
+        # 入力を読み込む前に時間切れになったときは、時間切れの後の処理へ引き渡す入力が無い
+        if on_timeout is not None and payload is not None:
+            create = partial(on_timeout, payload, env)
+        else:
+            log_path = log_file_path(log_folder, datetime.now(UTC).date())
+            create = partial(on_unexpected, exc.reason, log_path)
+        output = _create_notice(component, create, env, session_id)
     except PromptLoadError as exc:
         # 文面のプロンプトファイルが読めない: 通知の文面も作れないため、ログにだけ書き込んで何も出さない
         _log_prompt_failure(component, exc, env, session_id)
         output = None
     except Exception as exc:  # noqa: BLE001 -- フックの最上位。操作を止めないため全ての例外を捕まえる
         # 想定外の例外はログに書き込み、通知の文面を返却する
-        log_folder = _log_folder(env)
-        reason = describe(exc)
-        write_log(
-            log_folder,
-            component=component,
-            operation=LogOperation.UNEXPECTED,
-            reason=reason,
-            session_id=session_id,
+        reason, log_path = _log_unexpected(component, exc, env, session_id)
+        output = _create_notice(
+            component, partial(on_unexpected, reason, log_path), env, session_id
         )
-        try:
-            output = on_unexpected(reason, log_file_path(log_folder, datetime.now(UTC).date()))
-        except PromptLoadError as notice_exc:
-            # 通知のプロンプトファイルが読めない: ログにだけ書き込んで何も出さない
-            _log_prompt_failure(component, notice_exc, env, session_id)
-            output = None
     if output is not None:
         stdout.write(json.dumps(output) + "\n")
     return 0

@@ -86,7 +86,13 @@ def main(argv: list[str]) -> int:
     spec = find_hook(argv[0])
     if spec is None:
         raise KeyError(argv[0])
-    return run_hook(spec.component, spec.handle, spec.on_unexpected)
+    return run_hook(
+        spec.component,
+        spec.handle,
+        spec.on_unexpected,
+        pick_limit=spec.pick_limit,
+        on_timeout=spec.on_timeout,
+    )
 
 
 if __name__ == "__main__":

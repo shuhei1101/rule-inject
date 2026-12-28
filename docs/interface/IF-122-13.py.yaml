@@ -16,7 +16,7 @@ tags:
   - name: action:起動
 entry:
   kind: trigger
-  value: '`SessionStart` フック（timeout 1 秒）'
+  value: '`SessionStart` フック'
 flows:
   - name: 正常系
     summary: サーバーが応答せずユニットが有効なとき、起動を依頼して `/mcp` で再接続する案内を返却する
@@ -202,7 +202,7 @@ flows:
       - name: 環境変数
         description: 正常系と同じ
       - name: 設定ファイル
-        description: 正常系と同じ
+        description: '正常系の設定ファイルに、`global.timeouts.systemctl_seconds: 1` を加える'
       - name: 入力
         description: '`source: startup`'
     flow: |-
@@ -217,7 +217,7 @@ flows:
 
         CC->>S: 標準入力（session_id・source）
         S->>SD: is-enabled
-        S->>S: 0.3 秒で打ち切る
+        S->>S: 1 秒で打ち切る
         S->>LG: check_unit を追記する
         S-->>CC: 終了コード 0
       ```
@@ -226,7 +226,7 @@ flows:
     expected:
       - '`systemctl` の `start` が呼ばれていない'
       - 標準出力が空
-      - '今日のログのファイルに `component: start_server`・`operation: check_unit` の行が 1 行ある'
+      - '今日のログのファイルに `component: start_server`・`operation: check_unit` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.systemctl_seconds` が載っている'
       - 終了コードが `0`
     test: test_error_when_systemctl_timed_out
   - name: 異常系（設定ファイルが読めない・SettingsReadError）
@@ -299,6 +299,38 @@ flows:
       - 'ログに `operation: read_prompt` の行が 1 行あり、`path` が削除したプロンプトファイル'
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable
+  - name: 異常系（処理時間の上限を過ぎる・HookTimeoutError）
+    summary: 処理が上限を過ぎた場合、何も出力せず、ログへ上限の設定のキーを記録する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 設定ファイル
+        description: '正常系の設定ファイルに、`global.timeouts` の `server_probe_seconds: 1`・`systemctl_seconds: 1`・`server_start_hook_seconds: 1` を加える'
+        notes: '`server_start_hook_seconds` は、内側の待ちを下回らない値のみを許可する'
+      - name: 入力
+        description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant S as サーバーの起動の補助
+        participant LG as ログ
+
+        CC->>S: 起動する（標準入力は開いたまま）
+        S->>S: 標準入力を待ち、1 秒で処理をやめる
+        S->>LG: hook_timeout を追記する
+        S-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`systemctl` が呼ばれていない'
+      - 標準出力が空
+      - '今日のログのファイルに `component: start_server`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.server_start_hook_seconds` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_hook_timed_out
 lead: セッションの開始時に応答しない MCP サーバーのユニットへ起動を依頼するフックの入出力を定め、サーバーの起動の補助を修正するときに参照する。
 identifier: start_server
 idempotent: false
@@ -340,7 +372,7 @@ exceptions:
     notes: フックの中で捕まえ、ログへ `start_unit` を書き込んで終了コード 0 で終える（セッションの開始は止めない）
   - name: TimeoutExpired（systemctl が打ち切られる）
     condition: '`is-enabled` か `start --no-block` が非機能要件「ユニットの確認と起動の依頼の待ち」を過ぎた'
-    notes: フックの中で捕まえ、`is-enabled` ならログへ `check_unit`、`start` なら `start_unit` を書き込んで終了コード 0 で終える
+    notes: フックの中で捕まえ、`is-enabled` ならログへ `check_unit`、`start` なら `start_unit` を書き込んで終了コード 0 で終える。`reason` に上限の秒数と設定のキー（`global.timeouts.systemctl_seconds`）を含める
   - name: OSError / 書式の誤り（設定ファイルが読めない）
     condition: '`RULE_INJECT_CONFIG` が指すファイルが無い、または設定ファイル（指していなければ既定のパス）が読めない・書式に合わない・知らないキーか許す値の外の値を持つ。`RULE_INJECT_PORT` が許す値の外'
     notes: '`systemctl` の呼び出しで出た FileNotFoundError（`systemctl` が見つからない）はこの行と照合せず、ログに書き込まずに何もしない。設定ファイルが読めないときは、フックの中で捕まえ、応答も確認せずに何もせず、既定のログのフォルダへ `read_settings` を書き込んで終了コード 0 で終える。設定ファイルの場所と理由は、操作の前にルール案内が記載する'
@@ -353,16 +385,19 @@ exceptions:
   - name: PromptLoadError（プロンプトファイルが読めない）
     condition: 出力する文面のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い・本文の変数を描画できない
     notes: フックの中で捕まえ、起動の依頼はそのまま行い、何も出力せず、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
+  - name: HookTimeoutError（処理時間の上限を過ぎる）
+    condition: 制約「処理時間の上限」を過ぎた
+    notes: 最上位で捕まえ、何も出力せず、ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える
 constraints:
-  - item: タイムアウト
-    constraint: 1 秒（`hooks.json` の `timeout`）
+  - item: 処理時間の上限
+    constraint: 数え方と過ぎた場合の扱いは、インターフェース定義「ルール案内」の制約「処理時間の上限」と同じ。上限は設定『プラグイン』の `global.timeouts.server_start_hook_seconds`
     decided_by: NFR-122-1#requirements[フックの実行時間]
   - item: 応答の確認
-    constraint: '`127.0.0.1` の `RULE_INJECT_PORT`（無ければ既定のポート）へ TCP で接続し、接続できればサーバーが応答するとみなす。待ちの上限は非機能要件の決定値'
+    constraint: '`127.0.0.1` の `RULE_INJECT_PORT`（無ければ既定のポート）へ TCP で接続し、接続できればサーバーが応答するとみなす。待ちの上限は `global.timeouts.server_probe_seconds`（既定値は非機能要件の決定値）'
     decided_by: NFR-122-1#requirements[サーバーの応答の確認の待ち]
     notes: MCP の `initialize` は送信しない。ポートを取っているのがサーバーでないときの扱いは、インターフェース定義「サーバーの起動」の異常系（ポートが使用中・OSError）
   - item: systemctl の呼び出し
-    constraint: '`systemctl --user is-enabled --quiet -- {サービス名}` が 0 のときだけ `systemctl --user start --no-block -- {サービス名}` を実行する。それぞれの打ち切りは非機能要件の決定値'
+    constraint: '`systemctl --user is-enabled --quiet -- {サービス名}` が 0 のときだけ `systemctl --user start --no-block -- {サービス名}` を実行する。それぞれの打ち切りは `global.timeouts.systemctl_seconds`（既定値は非機能要件の決定値）'
     decided_by: NFR-122-1#requirements[ユニットの確認と起動の依頼の待ち]
     notes: '`is-enabled` が 0 以外（有効でない・ユニットが無い・ユーザーの systemd に接続できない）と、`systemctl` が見つからないときは、ログに書き込まずに何もしない。標準入力は指定せず、標準出力と標準エラー出力は捨てる'
   - item: サービス名
@@ -376,6 +411,9 @@ constraints:
     constraint: 標準ライブラリだけで動く（サーバーの依存を読み込まない）
   - item: 文面の原本
     constraint: '`additionalContext` の文面（起動を依頼した通知）の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
+  - item: 外側のタイムアウト
+    constraint: インターフェース定義「ルール案内」の制約「外側のタイムアウト」と同じ
+    decided_by: NFR-122-1#requirements[フックの外側の上限]
 refs:
   - to: SC-122-22
     type: references

@@ -578,3 +578,153 @@ def test_load_settings_when_key_specs(
         "dev_docs_url": "http://127.0.0.1:8786/mcp",
         "server_service": "rule-inject",
     }
+
+
+def test_load_timeouts(make_settings: Callable[..., Path]) -> None:
+    """設定ファイルの値を返却する（正常系）。"""
+    from rule_inject.shared.settings import load_timeouts
+
+    # 準備
+    config = make_settings("global:\n  timeouts:\n    git_seconds: 180\n")
+    # 実行
+    timeouts, error = load_timeouts({"RULE_INJECT_CONFIG": str(config)})
+    # 検証
+    assert timeouts.git_seconds.seconds == 180
+    assert error is None
+
+
+def test_load_timeouts_when_unreadable(make_settings: Callable[..., Path]) -> None:
+    """設定ファイルを読み込めなければ既定値と理由を返却する（正常系）。"""
+    from rule_inject.shared.settings import load_timeouts
+
+    # 準備
+    config = make_settings("global:\n  unknown_key: 1\n  timeouts:\n    git_seconds: 180\n")
+    # 実行
+    timeouts, error = load_timeouts({"RULE_INJECT_CONFIG": str(config)})
+    # 検証
+    assert timeouts.git_seconds.seconds == 60
+    assert isinstance(error, SettingsReadError)
+    assert error.path == str(config)
+
+
+def test_resolve_timeouts() -> None:
+    """記載が無ければ全て既定値にする（正常系）。"""
+    from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
+    from rule_inject.shared.timeouts import Timeouts
+
+    # 実行
+    timeouts = _resolve_timeouts("/c/settings.yaml", {})
+    # 検証
+    assert timeouts.hook_seconds.seconds == 5
+    assert timeouts.server_start_hook_seconds.seconds == 10
+    assert timeouts.server_probe_seconds.seconds == 2
+    assert timeouts.systemctl_seconds.seconds == 5
+    assert timeouts.project_index_query_seconds.seconds == 30
+    assert timeouts.file_scan_seconds.seconds == 30
+    assert timeouts.restart_drain_seconds.seconds == 60
+    assert timeouts.connection_close_seconds.seconds == 3
+    assert timeouts.git_seconds.seconds == 60
+    assert timeouts.dependency_sync_seconds.seconds == 300
+    assert timeouts.migration_plan_seconds.seconds == 60
+    assert timeouts.git_seconds.key == "global.timeouts.git_seconds"
+    assert set(Timeouts.__dataclass_fields__) == {spec.name for spec in TIMEOUT_KEY_SPECS}
+
+
+@pytest.mark.parametrize(
+    ("written", "outer", "expected"),
+    [
+        pytest.param(
+            {"project_index_query_seconds": "120"}, "restart_drain_seconds", 180, id="query"
+        ),
+        pytest.param({"systemctl_seconds": "10"}, "server_start_hook_seconds", 20, id="systemctl"),
+        pytest.param({"file_scan_seconds": "31"}, "restart_drain_seconds", 60, id="default"),
+    ],
+)
+def test_resolve_timeouts_when_inner_extended(
+    written: dict[str, str], outer: str, expected: int
+) -> None:
+    """内側を延長すると、省いた外側も延長する（正常系）。"""
+    from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    from rule_inject.shared.timeouts import TimeLimit
+
+    # 実行
+    timeouts = _resolve_timeouts("/c/settings.yaml", written)
+    # 検証
+    assert getattr(timeouts, outer) == TimeLimit(key=f"global.timeouts.{outer}", seconds=expected)
+
+
+def test_resolve_timeouts_when_outer_written() -> None:
+    """外側に記載した値を使用する（正常系）。"""
+    from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+    # 準備
+    written = {"project_index_query_seconds": "120", "restart_drain_seconds": "120"}
+    # 実行
+    timeouts = _resolve_timeouts("/c/settings.yaml", written)
+    # 検証
+    assert timeouts.restart_drain_seconds.seconds == 120
+
+
+@pytest.mark.parametrize(
+    ("written", "outer", "inner"),
+    [
+        pytest.param(
+            {"restart_drain_seconds": "20"},
+            "restart_drain_seconds",
+            "file_scan_seconds",
+            id="drain",
+        ),
+        pytest.param(
+            {"server_start_hook_seconds": "4"},
+            "server_start_hook_seconds",
+            "systemctl_seconds",
+            id="start_hook",
+        ),
+    ],
+)
+def test_resolve_timeouts_when_outer_below_inner(
+    written: dict[str, str], outer: str, inner: str
+) -> None:
+    """内側を下回る外側を拒む（異常系）。"""
+    from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+    # 実行・検証
+    with pytest.raises(SettingsReadError) as raised:
+        _resolve_timeouts("/c/settings.yaml", written)
+    assert raised.value.path == "/c/settings.yaml"
+    assert f"global.timeouts.{outer}" in raised.value.reason
+    assert f"global.timeouts.{inner}" in raised.value.reason
+
+
+def test_resolve_timeouts_when_derived_too_large() -> None:
+    """算出した値が最大を超える設定を拒む（異常系）。"""
+    from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+    # 実行・検証
+    with pytest.raises(SettingsReadError) as raised:
+        _resolve_timeouts("/c/settings.yaml", {"systemctl_seconds": "14"})
+    assert "global.timeouts.server_start_hook_seconds" in raised.value.reason
+    assert "global.timeouts.systemctl_seconds" in raised.value.reason
+    assert "30" in raised.value.reason
+
+
+@pytest.mark.parametrize(
+    ("written", "maximum", "allowed"),
+    [
+        pytest.param("0", None, "1 以上の整数", id="zero"),
+        pytest.param("-1", None, "1 以上の整数", id="negative"),
+        pytest.param("1.5", None, "1 以上の整数", id="decimal"),
+        pytest.param("abc", None, "1 以上の整数", id="not_number"),
+        pytest.param("21", 20, "1〜20 の整数", id="above_maximum"),
+    ],
+)
+def test_integer_value_when_invalid(written: str, maximum: int | None, allowed: str) -> None:
+    """許可しない値を拒む（異常系）。"""
+    from rule_inject.shared.settings import _integer_value  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+    # 実行・検証
+    with pytest.raises(SettingsReadError) as raised:
+        _integer_value("/c/settings.yaml", "global.x", written, minimum=1, maximum=maximum)
+    assert raised.value.path == "/c/settings.yaml"
+    assert raised.value.reason == f"global.x: {written} は {allowed}ではない"

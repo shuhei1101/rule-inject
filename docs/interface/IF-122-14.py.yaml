@@ -17,7 +17,7 @@ tags:
   - name: action:操作
 entry:
   kind: trigger
-  value: '`PreToolUse` フック（matcher `Read|Grep|Edit|Write|NotebookEdit|Bash|mcp__.*`、timeout 1 秒）'
+  value: '`PreToolUse` フック（matcher `Read|Grep|Edit|Write|NotebookEdit|Bash|mcp__.*`）'
 flows:
   - name: 正常系（止めて案内する）
     summary: 書き込む操作が必須の未読のルールで Write を止める
@@ -1827,7 +1827,7 @@ flows:
       - 終了コードが `0`
     test: test_error_when_discard_record_unreadable
   - name: 正常系（破棄の記録が最大の行数ある）
-    summary: 破棄の記録が 10,000 行あっても、フックの timeout の 1 秒以内に止めて案内する
+    summary: 破棄の記録が 10,000 行あっても、処理時間の上限以内に止めて案内する
     setup:
       - name: Mock
         description: なし
@@ -1858,7 +1858,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 起動から 1 秒以内に終わる
+      - 起動から、非機能要件「フックの実行時間」の決定値以内に終わる
       - '`permissionDecision` が `deny`'
       - '`permissionDecisionReason` にルールの場所が載っている'
       - 終了コードが `0`
@@ -2175,6 +2175,39 @@ flows:
     expected:
       - どちらの呼び出しも `permissionDecision` が `deny`
     test: test_normal_when_command_has_redirect_or_quoted_symbol
+  - name: 異常系（処理時間の上限を過ぎる・HookTimeoutError）
+    summary: 処理が上限を過ぎたとき、操作を止めずに、動かなかったことと上限の設定のキーを記載する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 設定ファイル
+        description: '`global.timeouts.hook_seconds: 1`'
+      - name: 入力
+        description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant CFG as 設定ファイル
+        participant LG as ログ
+
+        CC->>H: 起動する（標準入力は開いたまま）
+        H->>CFG: 上限を読む（1 秒）
+        H->>H: 標準入力を待ち、1 秒で処理をやめる
+        H->>LG: hook_timeout を追記する
+        H-->>CC: additionalContext（動かなかったことと理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が無い'
+      - '`additionalContext` に、ルールの案内が動かなかった旨・`1 秒`・`global.timeouts.hook_seconds`・ログの場所が載っている'
+      - '今日のログのファイルに `component: rule_guide`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_hook_timed_out
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録と破棄の記録は読むだけ）
@@ -2290,10 +2323,14 @@ exceptions:
   - name: OSError（破棄の記録が読めない）
     condition: 操作の種別が `on` に該当する未読のルールがあり、破棄の記録ファイルはあるが読めない（権限など）
     notes: 既読の記録が読めないときと同じく、操作を止めずに案内を出し、`additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` を書き込む。ファイルが無いときは失敗ではなく 0 回として扱う
+  - name: HookTimeoutError（処理時間の上限を過ぎる）
+    condition: 制約「処理時間の上限」を過ぎた
+    notes: 最上位で捕まえ、想定外の例外と同じ通知で、操作を止めずに `additionalContext` へ「ルールの案内が動かなかったこと」とログの場所を記載し、通知の理由に上限の秒数と設定のキーを含める。ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える
 constraints:
-  - item: タイムアウト
-    constraint: 1 秒（`hooks.json` の `timeout`）
+  - item: 処理時間の上限
+    constraint: フックの中で、標準入力を読み込む前から、結果を標準出力へ書き込む前までの時間を数える。設定ファイルを先に読み込んで上限（設定『プラグイン』の `global.timeouts.hook_seconds`）を決め、設定ファイルを読み込めないときは既定値にする。過ぎたら処理をやめ、例外「HookTimeoutError」のとおり終える
     decided_by: NFR-122-1#requirements[フックの実行時間]
+    notes: '`SIGALRM` の割り込みで中断する。標準入力・ファイルの読み取り・子プロセスの終了の待ちを中断できることを、Python 3.12.3 で確認した（2026-12-28）。過ぎる前に書き込んだ記録は取り消さない'
   - item: 案内文の長さ
     constraint: 10,000 字。超えるときは止めるルールを先に並べ、収まるところまで場所を記載して残りの件数を添える
     decided_by: NFR-122-1#requirements[フックの案内文の長さ]
@@ -2355,6 +2392,9 @@ constraints:
   - item: コマンドの照合
     constraint: '`tool_name` が `Bash` のとき、`tool_input.command` を、引用符の外の `&&`・`||`・`;`・`|`・`&`・`(`・`)` と改行で区切り、リダイレクト（`2>&1`・`> a.md` のような、番号・記号・対象。番号は `<`・`>` の直前に空白を挟まずに付く数字）とヒアドキュメントの本文（引用符の外で始まるもの）を除く。区切ったコマンドごとに、引用符を除いた単語を半角空白 1 つで結んだ文字列を作り（引用符の中の `*`・`?`・`[` は入力の文字のまま使用する。引用符の中か `\` の直後の記号は区切り・リダイレクトにせず、空の文字列は空の単語として残す）、エントリの `commands` のどれかのパターンが、どれか 1 つの文字列にヒットすれば該当とする。先頭に並ぶ環境変数の代入（`{名前}={値}`）と、シェルの予約語（`if`・`then`・`elif`・`else`・`while`・`until`・`do`・`!`・`time`・`{`）は除いてから結ぶ。glob は文字列の全体に適用し、`*` は `/` と改行を含む全ての文字にヒットする。引用符が閉じていないなどで区切れないコマンドは、入力の文字列の全体を 1 つの文字列として照合する。操作の種別は `command` で、エントリの `on` に `command` があれば止める'
     notes: 除かない前置き（`env`・`timeout`・`sudo`・`xargs`・`bash -c "…"`）の後ろのコマンドと、二重引用符の中のコマンド置換は、先頭に固定したパターン（例 `gh issue create*`）にはヒットしない。先頭に固定しないパターン（例 `*gh issue create*`）は、引用符の中の文字列（コミットメッセージと、その中の `$(cat <<'EOF' … EOF)` の本文を含む）にもヒットする。ヒアドキュメントの本文の引用符は、後ろのコマンドの区切りに影響しない（二重引用符の中のコマンド置換にあるヒアドキュメントも同じ）。終わりの単語のみの行が後ろに無い `<<`（算術式の `1<<2` など）は、ヒアドキュメントとして扱わない。ヒアドキュメントを使用しないコマンド置換の中で二重引用符が入れ子になる入力（例 `--body "$(printf "%s" "it's")"`）は、区切れないコマンドとして入力の全体に照合する場合がある。リダイレクトの後ろに続く引数（例 `gh pr merge 2>&1 --squash` の `--squash`）は、同じコマンドの文字列に含める。止めるエントリには、先頭に固定したパターンを使用する
+  - item: 外側のタイムアウト
+    constraint: '`hooks.json` の `timeout` に非機能要件の決定値を指定する。設定では変えられない'
+    decided_by: NFR-122-1#requirements[フックの外側の上限]
 identifier: rule_guide
 test_file: tests/integration/plugin/test_rule_guide.py
 notes:

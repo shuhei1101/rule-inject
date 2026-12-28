@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from tests.json_tree import JsonTree
 
     from rule_inject.shared.json_types import JsonObject
+    from rule_inject.shared.timeouts import TimeLimit
 
 
 # パッケージ `rule_inject.hooks` は同じ名前の関数を公開するため、モジュールは import_module で取る
@@ -33,11 +34,11 @@ def fake_server_start(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str
         """responds を応答の確認の結果にし、result を起動の依頼の戻り値（例外なら送出）にする。"""
         requested: list[str] = []
 
-        def _responds(port: int) -> bool:
+        def _responds(port: int, *, timeout: TimeLimit) -> bool:
             """差し替えた応答の確認。"""
             return responds
 
-        def _request(service: str) -> UnitStart:
+        def _request(service: str, *, timeout: TimeLimit) -> UnitStart:
             """差し替えた起動の依頼。"""
             requested.append(service)
             # 例外を引き渡されたときは送出し、それ以外は戻り値にする
@@ -194,3 +195,32 @@ def test_start_server_when_invalid_session_id(
     logs = read_daily_log()
     assert len(logs) == 1
     assert logs[0]["session_id"] is None
+
+
+def test_start_server_when_timeouts(
+    settings_env: Callable[..., dict[str, str]],
+    hook_payload: Callable[..., JsonObject],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """設定ファイルのタイムアウトを引き渡す（正常系）。"""
+    # 準備
+    env = settings_env(timeouts={"server_probe_seconds": 3, "systemctl_seconds": 6})
+    received: list[tuple[str, float]] = []
+
+    def _responds(port: int, *, timeout: TimeLimit) -> bool:
+        """上限を記録して、応答しない結果を返却する。"""
+        received.append(("server_responds", timeout.seconds))
+        return False
+
+    def _request(service: str, *, timeout: TimeLimit) -> UnitStart:
+        """上限を記録して、起動を依頼した結果を返却する。"""
+        received.append(("request_unit_start", timeout.seconds))
+        return UnitStart.REQUESTED
+
+    monkeypatch.setattr(hook_module, "server_responds", _responds)
+    monkeypatch.setattr(hook_module, "request_unit_start", _request)
+    payload = hook_payload("SessionStart", source="startup")
+    # 実行
+    start_server(payload, env)
+    # 検証
+    assert received == [("server_responds", 3), ("request_unit_start", 6)]

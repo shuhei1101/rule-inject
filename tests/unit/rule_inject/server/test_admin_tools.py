@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from rule_inject.server.clone import RunCommand
     from rule_inject.server.control import ServerControl
+    from rule_inject.shared.timeouts import TimeLimit
 
 
 PORT = 8783
@@ -32,7 +33,7 @@ def _commit_run(commit: str) -> RunCommand:
         args: Sequence[str],
         *,
         cwd: Path,
-        timeout: float,
+        timeout: TimeLimit,
         env: Mapping[str, str] | None = None,
     ) -> CommandResult:
         """commit を標準出力に返却する。"""
@@ -73,18 +74,22 @@ def stub_update(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
         """差し替える関数の結果を決める。"""
         calls: list[str] = []
 
-        def _pull(clone: Path, *, run: RunCommand) -> PullOutcome:
+        def _pull(clone: Path, *, run: RunCommand, timeout: TimeLimit) -> PullOutcome:
             calls.append("pull")
             after = COMMIT_AFTER if pulled else COMMIT_BEFORE
             return PullOutcome(before=COMMIT_BEFORE, after=after, pulled=pulled)
 
-        def _sync(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> None:
+        def _sync(
+            clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: TimeLimit
+        ) -> None:
             calls.append("sync")
             if sync_fails:
                 msg = "uv sync --extra server が終了コード 1 で終わった"
                 raise UpdateFailedError(msg)
 
-        def _plan(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> list[str]:
+        def _plan(
+            clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: TimeLimit
+        ) -> list[str]:
             calls.append("plan")
             return list(migrations or [])
 
@@ -144,12 +149,14 @@ def test_get_server_status_when_settings_unreadable(
 def test_reload_settings(server_env: Callable[..., dict[str, str]], tmp_path: Path) -> None:
     """読んだ値を返却する（正常系）。"""
     from rule_inject.server.admin_tools import reload_settings
+    from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
 
     # 準備
     first = tmp_path / "first.yaml"
     second = tmp_path / "second.yaml"
     env = server_env(
         f"global:\n  indexes:\n    - {first}\n    - {second}\n  log_retention_days: 7\n"
+        "  timeouts:\n    project_index_query_seconds: 120\n"
     )
     # 実行
     result = reload_settings(env=env)
@@ -157,6 +164,9 @@ def test_reload_settings(server_env: Callable[..., dict[str, str]], tmp_path: Pa
     content = cast("JsonTree", result.structured_content)
     assert content["indexes"] == [str(first), str(second)]
     assert content["log_retention_days"] == 7
+    assert set(content["timeouts"]) == {spec.name for spec in TIMEOUT_KEY_SPECS if spec.reported}
+    assert content["timeouts"]["project_index_query_seconds"] == 120
+    assert content["timeouts"]["restart_drain_seconds"] == 180
     assert content["config_path"] == env["RULE_INJECT_CONFIG"]
 
 
@@ -176,11 +186,34 @@ def test_restart_server(control: ServerControl) -> None:
     from rule_inject.server.admin_tools import restart_server
 
     # 実行
-    result = asyncio.run(restart_server(control=control))
+    result = asyncio.run(restart_server(env={}, control=control))
     # 検証
     assert cast("JsonTree", result.structured_content)["restarting"] is True
     assert cast("JsonTree", result.structured_content)["pid"] == control.pid
     assert control.restarting is True
+
+
+def test_restart_server_when_timeouts(
+    server_env: Callable[..., dict[str, str]],
+    control: ServerControl,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """再起動を始めた時点の設定ファイルの停止の待ちを引き渡す（正常系）。"""
+    from rule_inject.server.admin_tools import restart_server
+
+    # 準備
+    env = server_env("global:\n  timeouts:\n    restart_drain_seconds: 70\n")
+    received: list[float] = []
+
+    def _begin_restart(*, drain: TimeLimit) -> None:
+        """停止の待ちの上限を記録する。"""
+        received.append(drain.seconds)
+
+    monkeypatch.setattr(control, "begin_restart", _begin_restart)
+    # 実行
+    asyncio.run(restart_server(env=env, control=control))
+    # 検証
+    assert received == [70]
 
 
 def test_update_server(
@@ -271,3 +304,82 @@ def test_reload_settings_when_key_specs() -> None:
     fields = set(ReloadSettingsResult.model_fields) - {"success", "output", "config_path"}
     # 検証
     assert fields == {spec.name for spec in GLOBAL_KEY_SPECS if spec.reported}
+
+
+def test_update_server_when_timeouts(
+    server_env: Callable[..., dict[str, str]],
+    clone_dir: Path,
+    control: ServerControl,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """更新を始めた時点の設定ファイルのタイムアウトを引き渡す（正常系）。"""
+    from rule_inject.server import admin_tools
+    from rule_inject.server.clone import PullOutcome
+
+    # 準備
+    env = server_env(
+        "global:\n"
+        "  timeouts:\n"
+        "    git_seconds: 180\n"
+        "    dependency_sync_seconds: 600\n"
+        "    migration_plan_seconds: 90\n"
+        "    restart_drain_seconds: 70\n"
+    )
+    received: list[tuple[str, float]] = []
+
+    def _pull(clone: Path, *, run: RunCommand, timeout: TimeLimit) -> PullOutcome:
+        """上限を記録して、取り込んだ結果を返却する。"""
+        received.append(("pull", timeout.seconds))
+        return PullOutcome(before=COMMIT_BEFORE, after=COMMIT_AFTER, pulled=True)
+
+    def _sync(clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: TimeLimit) -> None:
+        """上限を記録する。"""
+        received.append(("sync_dependencies", timeout.seconds))
+
+    def _plan(
+        clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: TimeLimit
+    ) -> list[str]:
+        """上限を記録して、移し替えの無い結果を返却する。"""
+        received.append(("plan_migrations", timeout.seconds))
+        return []
+
+    def _finish(*, drain: TimeLimit) -> None:
+        """停止の待ちの上限を記録する。"""
+        received.append(("finish_update_and_restart", drain.seconds))
+
+    monkeypatch.setattr(admin_tools, "pull", _pull)
+    monkeypatch.setattr(admin_tools, "sync_dependencies", _sync)
+    monkeypatch.setattr(admin_tools, "plan_migrations", _plan)
+    monkeypatch.setattr(control, "finish_update_and_restart", _finish)
+    # 実行
+    asyncio.run(
+        admin_tools.update_server(
+            env=env, control=control, clone=clone_dir, run=_commit_run(COMMIT_AFTER)
+        )
+    )
+    # 検証
+    assert received == [
+        ("pull", 180),
+        ("sync_dependencies", 600),
+        ("plan_migrations", 90),
+        ("finish_update_and_restart", 70),
+    ]
+
+
+def test_current_timeouts_when_unreadable(
+    server_env: Callable[..., dict[str, str]], caplog: pytest.LogCaptureFixture
+) -> None:
+    """設定ファイルを読み込めなければ警告を書き込んで既定値を返却する（正常系）。"""
+    from rule_inject.server.admin_tools import _current_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+    # 準備
+    env = server_env("global:\n  unknown_key: 1\n  timeouts:\n    git_seconds: 180\n")
+    # 実行
+    timeouts = _current_timeouts(env)
+    # 検証
+    assert timeouts.git_seconds.seconds == 60
+    assert len(caplog.records) == 1
+    assert caplog.records[0].levelname == "WARNING"
+    message = caplog.records[0].getMessage()
+    assert env["RULE_INJECT_CONFIG"] in message
+    assert "unknown_key" in message

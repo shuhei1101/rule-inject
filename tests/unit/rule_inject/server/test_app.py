@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from mcp.types import InputRequiredResult
     from tests.json_tree import JsonTree
 
+    from rule_inject.shared.timeouts import TimeLimit
+
 
 TOOL_NAMES = [
     "check_indexes",
@@ -38,7 +40,6 @@ INJECTED_NAMES = {
     "locks",
     "check_change",
     "scan_time_limit",
-    "dev_docs_timeout",
     "control",
     "clone",
     "run_command",
@@ -139,7 +140,9 @@ def test_build_server_when_prompt_missing(bare_clone_dir: Path) -> None:
     assert raised.value.path == str(expected)
 
 
-def test_build_server_when_restarting(clone_dir: Path) -> None:
+def test_build_server_when_restarting(
+    clone_dir: Path, make_limit: Callable[..., TimeLimit]
+) -> None:
     """再起動の途中は状態の確認だけを受け付ける（異常系）。"""
     from rule_inject.server.app import build_server
     from rule_inject.server.control import ServerControl
@@ -152,7 +155,7 @@ def test_build_server_when_restarting(clone_dir: Path) -> None:
 
     async def scenario() -> CallToolResult | InputRequiredResult:
         """再起動を始めてから状態の確認を呼ぶ。"""
-        control.begin_restart()
+        control.begin_restart(drain=make_limit(60, "restart_drain_seconds"))
         return await server.call_tool("get_server_status", {})
 
     async def refused() -> CallToolResult | InputRequiredResult:

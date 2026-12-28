@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -12,8 +12,8 @@ class SettingKeySpec:
 
     # `global` のキーは `Settings` の同じ名前のフィールドに入る
     name: str
-    # 値が文字列のリストなら True、文字列なら False
-    is_list: bool
+    # 値の種類。text は文字列、list は文字列のリスト、map はキーと文字列の 1 段のマップ
+    kind: Literal["text", "list", "map"]
     # 記載しないと設定ファイルを誤りにするか
     required: bool = False
     # 記載しないときの値。None は環境変数とファイルの有無から `load_settings` が決める
@@ -22,22 +22,63 @@ class SettingKeySpec:
     reported: bool = False
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TimeoutKeySpec:
+    """`global.timeouts` のキー 1 つの名前・既定値・許可する最大・内側のキー・設定の再読込の応答に含めるか。"""
+
+    # `Timeouts` の同じ名前のフィールドに入る
+    name: str
+    # 記載しないときの秒数
+    default: int
+    # 許可する最大の秒数。None は最大を定めない
+    maximum: int | None = None
+    # 内側のタイムアウトのキーの名前。空でないキーは、省いたときに内側の値から延長する
+    inner: tuple[str, ...] = ()
+    # 設定の再読込の応答に含めるか
+    reported: bool = True
+
+
 # `global` に許可するキー
 GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
-    SettingKeySpec(name="indexes", is_list=True, reported=True),
-    SettingKeySpec(name="state_dir", is_list=False, reported=True),
-    SettingKeySpec(name="log_dir", is_list=False),
-    SettingKeySpec(name="record_retention_days", is_list=False, default=30, reported=True),
-    SettingKeySpec(name="log_retention_days", is_list=False, default=3, reported=True),
+    SettingKeySpec(name="indexes", kind="list", reported=True),
+    SettingKeySpec(name="state_dir", kind="text", reported=True),
+    SettingKeySpec(name="log_dir", kind="text"),
+    SettingKeySpec(name="record_retention_days", kind="text", default=30, reported=True),
+    SettingKeySpec(name="log_retention_days", kind="text", default=3, reported=True),
     SettingKeySpec(
-        name="dev_docs_url", is_list=False, default="http://127.0.0.1:8786/mcp", reported=True
+        name="dev_docs_url", kind="text", default="http://127.0.0.1:8786/mcp", reported=True
     ),
-    SettingKeySpec(name="server_service", is_list=False, default="rule-inject"),
+    SettingKeySpec(name="server_service", kind="text", default="rule-inject"),
+    # マップのキーと既定値は `TIMEOUT_KEY_SPECS` が持つ
+    SettingKeySpec(name="timeouts", kind="map", reported=True),
+)
+# `global.timeouts` に許可するキーと既定値
+TIMEOUT_KEY_SPECS: tuple[TimeoutKeySpec, ...] = (
+    TimeoutKeySpec(name="hook_seconds", default=5, maximum=20),
+    TimeoutKeySpec(
+        name="server_start_hook_seconds",
+        default=10,
+        maximum=20,
+        inner=("server_probe_seconds", "systemctl_seconds"),
+    ),
+    TimeoutKeySpec(name="server_probe_seconds", default=2),
+    TimeoutKeySpec(name="systemctl_seconds", default=5),
+    TimeoutKeySpec(name="project_index_query_seconds", default=30),
+    TimeoutKeySpec(name="file_scan_seconds", default=30),
+    TimeoutKeySpec(
+        name="restart_drain_seconds",
+        default=60,
+        inner=("file_scan_seconds", "project_index_query_seconds"),
+    ),
+    TimeoutKeySpec(name="connection_close_seconds", default=3, reported=False),
+    TimeoutKeySpec(name="git_seconds", default=60),
+    TimeoutKeySpec(name="dependency_sync_seconds", default=300),
+    TimeoutKeySpec(name="migration_plan_seconds", default=60),
 )
 # `projects` の要素に許可するキー
 PROJECT_KEY_SPECS: tuple[SettingKeySpec, ...] = (
-    SettingKeySpec(name="match", is_list=False, required=True),
-    SettingKeySpec(name="indexes", is_list=True),
+    SettingKeySpec(name="match", kind="text", required=True),
+    SettingKeySpec(name="indexes", kind="list"),
 )
 # 廃止したキーと、読み取りの誤りに記載する移し替えの方法
 REMOVED_GLOBAL_KEYS = {
@@ -56,6 +97,8 @@ class GlobalTable(TypedDict, total=False):
     log_retention_days: str
     dev_docs_url: str
     server_service: str
+    # キーは `TIMEOUT_KEY_SPECS` の `name`。整数も文字列のまま
+    timeouts: dict[str, str]
 
 
 class ProjectTable(TypedDict, total=False):

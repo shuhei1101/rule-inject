@@ -219,6 +219,15 @@ def delete_record(state_dir: Path, session_id: str) -> None:
     _delete_file(_record_path(state_dir, session_id))
 
 
+def list_remaining_records(state_dir: Path, session_id: str) -> tuple[str, ...]:
+    """そのセッションの既読の記録・案内済みの記録のうち、残っているファイルの場所をこの順に返却する。"""
+    candidates = (
+        _record_path(state_dir, session_id, RECORD_SUFFIX),
+        _record_path(state_dir, session_id, GUIDED_SUFFIX),
+    )
+    return tuple(str(path) for path in candidates if path.exists())
+
+
 def delete_guided(state_dir: Path, session_id: str) -> None:
     """そのセッションの案内済みの記録ファイルを削除する（ファイルが無ければ何もしない）。"""
     _delete_file(_record_path(state_dir, session_id, GUIDED_SUFFIX))

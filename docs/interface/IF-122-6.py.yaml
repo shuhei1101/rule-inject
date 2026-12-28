@@ -229,10 +229,10 @@ constraints:
     constraint: '`http://127.0.0.1:{ポート}/mcp`'
     notes: Claude Code はプラグインの `.mcp.json` の `http://127.0.0.1:${RULE_INJECT_PORT:-8783}/mcp` で接続する
   - item: 設定ファイルの再読込
-    constraint: 起動時に読み、待ち受けのポート以外は各ツールの呼び出しのたびに再度読み込む
+    constraint: 起動時に読み、待ち受けのポートと `global.timeouts.connection_close_seconds` 以外は各ツールの呼び出しのたびに再度読み込む
     notes: 索引と設定ファイルを修正した結果を、再起動せずに次のツールの呼び出しで有効にする
   - item: 待ち受けの方法
-    constraint: '`MCPServer.streamable_http_app()` のアプリを、`timeout_graceful_shutdown` を指定した `uvicorn.Config` の `uvicorn.Server` で待ち受ける'
+    constraint: '`MCPServer.streamable_http_app()` のアプリを、`timeout_graceful_shutdown`（起動時に読み込んだ `global.timeouts.connection_close_seconds`。既定値は非機能要件の決定値）を指定した `uvicorn.Config` の `uvicorn.Server` で待ち受ける'
     decided_by: NFR-122-1#requirements[待ち受けを閉じた後の接続の待ち]
     notes: '`MCPServer.run` は `uvicorn.Server` と `timeout_graceful_shutdown` を外へ出さないため使用しない。インターフェース定義「サーバーの再起動」が `should_exit` で閉じる。Ctrl+C・SIGTERM でも、SSE のストリームを持つ接続は同じ上限で切って終わる'
   - item: 状態

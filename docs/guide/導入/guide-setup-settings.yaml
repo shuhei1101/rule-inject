@@ -2,7 +2,7 @@
 id: guide-setup-settings
 kind: guide
 name: 設定ファイルを変更する
-description: 索引の場所・ログと既読の記録の保持日数・設定ファイルの配置場所を変更する手順と、プロジェクトごとの適用の仕方を示し、設定ファイルを編集する際に参照する。
+description: 索引の場所・ログと既読の記録の保持日数・タイムアウト・設定ファイルの配置場所を変更する手順と、プロジェクトごとの適用の仕方を示し、設定ファイルを編集する際に参照する。
 tags:
   - name: scope:使い方
   - name: topic:設定ファイル
@@ -13,10 +13,11 @@ tags:
   - name: topic:保持期間
   - name: topic:プロジェクト
   - name: action:編集
+  - name: topic:タイムアウト
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-22'
+last_reviewed: '2026-12-28'
 lead: |-
   設定ファイルを編集し、参照する索引の場所や、ログと既読の記録の保持日数を変更します。
 mechanism:
@@ -116,9 +117,9 @@ tips:
       MCP サーバーを起動する環境にも、同じ値を指定してください。
       プロジェクトの `.claude/settings.json` には記載しないでください。
       プロジェクトごとの違いは、設定ファイルの `projects` に記載します。
-  - title: 保持日数とフォルダの値を確認する
+  - title: 保持日数・フォルダ・タイムアウトの値を確認する
     body: |-
-      `reload_settings` の実行を依頼すると、保持日数と保存先のフォルダも表示します。
+      `reload_settings` の実行を依頼すると、保持日数・保存先のフォルダ・タイムアウトも表示します。
       表示するのは、MCP サーバーを起動した環境の設定です。
       `RULE_INJECT_CONFIG` などの環境変数が Claude Code と異なる場合は、フックが使用する値と一致しません。
   - title: ログを参照する
@@ -126,6 +127,37 @@ tips:
       フックは、失敗した操作をログのフォルダの `{yyyymmdd}_rule-inject.log` に記録します。
       ファイル名の日付は UTC です。
       保持日数を過ぎたログは、セッションの開始時に削除されます。
+  - title: タイムアウトを変更する
+    body: |-
+      `global.timeouts` に、1 以上の整数の秒数で記載します。
+      処理が重い端末で時間切れになる場合に延長してください。
+
+      ```yaml
+      global:
+        timeouts:
+          project_index_query_seconds: 60
+      ```
+
+      <!-- table: {"kind": "data"} -->
+
+      | 待機する処理 | キー | 既定値 |
+      | --- | --- | --- |
+      | フックの 1 回の処理（最大 20） | `hook_seconds` | `5` |
+      | サーバーの起動を補助するフックの 1 回の処理（最大 20） | `server_start_hook_seconds` | `10` |
+      | サーバーの応答の確認 | `server_probe_seconds` | `2` |
+      | `systemctl` の 1 回の実行 | `systemctl_seconds` | `5` |
+      | `check_indexes` の project-index への問い合わせ | `project_index_query_seconds` | `30` |
+      | `check_indexes` のファイルの確認 | `file_scan_seconds` | `30` |
+      | サーバーの再起動の前の、処理中の呼び出しの終了 | `restart_drain_seconds` | `60` |
+      | サーバーの停止時の、残った接続の終了 | `connection_close_seconds` | `3` |
+      | 更新と状態の確認での git の 1 回の実行 | `git_seconds` | `60` |
+      | 更新での依存の再インストール | `dependency_sync_seconds` | `300` |
+      | 更新での設定の移し替えの確認 | `migration_plan_seconds` | `60` |
+
+      <!-- /table -->
+
+      `server_start_hook_seconds` と `restart_drain_seconds` は、中で待つ処理のタイムアウトを延長すると自動で延長されるため、通常は記載不要です。
+      `connection_close_seconds` の変更は、MCP サーバーの再起動の後に有効になります。
 troubleshooting:
   - problem: ルールが案内されず、設定ファイルの場所と理由が表示される
     solution: 設定ファイルに誤りがあり、索引を読み込んでいない。表示された理由（知らないキー・範囲外の値・`match` の無い要素・YAML の構文など）の箇所を修正する
@@ -133,3 +165,7 @@ troubleshooting:
     solution: 指定した場所にファイルが無い。パスを修正するか、ファイルを作成する
   - problem: 廃止した `global.server_port` があると表示される
     solution: 以前のバージョンの設定が残っている。`/rule-inject:global-setup` を実行して、今の構造へ移す
+  - problem: タイムアウトの値が、ほかのタイムアウト以上ではないと表示される
+    solution: '`server_start_hook_seconds` か `restart_drain_seconds` に、中で待つ処理のタイムアウトより短い値を記載している。その行を削除するか、表示された秒数以上にする'
+  - problem: '`server_start_hook_seconds` について、算出した値が 1〜20 の整数ではないと表示される'
+    solution: '`systemctl_seconds` か `server_probe_seconds` を 14 以上にしたため、自動で延長した値が最大の 20 を超えている。その値を 13 以下にするか、`server_start_hook_seconds` に、中で待つ処理の値以上で 20 以下の値を記載する'

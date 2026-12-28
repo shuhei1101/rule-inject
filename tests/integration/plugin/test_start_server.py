@@ -235,7 +235,10 @@ def test_error_when_systemctl_timed_out(
     payload = hook_payload("SessionStart", source="startup")
     # 実行
     completed = run_hook(
-        "start_server", payload, global_values={"server_service": SERVICE}, extra_env=env
+        "start_server",
+        payload,
+        global_values={"server_service": SERVICE, "timeouts": {"systemctl_seconds": 1}},
+        extra_env=env,
     )
     # 検証
     assert systemctl_calls() == [f"--user is-enabled --quiet -- {SERVICE}"]
@@ -244,6 +247,8 @@ def test_error_when_systemctl_timed_out(
     assert len(logs) == 1
     assert logs[0]["component"] == "start_server"
     assert logs[0]["operation"] == "check_unit"
+    assert "1 秒" in logs[0]["reason"]
+    assert "global.timeouts.systemctl_seconds" in logs[0]["reason"]
     assert completed.returncode == 0
 
 
@@ -302,4 +307,38 @@ def test_error_when_prompt_unreadable(
     assert f"--user start --no-block -- {SERVICE}" in systemctl_calls()
     logged = [entry for entry in read_log() if str(entry["operation"]) == "read_prompt"]
     assert [entry["path"] for entry in logged] == [str(removed)]
+    assert completed.returncode == 0
+
+
+def test_error_when_hook_timed_out(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    fake_systemctl: Callable[..., dict[str, str]],
+    systemctl_calls: Callable[[], list[str]],
+    today_logs: Callable[[Path], list[JsonTree]],
+    log_folder: Path,
+    closed_port: int,
+) -> None:
+    """処理が上限を過ぎた場合、何も出力せず、ログへ上限の設定のキーを記録する（異常系）。"""
+    # 準備
+    timeouts = {
+        "server_probe_seconds": 1,
+        "systemctl_seconds": 1,
+        "server_start_hook_seconds": 1,
+    }
+    # 実行
+    completed = run_hook(
+        "start_server",
+        None,
+        global_values={"server_service": SERVICE, "timeouts": timeouts},
+        extra_env=fake_systemctl(closed_port),
+    )
+    # 検証
+    assert systemctl_calls() == []
+    assert completed.stdout == ""
+    logs = today_logs(log_folder)
+    assert len(logs) == 1
+    assert logs[0]["component"] == "start_server"
+    assert logs[0]["operation"] == "hook_timeout"
+    assert "1 秒" in logs[0]["reason"]
+    assert "global.timeouts.server_start_hook_seconds" in logs[0]["reason"]
     assert completed.returncode == 0

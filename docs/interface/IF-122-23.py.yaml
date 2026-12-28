@@ -16,7 +16,7 @@ tags:
 lead: rule-inject の MCP のツールの呼び出しに、セッションの設定ファイルの場所を入れるフックの入出力を定め、ツールの引数への設定の記入を修正するときに参照する。
 entry:
   kind: trigger
-  value: '`PreToolUse` フック（matcher `mcp__plugin_rule-inject_rule-inject__.*`、timeout 1 秒）'
+  value: '`PreToolUse` フック（matcher `mcp__plugin_rule-inject_rule-inject__.*`）'
 flows:
   - name: 正常系
     summary: '`tool_input` にセッションの設定を決める環境変数を `session_env` として入れ、許可する'
@@ -190,6 +190,36 @@ flows:
       - 'ログに `operation: read_prompt` の行が 1 行あり、`path` が削除したプロンプトファイル'
       - 終了コードが `0`
     test: test_error_when_prompt_unreadable
+  - name: 異常系（処理時間の上限を過ぎる・HookTimeoutError）
+    summary: 処理が上限を過ぎた場合、入力を変えず、ログへ上限の設定のキーを記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 設定ファイル
+        description: '`global.timeouts.hook_seconds: 1`'
+      - name: 入力
+        description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ツールの引数への設定の記入
+        participant LG as ログ
+
+        CC->>H: 起動する（標準入力は開いたまま）
+        H->>H: 標準入力を待ち、1 秒で処理をやめる
+        H->>LG: hook_timeout を追記する
+        H-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - '今日のログのファイルに `component: fill_config`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_hook_timed_out
 identifier: fill_config
 idempotent: true
 side_effects: なし
@@ -236,9 +266,12 @@ exceptions:
   - name: PromptLoadError（プロンプトファイルが読めない）
     condition: 許可の理由のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い
     notes: フックの中で捕まえ、`permissionDecisionReason` を記載せずに `permissionDecision` と `updatedInput` を返し、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
+  - name: HookTimeoutError（処理時間の上限を過ぎる）
+    condition: 制約「処理時間の上限」を過ぎた
+    notes: 最上位で捕まえ、何も出さずにログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える。入力は変えない
 constraints:
-  - item: タイムアウト
-    constraint: 1 秒（`hooks.json` の `timeout`）
+  - item: 処理時間の上限
+    constraint: インターフェース定義「ルール案内」の制約「処理時間の上限」と同じ
     decided_by: NFR-122-1#requirements[フックの実行時間]
   - item: 当てるツール
     constraint: '`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records`。サーバー自身を扱うツール（`get_server_status`・`reload_settings`・`restart_server`・`update_server`）には当てない'
@@ -256,6 +289,9 @@ constraints:
     constraint: Python 3 の標準ライブラリだけ
   - item: 文面の原本
     constraint: '`permissionDecisionReason` の文面の本文は、ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。描画した文面はプロンプトファイルへ移す前と同じ'
+  - item: 外側のタイムアウト
+    constraint: インターフェース定義「ルール案内」の制約「外側のタイムアウト」と同じ
+    decided_by: NFR-122-1#requirements[フックの外側の上限]
 test_file: tests/integration/plugin/test_fill_config.py
 refs:
   - to: SC-122-12

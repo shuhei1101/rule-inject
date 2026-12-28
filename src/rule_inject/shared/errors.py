@@ -53,6 +53,10 @@ class UnitStartError(RuleInjectError):
     """`systemctl --user start --no-block` が 0 以外で終わったか、打ち切りの待ちを過ぎた。"""
 
 
+class HookTimeoutError(RuleInjectError):
+    """フックの処理が処理時間の上限を過ぎた（`path` は設定キー）。"""
+
+
 class PromptLoadError(RuleInjectError):
     """フックと MCP サーバーのプロンプトファイルが無い・読めない・構造が違う・描画できない。"""
 

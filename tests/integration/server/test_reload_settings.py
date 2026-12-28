@@ -16,9 +16,11 @@ def test_normal(shared_server: RunningServer, tmp_path: Path) -> None:
     """設定ファイルを再読込、読んだ値を返却する（正常系）。"""
     # 準備
     index = tmp_path / "added.yaml"
-    shared_server.config_path.write_text(
-        f"global:\n  indexes:\n    - {index}\n  log_retention_days: 7\n", encoding="utf-8"
+    text = (
+        f"global:\n  indexes:\n    - {index}\n  log_retention_days: 7\n"
+        "  timeouts:\n    project_index_query_seconds: 120\n"
     )
+    shared_server.config_path.write_text(text, encoding="utf-8")
     # 実行
     result = shared_server.call("reload_settings")
     # 検証
@@ -27,9 +29,10 @@ def test_normal(shared_server: RunningServer, tmp_path: Path) -> None:
     assert content["config_path"] == str(shared_server.config_path)
     assert content["indexes"] == [str(index)]
     assert content["log_retention_days"] == 7
-    assert shared_server.config_path.read_text(encoding="utf-8") == (
-        f"global:\n  indexes:\n    - {index}\n  log_retention_days: 7\n"
-    )
+    assert content["timeouts"]["project_index_query_seconds"] == 120
+    assert content["timeouts"]["restart_drain_seconds"] == 180
+    assert "connection_close_seconds" not in content["timeouts"]
+    assert shared_server.config_path.read_text(encoding="utf-8") == text
 
 
 def test_normal_when_project_given(

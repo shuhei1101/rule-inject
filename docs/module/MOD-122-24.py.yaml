@@ -11,6 +11,7 @@ tags:
   - name: topic:設定
   - name: tool:claude-code
   - name: action:通知
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/rule_inject/hooks/test_runner.py
 constants:
@@ -42,12 +43,13 @@ function_types:
       - target: record_read
       - target: work_rules
       - target: sweep_read
+      - target: notify_leftover
 functions:
   - name: run_hook
     title: フックの実行
     container: hooks/_runner.py
     usecase: 共通
-    summary: 標準入力を読み込み、処理を呼び、結果を標準出力へ出し、想定外の例外を捕まえて終了コード 0 を返却する
+    summary: 標準入力を読み込み、上限の時間内で処理を呼び、結果を標準出力へ出し、時間切れと想定外の例外を捕まえて終了コード 0 を返却する
     kind: 関数
     scope: public
     side_effects: 標準出力へ JSON を出す。失敗はログへ書き込む
@@ -66,7 +68,7 @@ functions:
         type: Callable[[str, Path], HookOutput | None]
         required: true
         passing: positional
-        description: 想定外の例外の文面とログの場所から、通知の JSON を作る
+        description: 想定外の例外か時間切れの文面とログの場所から、通知の JSON を作る
       - name: stdin
         type: TextIO
         required: false
@@ -85,15 +87,28 @@ functions:
         default: os.environ
         passing: injected
         description: 環境変数
+      - name: pick_limit
+        type: Callable[[Timeouts], TimeLimit]
+        required: true
+        passing: keyword
+        description: 使用するタイムアウトから、このフックの処理時間の上限を選ぶ
+      - name: on_timeout
+        type: HookHandler | None
+        required: false
+        default: None
+        passing: keyword
+        description: 時間切れの後に出力を決める処理。None は `on_unexpected` で通知する
     returns:
       type: int
       description: 常に 0
     process: |-
-      1. 標準入力を JSON として解釈し、`JsonObject` として受ける（`cast`。Claude Code はオブジェクトを指定する）
-      2. `handle(payload, env)` を呼び、None でなければ JSON を 1 行出す
-      3. 例外は捕まえ、`write_log(component, operation="unexpected")` を記載し、`on_unexpected` の結果を出す。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
-      4. 2 で送出された例外が `PromptLoadError` のときは、3 の代わりに `log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない（ログのフォルダの決め方は 3 と同じ）
-      5. 3 の `on_unexpected` が `PromptLoadError` を送出したときも、`log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない
+      1. `load_timeouts(env)` のタイムアウトを `pick_limit` に引き渡して、処理時間の上限を決める（設定ファイルを読み込めなければ既定値の上限になる。理由の通知とログは `handle` が受け持つ）
+      2. `time_limit(上限)` の中で、標準入力を JSON として解釈して `JsonObject` として受け（`cast`。Claude Code はオブジェクトを指定する）、`handle(payload, env)` を呼ぶ
+      3. `time_limit` を抜けた後に、`handle` の戻り値が None でなければ JSON を 1 行出す
+      4. `HookTimeoutError` は捕まえ、`log_failure(component, LogOperation.HOOK_TIMEOUT, 例外, ...)` でログへ書き込む。`on_timeout` があり、入力を読み込めていれば `on_timeout(payload, env)`、それ以外は `on_unexpected(例外の reason, ログの場所)` の結果を出す。ログのフォルダは `load_settings(env).log_dir`、SettingsReadError なら `default_log_dir(env)`
+      5. そのほかの例外は捕まえ、`write_log(component, operation="unexpected")` を記載し、`on_unexpected` の結果を出す（ログのフォルダの決め方は 4 と同じ）
+      6. 2 で送出された例外が `PromptLoadError` の場合は、5 の代わりに `log_failure(component, LogOperation.READ_PROMPT, 例外, ...)` でログへ書き込んで何も出さない（ログのフォルダの決め方は 4 と同じ）
+      7. 4 と 5 の通知の作成（`on_timeout`・`on_unexpected`）が例外を送出した場合も捕まえ、ログへ書き込んで何も出さない。`PromptLoadError` は `log_failure(component, LogOperation.READ_PROMPT, 例外, ...)`、そのほかの例外は `write_log(component, operation="unexpected")` で書き込む
     unit_tests:
       - name: test_run_hook
         case: 正常
@@ -133,6 +148,34 @@ functions:
         mock: なし
         expected: 'stdout が空、ログに `operation: unexpected` と `operation: read_prompt` が 1 行ずつ、戻り値 0'
         exception: 通知のプロンプトファイルが読めない
+      - name: test_run_hook_when_timeout
+        case: 異常
+        summary: 上限を過ぎた処理を中断して通知する
+        condition: 上限 0.2 秒を返却する `pick_limit` と、5 秒待つ handle
+        mock: なし（stdin / stdout は StringIO）
+        expected: '1 秒以内に戻り値 0。ログに `operation: hook_timeout` が 1 行で、`path` が設定キー、`reason` に `0.2 秒` と設定キー、`session_id` が入力の値。stdout に、同じ reason を受けた on_unexpected の JSON'
+        exception: 処理時間の上限を過ぎた
+      - name: test_run_hook_when_on_timeout
+        case: 異常
+        summary: 時間切れの後の処理があれば、その結果を出す
+        condition: 上限 0.2 秒、5 秒待つ handle、dict を返却する `on_timeout`
+        mock: なし
+        expected: stdout に `on_timeout` の JSON。`on_timeout` に入力と環境変数が渡り、`on_unexpected` を呼ばない
+        exception: 処理時間の上限を過ぎた
+      - name: test_run_hook_when_timeout_before_payload
+        case: 異常
+        summary: 入力を読み込む前の時間切れでは、時間切れの後の処理を呼ばない
+        condition: 上限 0.2 秒、`read` が 5 秒待つ stdin、`on_timeout` あり
+        mock: stdin（`read` が待つ代わり）
+        expected: '`on_timeout` を呼ばず、stdout に on_unexpected の JSON。ログの `session_id` が null'
+        exception: 処理時間の上限を過ぎた
+      - name: test_run_hook_when_notice_failed
+        case: 異常
+        summary: 通知の作成が想定外の例外を送出しても、終了コード 0 で終える
+        condition: 時間切れの後に `on_timeout` が RuntimeError を送出する場合と、handle の RuntimeError の後に `on_unexpected` が RuntimeError を送出する場合（パラメータ展開）
+        mock: なし
+        expected: '戻り値 0、stdout が空。ログに、元の失敗の `operation`（`hook_timeout`・`unexpected`）の行と、通知の作成の失敗の `operation: unexpected` の行が 1 行ずつ'
+        exception: 通知の作成が想定外の例外を送出した
   - name: log_settings_failure
     title: 設定ファイルの誤りのログ
     container: hooks/_runner.py
@@ -318,6 +361,9 @@ notes:
     | `PreToolUseOutput`・`PostToolUseOutput`・`SessionStartOutput`・`HookOutput` | hookSpecificOutput・additionalContext・出力 | 各フックの `{"hookSpecificOutput": ...}` の `dict` の組み立て | 別に新規作成する（同じ役割の型が無い。出来事ごとに分け、出来事に合わないキーを型検査で止める） |
     | `HookPayloadBase`・`SessionStartPayload` | session_id・source・SessionStart・入力 | `_tools.py` のツールのフックの入力 | 既存を広げる（共通のキーを `HookPayloadBase` に移し、`_tools.py` の `ToolHookPayload` も継承する） |
     | `index_failure_notice` | load_indexes・failures・INDEX_FAILURE・索引の失敗・通知 | `rule_guide.py` の `guide_rules` と `search_guide.py` の `search_guide` の中の同じ処理（失敗ごとの `write_log` と `build_failure_notice(INDEX_FAILURE, ...)`）・`settings_failure_notice`（設定ファイルの失敗の通知） | 既存を広げる（索引を読み込めないときのログと通知は 2 つのフックで意味が同じ知識で、違うのは出した元だけ。`settings_failure_notice` と同じく `component` を引数にして `_runner.py` に 1 か所で持つ） |
+    | `_log_unexpected` | unexpected・write_log・想定外・ログ | `log_failure`・`run_hook` の中の `write_log(operation="unexpected")` | 既存を広げる（`run_hook` の中の処理を関数へ移す。処理の例外と通知の作成の例外の 2 か所で使用する。想定外の例外は `path` と `reason` を持たないため、`log_failure` は使用できない） |
+    | `_create_notice` | on_unexpected・通知・PromptLoadError | `run_hook` の中の `on_unexpected` の呼び出しと `PromptLoadError` の捕捉 | 既存を広げる（`run_hook` の中の処理を関数へ移す。時間切れと想定外の例外の 2 か所で使用する） |
+    | `LimitPicker` | Callable・Timeouts・TimeLimit | `HookHandler`・`UnexpectedNotifier` | 別に新規作成する（引数と戻り値が異なる。`run_hook` と `HookSpec` の両方で使用する） |
 data_models:
   - name: HookPayloadBase
     title: フックの入力の共通部分

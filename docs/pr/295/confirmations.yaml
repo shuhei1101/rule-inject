@@ -1,0 +1,31 @@
+confirmations:
+  - topic: hooks.json の外側の上限を、ユーザー設定で上書きする要件から除外してよいか
+    decision: 外側の上限を 90 秒で固定して除外し、フックの内側に設定ファイルで変更できる上限（既定 10 秒、最大 60 秒）を追加する（推奨案 C）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587134
+  - topic: rule_guide が時間切れなどで失敗した場合に、対象の操作を止めるか
+    decision: 止めない。onFailure を指定しない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587343
+  - topic: テストと workflow の上限を、ユーザー設定で上書きする要件から除外してよいか
+    decision: 除外し、理由を一覧に記載する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596
+  - topic: タイムアウトの値を、処理全体の実測に余裕を加えた値へ再決定してよいか
+    decision: 再決定する。承認済みのフックの値も、処理時間 5 秒・サーバーの起動の補助 10 秒・外側の上限 30 秒・設定の最大 20 秒に変更する（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ad66259
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275
+  - topic: 検索 1 回に加わるフックの遅延の目標を、1 秒以内としてよいか
+    decision: 1 秒以内とし、照合する件数は 100 件を維持する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ad66259
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888677

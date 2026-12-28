@@ -28,9 +28,8 @@ TOOL_NAMES = [
 HOST = "127.0.0.1"
 LOOPBACK_HEX = "0100007F"
 SIGTERM_EXIT_CODES = (128 + signal.SIGTERM, -signal.SIGTERM)
+# SIGTERM を受けてから終わるまでの上限（秒）
 STOP_TIMEOUT_SEC = 15
-# 起動して失敗で終わるまでを待つ上限（導き方はテスト実行方法の結合テスト（バック）の補足「起動を待つ上限」）
-EXIT_TIMEOUT_SEC = 51
 
 
 def test_normal(
@@ -83,7 +82,7 @@ def test_error_when_port_in_use(
         port = int(cast("tuple[str, int]", held.getsockname())[1])
         # 実行
         server = start_server(config_text, port=port, wait_ready=False)
-        server.process.wait(timeout=EXIT_TIMEOUT_SEC)
+        server.process.wait()
     # 検証
     assert server.process.returncode != 0
     assert str(port) in server.stderr_text()
@@ -97,7 +96,7 @@ def test_error_when_settings_unreadable(
     """設定ファイルが読めないとき、待ち受ける前に理由を記載して終わる（異常系）。"""
     # 実行
     server = start_server(lambda: "global:\n  foo: 1\n", wait_ready=False)
-    server.process.wait(timeout=EXIT_TIMEOUT_SEC)
+    server.process.wait()
     # 検証
     assert server.process.returncode != 0
     assert "Uvicorn running on" not in server.stderr_text()
@@ -112,7 +111,7 @@ def test_error_when_removed_key(
     """`global.server_port` が残った設定ファイルでは待ち受けず、移し替えの案内を出して終わる（異常系）。"""
     # 実行
     server = start_server(lambda: "global:\n  server_port: 9000\n", wait_ready=False)
-    server.process.wait(timeout=EXIT_TIMEOUT_SEC)
+    server.process.wait()
     # 検証
     assert server.process.returncode != 0
     assert str(config_path) in server.stderr_text()
@@ -130,7 +129,7 @@ def test_error_when_prompt_unreadable(
     prompt.unlink()
     # 実行
     server = start_clone_server(wait_ready=False)
-    server.process.wait(timeout=EXIT_TIMEOUT_SEC)
+    server.process.wait()
     # 検証
     assert server.process.returncode != 0
     assert "Uvicorn running on" not in server.stderr_text()
