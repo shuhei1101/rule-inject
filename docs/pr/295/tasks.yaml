@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-12-28T04:49:52.893723+00:00'
   - process: PoC 検証
     status: skipped
-    reason: 未検証の技術機構に依存しない。フックの timeout をユーザー設定で置き換えられないことは公式ドキュメントで確認済み
+    reason: 未検証の技術機構に依存しない。hooks.json の timeout をプラグインの設定値で置き換えられないことは、公式ドキュメント（Plugins のマニフェストのリファレンスの「Where each variable resolves」）で確認済み
     updated_by: planner
     updated_at: '2026-12-28T04:49:52.893723+00:00'
   - process: 複合ユースケース設計
@@ -44,17 +44,17 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:49:52.893723+00:00'
   - process: データ設計
-    status: skipped
-    reason: 記録とログの構造を変更しない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-28T04:49:52.893723+00:00'
+    updated_at: '2026-12-28T05:05:47.636240+00:00'
+    note: CFG-122-1 に、タイムアウトを上書きするキー（名前・許可する値・反映の時期）を追加する
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
-    status: skipped
-    reason: MCP ツールの引数・使用する場面・説明文を変更しない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-28T04:49:52.893723+00:00'
+    updated_at: '2026-12-28T05:05:47.636240+00:00'
+    note: reload_settings の説明文の、返却する値の列挙にタイムアウトを追加する
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: エージェントフローと LLM の呼び出しを変更しない

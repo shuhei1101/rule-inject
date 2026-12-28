@@ -2,7 +2,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-122-2.yaml
     impact: changed
-    detail: 再読込の結果で、上書きしたタイムアウトの値を確認できるようにする
+    detail: 再読込の結果で、次の呼び出しから適用されるタイムアウトの値を確認できるようにする
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-22.yaml
@@ -11,8 +11,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-11.yaml
-    impact: changed
-    detail: フックの上限の 1 秒を前提にした事前準備の記述を、変更後の値に合わせる
+    impact: run_only
+    detail: 圧縮の後に既読の記録を破棄するフック（work_rules）が打ち切られるまでの上限が延びる
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-3.yaml
@@ -86,6 +86,10 @@ docs:
   - page: docs/guide/索引の管理/guide-index-edit.yaml
     new: false
     change: ファイルの確認が 30 秒で終わらない場合の対処に、上書きする設定キーを追加
+    status: todo
+  - page: content/prompts/mcp/rule-inject/tools/reload-settings.yaml
+    new: false
+    change: reload_settings の説明文の、返却する値の列挙にタイムアウトを追加
     status: todo
 scope_out:
   - item: docs/pr/ にある反映作業・実測のスクリプトの待ち
