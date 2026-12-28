@@ -1,0 +1,71 @@
+# MCP サーバー
+
+## 現状
+
+<!-- table: {"kind": "data"} -->
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| ドキュメント | [docs/nonfunctional/NFR-122-1.yaml](https://docs.shuhdev.com/rule-inject/docs/nonfunctional/NFR-122-1.yaml?rev=develop) | 待ちの上限の決定値と根拠 | 更新対象 |
+| ドキュメント | [docs/config/CFG-122-1.yaml](https://docs.shuhdev.com/rule-inject/docs/config/CFG-122-1.yaml?rev=develop) | 設定ファイルのキー | 更新対象。タイムアウトのキーは無い |
+| ドキュメント | [docs/interface/IF-122-3.py.yaml](https://docs.shuhdev.com/rule-inject/docs/interface/IF-122-3.py.yaml?rev=develop) | 再起動の停止の待ち | 更新対象 |
+| ドキュメント | [docs/interface/IF-122-11.py.yaml](https://docs.shuhdev.com/rule-inject/docs/interface/IF-122-11.py.yaml?rev=develop) | 索引のチェックの問い合わせとファイルを辿る時間 | 更新対象。1 回の呼び出しの上限 212 秒も再算出する |
+| ドキュメント | [docs/interface/IF-122-12.py.yaml](https://docs.shuhdev.com/rule-inject/docs/interface/IF-122-12.py.yaml?rev=develop) | 設定の再読込の応答 | 更新対象 |
+| ドキュメント | [docs/module/](https://github.com/shuhei1101/rule-inject/tree/develop/docs/module) の `MOD-122-37`〜`MOD-122-41`・`MOD-122-34`・設定の読み取りのモジュール | `app.py`・`check_tools.py`・`clone.py`・`control.py`・`dev_docs.py` などの構成 | 更新対象 |
+| 実装 | [src/rule_inject/server/](https://github.com/shuhei1101/rule-inject/tree/develop/src/rule_inject/server) | 上限の定数と時間切れのエラー | エラーは上限値を含むが、設定キーを含まない |
+| 実装 | [src/rule_inject/shared/_settings_yaml.py](https://github.com/shuhei1101/rule-inject/blob/develop/src/rule_inject/shared/_settings_yaml.py) | 設定ファイルの構文解析 | `global` の値は文字列とリストのみで、入れ子のマップを読み込めない |
+| 実装 | [src/rule_inject/shared/settings_keys.py](https://github.com/shuhei1101/rule-inject/blob/develop/src/rule_inject/shared/settings_keys.py) | 許可するキーと既定値 | キーを追加する |
+| 実装 | [settings.sample.yaml](https://github.com/shuhei1101/rule-inject/blob/develop/settings.sample.yaml) | 設定ファイルのサンプル | キーを追加する |
+
+<!-- /table -->
+
+project-index への問い合わせは、2026-12-28 の 5 回の測定で 1.5〜5.3 秒だった。207 秒の根拠である 2026-10 の実測（p99.9 137.6 秒）と大きく異なる。
+
+## 変更方針
+
+<!-- table: {"kind": "data"} -->
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| 設定キー | `global.timeouts` のマップに、上限ごとの任意のキーを追加する。値は秒で、正の数のみを許可する | キー名はインターフェース定義設計で確定する。`_settings_yaml.py` に、`global` の下の 1 段のマップの読み込みを追加する |
+| 既定値 | 定数は既定値として維持し、設定値がある場合は設定値を使用する | サーバーの待ち受けに関わる値は起動時、ツールの値は呼び出し時に読み込む |
+| 入れ子の待ち | 外側の設定キーが無い場合は、内側の実効値の合計に余裕を加えて外側を算出する。外側の指定が内側の合計を下回る場合は、設定ファイルの誤りにする | 内側のみを延長した場合に、外側が先に時間切れになることを防ぐ |
+| 時間切れのエラー | 上限値と `global.timeouts` のキー名を含める | `UpdateFailedError`・`tag_check.reason`・再起動の警告ログ・ファイルを辿る時間の案内 |
+| 問い合わせの再測定 | `fetch_used_tags` を 1,000 回実行し、p99.9 を求める | 1 回約 3 秒のため、約 50 分。設計の工程で、ほかの作業と並行して実行する |
+| 設定の再読込 | 応答に、使用中のタイムアウトの値を含める | - |
+
+<!-- /table -->
+
+### タイムアウトの一覧
+
+<!-- table: {"kind": "data"} -->
+
+| 箇所 | 待機対象 | 変更前 | 変更後（案） | 導き方・変更しない理由 |
+| --- | --- | --- | --- | --- |
+| `DEV_DOCS_TIMEOUT` | ネットワークの応答 | 207 秒 | 60 秒 | p99.9 の 3 倍と 60 秒の長い方。再測定した p99.9 が 20 秒を超える場合は、その 3 倍を切り上げる |
+| `UNMATCHED_SCAN_TIME_LIMIT` | なし（自身の処理の区切り） | 30 秒 | 30 秒 | 待つ相手がいない。上限に達しても失敗せず `next_cursor` で再開する仕様で、値は利用者が承認済み。上書きは可能にする |
+| `STOP_DRAIN_TIMEOUT` | 入れ子の待ち | 356 秒 | 180 秒 | 内側の合計 90 秒（30 + 60）+ 余裕 50% = 135 秒を切り上げ。内側の値が変われば連動する |
+| `GRACEFUL_SHUTDOWN_TIMEOUT` | 条件の成立（接続の終了） | 3 秒 | 10 秒 | 実測が無いため下限値。購読中のクライアントがある場合は、再起動が最大 7 秒延びる |
+| `GIT_TIMEOUT`（`git fetch`） | ネットワークの応答 | 49 秒 | 60 秒 | 実測が 3 回のため下限値。公開仕様の値は無い |
+| `GIT_TIMEOUT`（そのほかの git） | 条件の成立（コマンドの終了） | 49 秒 | 60 秒 | 下限の 10 秒以上。`git fetch` と同じキーを使用する |
+| `UV_SYNC_TIMEOUT` | 長い処理 | 864 秒 | 900 秒 | 最大 86.36 秒の 10 倍を切り上げ |
+| `MIGRATE_PLAN_TIMEOUT` | 長い処理（CLI） | 57 秒 | 600 秒 | 最大 5.66 秒の 10 倍と 10 分の長い方 |
+| `DRAIN_POLL_INTERVAL` | なし（確認間隔） | 0.1 秒 | 0.1 秒 | 条件を確認する周期で、タイムアウトではない |
+
+<!-- /table -->
+
+`check_indexes` 1 回の上限は、並行する 2 つの待ちの長い方 60 秒に、実測の余裕 4.071 秒を加えた 65 秒になる。
+
+## テスト結果
+
+### 単体
+
+未実行。
+
+### 結合テストの実行範囲
+
+未判定。
+
+### 結合
+
+未実行。

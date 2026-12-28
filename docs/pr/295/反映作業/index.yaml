@@ -1,0 +1,15 @@
+MCP サーバーの再起動:
+  説明: develop の worktree で稼働する常駐の MCP サーバー（systemd --user のユニット rule-inject）を、マージした変更を取り込んでから再起動し、変更後の上限と設定キーの読み込みを有効にする
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: rule-inject
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'ユニット rule-inject が active で、起動した時刻が再起動の依頼より後であり、稼働中のコードの commit がマージした変更を含む'
+  状態: skipped
