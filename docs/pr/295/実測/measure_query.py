@@ -12,10 +12,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from rule_inject.server.dev_docs import fetch_used_tags
+from rule_inject.shared.timeouts import TimeLimit
 
 URL = "http://127.0.0.1:8786/mcp"
 # 測定の打ち切り（秒）。遅い応答も記録できるように、現在の上限より長くする
-LIMIT = 600
+LIMIT = TimeLimit(key="global.timeouts.project_index_query_seconds", seconds=600)
 
 
 def main() -> None:
