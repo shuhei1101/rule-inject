@@ -17,6 +17,7 @@ tags:
   - name: tool:claude-code
   - name: tool:mcp
   - name: action:記録
+  - name: topic:タイムアウト
 requirements:
   - id: NFR-1
     name: フックの実行時間
@@ -252,43 +253,37 @@ requirements:
     category: 性能
     external_constraint: 未確定（Claude Code が HTTP の MCP のツールの呼び出しを待つ時間の既定値は公開されていない）
     source_kind: 制限なし
-    value: '207'
+    value: '60'
     unit: 秒
     rationale: '`check_indexes` が project-index の `search_docs`（`source: "*"`・`group_by: tags`）を 1 回呼び出すときの、接続から応答までの上限。
 
-      規約『資源の値の決め方』の「下流を待つタイムアウト」で、実測の p99.9 + その 50% とする。
+      規約『資源値の決め方』の「外部 API・ネットワークの応答を待つタイムアウト」に従い、実測の p99.9 の 3 倍と 60 秒の長い方にする。
 
-      配信元ごとに 1,000 回測った p99.9 の大きい方（文書 51 件の配信元の 137.6 秒）に 68.8 秒を加算し、137.6 + 68.8 ≈ 207 秒（内訳）'
+      配信元ごとに 1,000 回測った p99.9 の大きい方（16.972 秒）の 3 倍は 50.9 秒で、下限の 60 秒に届かない'
     measurement: 'project-index が配信する文書の数ごとに `search_docs`（`source: "*"`・`group_by: tags`・`format: json`・`cwd` に配信元の中）を 1,000 回呼び出し、接続から応答までの時間の p99.9 を測る。
 
       応答しない偽の project-index に向けて `check_indexes` を呼び出し、応答までの時間と `tag_check.state` を確認する'
-    overflow: 上限を超えたら問い合わせをやめ、使用されていないタグのパターンの確認だけを飛ばして `tag_check.state` を `skipped`、`reason` に上限の秒数を記載する。ほかの確認の結果は今どおり返却する（インターフェース定義「索引のチェック」の制約「project-index への問い合わせ」）
+    overflow: 上限を超えたら問い合わせをやめ、使用されていないタグのパターンの確認だけを飛ばして `tag_check.state` を `skipped`、`reason` に上限の秒数と設定のキーを記載する。ほかの確認の結果は今どおり返却する（インターフェース定義「索引のチェック」の制約「project-index への問い合わせ」）
     breakdown:
-      - part: 文書 51 件の配信元への応答
-        value: 1,000 回で 31.3〜171.2 秒（p50 37.9 秒・p99 114.3 秒・p99.9 137.6 秒）
-        notes: shuhdev-gateway の develop の worktree を `cwd` に指定し、1 回ずつ順に呼び出した実測（2026-10-30〜31、WSL の `/mnt/c`）。スクリプトと結果は [dev-docs への問い合わせの待ち時間の変更の実測](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/80/%E5%AE%9F%E6%B8%AC)
-      - part: 文書 589 件の配信元への応答
-        value: 1,000 回で 14.2〜65.7 秒（p50 15.9 秒・p99 44.2 秒・p99.9 64.7 秒）
-        notes: claude-balancer のクローンを `cwd` に指定した実測（2026-10-31）。[タグの条件の木の照合](https://github.com/shuhei1101/rule-inject/pull/77) の時点の 585 件から 589 件に増えている。540 回目の前に dev-docs が入れ替わり（止まった間の接続の失敗は測った回から除いた）、それより前は p50 14.5 秒・最大 37.6 秒、以降は p50 19.0 秒・最大 65.7 秒。文書 51 件の 1,000 回は入れ替わる前の値
-      - part: どの配信元も参照しないときの応答
-        value: 0.02〜2.0 秒
-        notes: '`total_count` が 0 で返却される（[タグの条件の木の照合](https://github.com/shuhei1101/rule-inject/pull/77) の実測）'
-      - part: p99.9
-        value: 137.6 秒
-        notes: 2 つの配信元の p99.9 の大きい方
-      - part: 余裕
-        value: 68.8 秒
-        notes: p99.9 の 50%
+      - part: shuhdev-gateway を `cwd` に指定した応答
+        value: 1,000 回で 1.7〜18.0 秒（p50 3.1 秒・p99 9.1 秒・p99.9 17.0 秒）
+        notes: 2026-12-28、WSL。claude-balancer と交互に呼び出し、500 回ずつの 2 本の測定を重ねて、ほかの問い合わせと重なる条件を含めた。返却されたタグは 4,773 件。スクリプトと結果は[実測の記録](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/295/%E5%AE%9F%E6%B8%AC)
+      - part: claude-balancer を `cwd` に指定した応答
+        value: 1,000 回で 1.7〜12.8 秒（p50 3.1 秒・p99 9.4 秒・p99.9 12.8 秒）
+        notes: 上と同じ測定
+      - part: p99.9 の 3 倍
+        value: 50.9 秒
+        notes: 2 つの配信元の p99.9 の大きい方（16.972 秒）の 3 倍
       - part: 決定値
-        value: 207 秒
-        notes: 137.6 + 68.8 = 206.4 を秒に切り上げ
+        value: 60 秒
+        notes: 下限値
   - id: NFR-14
     name: 再起動の停止の待ち
     english_name: restart_drain_timeout
     category: 可用性
     external_constraint: 未確定（Claude Code が HTTP の MCP のツールの呼び出しを待つ時間の既定値は公開されていない）
     source_kind: 制限なし
-    value: '356'
+    value: '180'
     unit: 秒
     rationale: '`restart_server`・`update_server` が、待ち受けを閉じる前に処理中のツールの呼び出しの終わりを待つ上限。
 
@@ -304,14 +299,14 @@ requirements:
         value: 30 秒
         notes: 非機能要件「プロジェクトのファイルを辿る時間」
       - part: project-index への問い合わせの待ち時間
-        value: 207 秒
+        value: 60 秒
         notes: 非機能要件「project-index への問い合わせの待ち時間」
       - part: 余裕
-        value: 118.5 秒
-        notes: 内側の待ちの合計 237 秒の 50%（実測が無いときの規約の既定）
+        value: 45 秒
+        notes: 内側の待ちの合計 90 秒の 50%（実測が無いときの規約の既定）
       - part: 決定値
-        value: 356 秒
-        notes: 237 + 118.5 = 355.5 を秒に切り上げ
+        value: 180 秒
+        notes: 90 + 45 = 135 秒を 60 秒単位に切り上げ
   - id: NFR-15
     name: 待ち受けを閉じた後の接続の待ち
     english_name: graceful_shutdown_timeout
