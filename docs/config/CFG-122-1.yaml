@@ -11,6 +11,7 @@ tags:
   - name: topic:ルール
   - name: topic:索引
   - name: topic:キー
+  - name: topic:タイムアウト
 lead: プラグインが読み込む環境変数・設定ファイルのキーと、ルール索引のキーを定め、設定や索引のキーを追加・変更するときに参照する。
 files:
   - file: ~/.claude/settings.json
@@ -20,7 +21,7 @@ files:
     manages: ルールの場所と、適用するパス・ツール名・コマンド・操作の種別の紐づけ
     notes: 利用者が記載する。配置場所と名前は自由で、設定ファイルの `indexes` で指す。フックが標準ライブラリだけで読み込めるよう、YAML のうちここに挙げたキーと形式（マップ・文字列のリスト・文字列）だけを読み込む
   - file: ${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml
-    manages: 索引の場所・既読の記録とログの配置場所・保持日数（最上位の `version`・`global`・`projects`）
+    manages: 索引の場所・既読の記録とログの配置場所・保持日数・タイムアウト（最上位の `version`・`global`・`projects`）
     notes: 利用者か `global-setup` が記載する。既定と違う場所に配置するときは `RULE_INJECT_CONFIG` で指す。ファイルが無いときは全てのキーを既定値で動かす。フックが標準ライブラリだけで読み込めるよう、ここに挙げたキーと形式（マップ・マップのリスト・文字列のリスト・文字列・整数）だけを読み込む
   - file: settings.sample.yaml
     manages: 設定ファイルのキーの一覧（実値を含まないサンプル）
@@ -357,6 +358,118 @@ settings:
     reload: immediate
     allowed: glob（例 `gh issue create*`）か、`re:` で始まる正規表現（部分一致で照合する。例 `re:^gh (issue|pr) create`）。`&&`・`;`・パイプなどでつないだコマンドは、区切ったコマンドごとに照合し、区切れないコマンドは全体の文字列に照合する。glob の `*` は `/` を含む全ての文字にヒットする。照合する文字列の作り方は、インターフェース定義「ルール案内」の制約「コマンドの照合」に従う。読み込めない正規表現を記載したエントリはスキップし、索引の場所・パターン・理由をコンテキストへ追加する
     visibility: user
+  - key: global.timeouts.hook_seconds
+    title: フックの処理時間の上限
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「フックの実行時間」の決定値
+    description: フックの 1 回の処理を打ち切るまでの秒数。サーバーの起動の補助のフックには適用しない
+    reload: immediate
+    allowed: 1〜60 の整数。それ以外の値は設定ファイルの誤りとして扱う
+    reason: 上限の 60 は、`hooks.json` に記載する固定の上限より先に打ち切り、時間切れを記録するための値
+    visibility: user
+  - key: global.timeouts.server_start_hook_seconds
+    title: サーバーの起動の補助の処理時間の上限
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: なし（内側のタイムアウトから算出する。補足「タイムアウトの内側と外側」）
+    description: サーバーの起動の補助のフックの 1 回の処理を打ち切るまでの秒数
+    reload: immediate
+    allowed: 1〜60 の整数で、内側のタイムアウトの合計以上。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.server_probe_seconds
+    title: サーバーの応答の確認のタイムアウト
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「サーバーの応答の確認の待ち」の決定値
+    description: サーバーの起動の補助のフックが、MCP サーバーのポートへの接続を待つ秒数
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.systemctl_seconds
+    title: ユニットの確認と起動の依頼のタイムアウト
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「ユニットの確認と起動の依頼の待ち」の決定値
+    description: サーバーの起動の補助のフックが、`systemctl --user` の 1 回の終了を待つ秒数
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.project_index_query_seconds
+    title: project-indexへの問い合わせのタイムアウト
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「project-index への問い合わせの待ち時間」の決定値
+    description: '`check_indexes` が、使用されているタグの応答を待つ秒数'
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.file_scan_seconds
+    title: ファイルを辿る時間の上限
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「プロジェクトのファイルを辿る時間」の決定値
+    description: '`check_indexes` の 1 回の呼び出しで、プロジェクトのファイルを辿る秒数。上限に達した場合は、続きから再開できる `next_cursor` を返却する'
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.restart_drain_seconds
+    title: 再起動の停止の待ちの上限
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: なし（内側のタイムアウトから算出する。補足「タイムアウトの内側と外側」）
+    description: MCP サーバーの再起動で、処理中の呼び出しの終了を待つ秒数
+    reload: immediate
+    allowed: 1 以上の整数で、内側のタイムアウトの合計以上。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.connection_close_seconds
+    title: 待ち受けを閉じた後の接続の待ちの上限
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「待ち受けを閉じた後の接続の待ち」の決定値
+    description: MCP サーバーが待ち受けを閉じた後に、残った接続を切るまでの秒数
+    reload: restart
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    reason: Ctrl+C・SIGTERM での停止にも適用するため、サーバーの起動時に読み込む
+    visibility: user
+  - key: global.timeouts.git_seconds
+    title: gitのコマンドのタイムアウト
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「更新のコマンドの打ち切り」の決定値
+    description: MCP サーバーの更新と状態の確認で、git の 1 回のコマンドの終了を待つ秒数
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.dependency_sync_seconds
+    title: 依存の再インストールのタイムアウト
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「更新のコマンドの打ち切り」の決定値
+    description: MCP サーバーの更新で、`uv sync` の終了を待つ秒数
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
+  - key: global.timeouts.migration_plan_seconds
+    title: 設定の移し替えの確認のタイムアウト
+    file: ~/.config/rule-inject/settings.yaml
+    type: int
+    required: false
+    default: 非機能要件「更新のコマンドの打ち切り」の決定値
+    description: MCP サーバーの更新で、設定の移し替えの要否を確認するコマンドの終了を待つ秒数
+    reload: immediate
+    allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
+    visibility: user
 aliases:
   - '設定: プラグイン'
   - 索引の書式
@@ -495,6 +608,7 @@ notes:
     - ファイルを読み込めない、または UTF-8・YAML として解析できない
     - 知らないキーか、許可する範囲の外の値を持つ
     - `match` を持たない `projects` の要素がある
+    - タイムアウトが、補足「タイムアウトの内側と外側」の条件を満たさない
     - 廃止した `global.server_port` を持つ。理由に `global-setup` での移し替えを示す
 
     誤りの場合の動作は次のとおり。
@@ -505,6 +619,26 @@ notes:
     | ルール案内のフック | 操作を止めずに、設定ファイルの場所と理由をコンテキストへ記載する |
     | MCP サーバーの起動 | 待ち受けずに、標準エラーへ場所と理由を出力し、0 以外の終了コードで終わる |
     | MCP のツールの呼び出し | `isError: true` で場所と理由を返却する |
+  タイムアウトの内側と外側: |
+    次のキーを省いた場合は、内側のタイムアウトの合計の 1.5 倍を、60 秒単位に切り上げた値にする。
+    内側のタイムアウトは、既定値と上書きした値のうち、使用する値で合計する。
+
+    | キー | 内側のタイムアウトの合計 |
+    | --- | --- |
+    | `server_start_hook_seconds` | `server_probe_seconds` + `systemctl_seconds` × 2 |
+    | `restart_drain_seconds` | `file_scan_seconds` + `project_index_query_seconds` |
+
+    次のどれかに該当する設定は、設定ファイルの誤りとして扱う。
+
+    - 表のキーに記載した値が、内側のタイムアウトの合計を下回る
+    - 省いた `server_start_hook_seconds` の算出した値が 60 秒を超える
+  タイムアウトの見本: |
+    ```yaml
+    global:
+      timeouts:
+        project_index_query_seconds: 120
+        git_seconds: 180
+    ```
 refs:
   - to: IF-122-16
     type: references
@@ -515,3 +649,6 @@ refs:
   - to: ER-122-1
     type: references
     when: '`global.log_dir` に配置するログのファイル名と構造を確認する場合。'
+  - to: NFR-122-1
+    type: references
+    when: '`global.timeouts` の既定値と、その根拠を確認する場合。'
