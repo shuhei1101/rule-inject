@@ -1,0 +1,19 @@
+confirmations:
+  - topic: hooks.json の外側の上限を、ユーザー設定で上書きする要件から除外してよいか
+    decision: 外側の上限を 90 秒で固定して除外し、フックの内側に設定ファイルで変更できる上限（既定 10 秒、最大 60 秒）を追加する（推奨案 C）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587134
+  - topic: rule_guide が時間切れなどで失敗した場合に、対象の操作を止めるか
+    decision: 止めない。onFailure を指定しない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587343
+  - topic: テストと workflow の上限を、ユーザー設定で上書きする要件から除外してよいか
+    decision: 除外し、理由を一覧に記載する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596

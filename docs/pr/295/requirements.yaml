@@ -62,7 +62,9 @@ docs:
   - page: docs/config/CFG-122-1.yaml
     new: false
     change: タイムアウトを上書きする設定キーを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:33:59.883582+00:00'
   - page: docs/test-procedure/TP-122-1.yaml
     new: false
     change: テスト 1 件・全体・起動・ランナーを待つ上限の値と導き方を新基準に変更
@@ -103,4 +105,13 @@ scope_out:
     plan: none
   - item: 確認間隔（DRAIN_POLL_INTERVAL・POLL_SEC・POLL_INTERVAL_SEC）の変更
     reason: 条件を確認する周期で、タイムアウトではない。POLL_SEC の 30 秒は利用者が指定した下限
+    plan: none
+  - item: hooks.json の外側の上限の、ユーザー設定での上書き
+    reason: hooks.json の固定値で上書きできない。内側の処理時間の上限を上書きできるようにし、外側の除外はユーザーが承認した
+    plan: none
+  - item: テストと workflow の上限の、ユーザー設定での上書き
+    reason: 利用者の端末で動作せず、リポジトリの変更としてレビューする値のため。除外はユーザーが承認した
+    plan: none
+  - item: 'rule_guide への onFailure: "block" の指定'
+    reason: フックの障害で対象の操作が全て停止するため。指定しないことはユーザーが決定した
     plan: none
