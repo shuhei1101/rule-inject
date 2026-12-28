@@ -1,5 +1,5 @@
 # 結合テスト（全 pass）。コミット 2432c8e のコードを手元で実行した（HEAD は 3052a48。差分は docs/pr/295/ のみ）
-# ランナーで実行しない理由: GitHub Actions が 2027-01-01 まで利用制限中で、ジョブが開始されない
+# ランナーで実行しない理由: 2027-01-01 まではテストを手元で実行し、ランナーで実行しないと定めたユーザーの暫定ルールに従うため
 # コマンド: テスト実行方法 TL-2 の run_all に -v を加えたもの（並列数 1）
 #   systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 uv run pytest tests/integration --timeout 120 -v
 # 実行の前と後の負荷: available 9494MB /  16:55:52 up 8 days, 15 min,  0 user,  load average: 63.76, 106.50, 134.71| 16:58:20 up 8 days, 17 min,  0 user,  load average: 58.93, 88.19, 123.49

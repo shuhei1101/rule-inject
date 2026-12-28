@@ -1,5 +1,5 @@
 # 単体テスト（全 pass）。コミット 31531ba のコードを手元で実行した
-# ランナーで実行しない理由: GitHub Actions が 2027-01-01 まで利用制限中で、ジョブが開始されない
+# ランナーで実行しない理由: 2027-01-01 まではテストを手元で実行し、ランナーで実行しないと定めたユーザーの暫定ルールに従うため
 # コマンド: テスト実行方法 TL-1 の run_all に -v を加えたもの
 #   systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=120 uv run pytest tests/unit --timeout 30 -v
 # 終了コード: 0
