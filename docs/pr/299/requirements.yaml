@@ -1,0 +1,11 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-26.yaml
+    impact: none
+    detail: 索引のエントリを書き込む前の検査の流れと結果は変わらない
+    depends_on: []
+scope_out:
+  - item: '`docs/pr/213/要件.mark.md`・`docs/pr/295/requirements.yaml` にある旧キー名'
+    reason: 完了した作業 PR の記録で、起点 Issue の完了の確認も `docs/pr/` を除外している
+    plan: none
+docs: []
