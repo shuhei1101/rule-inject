@@ -57,7 +57,7 @@ use_cases:
 docs:
   - page: docs/nonfunctional/NFR-122-1.yaml
     new: false
-    change: 待ちの上限の決定値・根拠・内訳を新基準で再算出し、project-index への問い合わせの実測を差し替える
+    change: 待ちの上限の決定値・根拠・内訳を新基準で再算出し、project-index への問い合わせの実測を差し替える。「フックの実行時間」を内側の処理時間の上限（10 秒）の要件にし、hooks.json の外側の上限（90 秒）の要件を新設する
     status: todo
   - page: docs/config/CFG-122-1.yaml
     new: false
@@ -93,6 +93,12 @@ docs:
     new: false
     change: reload_settings の説明文の、返却する値の列挙にタイムアウトを追加
     status: todo
+  - page: docs/data/DATA-181-1.yaml
+    new: false
+    change: フックの時間切れを表す操作の値と、列挙に無いフック 2 件を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:40:25.165306+00:00'
 scope_out:
   - item: docs/pr/ にある反映作業・実測のスクリプトの待ち
     reason: マージ済みの作業 PR の記録で、再実行しない
