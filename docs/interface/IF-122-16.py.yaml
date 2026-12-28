@@ -18,7 +18,7 @@ tags:
   - name: action:判定
 entry:
   kind: trigger
-  value: '`PostToolUse` フック（matcher `Read|Bash|mcp__.*`、timeout 1 秒）'
+  value: '`PostToolUse` フック（matcher `Read|Bash|mcp__.*`）'
 flows:
   - name: 正常系（Readで読む）
     summary: Read で読んだルールの場所を記録する
@@ -802,6 +802,36 @@ flows:
       - '`additionalContext` に 2 つ目のルールの場所が載っている'
       - 終了コードが `0`
     test: test_normal_when_full_and_returned_documents_mixed
+  - name: 異常系（処理時間の上限を過ぎる・HookTimeoutError）
+    summary: 処理が上限を過ぎた場合、動かなかったことと上限の設定のキーを記載する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 設定ファイル
+        description: '`global.timeouts.hook_seconds: 1`'
+      - name: 入力
+        description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as 既読の記録
+        participant LG as ログ
+
+        CC->>H: 起動する（標準入力は開いたまま）
+        H->>H: 標準入力を待ち、1 秒で処理をやめる
+        H->>LG: hook_timeout を追記する
+        H-->>CC: additionalContext（動かなかったことと理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`additionalContext` に、既読の記録が動かなかった旨・`1 秒`・`global.timeouts.hook_seconds`・ログの場所が載っている'
+      - '今日のログのファイルに `component: record_read`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_hook_timed_out
 lead: Read・Bash・MCP のツールで全体を読んだルールの場所を本文のハッシュと一緒に既読として記録するフックを定め、既読の判定を修正するときに参照する。
 idempotent: true
 side_effects: そのセッションの既読の記録ファイルへルールの場所と本文のハッシュを 1 行ずつ追記し、既読の履歴ファイルへ同じ場所の行を 1 行ずつ追記する
@@ -868,9 +898,12 @@ exceptions:
   - name: PromptLoadError（プロンプトファイルが読めない）
     condition: 出力する文面のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い・本文の変数を描画できない
     notes: フックの中で捕まえ、記録できたルールの既読はそのまま残し、何も出力せず、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
+  - name: HookTimeoutError（処理時間の上限を過ぎる）
+    condition: 制約「処理時間の上限」を過ぎた
+    notes: 最上位で捕まえ、想定外の例外と同じ通知で、`additionalContext` へ「既読の記録が動かなかったこと」とログの場所を記載し、通知の理由に上限の秒数と設定のキーを含める。ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える
 constraints:
-  - item: タイムアウト
-    constraint: 1 秒（`hooks.json` の `timeout`）
+  - item: 処理時間の上限
+    constraint: インターフェース定義「ルール案内」の制約「処理時間の上限」と同じ
     decided_by: NFR-122-1#requirements[フックの実行時間]
   - item: 記録の配置場所
     constraint: '`{state_dir}/{session_id}.txt`（1 行 = 場所とハッシュの組）'
@@ -904,6 +937,9 @@ constraints:
   - item: 返却済みの文書
     constraint: 結果の中の全ての文字列の値から取り出した、閉じタグ `</document>` までそろった `<document>`（属性の有無を問わない）のうち、`- ` で始まる行と空行を除いた中身が `（この会話で返却済み）` だけのもの。結果に返却済みの文書が 1 つでもあるときは、`read_by` と `read_tool` の一致では記録せず、一致したルールの場所と、同じツールを本文を返却させる指定で呼び直すことを `additionalContext` に記載する。文面はツールの引数名を含めない。`scope` が `full` の文書の場所は記録する
     notes: 返却済みの文書がどのルールに該当するかは結果から決められないため、呼び出しの一致で選んだルールをまとめて記録しない。圧縮の後は既読の記録と project-index の返却済みの記録が同じ時期に削除されるため（[圧縮の後の通知](id:IF-122-15)）、既読の記録だけが削除されて返却済みの記録が残るのは、どちらかの削除が失敗したときと、[既読の記録を削除する](id:SC-122-14) で記録を削除したとき。どちらも、通知に従って本文を返却させる指定で呼び直せば既読になる
+  - item: 外側のタイムアウト
+    constraint: インターフェース定義「ルール案内」の制約「外側のタイムアウト」と同じ
+    decided_by: NFR-122-1#requirements[フックの外側の上限]
 identifier: record_read
 response:
   - name: '`hookSpecificOutput.hookEventName`'

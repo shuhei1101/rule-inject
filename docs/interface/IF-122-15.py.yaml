@@ -16,7 +16,7 @@ tags:
   - name: action:通知
 entry:
   kind: trigger
-  value: '`SessionStart` フック（timeout 1 秒）'
+  value: '`SessionStart` フック'
 flows:
   - name: 正常系
     summary: 圧縮の後でなければ、記録を削除せず何も出力しない
@@ -361,6 +361,36 @@ flows:
       - 標準出力が空
       - 終了コードが `0`
     test: test_error_when_discard_record_unwritable
+  - name: 異常系（処理時間の上限を過ぎる・HookTimeoutError）
+    summary: 処理が上限を過ぎた場合、何も出力せず、ログへ上限の設定のキーを記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 設定ファイル
+        description: '`global.timeouts.hook_seconds: 1`'
+      - name: 入力
+        description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as 圧縮の後の通知
+        participant LG as ログ
+
+        CC->>H: 起動する（標準入力は開いたまま）
+        H->>H: 標準入力を待ち、1 秒で処理をやめる
+        H->>LG: hook_timeout を追記する
+        H-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - '今日のログのファイルに `component: work_rules`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_hook_timed_out
 lead: 圧縮の後に始まったセッションの既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの入出力を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 idempotent: true
 side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイル（`{session_id}.txt`）と案内済みの記録ファイル（`{session_id}.guided.txt`）を削除する。片方を削除できなくてももう片方は削除する。既読の記録ファイルを削除できたときは、削除する前に読み込んだ場所とハッシュの組を破棄の記録ファイル（`{session_id}.discarded.txt`）へ追記する。既読の履歴ファイル（`{session_id}.history.jsonl`）は削除しない'
@@ -394,9 +424,12 @@ exceptions:
   - name: OSError（破棄の記録に書き込めない）
     condition: '`source: compact` で、破棄の記録ファイルか記録フォルダに書き込めない（権限・容量）'
     notes: フックの中で捕まえ、ログへ `write_record` を書き込んで終了コード 0 で終える。削除した既読の記録は戻さない。`additionalContext` に記載しない理由は、既読の記録が読めないときと同じ
+  - name: HookTimeoutError（処理時間の上限を過ぎる）
+    condition: 制約「処理時間の上限」を過ぎた
+    notes: 最上位で捕まえ、何も出力せず、ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える。過ぎる前に削除した記録は戻さない
 constraints:
-  - item: タイムアウト
-    constraint: 1 秒（`hooks.json` の `timeout`）
+  - item: 処理時間の上限
+    constraint: インターフェース定義「ルール案内」の制約「処理時間の上限」と同じ
     decided_by: NFR-122-1#requirements[フックの実行時間]
   - item: 文面
     constraint: 特定の開発基盤や作者の環境を思わせる単語を含めない
@@ -409,6 +442,9 @@ constraints:
   - item: 破棄の記録
     constraint: 既読の記録ファイルを読み、削除できた直後（案内済みの記録ファイルを削除する前）に、読んだ場所とハッシュの組を重なりを除いて `{state_dir}/{session_id}.discarded.txt` へ 1 行ずつ追記する。削除できなかったとき・読めなかったとき・組が無いときは追記しない。既にある行は書き換えない
     notes: 書式は ER 図「既読の記録」の破棄の記録。削除の後に追記するのは、削除できずに残った記録を次の圧縮でもう 1 回数えないため。削除と追記の間でフックが打ち切られた回は数えられず、止める案内が 1 回増える
+  - item: 外側のタイムアウト
+    constraint: インターフェース定義「ルール案内」の制約「外側のタイムアウト」と同じ
+    decided_by: NFR-122-1#requirements[フックの外側の上限]
 identifier: work_rules
 request:
   - name: '`session_id`'

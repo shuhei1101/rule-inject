@@ -288,7 +288,7 @@ flows:
         IF->>IF: 次のファイルの前に上限を超えたのでやめる
         IF-->>C: unmatched_scan.completed false・next_cursor
     expected:
-      - '`unmatched_scan.completed` が `false` で、`reason` に上限の秒数と `cursor` で続きから辿れる旨が載っている'
+      - '`unmatched_scan.completed` が `false` で、`reason` に上限の秒数・`global.timeouts.file_scan_seconds` と `cursor` で続きから辿れる旨が載っている'
       - '`unmatched_scan.scanned_files` が 1 で、`next_cursor` が `None` でない'
       - どの索引の `unmatched_paths` も空
       - 違反・ファイルが無いエントリ・読み飛ばすエントリの確認は今どおり返っている
@@ -584,6 +584,30 @@ flows:
       - 各違反の `reason` に、照合されない理由と、Bash のコマンドは `commands` に記載する旨が載っている
       - '`problem_count` が 3'
     test: test_normal_when_tool_pattern_never_matches
+  - name: 正常系（project-indexの応答が上限を過ぎる）
+    summary: project-index の応答が待ち時間の上限を過ぎた場合は、タグの確認を飛ばし、上限の設定のキーを含む理由を返却する
+    setup:
+      - name: Mock
+        description: '`127.0.0.1` の空いているポートで接続を受け、応答を返却しない偽の project-index（サーバーの起動とツールの呼び出しは、project-index に届かないフローと同じ）'
+      - name: 設定ファイル
+        description: '違反が無いフローの設定に、偽の project-index を指す `global.dev_docs_url` と `global.timeouts.project_index_query_seconds: 1` を加える'
+      - name: 索引
+        description: project-index に届かないフローと同じ
+    flow: |-
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as check_indexes
+        participant DD as 偽の project-index
+
+        C->>IF: project_dir
+        IF->>DD: search_docs
+        IF->>IF: 1 秒で応答を待つのをやめる
+        IF-->>C: tag_check.state skipped・reason
+    expected:
+      - ツールのエラーにならず `success` が `true`
+      - '`tag_check.state` が `skipped` で、`reason` に接続先の URL・`1 秒`・`global.timeouts.project_index_query_seconds` が載っている'
+      - どの索引の `unused_tag_patterns` も空
+    test: test_normal_when_dev_docs_timed_out
 lead: プロジェクトで読み込む索引ごとに、読めない理由・スキーマの違反・ルールの無いエントリ・使用されていないタグを返却するツールを定め、索引のチェックを修正するときに参照する。
 identifier: check_indexes
 idempotent: true
@@ -677,7 +701,7 @@ response:
   - name: unmatched_scan.reason
     type: str | None
     description: 検出を終えられなかった理由
-    notes: 辿る時間の上限で止まったとき、上限の秒数と、`next_cursor` を `cursor` に指定すると続きから辿れることを含む。終えられたときは `None`
+    notes: 辿る時間の上限で止まったとき、上限の秒数・設定のキー（`global.timeouts.file_scan_seconds`）と、`next_cursor` を `cursor` に指定すると続きから辿れることを含む。終えられたときは `None`
   - name: indexes[].origin
     type: Literal['global', 'project']
     description: 索引の出所
@@ -723,7 +747,7 @@ response:
   - name: tag_check.reason
     type: str | None
     description: 飛ばした理由
-    notes: '`skipped` のとき、接続先と、接続できない・待ち時間の上限を超えた・エラーを返却した・読める文書が 0 件だったのどれかとその内容を含む。それ以外は `None`'
+    notes: '`skipped` のとき、接続先と、接続できない・待ち時間の上限を超えた・エラーを返却した・読める文書が 0 件だったのどれかとその内容を含む。待ち時間の上限を超えた場合は、上限の秒数と設定のキー（`global.timeouts.project_index_query_seconds`）も含む。それ以外は `None`'
 response_example: |-
   ```json
   {
@@ -795,7 +819,7 @@ constraints:
     constraint: '`project_dir` の下を `.git` フォルダだけ除いて辿る。`.gitignore` で除いたファイルも辿る。フォルダへのシンボリックリンクは辿らない。辿る順はパスの部品ごとの名前の順に固定する。辿るのは 1 回の呼び出しで 1 回だけで、全ての索引のエントリをその結果と照合する'
     notes: フックは `.gitignore` で除いたファイルにも案内を出すため（[paths の該当しないエントリの検出の要件](https://github.com/shuhei1101/rule-inject/blob/5f011a1b5f42dfd0bd76655c01280a17b432e23c/dev/pr/69/%E8%A6%81%E4%BB%B6.md) の推奨案 A）。リンクを辿るとループしうる。順を固定するのは、`cursor` で続きの位置を決めるため
   - item: 辿る時間
-    constraint: 1 回の呼び出しで、ファイルを辿り、エントリと照合する時間は 30 秒まで。その呼び出しの 2 つ目以降のファイルを照合する前ごとに経過時間を確認し、上限以上ならやめ、`unmatched_scan.completed` を `false` にしてどの索引の `unmatched_paths` も返却せず、`next_cursor` を返却する
+    constraint: 1 回の呼び出しで、ファイルを辿り、エントリと照合する時間は `global.timeouts.file_scan_seconds`（既定値は非機能要件の決定値）まで。その呼び出しの 2 つ目以降のファイルを照合する前ごとに経過時間を確認し、上限以上ならやめ、`unmatched_scan.completed` を `false` にしてどの索引の `unmatched_paths` も返却せず、`next_cursor` を返却する
     decided_by: NFR-122-1#requirements[プロジェクトのファイルを辿る時間]
     notes: 該当したエントリは残りのファイルと照合せず、まだ該当していないエントリだけを次のファイルと照合する。全てのエントリが該当したら辿るのもやめる。1 回の呼び出しで少なくとも 1 つのファイルを照合するため、再度呼び出すたびに必ず先へ進む
   - item: 続きから辿る
@@ -809,9 +833,9 @@ constraints:
     decided_by: NFR-122-1#requirements[project-index への問い合わせの待ち時間]
     notes: 索引ごとに再度問い合わせない。ほかの確認（違反・ファイルが無いエントリ・読み飛ばすエントリ・`paths` の該当しないエントリ）は今どおり返却する。呼び出し方は外部 API「project-index」
   - item: 問い合わせと辿る順
-    constraint: project-index への問い合わせは、ファイルを辿る前に始め、辿るのと並べて行う。辿り終えた後（辿る時間の上限で止まったときを含む）に問い合わせの応答を待ち、待ち時間の上限（207 秒）は問い合わせを始めた時点から数える。1 回の呼び出しの所要時間の上限は、問い合わせの待ち時間（207 秒）と辿る時間（30 秒）の大きい方に、余裕を加えた 212 秒
+    constraint: project-index への問い合わせは、ファイルを辿る前に始め、辿るのと並べて行う。辿り終えた後（辿る時間の上限で止まったときを含む）に問い合わせの応答を待ち、待ち時間の上限（`global.timeouts.project_index_query_seconds`。既定値は非機能要件の決定値）は問い合わせを始めた時点から数える。1 回の呼び出しの所要時間の上限は、問い合わせの待ち時間と辿る時間の大きい方に、余裕の 5 秒を加えた値
     decided_by: NFR-122-1#requirements[project-index への問い合わせの待ち時間]
-    notes: 続けて行うと 237 秒 + 余裕になる。余裕は、内側の待ち以外の処理（索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て）の 1,000 回の実測の p99.9（4.071 秒。p50 1.247 秒・最大 4.781 秒）で、207 + 4.071 = 211.071 を秒に切り上げる（規約『資源の値の決め方』の「入れ子の待ち」）。実測は、手元の索引 3 件（エントリ 152 件）と、タグのパターンを 2 つずつ持つエントリ 152 件の索引（パターン 304 件）を 1 回ずつ順に確認し、1 回の全体の時間から辿る時間を除いた残りを測った。照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った（[実測の記録](https://github.com/shuhei1101/rule-inject/tree/4dee0c9f400d25d24bb562d381904449ac9df54d/dev/pr/90/%E5%AE%9F%E6%B8%AC)）
+    notes: 余裕は、内側の待ち以外の処理（索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て）の 1,000 回の実測の p99.9（4.071 秒。p50 1.247 秒・最大 4.781 秒）を秒に切り上げた値（規約『資源の値の決め方』の「入れ子の待ち」）。実測は、手元の索引 3 件（エントリ 152 件）と、タグのパターンを 2 つずつ持つエントリ 152 件の索引（パターン 304 件）を 1 回ずつ順に確認し、1 回の全体の時間から辿る時間を除いた残りを測った。照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った（[実測の記録](https://github.com/shuhei1101/rule-inject/tree/4dee0c9f400d25d24bb562d381904449ac9df54d/dev/pr/90/%E5%AE%9F%E6%B8%AC)）
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
   - item: ツール名のパターン

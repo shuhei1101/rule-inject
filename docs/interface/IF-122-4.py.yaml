@@ -214,7 +214,7 @@ exceptions:
     notes: '`isError: true`'
   - name: UpdateFailedError（コマンドが失敗する）
     condition: '`git fetch`・`git merge --ff-only`・`uv sync`・`migrate --plan` が 0 以外の終了コードで終わるか、打ち切りの上限を超えた'
-    notes: '`isError: true`。コマンド・終了コード・標準エラーの末尾と、その時点の `HEAD` を返却し、再起動しない。`migrate --plan` の終了コード 6（設定がツールより新しい）もここに入る'
+    notes: '`isError: true`。コマンド・終了コード・標準エラーの末尾と、その時点の `HEAD` を返却し、再起動しない。打ち切りの上限を超えた場合は、終了コードの代わりに上限の秒数と設定のキーを返却する。`migrate --plan` の終了コード 6（設定がツールより新しい）もここに入る'
   - name: RestartInProgressError
     condition: 前の再起動・更新の再起動がまだ待ち受けを閉じていないか、別の更新が動いている
     notes: '`isError: true`'
@@ -228,7 +228,7 @@ constraints:
   - item: 前後の確認
     constraint: '`HEAD` と `@{u}` が同じか、`@{u}` が `HEAD` の祖先（`git merge-base --is-ancestor @{u} HEAD`。クローンが上流より先に進んでいるだけ）なら `up_to_date` を返却し、クローンに触らない。`HEAD` が `@{u}` の祖先なら取り込む。どちらでもなければ `UpdateFailedError`（fast-forward できない）'
   - item: 打ち切りの上限
-    constraint: git の各コマンド・`uv sync`・`migrate --plan` のそれぞれに、非機能要件の決定値の上限を配置する
+    constraint: git の各コマンドは `global.timeouts.git_seconds`、`uv sync` は `global.timeouts.dependency_sync_seconds`、`migrate --plan` は `global.timeouts.migration_plan_seconds` を上限にする。更新を始めた時点の設定ファイルから読み込む。既定値は非機能要件の決定値で、設定ファイルを読み込めない場合も既定値にする
     decided_by: NFR-122-1#requirements[更新のコマンドの打ち切り]
   - item: 移し替えの確認
     constraint: '`migrate --plan` はサーバーと同じ環境（`RULE_INJECT_CONFIG`）で実行し、標準出力の JSON の `migrations`（`version` の更新を除いた、該当した移し替えの手順）が空でなければ要るとする'
