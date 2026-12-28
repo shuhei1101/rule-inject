@@ -32,11 +32,12 @@ def start_server(payload: JsonObject, env: Mapping[str, str]) -> HookOutput | No
         log_settings_failure(Component.START_SERVER, exc, env, session_id)
         return None
     # 3. サーバーが応答すれば何もしない
-    if server_responds(settings.server_port):
+    timeouts = settings.timeouts
+    if server_responds(settings.server_port, timeout=timeouts.server_probe_seconds):
         return None
     # 4. ユニットへ起動を依頼する。失敗はログへ書き込んで何もしない
     try:
-        result = request_unit_start(settings.server_service)
+        result = request_unit_start(settings.server_service, timeout=timeouts.systemctl_seconds)
     except UnitCheckError as exc:
         log_failure(
             Component.START_SERVER, LogOperation.CHECK_UNIT, exc, settings.log_dir, session_id

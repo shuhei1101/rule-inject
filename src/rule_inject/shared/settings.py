@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 from collections.abc import Mapping
@@ -20,10 +21,13 @@ from rule_inject.shared.paths import (
 from rule_inject.shared.settings_keys import (
     GLOBAL_KEY_SPECS,
     PROJECT_KEY_SPECS,
+    TIMEOUT_KEY_SPECS,
     GlobalTable,
     ParsedSettings,
     ProjectTable,
+    TimeoutKeySpec,
 )
+from rule_inject.shared.timeouts import TimeLimit, Timeouts
 
 # 設定ファイルの場所を指す環境変数
 CONFIG_ENV = "RULE_INJECT_CONFIG"
@@ -45,6 +49,10 @@ WORKTREES_DIR = ".claude/worktrees"
 # 10 進の整数の記法（符号は付けてよい）
 INTEGER_PATTERN = re.compile(r"[+-]?[0-9]+")
 MIN_RETENTION_DAYS = 1
+MIN_TIMEOUT_SECONDS = 1
+# 省いた外側のタイムアウトを、内側の最大から算出する倍率と、切り上げる単位（秒）
+OUTER_MARGIN = 1.5
+OUTER_STEP_SECONDS = 10
 # MCP サーバーの待ち受けのポートの既定と、許す範囲
 DEFAULT_SERVER_PORT = 8783
 MIN_SERVER_PORT = 1024
@@ -74,6 +82,8 @@ class Settings:
     dev_docs_url: str
     # 応答しない MCP サーバーを起動する systemd --user のユニットのサービス名
     server_service: str
+    # 使用するタイムアウト
+    timeouts: Timeouts
 
 
 def _matches_project(match: str, project_dir: str) -> bool:
@@ -104,13 +114,24 @@ def _absolute_path(config: str, key: str, written: str) -> str:
     return expanded
 
 
+def _integer_value(
+    source: str, key: str, written: str, *, minimum: int, maximum: int | None = None
+) -> int:
+    """記載された文字列を 10 進の整数として読み、範囲の外なら SettingsReadError を送出する。"""
+    allowed = f"{minimum} 以上の整数" if maximum is None else f"{minimum}〜{maximum} の整数"
+    if not INTEGER_PATTERN.fullmatch(written):
+        raise _value_error(source, key, written, allowed)
+    value = int(written)
+    if value < minimum or (maximum is not None and value > maximum):
+        raise _value_error(source, key, written, allowed)
+    return value
+
+
 def _retention_days(config: str, key: str, written: str | None, default: int) -> int:
     """保持日数を 1 以上の整数として読み、無ければ既定の日数を返却する。"""
     if written is None:
         return default
-    if not INTEGER_PATTERN.fullmatch(written) or int(written) < MIN_RETENTION_DAYS:
-        raise _value_error(config, key, written, "1 以上の整数")
-    return int(written)
+    return _integer_value(config, key, written, minimum=MIN_RETENTION_DAYS)
 
 
 def _resolve_server_port(env: Mapping[str, str]) -> int:
@@ -119,14 +140,9 @@ def _resolve_server_port(env: Mapping[str, str]) -> int:
     if not written:
         return DEFAULT_SERVER_PORT
     # 許す範囲の外は、環境変数の名前を場所にした誤りにする
-    if (
-        not INTEGER_PATTERN.fullmatch(written)
-        or not MIN_SERVER_PORT <= int(written) <= MAX_SERVER_PORT
-    ):
-        raise _value_error(
-            PORT_ENV, PORT_ENV, written, f"{MIN_SERVER_PORT}〜{MAX_SERVER_PORT} の整数"
-        )
-    return int(written)
+    return _integer_value(
+        PORT_ENV, PORT_ENV, written, minimum=MIN_SERVER_PORT, maximum=MAX_SERVER_PORT
+    )
 
 
 def _resolve_dev_docs_url(config: str, global_values: Mapping[str, object]) -> str:
@@ -151,6 +167,54 @@ def _resolve_server_service(config: str, global_values: Mapping[str, object]) ->
     if not SERVICE_NAME_PATTERN.fullmatch(service):
         raise _value_error(config, "global.server_service", service, "1〜64 文字の英数字・_・-")
     return service
+
+
+def _timeout_key(name: str) -> str:
+    """`global.timeouts` のキーの完全な名前を返却する。"""
+    return f"global.timeouts.{name}"
+
+
+def _timeout_seconds(
+    config: str, spec: TimeoutKeySpec, written: str | None, inner: Mapping[str, int]
+) -> int:
+    """タイムアウトのキー 1 つの秒数を、記載された値か、既定値と内側の秒数から決める。"""
+    key = _timeout_key(spec.name)
+    # 記載がある: 範囲と、内側のどの値も下回らないことを確認する
+    if written is not None:
+        seconds = _integer_value(
+            config, key, written, minimum=MIN_TIMEOUT_SECONDS, maximum=spec.maximum
+        )
+        for name, inner_seconds in inner.items():
+            if seconds < inner_seconds:
+                allowed = f"{_timeout_key(name)} の {inner_seconds} 秒以上"
+                raise _value_error(config, key, written, allowed)
+        return seconds
+    # 内側が無い: 既定値にする
+    if not inner:
+        return spec.default
+    # 内側がある: 既定値と、内側の最大に余裕を加えて切り上げた値の、大きい方にする
+    longest = max(inner, key=lambda name: inner[name])
+    derived = math.ceil(inner[longest] * OUTER_MARGIN / OUTER_STEP_SECONDS) * OUTER_STEP_SECONDS
+    seconds = max(spec.default, derived)
+    if spec.maximum is not None and seconds > spec.maximum:
+        source = f"{_timeout_key(longest)} から算出した {seconds}"
+        raise _value_error(config, key, source, f"{MIN_TIMEOUT_SECONDS}〜{spec.maximum} の整数")
+    return seconds
+
+
+def _resolve_timeouts(config: str, written: Mapping[str, str]) -> Timeouts:
+    """記載された `global.timeouts` を確認し、省いたキーを既定値か内側の値から決める。"""
+    seconds: dict[str, int] = {}
+    # 外側は内側の値を使用するため、内側を持たないキーを先に決める
+    for spec in sorted(TIMEOUT_KEY_SPECS, key=lambda spec: len(spec.inner)):
+        inner = {name: seconds[name] for name in spec.inner}
+        seconds[spec.name] = _timeout_seconds(config, spec, written.get(spec.name), inner)
+    return Timeouts(
+        **{
+            name: TimeLimit(key=_timeout_key(name), seconds=value)
+            for name, value in seconds.items()
+        }
+    )
 
 
 def _config_home(env: Mapping[str, str]) -> Path:
@@ -244,6 +308,7 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     server_port = _resolve_server_port(env)
     dev_docs_url = _resolve_dev_docs_url(config, global_values)
     server_service = _resolve_server_service(config, global_values)
+    timeouts = _resolve_timeouts(config, global_values.get("timeouts", {}))
     # 起動したプロジェクトの直下に該当する要素を、並びの順に集める
     project_dir = env.get(PROJECT_DIR_ENV)
     matched = (
@@ -276,4 +341,13 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         server_port=server_port,
         dev_docs_url=dev_docs_url,
         server_service=server_service,
+        timeouts=timeouts,
     )
+
+
+def load_timeouts(env: Mapping[str, str]) -> tuple[Timeouts, SettingsReadError | None]:
+    """設定ファイルのタイムアウトを返却する。設定ファイルを読めなければ、既定値とその理由を返却する。"""
+    try:
+        return load_settings(env).timeouts, None
+    except SettingsReadError as exc:
+        return _resolve_timeouts("", {}), exc

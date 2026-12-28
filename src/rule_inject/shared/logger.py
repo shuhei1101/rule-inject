@@ -48,6 +48,7 @@ class LogOperation(StrEnum):
     CHECK_UNIT = "check_unit"
     START_UNIT = "start_unit"
     READ_PROMPT = "read_prompt"
+    HOOK_TIMEOUT = "hook_timeout"
 
 
 def _utc_now() -> datetime:

@@ -12,14 +12,10 @@ from typing import Protocol, cast
 
 from mcp.server.mcpserver.exceptions import ToolError
 
+from rule_inject.shared.timeouts import TimeLimit
+
 # クローンの直下のバージョンのファイル
 VERSION_FILE = "version.ini"
-# git の各コマンドの打ち切りの上限（秒）
-GIT_TIMEOUT = 49
-# `uv sync` の打ち切りの上限（秒）
-UV_SYNC_TIMEOUT = 864
-# `migrate --plan` の打ち切りの上限（秒）
-MIGRATE_PLAN_TIMEOUT = 57
 # 失敗したコマンドの標準エラーから、誤りに記載する末尾の行数
 STDERR_TAIL_LINES = 20
 # `uv run` が子プロセスに配置する、uv の実行ファイルの場所
@@ -58,7 +54,7 @@ class RunCommand(Protocol):
         args: Sequence[str],
         *,
         cwd: Path,
-        timeout: float,
+        timeout: TimeLimit,
         env: Mapping[str, str] | None = None,
     ) -> CommandResult:
         """args を cwd で実行する。"""
@@ -83,10 +79,10 @@ def read_version(clone: Path) -> str | None:
     return lines[0].strip() if lines else None
 
 
-def head_commit(clone: Path, *, run: RunCommand) -> str | None:
+def head_commit(clone: Path, *, run: RunCommand, timeout: TimeLimit) -> str | None:
     """`git rev-parse HEAD` の結果を返却する。git のリポジトリでない・git が無い・打ち切られたときは None。"""
     try:
-        result = run(["git", "rev-parse", "HEAD"], cwd=clone, timeout=GIT_TIMEOUT)
+        result = run(["git", "rev-parse", "HEAD"], cwd=clone, timeout=timeout)
     except UpdateFailedError:
         return None
     return result.stdout.strip() if result.returncode == 0 else None
@@ -96,7 +92,7 @@ def run_command(
     args: Sequence[str],
     *,
     cwd: Path,
-    timeout: float,
+    timeout: TimeLimit,
     env: Mapping[str, str] | None = None,
 ) -> CommandResult:
     """`subprocess.run` をタイムアウトつきで呼ぶ（外部コマンドとの境界のアダプター）。"""
@@ -108,11 +104,11 @@ def run_command(
             env=None if env is None else dict(env),
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=timeout.seconds,
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
-        msg = f"{command} が上限の {timeout} 秒を過ぎたため打ち切りました"
+        msg = f"{command} が上限の {timeout.label} を過ぎたため打ち切りました"
         raise UpdateFailedError(msg) from exc
     except FileNotFoundError as exc:
         msg = f"{command} のコマンドが見つかりません"
@@ -122,10 +118,10 @@ def run_command(
     )
 
 
-def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
+def pull(clone: Path, *, run: RunCommand, timeout: TimeLimit) -> PullOutcome:
     """commit していない変更を確認し、上流を取得し、前後を確認して fast-forward で取り込む。"""
     # 追跡しているファイルに commit していない変更があれば、取得もせずに断る
-    status = _git(clone, run, "status", "--porcelain", "--untracked-files=no")
+    status = _git(clone, run, timeout, "status", "--porcelain", "--untracked-files=no")
     if status.strip():
         changed = ", ".join(line[3:] for line in status.splitlines() if line.strip())
         msg = f"commit していない変更があるため更新しません: {changed}"
@@ -134,43 +130,47 @@ def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
     upstream = run(
         ["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
         cwd=clone,
-        timeout=GIT_TIMEOUT,
+        timeout=timeout,
     )
     if upstream.returncode != 0:
         msg = f"{clone} のブランチに上流のブランチが設定されていません"
         raise UpdateFailedError(msg)
-    _git(clone, run, "fetch")
-    before = _git(clone, run, "rev-parse", "HEAD").strip()
-    remote = _git(clone, run, "rev-parse", "@{u}").strip()
+    _git(clone, run, timeout, "fetch")
+    before = _git(clone, run, timeout, "rev-parse", "HEAD").strip()
+    remote = _git(clone, run, timeout, "rev-parse", "@{u}").strip()
     # 同じか、クローンが上流より先に進んでいるだけ: 取り込む commit が無い
-    if before == remote or _is_ancestor(clone, run, remote, before):
+    if before == remote or _is_ancestor(clone, run, timeout, remote, before):
         return PullOutcome(before=before, after=before, pulled=False)
     # HEAD が上流の祖先でない: 分かれているため fast-forward できない
-    if not _is_ancestor(clone, run, before, remote):
+    if not _is_ancestor(clone, run, timeout, before, remote):
         msg = f"クローン（{before}）と上流（{remote}）が分かれていて fast-forward できません"
         raise UpdateFailedError(msg)
-    _git(clone, run, "merge", "--ff-only", "@{u}")
-    after = _git(clone, run, "rev-parse", "HEAD").strip()
+    _git(clone, run, timeout, "merge", "--ff-only", "@{u}")
+    after = _git(clone, run, timeout, "rev-parse", "HEAD").strip()
     return PullOutcome(before=before, after=after, pulled=True)
 
 
-def sync_dependencies(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> None:
+def sync_dependencies(
+    clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: TimeLimit
+) -> None:
     """クローンで `uv sync --extra server` を実行する。"""
     uv = env.get(UV_ENV) or shutil.which("uv")
     if uv is None:
         msg = "uv が見つからないため、依存を再インストールできません"
         raise UpdateFailedError(msg)
     args = [uv, "sync", "--extra", "server"]
-    result = run(args, cwd=clone, timeout=UV_SYNC_TIMEOUT, env=env)
+    result = run(args, cwd=clone, timeout=timeout, env=env)
     if result.returncode != 0:
         raise _failed(args, result)
 
 
-def plan_migrations(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> list[str]:
+def plan_migrations(
+    clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: TimeLimit
+) -> list[str]:
     """クローンの `.venv` の Python で `migrate --plan` を実行し、`migrations` を返却する。"""
     python = clone / ".venv" / "bin" / "python"
     args = [str(python), "-m", "rule_inject.migrate", "--plan"]
-    result = run(args, cwd=clone, timeout=MIGRATE_PLAN_TIMEOUT, env=env)
+    result = run(args, cwd=clone, timeout=timeout, env=env)
     # 0 以外（設定がツールより新しい 6 を含む）は失敗にする
     if result.returncode != 0:
         raise _failed(args, result)
@@ -183,21 +183,23 @@ def plan_migrations(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> 
     return [str(step) for step in migrations]
 
 
-def _git(clone: Path, run: RunCommand, *args: str) -> str:
+def _git(clone: Path, run: RunCommand, timeout: TimeLimit, *args: str) -> str:
     """クローンで git を実行し、0 以外の終了コードは失敗にして標準出力を返却する。"""
     command = ["git", *args]
-    result = run(command, cwd=clone, timeout=GIT_TIMEOUT)
+    result = run(command, cwd=clone, timeout=timeout)
     if result.returncode != 0:
         raise _failed(command, result)
     return result.stdout
 
 
-def _is_ancestor(clone: Path, run: RunCommand, ancestor: str, descendant: str) -> bool:
+def _is_ancestor(
+    clone: Path, run: RunCommand, timeout: TimeLimit, ancestor: str, descendant: str
+) -> bool:
     """ancestor が descendant の祖先か（`git merge-base --is-ancestor` の終了コードが 0 か）。"""
     result = run(
         ["git", "merge-base", "--is-ancestor", ancestor, descendant],
         cwd=clone,
-        timeout=GIT_TIMEOUT,
+        timeout=timeout,
     )
     return result.returncode == 0
 

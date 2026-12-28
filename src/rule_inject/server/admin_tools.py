@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 from collections.abc import Mapping
 from pathlib import Path
@@ -31,16 +32,32 @@ from rule_inject.server.types import (
     UpdateState,
 )
 from rule_inject.shared.errors import SettingsReadError
-from rule_inject.shared.settings import PROJECT_DIR_ENV, Settings, config_path, load_settings
-from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS
+from rule_inject.shared.settings import (
+    PROJECT_DIR_ENV,
+    Settings,
+    config_path,
+    load_settings,
+    load_timeouts,
+)
+from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS, TIMEOUT_KEY_SPECS
+from rule_inject.shared.timeouts import TimeLimit, Timeouts
+
+logger = logging.getLogger(__name__)
 
 
 def _reported_value(value: object) -> object:
-    """`Settings` の値を応答の値にする（`Path` は文字列、タプルは文字列のリスト）。"""
+    """`Settings` の値を応答の値にする（`Path` は文字列、タプルは文字列のリスト、`Timeouts` はキーと秒数のマップ）。"""
     if isinstance(value, Path):
         return str(value)
     if isinstance(value, tuple):
         return [str(item) for item in cast("tuple[object, ...]", value)]
+    if isinstance(value, Timeouts):
+        # `Timeouts` のフィールドは全て `TimeLimit` で、設定から作った秒数は整数
+        return {
+            spec.name: int(cast("TimeLimit", getattr(value, spec.name)).seconds)
+            for spec in TIMEOUT_KEY_SPECS
+            if spec.reported
+        }
     return value
 
 
@@ -55,7 +72,7 @@ def get_server_status(
     except ToolError as exc:
         config = ConfigState(path=_read_config_path(env), readable=False, error=str(exc))
     version = read_version(clone)
-    commit = head_commit(clone, run=run)
+    commit = head_commit(clone, run=run, timeout=_current_timeouts(env).git_seconds)
     result = ServerStatusResult(
         success=True,
         output=(
@@ -95,9 +112,9 @@ def reload_settings(*, project_dir: str | None = None, env: Mapping[str, str]) -
     return respond(result, "json")
 
 
-async def restart_server(*, control: ServerControl) -> CallToolResult:
+async def restart_server(*, env: Mapping[str, str], control: ServerControl) -> CallToolResult:
     """再起動を始める。停止は、この応答を返却し終えた後に control が作ったタスクが進める。"""
-    control.begin_restart()
+    control.begin_restart(drain=_current_timeouts(env).restart_drain_seconds)
     result = RestartResult(
         success=True,
         output="再起動を始めました。再接続してから get_server_status で確認してください",
@@ -113,8 +130,10 @@ async def update_server(
     """クローンへ上流の commit を取り込み、依存を再インストール、移し替えが要らなければ再起動を始める。"""
     control.begin_update()
     try:
+        # 更新の途中で設定ファイルが変わっても、始めた時点の上限を使用する
+        timeouts = _current_timeouts(env)
         # git・uv はブロックするため、スレッドで動かしてイベントループを止めない
-        outcome = await asyncio.to_thread(pull, clone, run=run)
+        outcome = await asyncio.to_thread(pull, clone, run=run, timeout=timeouts.git_seconds)
         # 取り込む commit が無い: 何も変えずに返却する
         if not outcome.pulled:
             return _update_result(
@@ -122,8 +141,12 @@ async def update_server(
             )
         # 取り込んだ後の失敗は、クローンが進んだことが分かるよう取り込んだ commit を添える
         try:
-            await asyncio.to_thread(sync_dependencies, clone, env, run=run)
-            migrations = await asyncio.to_thread(plan_migrations, clone, env, run=run)
+            await asyncio.to_thread(
+                sync_dependencies, clone, env, run=run, timeout=timeouts.dependency_sync_seconds
+            )
+            migrations = await asyncio.to_thread(
+                plan_migrations, clone, env, run=run, timeout=timeouts.migration_plan_seconds
+            )
         except UpdateFailedError as exc:
             msg = f"{exc}（取り込んだ commit: {outcome.after}）"
             raise UpdateFailedError(msg) from exc
@@ -139,7 +162,7 @@ async def update_server(
                 "/rule-inject:global-setup で移し替えてから restart_server を呼んでください",
             )
         # 移し替えが要らない: 更新のマーカーを下ろすのと再起動の開始を 1 回で行う
-        control.finish_update_and_restart()
+        control.finish_update_and_restart(drain=timeouts.restart_drain_seconds)
         return _update_result(
             "restarting",
             outcome.before,
@@ -174,6 +197,16 @@ def _read_settings(project_dir: str | None, env: Mapping[str, str]) -> Settings:
     except SettingsReadError as exc:
         msg = f"{exc.path}: {exc.reason}"
         raise ToolError(msg) from exc
+
+
+def _current_timeouts(env: Mapping[str, str]) -> Timeouts:
+    """呼び出した時点の設定ファイルのタイムアウトを返却する。読めなければ警告を書き込んで既定値を返却する。"""
+    timeouts, error = load_timeouts(env)
+    if error is not None:
+        logger.warning(
+            "%s を読めないため、タイムアウトを既定値にします: %s", error.path, error.reason
+        )
+    return timeouts
 
 
 def _read_config_path(env: Mapping[str, str]) -> str | None:

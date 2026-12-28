@@ -17,6 +17,7 @@ from mcp.types import CallToolResult, TextContent
 
 from rule_inject.shared.errors import describe
 from rule_inject.shared.json_types import JsonValue
+from rule_inject.shared.timeouts import TimeLimit
 
 # 使用中のタグを取得する project-index のツール
 SEARCH_DOCS_TOOL = "search_docs"
@@ -109,12 +110,12 @@ async def fetch_used_tags(
     url: str,
     project_dir: str,
     *,
-    timeout: float,  # noqa: ASYNC109 - 待ち時間の上限は呼び出し元が決める値として受ける
+    timeout: TimeLimit,  # noqa: ASYNC109 - 待ち時間の上限は呼び出し元が決める値として受ける
     open_session: Callable[[str], AbstractAsyncContextManager[ClientSession]] = _open_session,
 ) -> UsedTags:
     """project-index の `search_docs` を `group_by: tags` で 1 回呼び、使用中のタグを返却する。届かないときは例外にせず理由を返却する。"""
     try:
-        async with asyncio.timeout(timeout):
+        async with asyncio.timeout(timeout.seconds):
             return await _search_tags(url, project_dir, open_session)
     except TimeoutError:
-        return _skipped(f"{url} の応答を {timeout:g} 秒待ったが返らなかった")
+        return _skipped(f"{url} の応答を {timeout.label} 待ったが返らなかった")

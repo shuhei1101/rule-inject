@@ -315,6 +315,8 @@ class ReloadSettingsResult(BaseModel):
     record_retention_days: int
     log_retention_days: int
     dev_docs_url: str
+    # 使用するタイムアウトの秒数（キーは `global.timeouts` のキー）
+    timeouts: dict[str, int]
 
 
 class RestartResult(BaseModel):

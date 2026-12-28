@@ -9,7 +9,7 @@ import uvicorn
 
 from rule_inject.server.app import build_server
 from rule_inject.server.clone import find_clone
-from rule_inject.server.control import GRACEFUL_SHUTDOWN_TIMEOUT, ServerControl
+from rule_inject.server.control import ServerControl
 from rule_inject.shared.errors import PromptLoadError, SettingsReadError
 from rule_inject.shared.settings import load_settings
 
@@ -53,7 +53,7 @@ def main() -> None:
             app,
             host=HOST,
             port=settings.server_port,
-            timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_TIMEOUT,
+            timeout_graceful_shutdown=int(settings.timeouts.connection_close_seconds.seconds),
         )
     )
     control.attach(server)

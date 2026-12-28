@@ -6,40 +6,37 @@ import socket
 import subprocess
 
 from rule_inject.features.server_start.types import UnitStart
-from rule_inject.shared.errors import UnitCheckError, UnitStartError, describe
+from rule_inject.shared.errors import UnitCheckError, UnitStartError
+from rule_inject.shared.timeouts import TimeLimit
 
 # サーバーの待ち受けのアドレス（非機能要件「MCPサーバーの待ち受けのアドレス」）
 LOOPBACK = "127.0.0.1"
-# ポートへ TCP で接続するときの待ちの上限（秒。非機能要件「サーバーの応答の確認の待ち」）
-PROBE_TIMEOUT_SECONDS = 0.1
-# systemctl --user の 1 回の呼び出しの打ち切り（秒。非機能要件「ユニットの確認と起動の依頼の待ち」）
-SYSTEMCTL_TIMEOUT_SECONDS = 0.3
 
 
-def server_responds(port: int, *, timeout: float = PROBE_TIMEOUT_SECONDS) -> bool:
+def server_responds(port: int, *, timeout: TimeLimit) -> bool:
     """`LOOPBACK` のポートへ TCP で接続できるかを返却する。"""
     try:
-        with socket.create_connection((LOOPBACK, port), timeout=timeout):
+        with socket.create_connection((LOOPBACK, port), timeout=timeout.seconds):
             return True
     except OSError:
         # 拒まれた・待ちを過ぎた（TimeoutError は OSError の派生）: 応答しないものとして扱う
         return False
 
 
-def _systemctl(args: list[str], timeout: float) -> int:
+def _systemctl(args: list[str], timeout: TimeLimit) -> int:
     """`systemctl --user` を入出力を捨てて実行し、終了コードを返却する。"""
     completed = subprocess.run(
         ["systemctl", "--user", *args],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
-        timeout=timeout,
+        timeout=timeout.seconds,
         check=False,
     )
     return completed.returncode
 
 
-def request_unit_start(service: str, *, timeout: float = SYSTEMCTL_TIMEOUT_SECONDS) -> UnitStart:
+def request_unit_start(service: str, *, timeout: TimeLimit) -> UnitStart:
     """ユニットが有効なときだけ `systemctl --user start --no-block` で起動を依頼し、結果を返却する。"""
     # 1. ユニットが有効かを確認する
     try:
@@ -49,7 +46,7 @@ def request_unit_start(service: str, *, timeout: float = SYSTEMCTL_TIMEOUT_SECON
         return UnitStart.SYSTEMCTL_MISSING
     except subprocess.TimeoutExpired as exc:
         msg = f"systemctl --user is-enabled {service}"
-        raise UnitCheckError(msg, describe(exc)) from exc
+        raise UnitCheckError(msg, f"{timeout.label} で打ち切った") from exc
     # 有効でない・ユニットが無い・ユーザーの systemd に接続できない: 起動しない
     if enabled != 0:
         return UnitStart.NOT_ENABLED
@@ -58,7 +55,7 @@ def request_unit_start(service: str, *, timeout: float = SYSTEMCTL_TIMEOUT_SECON
         started = _systemctl(["start", "--no-block", "--", service], timeout)
     except subprocess.TimeoutExpired as exc:
         msg = f"systemctl --user start {service}"
-        raise UnitStartError(msg, describe(exc)) from exc
+        raise UnitStartError(msg, f"{timeout.label} で打ち切った") from exc
     if started != 0:
         msg = f"systemctl --user start {service}"
         raise UnitStartError(msg, f"終了コード {started}")

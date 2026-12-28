@@ -21,13 +21,10 @@ from rule_inject.server.prompts import load_prompt
 from rule_inject.server.types import ResponseFormat
 from rule_inject.shared.json_types import JsonObject
 from rule_inject.shared.settings import SESSION_ENV_KEYS
+from rule_inject.shared.timeouts import TimeLimit
 
 # MCPServer の名前（プロンプトファイルの id の mcp/{SERVER_NAME}/... にも使用する）
 SERVER_NAME = "rule-inject"
-# `check_indexes` がプロジェクトのファイルを辿る時間の上限（秒）
-UNMATCHED_SCAN_TIME_LIMIT = 30
-# `check_indexes` が project-index への問い合わせの応答を待つ時間の上限（秒）
-DEV_DOCS_TIMEOUT = 207
 # pydantic の `Field` は型を `Any` で返却するため、`FieldInfo` として受け取る
 LIST_LIMIT_FIELD = cast("FieldInfo", Field(ge=1, le=tools.MAX_LIST_LIMIT))
 CURSOR_FIELD = cast("FieldInfo", Field(pattern=tools.CURSOR_PATTERN))
@@ -54,8 +51,7 @@ def build_server(
     control: ServerControl,
     clone: Path,
     run_command: RunCommand = run_command,
-    scan_time_limit: float = UNMATCHED_SCAN_TIME_LIMIT,
-    dev_docs_timeout: float = DEV_DOCS_TIMEOUT,
+    scan_time_limit: TimeLimit | None = None,
 ) -> MCPServer:
     """依存を作ってツールへ引き渡し、11 のツールを登録した `MCPServer` を返却する。"""
     validator = load_validator()
@@ -87,7 +83,6 @@ def build_server(
                 env,
                 validator=validator,
                 scan_time_limit=scan_time_limit,
-                dev_docs_timeout=dev_docs_timeout,
             )
         ),
         *(
@@ -129,7 +124,7 @@ def _unguarded_tools(
         return admin_tools.get_server_status(env=env, control=control, clone=clone, run=run_command)
 
     async def restart_server() -> CallToolResult:
-        return await admin_tools.restart_server(control=control)
+        return await admin_tools.restart_server(env=env, control=control)
 
     unguarded: tuple[FunctionType, FunctionType] = (get_server_status, restart_server)
     return unguarded
@@ -139,8 +134,7 @@ def _read_only_tools(
     env: Mapping[str, str],
     *,
     validator: Validator,
-    scan_time_limit: float,
-    dev_docs_timeout: float,
+    scan_time_limit: TimeLimit | None,
 ) -> list[FunctionType]:
     """`readOnlyHint: true` で包んで登録するツール関数を、登録する順に作る。"""
 
@@ -196,7 +190,6 @@ def _read_only_tools(
             env=_session_environment(env, session_env),
             validator=validator,
             scan_time_limit=scan_time_limit,
-            dev_docs_timeout=dev_docs_timeout,
         )
 
     def get_read_records(

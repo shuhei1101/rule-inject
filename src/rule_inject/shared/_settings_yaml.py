@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import cast
 
 from rule_inject.shared.settings_keys import (
     GLOBAL_KEY_SPECS,
     PROJECT_KEY_SPECS,
     REMOVED_GLOBAL_KEYS,
+    TIMEOUT_KEY_SPECS,
     GlobalTable,
     ParsedSettings,
     ProjectTable,
@@ -27,12 +29,16 @@ VERSION_KEY = "version"
 TOP_KEYS = (VERSION_KEY, GLOBAL_KEY, PROJECTS_KEY)
 GLOBAL_KEYS = tuple(spec.name for spec in GLOBAL_KEY_SPECS)
 # 値がリストのキー
-GLOBAL_LIST_KEYS = tuple(spec.name for spec in GLOBAL_KEY_SPECS if spec.is_list)
+GLOBAL_LIST_KEYS = tuple(spec.name for spec in GLOBAL_KEY_SPECS if spec.kind == "list")
+# `global` の、1 段のマップの値を持つキー
+TIMEOUTS_KEY = "timeouts"
+TIMEOUT_KEYS = tuple(spec.name for spec in TIMEOUT_KEY_SPECS)
 PROJECT_KEYS = tuple(spec.name for spec in PROJECT_KEY_SPECS)
-PROJECT_LIST_KEYS = tuple(spec.name for spec in PROJECT_KEY_SPECS if spec.is_list)
+PROJECT_LIST_KEYS = tuple(spec.name for spec in PROJECT_KEY_SPECS if spec.kind == "list")
 EMPTY_LIST = "[]"
 
 type Table = dict[str, str | list[str]]
+type GlobalValue = str | list[str] | dict[str, str]
 
 
 def _check_value_type(
@@ -49,34 +55,75 @@ def _check_value_type(
         raise yaml_error(line.number, f"{owner}の {key} は文字列で記載してください")
 
 
-def _read_global(
-    lines: list[Line], line: Line, next_position: int, rest: str
-) -> tuple[GlobalTable, int]:
-    """`global` の続く行に並ぶ `キー: 値` のブロックのマップを読み、次に読む行の位置を返却する。"""
+def _read_block_map[V](
+    lines: list[Line],
+    line: Line,
+    next_position: int,
+    rest: str,
+    owner: str,
+    read_entry: Callable[[str, Line, int, str], tuple[V, int]],
+) -> tuple[dict[str, V], int]:
+    """続く行に深い桁で並ぶ `キー: 値` のブロックのマップを読み、次に読む行の位置を返却する。値は read_entry が読む。"""
     # 同じ行に値がある（フローのマップなど）形式は読まない
     if rest.strip():
-        raise yaml_error(line.number, "global は続く行に `キー: 値` を並べてください")
+        raise yaml_error(line.number, f"{owner} は続く行に `キー: 値` を並べてください")
     if next_position >= len(lines) or lines[next_position].indent <= line.indent:
-        raise yaml_error(line.number, "global の値がありません")
+        raise yaml_error(line.number, f"{owner} の値がありません")
     # 続く行の最初のキーの桁に、残りのキーがそろう
     map_indent = lines[next_position].indent
-    values: Table = {}
+    values: dict[str, V] = {}
     position = next_position
     while position < len(lines) and lines[position].indent > line.indent:
         key_line = lines[position]
         if key_line.indent != map_indent:
-            raise yaml_error(key_line.number, "global のキーは同じ桁に統一してください")
+            raise yaml_error(key_line.number, f"{owner} のキーは同じ桁に統一してください")
         key, key_rest = split_key(key_line)
+        if key in values:
+            raise yaml_error(key_line.number, f"{owner} のキーが重複しています: {key}")
+        values[key], position = read_entry(key, key_line, position + 1, key_rest)
+    return values, position
+
+
+def _read_timeouts(
+    lines: list[Line], line: Line, next_position: int, rest: str
+) -> tuple[dict[str, str], int]:
+    """`global.timeouts` のキーと文字列のマップを読み、次に読む行の位置を返却する。"""
+
+    def _read_entry(key: str, key_line: Line, position: int, key_rest: str) -> tuple[str, int]:
+        """許すキーかを確認して、文字列の値を読む。"""
+        if key not in TIMEOUT_KEYS:
+            raise yaml_error(key_line.number, f"global.timeouts に許さないキーです: {key}")
+        value, after = read_value(lines, key_line, position, key, key_rest, key_line.indent)
+        if isinstance(value, list):
+            raise yaml_error(
+                key_line.number, f"global.timeouts の {key} は文字列で記載してください"
+            )
+        return value, after
+
+    return _read_block_map(lines, line, next_position, rest, "global.timeouts", _read_entry)
+
+
+def _read_global(
+    lines: list[Line], line: Line, next_position: int, rest: str
+) -> tuple[GlobalTable, int]:
+    """`global` のキーごとに、文字列・リスト・`timeouts` のマップを読み、次に読む行の位置を返却する。"""
+
+    def _read_entry(
+        key: str, key_line: Line, position: int, key_rest: str
+    ) -> tuple[GlobalValue, int]:
+        """許すキーかを確認して、キーの種類の値を読む。"""
         # 廃止したキーは、知らないキーとせず移し替えを案内する
         if key in REMOVED_GLOBAL_KEYS:
             raise yaml_error(key_line.number, REMOVED_GLOBAL_KEYS[key])
         if key not in GLOBAL_KEYS:
             raise yaml_error(key_line.number, f"global に許さないキーです: {key}")
-        if key in values:
-            raise yaml_error(key_line.number, f"global のキーが重複しています: {key}")
-        value, position = read_value(lines, key_line, position + 1, key, key_rest, map_indent)
+        if key == TIMEOUTS_KEY:
+            return _read_timeouts(lines, key_line, position, key_rest)
+        value, after = read_value(lines, key_line, position, key, key_rest, key_line.indent)
         _check_value_type(key, value, key_line, GLOBAL_LIST_KEYS, "global ")
-        values[key] = value
+        return value, after
+
+    values, position = _read_block_map(lines, line, next_position, rest, GLOBAL_KEY, _read_entry)
     return cast("GlobalTable", values), position
 
 
