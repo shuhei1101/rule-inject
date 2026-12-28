@@ -1,0 +1,1743 @@
+# lint（単体テスト作成の工程）。コミット cd54ded。テスト実行方法 TL-4 の run_all
+# 型検査（basedpyright・ty）の違反は、実装が無いことによる。ほかの検査の違反は 0 件
+# 終了コード: 1
+All checks passed!
+159 files already formatted
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:21:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:21:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:184:5 - error: Return type, "(...) -> Unknown", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:187:9 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:189:14 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:189:49 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:191:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/conftest.py:193:12 - error: Return type, "(seconds: float, name: str = "hook_seconds") -> Unknown", is partially unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/record/test_service.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/record/test_service.py:1007:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/record/test_service.py:1007:14 - error: Type of "list_remaining_records" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/record/test_service.py:1007:22 - error: "list_remaining_records" is not a known attribute of module "rule_inject.features.record.service" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:21:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:21:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:28:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:28:17 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:30:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:34:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:34:21 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:36:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:81:47 - error: Type of parameter "probe_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:84:54 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "server_responds" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:89:57 - error: Type of parameter "probe_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:92:51 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "server_responds" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:98:38 - error: Type of parameter "probe_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:112:44 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "server_responds" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:120:5 - error: Type of parameter "systemctl_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:126:56 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "request_unit_start" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:137:5 - error: Type of parameter "systemctl_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:143:56 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "request_unit_start" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:151:5 - error: Type of parameter "systemctl_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:157:56 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "request_unit_start" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:164:5 - error: Type of parameter "systemctl_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:171:51 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "request_unit_start" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:179:5 - error: Type of parameter "systemctl_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:186:51 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "request_unit_start" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:193:5 - error: Type of parameter "systemctl_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/features/server_start/test_service.py:200:51 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "request_unit_start" (reportUnknownArgumentType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:15:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:15:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:84:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:91:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:91:45 - error: Type of "Timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:94:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:111:12 - error: Type of "pick_limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:111:12 - error: Type of "key" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:111:17 - error: Cannot access attribute "pick_limit" for class "HookSpec"
+    Attribute "pick_limit" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:112:13 - error: Type of "on_timeout" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_init.py:112:18 - error: Cannot access attribute "on_timeout" for class "HookSpec"
+    Attribute "on_timeout" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:36:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:36:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:36:56 - error: Type of "Timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:44:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:44:24 - error: Type of parameter "timeouts" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:46:12 - error: Type of "hook_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:46:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:114:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:118:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:134:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:138:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:159:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:163:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:191:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:195:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:223:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:227:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:252:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:256:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:271:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:280:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:284:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:284:27 - error: Type of parameter "_" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:284:30 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:306:48 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:326:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:330:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:330:27 - error: Type of parameter "_" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:330:30 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:331:9 - error: No parameter named "on_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:346:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:360:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:364:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:364:27 - error: Type of parameter "_" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:364:30 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:365:9 - error: No parameter named "on_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:390:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:401:5 - error: Type of "code" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:405:9 - error: No parameter named "pick_limit" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:405:27 - error: Type of parameter "_" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:405:30 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_runner.py:406:9 - error: No parameter named "on_timeout" (reportCallIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:20:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:20:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:37:37 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:41:39 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:49:61 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(port: int, *, timeout: Unknown) -> bool" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:50:64 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(service: str, *, timeout: Unknown) -> UnitStart" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:210:33 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:212:25 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Literal['server_responds'], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:212:45 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:215:35 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:217:25 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Literal['request_unit_start'], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:217:48 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:220:57 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(port: int, *, timeout: Unknown) -> bool" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_start_server.py:221:60 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(service: str, *, timeout: Unknown) -> UnitStart" (reportUnknownArgumentType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:16:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:16:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:41:21 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:43:10 - error: Import "rule_inject.hooks._time_limit" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:43:47 - error: Type of "time_limit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:59:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:62:10 - error: Import "rule_inject.hooks._time_limit" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:62:47 - error: Type of "time_limit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:63:43 - error: "HookTimeoutError" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:63:43 - error: Type of "HookTimeoutError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:68:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:68:45 - error: Type of "raised" is partially unknown
+    Type of "raised" is "ExceptionInfo[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:71:12 - error: Type of "value" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:71:12 - error: Type of "path" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:72:23 - error: Type of "value" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:72:23 - error: Type of "reason" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:73:46 - error: Type of "value" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:73:46 - error: Type of "reason" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:77:38 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:79:10 - error: Import "rule_inject.hooks._time_limit" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_time_limit.py:79:47 - error: Type of "time_limit" is unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:269:46 - error: "notify_leftover" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:269:46 - error: Type of "notify_leftover" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:276:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:308:46 - error: "notify_leftover" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:308:46 - error: Type of "notify_leftover" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:314:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:324:46 - error: "notify_leftover" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:324:46 - error: Type of "notify_leftover" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/hooks/test_work_rules.py:330:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:20:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:20:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:36:9 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:42:12 - error: Return type, "(args: Sequence[str], *, cwd: Path, timeout: Unknown, env: Mapping[str, str] | None = None) -> CommandResult", is partially unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:77:52 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:83:70 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:91:70 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:96:50 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(clone: Path, *, run: RunCommand, timeout: Unknown) -> PullOutcome" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:97:63 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:98:61 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: Unknown) -> list[str]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:152:50 - error: "TIMEOUT_KEY_SPECS" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:152:50 - error: Type of "TIMEOUT_KEY_SPECS" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:167:41 - error: Type of "name" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:167:55 - error: Type of "spec" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:167:84 - error: Type of "reported" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:189:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:189:26 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:189:41 - error: No parameter named "env" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:208:27 - error: Type of parameter "drain" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:210:25 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:210:25 - error: Argument type is unknown
+    Argument corresponds to parameter "object" in function "append" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:212:51 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(*, drain: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:214:17 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:214:32 - error: No parameter named "env" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:330:48 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:332:25 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Literal['pull'], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:332:34 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:335:72 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:337:25 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Literal['sync_dependencies'], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:337:47 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:340:66 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:343:25 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Literal['plan_migrations'], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:343:45 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:346:20 - error: Type of parameter "drain" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:348:25 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Literal['finish_update_and_restart'], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:348:55 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:350:46 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(clone: Path, *, run: RunCommand, timeout: Unknown) -> PullOutcome" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:351:59 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:352:57 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(clone: Path, env: Mapping[str, str], *, run: RunCommand, timeout: Unknown) -> list[str]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:353:63 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(*, drain: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:373:48 - error: "_current_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:373:48 - error: Type of "_current_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:373:85 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:378:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:380:12 - error: Type of "git_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_admin_tools.py:380:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_app.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_app.py:21:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_app.py:21:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_app.py:144:22 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_app.py:158:31 - error: No parameter named "drain" (reportCallIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:19:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:19:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:116:79 - error: Argument type is partially unknown
+    Argument corresponds to parameter "name" in function "setattr"
+    Argument type is "(url: str, project_dir: str, **_: Unknown) -> CoroutineType[Any, Any, UsedTags]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:139:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:140:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:140:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:167:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:168:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:168:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:196:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:197:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:197:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:219:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:233:5 - error: Type of "first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:234:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:234:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:242:5 - error: Type of "second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:243:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:243:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:275:13 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:275:13 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:299:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:300:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:300:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:338:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:339:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:339:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:370:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:371:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:371:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:419:75 - error: Argument type is partially unknown
+    Argument corresponds to parameter "name" in function "setattr"
+    Argument type is "(url: str, project_dir: str, **_: Unknown) -> CoroutineType[Any, Any, UsedTags]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:423:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:424:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:424:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:452:57 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:454:39 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:468:57 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(url: str, project_dir: str, *, timeout: Unknown) -> CoroutineType[Any, Any, UsedTags]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:477:9 - error: Argument missing for parameter "dev_docs_timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_check_tools.py:477:9 - error: Argument type is unknown
+    Argument corresponds to parameter "main" in function "run" (reportUnknownArgumentType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:17:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:17:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:41:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:41:19 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:43:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:91:9 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:96:51 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "run_command" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:98:12 - error: Return type, "tuple[(args: Sequence[str], *, cwd: Path, timeout: Unknown, env: Mapping[str, str] | None = None) -> CommandResult, list[list[str]]]", is partially unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:109:9 - error: Type of parameter "timeout" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:115:12 - error: Return type, "(args: Sequence[str], *, cwd: Path, timeout: Unknown, env: Mapping[str, str] | None = None) -> CommandResult", is partially unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:142:51 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:147:5 - error: Type of "commit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:150:9 - error: No parameter named "timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:156:51 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:164:49 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "run_command" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:167:62 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:174:5 - error: Type of "outcome" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:174:50 - error: No parameter named "timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:176:12 - error: Type of "pulled" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:177:12 - error: Type of "after" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:182:52 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:190:5 - error: Type of "outcome" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:190:50 - error: No parameter named "timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:192:12 - error: Type of "pulled" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:193:12 - error: Type of "before" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:194:12 - error: Type of "after" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:198:52 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:208:44 - error: No parameter named "timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:216:5 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:227:36 - error: No parameter named "timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:231:42 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:238:5 - error: Type of "migrations" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:239:56 - error: No parameter named "timeout" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:245:53 - error: Type of parameter "command_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_clone.py:253:48 - error: No parameter named "timeout" (reportCallIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:17:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:17:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:24:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:24:17 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:26:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:30:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:30:23 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:32:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:68:32 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:83:31 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:122:40 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:133:31 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:135:35 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:148:38 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:161:35 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:175:36 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:186:43 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:199:25 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:220:31 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:232:38 - error: Type of parameter "short_drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:253:31 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:298:48 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:325:31 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:447:5 - error: Type of parameter "drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:465:31 - error: No parameter named "drain" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:479:5 - error: Type of parameter "short_drain_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_control.py:502:31 - error: No parameter named "drain" (reportCallIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:17:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:17:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:46:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:46:17 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:48:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:76:5 - error: Type of parameter "query_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:89:60 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:105:5 - error: Type of parameter "query_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:118:60 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:127:5 - error: Type of parameter "query_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:136:60 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:147:5 - error: Type of parameter "query_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:156:60 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:175:5 - error: Type of parameter "query_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:184:60 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:195:5 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:207:21 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:219:43 - error: Type of parameter "query_limit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/server/test_dev_docs.py:229:72 - error: Argument type is unknown
+    Argument corresponds to parameter "timeout" in function "fetch_used_tags" (reportUnknownArgumentType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:585:45 - error: "load_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:585:45 - error: Type of "load_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:590:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:590:15 - error: Type of "error" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:592:12 - error: Type of "git_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:592:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:598:45 - error: "load_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:598:45 - error: Type of "load_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:603:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:603:15 - error: Type of "error" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:605:12 - error: Type of "git_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:605:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:612:45 - error: "_resolve_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:612:45 - error: Type of "_resolve_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:612:82 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:613:50 - error: "TIMEOUT_KEY_SPECS" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:613:50 - error: Type of "TIMEOUT_KEY_SPECS" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:614:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:614:45 - error: Type of "Timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:617:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:619:12 - error: Type of "hook_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:619:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:620:12 - error: Type of "server_start_hook_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:620:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:621:12 - error: Type of "server_probe_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:621:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:622:12 - error: Type of "systemctl_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:622:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:623:12 - error: Type of "project_index_query_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:623:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:624:12 - error: Type of "file_scan_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:624:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:625:12 - error: Type of "restart_drain_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:625:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:626:12 - error: Type of "connection_close_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:626:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:627:12 - error: Type of "git_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:627:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:628:12 - error: Type of "dependency_sync_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:628:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:629:12 - error: Type of "migration_plan_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:629:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:630:12 - error: Type of "git_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:630:12 - error: Type of "key" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:631:16 - error: Type of "__dataclass_fields__" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:631:16 - error: Argument type is unknown
+    Argument corresponds to parameter "iterable" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:631:51 - error: Type of "name" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:631:65 - error: Type of "spec" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:648:45 - error: "_resolve_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:648:45 - error: Type of "_resolve_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:648:82 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:649:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:649:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:652:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:654:20 - error: Argument type is unknown
+    Argument corresponds to parameter "o" in function "getattr" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:659:45 - error: "_resolve_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:659:45 - error: Type of "_resolve_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:659:82 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:664:5 - error: Type of "timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:666:12 - error: Type of "restart_drain_seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:666:12 - error: Type of "seconds" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:690:45 - error: "_resolve_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:690:45 - error: Type of "_resolve_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:690:82 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:702:45 - error: "_resolve_timeouts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:702:45 - error: Type of "_resolve_timeouts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:702:82 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:724:45 - error: "_integer_value" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:724:45 - error: Type of "_integer_value" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings.py:724:79 - error: Unnecessary "# pyright: ignore" rule: "reportPrivateUsage" (reportUnnecessaryTypeIgnoreComment)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings_yaml.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings_yaml.py:122:9 - error: "TIMEOUT_KEY_SPECS" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings_yaml.py:122:9 - error: Type of "TIMEOUT_KEY_SPECS" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings_yaml.py:182:9 - error: Type of "name" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_settings_yaml.py:182:23 - error: Type of "spec" is unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py:11:10 - error: Import "rule_inject.shared.timeouts" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py:11:45 - error: Type of "TimeLimit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py:21:16 - error: Type of parameter "make_limit" is partially unknown
+    Parameter type is "(...) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py:24:5 - error: Type of "limit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py:26:5 - error: Type of "label" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/tests/unit/rule_inject/shared/test_timeouts.py:26:13 - error: Type of "label" is unknown (reportUnknownMemberType)
+384 errors, 0 warnings, 0 notes
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/conftest.py:21:10
+   |
+21 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+   --> tests/unit/conftest.py:189:14
+    |
+189 |         from rule_inject.shared.timeouts import TimeLimit
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-attribute]: Module `rule_inject.features.record.service` has no member `list_remaining_records`
+    --> tests/unit/rule_inject/features/record/test_service.py:1007:14
+     |
+1007 |     result = service.list_remaining_records(state_dir, "s1")
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/features/server_start/test_service.py:21:10
+   |
+21 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/hooks/test_init.py:15:10
+   |
+15 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/hooks/test_init.py:91:10
+   |
+91 |     from rule_inject.shared.timeouts import Timeouts
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-attribute]: Object of type `HookSpec` has no attribute `pick_limit`
+   --> tests/unit/rule_inject/hooks/test_init.py:111:12
+    |
+111 |     assert spec.pick_limit(timeouts).key == f"global.timeouts.{limit_name}"
+    |            ^^^^^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `HookSpec` has no attribute `on_timeout`
+   --> tests/unit/rule_inject/hooks/test_init.py:112:13
+    |
+112 |     assert (spec.on_timeout is not None) is has_on_timeout
+    |             ^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/hooks/test_runner.py:36:10
+   |
+36 |     from rule_inject.shared.timeouts import TimeLimit, Timeouts
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:118:9
+    |
+118 |         pick_limit=_pick_hook_seconds,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:138:9
+    |
+138 |         pick_limit=_pick_hook_seconds,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:163:9
+    |
+163 |         pick_limit=_pick_hook_seconds,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:195:9
+    |
+195 |         pick_limit=_pick_hook_seconds,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:227:9
+    |
+227 |         pick_limit=_pick_hook_seconds,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:256:9
+    |
+256 |         pick_limit=_pick_hook_seconds,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:284:9
+    |
+284 |         pick_limit=lambda _: make_limit(0.2),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:330:9
+    |
+330 |         pick_limit=lambda _: make_limit(0.2),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `on_timeout` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:331:9
+    |
+331 |         on_timeout=on_timeout,
+    |         ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:364:9
+    |
+364 |         pick_limit=lambda _: make_limit(0.2),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `on_timeout` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:365:9
+    |
+365 |         on_timeout=on_timeout,
+    |         ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `pick_limit` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:405:9
+    |
+405 |         pick_limit=lambda _: make_limit(0.2),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[unknown-argument]: Argument `on_timeout` does not match any known parameter of function `run_hook`
+   --> tests/unit/rule_inject/hooks/test_runner.py:406:9
+    |
+406 |         on_timeout=on_timeout,
+    |         ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/hooks/_runner.py:155:5
+    |
+155 |   def run_hook(
+    |  _____^
+156 | |     component: Component,
+157 | |     handle: HookHandler,
+158 | |     on_unexpected: UnexpectedNotifier,
+159 | |     *,
+160 | |     stdin: TextIO = sys.stdin,
+161 | |     stdout: TextIO = sys.stdout,
+162 | |     env: Mapping[str, str] = os.environ,
+163 | | ) -> int:
+    | |________^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/hooks/test_start_server.py:20:10
+   |
+20 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/hooks/test_time_limit.py:16:10
+   |
+16 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.hooks._time_limit`
+  --> tests/unit/rule_inject/hooks/test_time_limit.py:43:10
+   |
+43 |     from rule_inject.hooks._time_limit import time_limit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.hooks._time_limit`
+  --> tests/unit/rule_inject/hooks/test_time_limit.py:62:10
+   |
+62 |     from rule_inject.hooks._time_limit import time_limit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `rule_inject.shared.errors` has no member `HookTimeoutError`
+  --> tests/unit/rule_inject/hooks/test_time_limit.py:63:43
+   |
+63 |     from rule_inject.shared.errors import HookTimeoutError
+   |                                           ^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.hooks._time_limit`
+  --> tests/unit/rule_inject/hooks/test_time_limit.py:79:10
+   |
+79 |     from rule_inject.hooks._time_limit import time_limit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `rule_inject.hooks.work_rules` has no member `notify_leftover`
+   --> tests/unit/rule_inject/hooks/test_work_rules.py:269:46
+    |
+269 |     from rule_inject.hooks.work_rules import notify_leftover
+    |                                              ^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.hooks.work_rules` has no member `notify_leftover`
+   --> tests/unit/rule_inject/hooks/test_work_rules.py:308:46
+    |
+308 |     from rule_inject.hooks.work_rules import notify_leftover
+    |                                              ^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.hooks.work_rules` has no member `notify_leftover`
+   --> tests/unit/rule_inject/hooks/test_work_rules.py:324:46
+    |
+324 |     from rule_inject.hooks.work_rules import notify_leftover
+    |                                              ^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/server/test_admin_tools.py:20:10
+   |
+20 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `rule_inject.shared.settings_keys` has no member `TIMEOUT_KEY_SPECS`
+   --> tests/unit/rule_inject/server/test_admin_tools.py:152:50
+    |
+152 |     from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
+    |                                                  ^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `env` does not match any known parameter of function `restart_server`
+   --> tests/unit/rule_inject/server/test_admin_tools.py:189:41
+    |
+189 |     result = asyncio.run(restart_server(env={}, control=control))
+    |                                         ^^^^^^
+info: Function signature here
+  --> src/rule_inject/server/admin_tools.py:98:11
+   |
+98 | async def restart_server(*, control: ServerControl) -> CallToolResult:
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `env` does not match any known parameter of function `restart_server`
+   --> tests/unit/rule_inject/server/test_admin_tools.py:214:32
+    |
+214 |     asyncio.run(restart_server(env=env, control=control))
+    |                                ^^^^^^^
+info: Function signature here
+  --> src/rule_inject/server/admin_tools.py:98:11
+   |
+98 | async def restart_server(*, control: ServerControl) -> CallToolResult:
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.server.admin_tools` has no member `_current_timeouts`
+   --> tests/unit/rule_inject/server/test_admin_tools.py:373:48
+    |
+373 |     from rule_inject.server.admin_tools import _current_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単…
+    |                                                ^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/server/test_app.py:21:10
+   |
+21 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_app.py:158:31
+    |
+158 |         control.begin_restart(drain=make_limit(60, "restart_drain_seconds"))
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/server/test_check_tools.py:19:10
+   |
+19 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:140:9
+    |
+140 | /         check_indexes(
+141 | |             project_dir=str(project_dir),
+142 | |             format="json",
+143 | |             env=env,
+144 | |             validator=load_validator(),
+145 | |             scan_time_limit=None,
+146 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:145:13
+    |
+145 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:168:9
+    |
+168 | /         check_indexes(
+169 | |             project_dir=str(project_dir),
+170 | |             format="json",
+171 | |             env=unmatched_env,
+172 | |             validator=load_validator(),
+173 | |             scan_time_limit=None,
+174 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:173:13
+    |
+173 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:197:9
+    |
+197 | /         check_indexes(
+198 | |             project_dir=str(project_dir),
+199 | |             format="json",
+200 | |             include_global=True,
+201 | |             env=unmatched_env,
+202 | |             validator=load_validator(),
+203 | |             scan_time_limit=None,
+204 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:203:13
+    |
+203 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:234:9
+    |
+234 | /         check_indexes(
+235 | |             project_dir=str(project_dir),
+236 | |             format="json",
+237 | |             env=unmatched_env,
+238 | |             validator=validator,
+239 | |             scan_time_limit=make_limit(0, "file_scan_seconds"),
+240 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:243:9
+    |
+243 | /         check_indexes(
+244 | |             project_dir=str(project_dir),
+245 | |             format="json",
+246 | |             cursor=str(cast("JsonTree", first.structured_content)["unmatched_scan"]["next_cursor"]),
+247 | |             env=unmatched_env,
+248 | |             validator=validator,
+249 | |             scan_time_limit=make_limit(0, "file_scan_seconds"),
+250 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:275:13
+    |
+275 | /             check_indexes(
+276 | |                 project_dir=str(project_dir),
+277 | |                 format="json",
+278 | |                 cursor="broken",
+279 | |                 env=unmatched_env,
+280 | |                 validator=load_validator(),
+281 | |                 scan_time_limit=None,
+282 | |             )
+    | |_____________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:281:17
+    |
+281 |                 scan_time_limit=None,
+    |                 ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:300:9
+    |
+300 | /         check_indexes(
+301 | |             project_dir=str(project_dir),
+302 | |             format="json",
+303 | |             env=env,
+304 | |             validator=load_validator(),
+305 | |             scan_time_limit=None,
+306 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:305:13
+    |
+305 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:339:9
+    |
+339 | /         check_indexes(
+340 | |             project_dir=str(project_dir),
+341 | |             format="json",
+342 | |             env=env,
+343 | |             validator=load_validator(),
+344 | |             scan_time_limit=None,
+345 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:344:13
+    |
+344 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:371:9
+    |
+371 | /         check_indexes(
+372 | |             project_dir=str(project_dir),
+373 | |             format="json",
+374 | |             env=env,
+375 | |             validator=load_validator(),
+376 | |             scan_time_limit=None,
+377 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:376:13
+    |
+376 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:424:9
+    |
+424 | /         check_indexes(
+425 | |             project_dir=str(project_dir),
+426 | |             format="json",
+427 | |             env=env,
+428 | |             validator=load_validator(),
+429 | |             scan_time_limit=None,
+430 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:429:13
+    |
+429 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[missing-argument]: No argument provided for required parameter `dev_docs_timeout` of function `check_indexes`
+   --> tests/unit/rule_inject/server/test_check_tools.py:477:9
+    |
+477 | /         check_indexes(
+478 | |             project_dir=str(project_dir),
+479 | |             format="json",
+480 | |             env=env,
+481 | |             validator=load_validator(),
+482 | |             scan_time_limit=None,
+483 | |         )
+    | |_________^
+info: Parameter declared here
+   --> src/rule_inject/server/check_tools.py:207:5
+    |
+207 |     dev_docs_timeout: float,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `check_indexes` is incorrect
+   --> tests/unit/rule_inject/server/test_check_tools.py:482:13
+    |
+482 |             scan_time_limit=None,
+    |             ^^^^^^^^^^^^^^^^^^^^ Expected `float`, found `None`
+info: Function defined here
+   --> src/rule_inject/server/check_tools.py:198:11
+    |
+198 | async def check_indexes(
+    |           ^^^^^^^^^^^^^
+    |
+   ::: src/rule_inject/server/check_tools.py:206:5
+    |
+206 |     scan_time_limit: float,
+    |     ---------------------- Parameter declared here
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/server/test_clone.py:17:10
+   |
+17 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `head_commit`
+   --> tests/unit/rule_inject/server/test_clone.py:150:9
+    |
+150 |         timeout=command_limit,
+    |         ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+  --> src/rule_inject/server/clone.py:86:5
+   |
+86 | def head_commit(clone: Path, *, run: RunCommand) -> str | None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `pull`
+   --> tests/unit/rule_inject/server/test_clone.py:174:50
+    |
+174 |     outcome = pull(repos.clone, run=run_command, timeout=command_limit)
+    |                                                  ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/server/clone.py:125:5
+    |
+125 | def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `pull`
+   --> tests/unit/rule_inject/server/test_clone.py:190:50
+    |
+190 |     outcome = pull(repos.clone, run=run_command, timeout=command_limit)
+    |                                                  ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/server/clone.py:125:5
+    |
+125 | def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `pull`
+   --> tests/unit/rule_inject/server/test_clone.py:208:44
+    |
+208 |         pull(repos.clone, run=run_command, timeout=command_limit)
+    |                                            ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/server/clone.py:125:5
+    |
+125 | def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `pull`
+   --> tests/unit/rule_inject/server/test_clone.py:227:36
+    |
+227 |         pull(repos.clone, run=run, timeout=command_limit)
+    |                                    ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/server/clone.py:125:5
+    |
+125 | def pull(clone: Path, *, run: RunCommand) -> PullOutcome:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `plan_migrations`
+   --> tests/unit/rule_inject/server/test_clone.py:239:56
+    |
+239 |         tmp_path, {}, run=_stub_run(0, stdout=stdout), timeout=command_limit
+    |                                                        ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/server/clone.py:169:5
+    |
+169 | def plan_migrations(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> list[str]:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `timeout` does not match any known parameter of function `plan_migrations`
+   --> tests/unit/rule_inject/server/test_clone.py:253:48
+    |
+253 |         plan_migrations(tmp_path, {}, run=run, timeout=command_limit)
+    |                                                ^^^^^^^^^^^^^^^^^^^^^
+info: Function signature here
+   --> src/rule_inject/server/clone.py:169:5
+    |
+169 | def plan_migrations(clone: Path, env: Mapping[str, str], *, run: RunCommand) -> list[str]:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/server/test_control.py:17:10
+   |
+17 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+  --> tests/unit/rule_inject/server/test_control.py:83:31
+   |
+83 |         control.begin_restart(drain=drain_limit)
+   |                               ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:133:31
+    |
+133 |         control.begin_restart(drain=drain_limit)
+    |                               ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:135:35
+    |
+135 |             control.begin_restart(drain=drain_limit)
+    |                                   ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:161:35
+    |
+161 |             control.begin_restart(drain=drain_limit)
+    |                                   ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.finish_update_and_restart`
+   --> tests/unit/rule_inject/server/test_control.py:186:43
+    |
+186 |         control.finish_update_and_restart(drain=drain_limit)
+    |                                           ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:164:9
+    |
+164 |     def finish_update_and_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:220:31
+    |
+220 |         control.begin_restart(drain=drain_limit)
+    |                               ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:253:31
+    |
+253 |         control.begin_restart(drain=short_drain_limit)
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:325:31
+    |
+325 |         control.begin_restart(drain=drain_limit)
+    |                               ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:465:31
+    |
+465 |         control.begin_restart(drain=drain_limit)
+    |                               ^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unknown-argument]: Argument `drain` does not match any known parameter of bound method `ServerControl.begin_restart`
+   --> tests/unit/rule_inject/server/test_control.py:502:31
+    |
+502 |         control.begin_restart(drain=short_drain_limit)
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> src/rule_inject/server/control.py:151:9
+    |
+151 |     def begin_restart(self) -> None:
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/server/test_dev_docs.py:17:10
+   |
+17 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `load_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:585:45
+    |
+585 |     from rule_inject.shared.settings import load_timeouts
+    |                                             ^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `load_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:598:45
+    |
+598 |     from rule_inject.shared.settings import load_timeouts
+    |                                             ^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `_resolve_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:612:45
+    |
+612 |     from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体…
+    |                                             ^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings_keys` has no member `TIMEOUT_KEY_SPECS`
+   --> tests/unit/rule_inject/shared/test_settings.py:613:50
+    |
+613 |     from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
+    |                                                  ^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:614:10
+    |
+614 |     from rule_inject.shared.timeouts import Timeouts
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `_resolve_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:648:45
+    |
+648 |     from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体…
+    |                                             ^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:649:10
+    |
+649 |     from rule_inject.shared.timeouts import TimeLimit
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `_resolve_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:659:45
+    |
+659 |     from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体…
+    |                                             ^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `_resolve_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:690:45
+    |
+690 |     from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体…
+    |                                             ^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `_resolve_timeouts`
+   --> tests/unit/rule_inject/shared/test_settings.py:702:45
+    |
+702 |     from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体…
+    |                                             ^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings` has no member `_integer_value`
+   --> tests/unit/rule_inject/shared/test_settings.py:724:45
+    |
+724 |     from rule_inject.shared.settings import _integer_value  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テス…
+    |                                             ^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `rule_inject.shared.settings_keys` has no member `TIMEOUT_KEY_SPECS`
+   --> tests/unit/rule_inject/shared/test_settings_yaml.py:122:9
+    |
+122 |         TIMEOUT_KEY_SPECS,
+    |         ^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `rule_inject.shared.timeouts`
+  --> tests/unit/rule_inject/shared/test_timeouts.py:11:10
+   |
+11 |     from rule_inject.shared.timeouts import TimeLimit
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/src (extra search path specified on the CLI or in your config file)
+info:   2. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/scripts (extra search path specified on the CLI or in your config file)
+info:   3. /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/src (extra search path specified on the CLI or in your config file)
+info:   4. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria (first-party code)
+info:   5. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   6. /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-timeout-apply-resource-value-criteria/.venv/lib/python3.12/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+Found 92 diagnostics
+All checks passed!
+1 file already formatted
+0 errors, 0 warnings, 0 notes
+All checks passed!
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 72 files, 231 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+npm warn gitignore-fallback No .npmignore file found, using .gitignore for file exclusion. Consider creating a .npmignore file to explicitly control published files.
+ずれ 0 件

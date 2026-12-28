@@ -1,15 +1,17 @@
 MCP サーバーの再起動:
-  説明: develop の worktree で稼働する常駐の MCP サーバー（systemd --user のユニット rule-inject）を、マージした変更を取り込んでから再起動し、変更後の上限と設定キーの読み込みを有効にする
+  説明: develop の worktree（/home/shuhei2441/repo/rule-inject/.claude/worktrees/develop）で稼働する常駐の MCP サーバー（systemd --user のユニット rule-inject）を、マージした変更を取り込んでから再起動し、変更後の上限と設定キーの読み込みを有効にする。変更する本物の対象は、この worktree と稼働中のユニット。処理中のツールの呼び出しは打ち切られるため、呼び出し元の再実行が必要になる。切り戻しは、worktree を作業 PR の直前の develop の commit へ戻して再起動する
   タグ: [再起動]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   起動し直す対象: rule-inject.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: MCP サーバーの再起動/疎通確認.py
+  実行: MCP サーバーの再起動/実行.py
+  確認: MCP サーバーの再起動/確認.py
+  切り戻し: MCP サーバーの再起動/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: 'ユニット rule-inject が active で、起動した時刻が再起動の依頼より後であり、稼働中のコードの commit がマージした変更を含む'
+  確認方法: 'tools/list の reload_settings の description に「project-index の接続先・タイムアウト」があり（サーバーは起動時に 1 回のみ読み込むため、作業 PR を取り込んだ後に起動したプロセスのみが返却する）、reload_settings の応答に timeouts がある'
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
   状態: skipped
