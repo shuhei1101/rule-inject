@@ -228,6 +228,15 @@ files:
     related:
       - to: MOD-122-24
         type: implements
+  - path: rule_inject/hooks/_time_limit.py
+    name: フックの処理時間の制限
+    description: フックの処理を上限の時間で中断し、フックの処理時間の上限の仕組みを修正するときに参照する。
+    tags:
+      - topic:フック
+      - topic:タイムアウト
+    related:
+      - to: MOD-295-2
+        type: implements
   - path: rule_inject/hooks/record_read.py
     name: 既読の記録
     description: Read・Bash・MCP のツールでルールの本文を全体に読んだとき（PostToolUse）にその場所を既読として記録し、既読の判定を修正するときに参照する。
@@ -528,6 +537,15 @@ files:
       - topic:設定ファイル
     related:
       - to: MOD-243-1
+        type: implements
+  - path: rule_inject/shared/timeouts.py
+    name: タイムアウトの型
+    description: 設定ファイルで上書きできるタイムアウトの秒数と設定キーを組で持つ型を定め、タイムアウトを追加・修正するときに参照する。
+    tags:
+      - topic:設定ファイル
+      - topic:タイムアウト
+    related:
+      - to: MOD-295-1
         type: implements
   - path: rule_inject/shared/variables.py
     name: 索引の変数参照の展開
