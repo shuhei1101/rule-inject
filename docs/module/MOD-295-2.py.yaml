@@ -1,0 +1,69 @@
+id: MOD-295-2
+visibility: internal
+title: _time_limit.py
+lead: フックの処理を上限の時間で中断するコンテキストマネージャーを定め、フックの処理時間の上限を修正する際に参照する。
+test_files:
+  - tests/unit/rule_inject/hooks/test_time_limit.py
+functions:
+  - name: time_limit
+    title: 処理時間の制限
+    container: hooks/_time_limit.py
+    usecase: 共通
+    summary: 囲んだ処理が上限を過ぎたら `HookTimeoutError` で中断する（`contextlib.contextmanager`）
+    description: '`SIGALRM` を使用するため、メインスレッドでのみ呼び出す。'
+    kind: 関数
+    scope: public
+    side_effects: 囲んでいる間、`SIGALRM` の処理とタイマーを置き換える
+    args:
+      - name: limit
+        type: TimeLimit
+        required: true
+        passing: positional
+        description: 上限の秒数と設定キー
+    returns:
+      type: Generator[None]
+      description: なし
+    process: |-
+      1. `signal.signal(SIGALRM, ...)` に `HookTimeoutError` を送出する関数を設定し、前の処理を受け取る
+      2. `signal.setitimer(ITIMER_REAL, limit.seconds)` でタイマーを開始し、前のタイマーの残り時間を受け取る
+      3. 囲んだ処理を実行する
+      4. 例外の有無によらず、タイマーを停止して前の処理に戻す。前のタイマーが動いていた場合は、残り時間から経過時間を引いた秒数（0 以下なら直ちに発生する最小の秒数）で再開する
+    exceptions:
+      - name: HookTimeoutError
+        condition: 囲んだ処理が `limit.seconds` を過ぎた
+        message: path は `limit.key`、reason は `処理時間の上限の {limit.label} を過ぎた`
+    unit_tests:
+      - name: test_time_limit
+        case: 正常
+        summary: 上限以内に終われば例外を送出しない
+        condition: 上限 0.2 秒で何もしない処理を囲み、抜けた後に 0.3 秒待つ
+        mock: なし
+        expected: 例外を送出せず、`SIGALRM` の処理が囲む前と同じ
+      - name: test_time_limit_when_exceeded
+        case: 異常
+        summary: 上限を過ぎたら待ちを中断する
+        condition: 上限 0.2 秒で、書き込む側の無い名前付きパイプの読み取りと、5 秒の `time.sleep` を囲む（パラメータ展開）
+        mock: なし
+        expected: 1 秒以内に `HookTimeoutError`（path が設定キー、reason に `0.2 秒` と設定キー）
+        exception: 囲んだ処理が `limit.seconds` を過ぎた
+      - name: test_time_limit_when_outer_timer
+        case: 正常
+        summary: 前のタイマーを残り時間で再開する
+        condition: 5 秒のタイマーと、記録のみをする `SIGALRM` の処理を設定してから、上限 1 秒で何もしない処理を囲む
+        mock: なし
+        expected: 抜けた後の `signal.getitimer(ITIMER_REAL)` の残りが 0 より大きく 5 以下で、`SIGALRM` の処理が囲む前と同じ
+notes:
+  前のタイマーを再開する理由: |-
+    単体テストは `run_hook` を同じプロセスで呼び出し、`pytest-timeout` も `SIGALRM` のタイマーでテスト 1 件の上限を計測する。
+    停止したままにすると、そのテストのハングを検知できなくなる。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `time_limit` | SIGALRM・setitimer・timeout・中断・打ち切り | `control.py` と `dev_docs.py` の `asyncio.timeout`・`subprocess.run` の `timeout` | 別に新規作成する（どちらも同期の処理全体を中断できない） |
+tags:
+  - name: topic:フック
+    main: true
+  - name: topic:タイムアウト
+  - name: topic:上限
+  - name: topic:例外
+  - name: tool:claude-code

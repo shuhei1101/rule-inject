@@ -7,6 +7,7 @@ tags:
   - name: topic:設定
   - name: topic:環境変数
   - name: action:読み込み
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/rule_inject/shared/test_settings.py
 constants:
@@ -74,6 +75,16 @@ constants:
         item: constraints[設定ファイルの決め方]
         type: references
         when: 環境変数を増減する際に、サーバーが設定ファイルを決める制約と突き合わせる。
+  - name: OUTER_MARGIN
+    title: 外側のタイムアウトの余裕
+    container: shared/settings.py
+    summary: 省いた外側のタイムアウトを、内側の最大から算出する倍率
+    value: '`1.5`'
+  - name: OUTER_STEP_SECONDS
+    title: 外側のタイムアウトの切り上げの単位
+    container: shared/settings.py
+    summary: 算出した外側のタイムアウトを切り上げる単位（秒）
+    value: '`10`'
 functions:
   - name: load_settings
     title: 設定の読み込み
@@ -97,6 +108,7 @@ functions:
       3. 値を確認する
          - `global.indexes`・`global.state_dir`・`global.log_dir` の値は、`~` を展開して絶対パスでなければ誤り
          - `global.record_retention_days`・`global.log_retention_days` は 10 進の整数として読み込み、1 以上でなければ誤り
+         - `global.timeouts` は `_resolve_timeouts(設定ファイルの場所, 記載された値)` で確認し、`Timeouts` にする
          - `global.dev_docs_url` は `DEV_DOCS_URL_SCHEMES` のどれかで始まらなければ誤り
          - `global.server_service` は `SERVICE_NAME_PATTERN` に全体がヒットしなければ誤り
          - `projects` の要素が `PROJECT_KEY_SPECS` の `required` が真のキー（`match`）を持たなければ誤り
@@ -371,6 +383,158 @@ functions:
         condition: '`XDG_CONFIG_HOME=/x`'
         mock: なし
         expected: '`/x/rule-inject/bk`'
+  - name: load_timeouts
+    title: タイムアウトの読み込み
+    container: shared/settings.py
+    usecase: 共通
+    summary: 設定ファイルのタイムアウトを返却する。設定ファイルを読み込めなければ、既定値とその理由を返却する
+    description: 設定ファイルの誤りがあっても処理を続ける箇所（フックの処理時間の上限、サーバーの状態の確認・再起動・更新）で使用する。
+    kind: 関数
+    scope: public
+    args:
+      - name: env
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数
+    returns:
+      type: tuple[Timeouts, SettingsReadError | None]
+      description: 使用するタイムアウトと、読み込めなかった理由（読み込めた場合は None）
+    process: |-
+      1. `load_settings(env).timeouts` と None を返却する
+      2. SettingsReadError の場合、`_resolve_timeouts("", {})` の既定値と、その例外を返却する
+    unit_tests:
+      - name: test_load_timeouts
+        case: 正常
+        summary: 設定ファイルの値を返却する
+        condition: '`global.timeouts.git_seconds: 180` の設定ファイル'
+        mock: なし
+        expected: '`git_seconds.seconds` が 180 で、理由が None'
+      - name: test_load_timeouts_when_unreadable
+        case: 正常
+        summary: 設定ファイルを読み込めなければ既定値と理由を返却する
+        condition: '`global.timeouts.git_seconds: 180` と、知らないキーを持つ設定ファイル'
+        mock: なし
+        expected: '`git_seconds.seconds` が `TIMEOUT_KEY_SPECS` の既定値で、理由が SettingsReadError（path が設定ファイルの場所）'
+  - name: _resolve_timeouts
+    title: タイムアウトの決定
+    container: shared/settings.py
+    usecase: 共通
+    summary: 記載された値を確認し、省いたキーを既定値か内側の値から決めて `Timeouts` を作る
+    kind: 関数
+    scope: internal
+    args:
+      - name: config
+        type: str
+        required: true
+        passing: positional
+        description: 設定ファイルの場所（誤りの path）
+      - name: written
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 記載された `global.timeouts` のキーと値
+    returns:
+      type: Timeouts
+      description: 使用するタイムアウト。`TimeLimit.key` は `global.timeouts.{name}`
+    process: |-
+      1. `inner` が空のキーを先に決める。記載があれば `_integer_value` で 1 以上 `maximum` 以下の整数として読み込み、無ければ `default` にする
+      2. `inner` を持つキーを決める
+         - 記載があれば同じく読み込み、内側のどれかの値を下回れば誤りにする
+         - 無ければ、`default` と、内側の最大 × `OUTER_MARGIN` を `OUTER_STEP_SECONDS` の単位に切り上げた値の、大きい方にする。`maximum` を超えれば誤りにする
+      3. 全てのキーを `TimeLimit` にして `Timeouts` を返却する
+    exceptions:
+      - name: SettingsReadError
+        condition: 外側に記載した値が、内側のどれかの値を下回る
+        message: '`{外側のキー}: {記載された値} は {内側のキー} の {秒数} 秒以上ではない`'
+      - name: SettingsReadError
+        condition: 省いた外側の算出した値が `maximum` を超える
+        message: '`{外側のキー}: {内側のキー} から算出した {秒数} は 1〜{maximum} の整数ではない`'
+    unit_tests:
+      - name: test_resolve_timeouts
+        case: 正常
+        summary: 記載が無ければ全て既定値にする
+        condition: 空のマップ
+        mock: なし
+        expected: '`TIMEOUT_KEY_SPECS` の全てのキーが `default` の値で、`Timeouts` のフィールドの集合が `TIMEOUT_KEY_SPECS` の `name` の集合と同じ。`git_seconds.key` が `global.timeouts.git_seconds`'
+      - name: test_resolve_timeouts_when_inner_extended
+        case: 正常
+        summary: 内側を延長すると、省いた外側も延長する
+        condition: '`project_index_query_seconds: 120`、`systemctl_seconds: 10`、`file_scan_seconds: 31`（パラメータ展開）'
+        mock: なし
+        expected: '`restart_drain_seconds` が 180、`server_start_hook_seconds` が 20、`restart_drain_seconds` が 60（算出した 50 より既定値が大きい）'
+      - name: test_resolve_timeouts_when_outer_written
+        case: 正常
+        summary: 外側に記載した値を使用する
+        condition: '`project_index_query_seconds: 120` と `restart_drain_seconds: 120`'
+        mock: なし
+        expected: '`restart_drain_seconds` が 120'
+      - name: test_resolve_timeouts_when_outer_below_inner
+        case: 異常
+        summary: 内側を下回る外側を拒む
+        condition: '`restart_drain_seconds: 20`、`server_start_hook_seconds: 4`（パラメータ展開）'
+        mock: なし
+        expected: SettingsReadError（reason に外側と内側のキー）
+        exception: 外側に記載した値が、内側のどれかの値を下回る
+      - name: test_resolve_timeouts_when_derived_too_large
+        case: 異常
+        summary: 算出した値が最大を超える設定を拒む
+        condition: '`systemctl_seconds: 14`'
+        mock: なし
+        expected: SettingsReadError（reason に `server_start_hook_seconds`・`systemctl_seconds`・`30`）
+        exception: 省いた外側の算出した値が `maximum` を超える
+  - name: _integer_value
+    title: 整数の値の読み取り
+    container: shared/settings.py
+    usecase: 共通
+    summary: 記載された文字列を、範囲を確認して整数にする。保持日数・ポート・タイムアウトで共通に使用する
+    kind: 関数
+    scope: internal
+    args:
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 誤りの path（設定ファイルの場所か環境変数の名前）
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: 誤りの reason に記載するキー
+      - name: written
+        type: str
+        required: true
+        passing: positional
+        description: 記載された値
+      - name: minimum
+        type: int
+        required: true
+        passing: keyword
+        description: 許可する最小
+      - name: maximum
+        type: int | None
+        required: false
+        default: None
+        passing: keyword
+        description: 許可する最大。None は最大を定めない
+    returns:
+      type: int
+      description: 読み込んだ整数
+    process: |-
+      1. 10 進の整数でないか範囲の外なら SettingsReadError を送出する
+      2. 整数を返却する
+    exceptions:
+      - name: SettingsReadError
+        condition: 10 進の整数でないか、範囲の外
+        message: 'path は `source`、reason は `maximum` があれば `{key}: {written} は {minimum}〜{maximum} の整数ではない`、無ければ `{key}: {written} は {minimum} 以上の整数ではない`'
+    unit_tests:
+      - name: test_integer_value_when_invalid
+        case: 異常
+        summary: 許可しない値を拒む
+        condition: 最小 1 で `0`・`-1`・`1.5`・`abc`、最小 1・最大 20 で `21`（パラメータ展開）
+        mock: なし
+        expected: SettingsReadError（path が `source`、reason に `key` と値）
+        exception: 10 進の整数でないか、範囲の外
 data_models:
   - name: Settings
     title: 設定
@@ -406,4 +570,14 @@ data_models:
       - name: server_service
         type: str
         description: 応答しない MCP サーバーを起動する systemd --user のユニットのサービス名（`SERVICE_NAME_PATTERN`）
+      - name: timeouts
+        type: Timeouts
+        description: 使用するタイムアウト（`shared/timeouts.py`）
 lead: 設定ファイルの読み込み、projects の適用方法、設定の既定値と環境変数を定め、設定の読み込みを修正するときに参照する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `load_timeouts` | load_settings・既定値・SettingsReadError | `_runner.py` の `_log_folder`（読み込めなければ既定のログのフォルダにする） | 別に新規作成する（対象の値が異なる。フックと MCP サーバーの両方が使用するため、`load_settings` と同じ場所に配置する） |
+    | `_resolve_timeouts` | _resolve_server_port・_retention_days・算出 | `_resolve_server_port`・`_resolve_dev_docs_url`・`_resolve_server_service` | 別に新規作成する（どれも 1 つのキーを決める関数で、キーどうしの関係を扱わない） |
+    | `_integer_value` | 整数・INTEGER_PATTERN・範囲 | `_retention_days`・`_resolve_server_port` の中の整数の確認 | 既存を広げる（同じ確認が 3 か所目になる。範囲を引数にして 1 つの関数へ移す） |

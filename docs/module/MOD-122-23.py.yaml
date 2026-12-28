@@ -20,11 +20,11 @@ constants:
       - key: search_guide
         value: '`HookSpec(component=Component.SEARCH_GUIDE, handle=search_guide, on_unexpected=プロンプト unexpected-search-guide を message・log_path で描画し、additionalContext で通知する)`'
       - key: work_rules
-        value: '`HookSpec(component=Component.WORK_RULES, handle=work_rules, on_unexpected=出力しない)`'
+        value: '`HookSpec(component=Component.WORK_RULES, handle=work_rules, on_unexpected=出力しない, on_timeout=notify_leftover)`'
       - key: sweep_read
         value: '`HookSpec(component=Component.SWEEP_READ, handle=sweep_read, on_unexpected=出力しない)`'
       - key: start_server
-        value: '`HookSpec(component=Component.START_SERVER, handle=start_server, on_unexpected=出力しない)`'
+        value: '`HookSpec(component=Component.START_SERVER, handle=start_server, on_unexpected=出力しない, pick_limit=server_start_hook_seconds を返却する)`'
       - key: fill_config
         value: '`HookSpec(component=Component.FILL_CONFIG, handle=fill_config, on_unexpected=出力しない)`'
   - name: HOOKS
@@ -41,7 +41,7 @@ data_models:
     container: hooks/__init__.py
     usecase: 共通
     role: DTO
-    summary: フック 1 つの出した元・処理・想定外の例外の通知方法（`@dataclass(frozen=True, slots=True, kw_only=True)`）
+    summary: フック 1 つの出した元・処理・想定外の例外の通知方法・処理時間の上限・時間切れの後の処理（`@dataclass(frozen=True, slots=True, kw_only=True)`）
     properties:
       - name: component
         type: Component
@@ -52,6 +52,14 @@ data_models:
       - name: on_unexpected
         type: UnexpectedNotifier
         description: 想定外の例外の通知方法
+      - name: pick_limit
+        type: Callable[[Timeouts], TimeLimit]
+        default: '`hook_seconds` を返却する関数'
+        description: 使用するタイムアウトから、このフックの処理時間の上限を選ぶ
+      - name: on_timeout
+        type: HookHandler | None
+        default: None
+        description: 時間切れの後に出力を決める処理。None は `on_unexpected` で通知する
 functions:
   - name: find_hook
     title: フックの登録の取得
@@ -89,6 +97,12 @@ functions:
         condition: プラグインの直下の `hooks/hooks.json` を読み込み、全ての `command` の末尾の引数を集める
         mock: なし
         expected: 引数の集合が `HOOKS` のキーの集合と同じで、`Component` の全ての値が `HOOKS` のキーにある
+      - name: test_find_hook_when_time_limit
+        case: 正常
+        summary: フックごとの処理時間の上限を選ぶ
+        condition: '`HOOKS` の全ての名前と、キーごとに秒数の違う `Timeouts`（パラメータ展開）'
+        mock: なし
+        expected: '`start_server` の `pick_limit` は `server_start_hook_seconds`、ほかは `hook_seconds` を返却する。`on_timeout` は `work_rules` のみが持つ'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

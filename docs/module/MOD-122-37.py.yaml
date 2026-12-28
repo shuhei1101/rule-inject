@@ -21,16 +21,6 @@ constants:
     container: server/app.py
     summary: '`MCPServer` の `name`。プロンプトファイルの id（`mcp/{SERVER_NAME}/...`）にも使用する'
     value: '`"rule-inject"`'
-  - name: UNMATCHED_SCAN_TIME_LIMIT
-    title: プロジェクトのファイルを辿る時間の上限
-    container: server/app.py
-    summary: 非機能要件「プロジェクトのファイルを辿る時間」の決定値（秒）。`build_server` の `scan_time_limit` の既定
-    value: '`30`'
-  - name: DEV_DOCS_TIMEOUT
-    title: project-indexへの問い合わせの待ち時間の上限
-    container: server/app.py
-    summary: 非機能要件「project-index への問い合わせの待ち時間」の決定値（秒）。`build_server` の `dev_docs_timeout` の既定
-    value: '`207`'
   - name: JSON_OBJECT_SCHEMA
     title: JSONのオブジェクトの入力のSchema
     container: server/app.py
@@ -51,17 +41,11 @@ functions:
         passing: positional
         description: サーバーを起動した環境変数
       - name: scan_time_limit
-        type: float
+        type: TimeLimit | None
         required: false
-        default: UNMATCHED_SCAN_TIME_LIMIT
+        default: None
         passing: keyword
-        description: '`check_indexes` がプロジェクトのファイルを辿る時間の上限（秒）。結合テストが 0 を引き渡して上限で止まる流れを確認する'
-      - name: dev_docs_timeout
-        type: float
-        required: false
-        default: DEV_DOCS_TIMEOUT
-        passing: keyword
-        description: '`check_indexes` の project-index への問い合わせの待ち時間の上限（秒）'
+        description: '`check_indexes` がプロジェクトのファイルを辿る時間の上限。None は設定の値を使用する。結合テストが 0 秒を引き渡して上限で止まる流れを確認する'
       - name: control
         type: ServerControl
         required: true
@@ -84,7 +68,7 @@ functions:
     process: |-
       1. `validator = load_validator()`、`locks = IndexLocks()`、`check = partial(check_change, env=env, validator=validator)` を作る
       2. `MCPServer(SERVER_NAME, instructions=load_prompt(clone, f"mcp/{SERVER_NAME}/instructions"))` を作る（`PromptLoadError` はそのまま送出する）
-      3. 各ツールを、登録の扱いごとに `_unguarded_tools`（`get_server_status`・`restart_server`）・`_read_only_tools`（`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`reload_settings`）・`_destructive_tools`（`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server`）で作り、この順に、依存（`env`・`validator`・`locks`・`check`・`scan_time_limit`・`dev_docs_timeout`・`control`・`clone`・`run_command`）を閉じ込めて引数をツールの引数だけにした関数で `add_tool(..., description=..., structured_output=False)` する（`partial` で引き渡すと依存の引数がツールの引数の Schema に残るため）。`description` は `_describe` でツールのプロンプトファイル `mcp/{SERVER_NAME}/tools/{ツールの名前の _ を - にした名前}` を `load_prompt` で読み込んだ文で、ツール関数には docstring を記載しない。`check_indexes`・`restart_server`・`update_server` は `async def` で閉じ込める。bool の引数を持つ `check_indexes`・`write_index_entry`・`delete_index_entry` は、引数を全てキーワード専用（先頭に `*`）にする。`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` はツールの引数に `session_env: dict[str, str] | None = None` を持ち、`_session_environment(env, session_env)` の環境変数を `env` として引き渡す（`write_index_entry` の `check_change` も、その環境変数で `partial(check_change, env=..., validator=validator)` を作って引き渡す）。`search_rules` の `arguments` と `write_index_entry` の `entry` は、型を `JsonObject` にし、`JSON_OBJECT_SCHEMA` と `Field(title=...)` で公開する入力の Schema を `{"type": "object", "additionalProperties": true, "title": ...}` に固定する（`JsonValue` を `$ref` で公開しない）。`annotations` は、各ツールのインターフェース定義の `read_only`・`destructive` のとおりにする。`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`get_server_status`・`reload_settings` が `readOnlyHint: true`、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` が `destructiveHint: true`、`restart_server` が `destructiveHint: false` で、全て `openWorldHint: false`
+      3. 各ツールを、登録の扱いごとに `_unguarded_tools`（`get_server_status`・`restart_server`）・`_read_only_tools`（`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`reload_settings`）・`_destructive_tools`（`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server`）で作り、この順に、依存（`env`・`validator`・`locks`・`check`・`scan_time_limit`・`control`・`clone`・`run_command`）を閉じ込めて引数をツールの引数だけにした関数で `add_tool(..., description=..., structured_output=False)` する（`partial` で引き渡すと依存の引数がツールの引数の Schema に残るため）。`description` は `_describe` でツールのプロンプトファイル `mcp/{SERVER_NAME}/tools/{ツールの名前の _ を - にした名前}` を `load_prompt` で読み込んだ文で、ツール関数には docstring を記載しない。`check_indexes`・`restart_server`・`update_server` は `async def` で閉じ込める。bool の引数を持つ `check_indexes`・`write_index_entry`・`delete_index_entry` は、引数を全てキーワード専用（先頭に `*`）にする。`list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records` はツールの引数に `session_env: dict[str, str] | None = None` を持ち、`_session_environment(env, session_env)` の環境変数を `env` として引き渡す（`write_index_entry` の `check_change` も、その環境変数で `partial(check_change, env=..., validator=validator)` を作って引き渡す）。`search_rules` の `arguments` と `write_index_entry` の `entry` は、型を `JsonObject` にし、`JSON_OBJECT_SCHEMA` と `Field(title=...)` で公開する入力の Schema を `{"type": "object", "additionalProperties": true, "title": ...}` に固定する（`JsonValue` を `$ref` で公開しない）。`annotations` は、各ツールのインターフェース定義の `read_only`・`destructive` のとおりにする。`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`get_server_status`・`reload_settings` が `readOnlyHint: true`、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` が `destructiveHint: true`、`restart_server` が `destructiveHint: false` で、全て `openWorldHint: false`
       4. `get_server_status` と `restart_server` を除くツールを `control.guard` で包んでから登録する（再起動の途中は断り、処理中の数を数える）。`restart_server` は `begin_restart` が自分で断る
       5. サーバーを返却する
     unit_tests:
@@ -93,7 +77,7 @@ functions:
         summary: 全てのツールを依存の引数なしで登録する
         condition: 空の `env`、`ServerControl`、`version.ini` とリポジトリの `content/prompts` のコピーを配置した一時フォルダの `clone`
         mock: なし
-        expected: '`list_tools` が 11 の名前を返却し、どの入力の Schema にも `env`・`validator`・`locks`・`check_change`・`scan_time_limit`・`dev_docs_timeout`・`control`・`clone`・`run_command` が無く、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` だけが `destructiveHint: true`'
+        expected: '`list_tools` が 11 の名前を返却し、どの入力の Schema にも `env`・`validator`・`locks`・`check_change`・`scan_time_limit`・`control`・`clone`・`run_command` が無く、`write_index_entry`・`delete_index_entry`・`delete_read_records`・`update_server` だけが `destructiveHint: true`'
       - name: test_build_server_when_restarting
         case: 異常
         summary: 再起動の途中は状態の確認だけを受け付ける
@@ -211,7 +195,7 @@ functions:
     returns:
       type: tuple[FunctionType, FunctionType]
       description: '`get_server_status`・`restart_server` の順のツール関数'
-    process: 1. `admin_tools.get_server_status(env=env, control=control, clone=clone, run=run_command)` を呼ぶ引数の無い `get_server_status` と、`admin_tools.restart_server(control=control)` を呼ぶ引数の無い `async def restart_server` を作って返却する
+    process: 1. `admin_tools.get_server_status(env=env, control=control, clone=clone, run=run_command)` を呼ぶ引数の無い `get_server_status` と、`admin_tools.restart_server(env=env, control=control)` を呼ぶ引数の無い `async def restart_server` を作って返却する
   - name: _read_only_tools
     title: 読み取りのツールの作成
     container: server/app.py
@@ -231,15 +215,10 @@ functions:
         passing: keyword
         description: '`load_validator()` の検証'
       - name: scan_time_limit
-        type: float
+        type: TimeLimit | None
         required: true
         passing: keyword
-        description: '`check_indexes` がプロジェクトのファイルを辿る時間の上限（秒）'
-      - name: dev_docs_timeout
-        type: float
-        required: true
-        passing: keyword
-        description: '`check_indexes` の project-index への問い合わせの待ち時間の上限（秒）'
+        description: '`check_indexes` がプロジェクトのファイルを辿る時間の上限。None は設定の値を使用する'
     returns:
       type: list[FunctionType]
       description: '`list_rules`・`search_rules`・`check_indexes`・`get_read_records`・`reload_settings` の順のツール関数'

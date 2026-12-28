@@ -952,6 +952,35 @@ functions:
         condition: 場所 A の行が 2 行あり、A のファイルを削除する
         mock: なし
         expected: 空の集合
+  - name: list_remaining_records
+    title: 残っている記録ファイルの一覧
+    container: features/record/service.py
+    usecase: 圧縮で既読の記録が捨てられる
+    summary: そのセッションの既読の記録ファイルと案内済みの記録ファイルのうち、実在するものの場所を返却する
+    kind: 関数
+    scope: public
+    args:
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 記録フォルダ
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: 形式を確認した session_id
+    returns:
+      type: tuple[str, ...]
+      description: 既読の記録・案内済みの記録の順の、ファイルの場所
+    process: 1. `{state_dir}/{session_id}.txt` と `{state_dir}/{session_id}{GUIDED_SUFFIX}` のうち、`Path.exists()` が真のものを返却する
+    unit_tests:
+      - name: test_list_remaining_records
+        case: 正常
+        summary: 残っているファイルのみを返却する
+        condition: 両方・既読の記録のみ・どちらも無い（パラメータ展開）。別のセッションの記録ファイルも配置する
+        mock: なし
+        expected: そのセッションの実在するファイルの場所のみを、既読の記録・案内済みの記録の順に返却する
 lead: 既読の記録・案内済みの記録・破棄の記録・既読の履歴の読み込み・追記・削除・掃除と本文のハッシュの関数を定め、既読の記録を修正するときに参照する。
 notes:
   再利用と新規作成の判定: |-

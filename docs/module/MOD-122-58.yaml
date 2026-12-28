@@ -10,7 +10,7 @@ tags:
 lead: Claude Code が呼ぶフックの入口と標準入出力・想定外の例外の扱いの構成を定め、フックを追加・修正するときに参照する。
 notes:
   hooks.json: |-
-    どのフックも `timeout: 1`、コマンドは `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/run.py" {名前}`。
+    どのフックも `timeout: 30`（非機能要件「フックの外側の上限」の決定値）、コマンドは `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/run.py" {名前}`。
 
     | イベント | フック | matcher |
     | --- | --- | --- |

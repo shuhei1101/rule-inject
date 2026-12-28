@@ -13,6 +13,7 @@ tags:
   - name: action:記録
   - name: action:破棄
   - name: action:通知
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/rule_inject/hooks/test_work_rules.py
 functions:
@@ -103,7 +104,7 @@ functions:
       1. `source` が `compact` でないか、session_id の形式に合わなければ、設定ファイルを読み込まず、何も削除せずに `None` を返却する
       2. `load_settings(env)` で設定を読み込む。SettingsReadError なら `settings_failure_notice` でログ（`read_settings`）へ記録し、その通知を additionalContext で返却する（何も削除しない）
       3. `_discard_read_record`・`_delete_or_log(delete_guided, settings, session_id)` の順に、`settings.state_dir` のそのセッションの既読の記録ファイルと案内済みの記録ファイルを削除する（既読の履歴ファイルは削除しない）。返却された、削除できなかったファイルの場所を集めて、もう片方の削除を続ける
-      4. 削除できなかったファイルがあれば `LEFTOVER_NOTICE`（`record` にその場所を `, ` でつないだ文字列、`log` に `settings.log_dir` のその日のログの場所）を additionalContext で返却する。無ければ `None` を返却する
+      4. 削除できなかったファイルがあれば `_leftover_output(settings, 場所の並び)` を返却する。無ければ `None` を返却する
     side_effects: '`source: compact` のときだけ、そのセッションの既読の記録ファイルと案内済みの記録ファイルを削除し、捨てた既読の行を破棄の記録ファイルへ追記する。失敗はログへ書き込む'
   - name: _discard_read_record
     title: 既読の記録の破棄
@@ -167,6 +168,73 @@ functions:
     process: |-
       1. `delete(settings.state_dir, session_id)` を呼び、`None` を返却する
       2. RecordDeleteError なら、`log_failure`（`_runner.py`）でログ（`delete_record`）へ書き込み、例外の `path` を返却する
+  - name: notify_leftover
+    title: 時間切れの後に残った記録の通知
+    container: hooks/work_rules.py
+    usecase: 圧縮で既読の記録が捨てられる
+    summary: 圧縮の後の通知の処理が時間切れになった場合に、残っている既読の記録と案内済みの記録を通知する
+    kind: 関数
+    scope: public
+    inherits: HookHandler
+    args:
+      - name: payload
+        type: JsonObject
+        required: true
+        passing: positional
+        description: SessionStart の入力
+      - name: env
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数
+    returns:
+      type: HookOutput | None
+      description: 残っている記録があれば additionalContext にその通知。無ければ `None`
+    process: |-
+      1. `source` が `compact` でないか、session_id の形式に合わなければ `None` を返却する
+      2. `load_settings(env)` で設定を読み込む。SettingsReadError なら `None` を返却する
+      3. `list_remaining_records(settings.state_dir, session_id)` が空なら `None`、あれば `_leftover_output(settings, 場所の並び)` を返却する
+    unit_tests:
+      - name: test_notify_leftover
+        case: 正常
+        summary: 残っている記録を通知する
+        condition: '`source: compact`。そのセッションの記録ファイルと案内済みの記録ファイルがある'
+        mock: なし
+        expected: additionalContext が `LEFTOVER_NOTICE` に 2 つのファイルとログの場所を入れた文。2 つのファイルが残る
+      - name: test_notify_leftover_when_none
+        case: 正常
+        summary: 通知する記録が無ければ何も返却しない
+        condition: '`source: compact` で記録ファイルが無い、`source: startup` で記録ファイルがある、`source: compact` で `session_id: ../x`（パラメータ展開）'
+        mock: なし
+        expected: '`None`'
+      - name: test_notify_leftover_when_settings_unreadable
+        case: 正常
+        summary: 設定ファイルを読み込めなければ何も返却しない
+        condition: '`source: compact`。`RULE_INJECT_CONFIG` が実在しないファイルを指す'
+        mock: なし
+        expected: '`None`'
+  - name: _leftover_output
+    title: 残った記録の通知の組み立て
+    container: hooks/work_rules.py
+    usecase: 圧縮で既読の記録が捨てられる
+    summary: 残った記録の場所を `LEFTOVER_NOTICE` に入れて additionalContext にする
+    kind: 関数
+    scope: internal
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: ログのフォルダを持つ設定
+      - name: locations
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 残ったファイルの場所
+    returns:
+      type: HookOutput
+      description: additionalContext に通知を持つ出力
+    process: 1. `LEFTOVER_NOTICE` を、`record` に場所を `, ` でつないだ文字列、`log` に `settings.log_dir` のその日のログの場所を入れて描画し、additionalContext で返却する
 lead: 圧縮の後に既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの処理を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。
 constants:
   - name: LEFTOVER_NOTICE
@@ -179,4 +247,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_discard_read_record` | 破棄・圧縮・delete_record・捨てる | `record_tools.py` の `delete_read_records` | 別に新規作成する（`delete_read_records` は破棄の記録も削除し、捨てた行を残さない。意味が違う） |
+    | `notify_leftover` | 時間切れ・残った記録・LEFTOVER_NOTICE | `work_rules` | 別に新規作成する（`work_rules` は記録を削除し、時間切れの後に再度実行すると同じ待ちに入る。残った記録の確認のみをする） |
+    | `_leftover_output` | LEFTOVER_NOTICE・additionalContext | `work_rules` の中の通知の組み立て | 既存を広げる（同じ通知を `notify_leftover` も返却するため、関数に分けて共用する） |
     | `_delete_or_log` | 削除・RecordDeleteError・ログ | `work_rules` の中の削除の繰り返し・`_runner.py` の `log_failure` | 別に新規作成する（`work_rules` の中の同じ処理を関数に分け、ログは `log_failure` を使用する。`log_failure` は削除を持たない） |
