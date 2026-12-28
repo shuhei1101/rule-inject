@@ -62,7 +62,7 @@ scenarios:
         notes: 以降の実行はこのセッションを `--resume {session_id}` で続ける
       - name: 圧縮が進む間の既読
         description: PreCompact のフックが走った後、圧縮の完了の前に別のルールの本文を参照した状態
-        notes: 圧縮の前に、テストが PreCompact で走るフック（`--settings` で与える）からその別のルールの既読の記録を追加する。テストのフックは `discard_read` の timeout より長く待ってから記録を追加し、テストのフックの `timeout` はそれより長くする（同じイベントのフックは並列に走るため、待たないと修正の前でも追加した記録が破棄されて通る）
+        notes: 圧縮の前に、テストが PreCompact で走るフック（`--settings` で与える）からその別のルールの既読の記録を追加する。テストのフックは `discard_read` の timeout（1 秒）より長く待ってから記録を追加し、テストのフックの `timeout` はそれより長くする（同じイベントのフックは並列に走るため、待たないと修正の前でも追加した記録が破棄されて通る）
       - name: 圧縮
         description: '`claude -p "/compact" --resume {session_id}` で手動の圧縮を発生させる'
     flow: |-
