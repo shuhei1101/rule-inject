@@ -54,7 +54,7 @@ scenarios:
       <!-- /map -->
     expected:
       - セッションの記録（transcript）に、`/mcp` で再接続する案内の文面が載っている
-      - 'セッションの開始から 300 秒以内（[PR #112「常駐の MCP サーバーが落ちていたとき、SessionStart のフックで起動を補助する」](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証の最大 26.0 秒の 10 倍を切り上げた値）に、サーバーが `RULE_INJECT_PORT` で待ち受けている'
+      - 'セッションの開始から 120 秒以内（[PR #112「常駐の MCP サーバーが落ちていたとき、SessionStart のフックで起動を補助する」](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証の最大 26.0 秒に余裕を見込んだ値）に、サーバーが `RULE_INJECT_PORT` で待ち受けている'
       - ユニットが `active` になっている
     test: test_normal
   - name: 正常シナリオ（サーバーが応答する）

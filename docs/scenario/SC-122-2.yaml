@@ -17,7 +17,7 @@ scenarios:
       - name: Mock
         description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
-        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追記し、project-index への問い合わせのタイムアウトを既定値と異なる値で上書きする
+        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追記し、project-index への問い合わせのタイムアウトを 120 秒に延長する
         notes: '`RULE_INJECT_CONFIG` で指す'
     flow: |-
       sequenceDiagram

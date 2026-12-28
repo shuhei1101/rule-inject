@@ -25,29 +25,25 @@ requirements:
     category: 性能
     external_constraint: 制限なし
     source_kind: 制限なし
-    value: '10（サーバーの起動の補助は 60）'
+    value: '5（サーバーの起動の補助は 10）'
     unit: 秒
     rationale: |-
       フックの中で数える処理時間の上限。
-      規約『資源値の決め方』の「条件の成立時に終了する待機」に従い、実測の最大値の 10 倍と 10 秒の長い方にする。
-      実測の p99.9（409 ms）の 10 倍は 10 秒に届かないため、10 秒にした。最大値は記録が無く、本実装の非機能要件テストで測定する。
-      サーバーの起動の補助は、応答の確認と `systemctl` の 2 回の呼び出しを待つため、「入れ子の待ち」で決めた（内訳）。
+      規約『資源値の決め方』の「値の妥当性」に従い、処理全体の実測に、実環境との差を見込んだ余裕を加えて決めた（内訳）。
+      操作のたびに利用者が待つため、下限値の 10 秒と、内側の上限の合計は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
       正規表現は索引を読み込むときにエントリごとに 1 回だけコンパイルし、照合のたびにはコンパイルしない。
       コンパイルと照合を含めたフックの実行全体を、非機能要件テストで `args` を持つエントリ 231 件（実測の索引と同じ件数）と、照合する引数の値 100,000 字の条件で測る。
       止める操作で破棄の記録を全行読み込む経路は、ER 図「既読の記録」の規模の最大の 10,000 行の条件で測る
     breakdown:
-      - part: 実測 p99.9
+      - part: ルール案内の実測 p99.9
         value: 409 ms
         notes: 参考の実装の PreToolUse フックを、索引 231 件・未読で止める経路で 1,000 回実行（p50 154 ms、p99 252 ms、2026-09-29、WSL）
-      - part: サーバーの起動の補助の内側の待ち
-        value: 30 秒
-        notes: 非機能要件「サーバーの応答の確認の待ち」10 秒 + 「ユニットの確認と起動の依頼の待ち」10 秒 × 2 回
-      - part: サーバーの起動の補助の余裕
-        value: 15 秒
-        notes: 内側の待ちの合計の 50%（実測が無いときの規約の既定）
-      - part: サーバーの起動の補助の決定値
-        value: 60 秒
-        notes: 30 + 15 = 45 秒を 60 秒単位に切り上げ
+      - part: ルール案内の負荷がある状態の最大
+        value: 228 ms
+        notes: 本実装を、ほかの処理が動く状態（load average 約 13）で、2 本並行で 429 回実行（p50 90 ms、p99 177 ms、2026-12-28、WSL）
+      - part: サーバーの起動の補助の実測 p99.9
+        value: 369 ms
+        notes: 起動を依頼する経路の 1,000 回（[サーバーの起動の補助](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）。`systemctl` の遅延を見込み、ほかのフックの 2 倍にする
     overflow: フックの処理をやめ、操作を止めずに、上限の秒数と設定のキーをログ（`hook_timeout`）に記録する。想定外の例外を案内に記載するフックは、動かなかったことを同じ文面で案内に記載する（各フックのインターフェース定義の例外「HookTimeoutError」）。索引の件数か破棄の記録の最大の行数を増やしたときは再測定する
     measurement: フックの入力の JSON を標準入力へ指定して実行し、終了までの時間を 1,000 回測って p99.9 と最大値を求める
   - id: NFR-2
@@ -253,13 +249,13 @@ requirements:
     category: 性能
     external_constraint: 未確定（Claude Code が HTTP の MCP のツールの呼び出しを待つ時間の既定値は公開されていない）
     source_kind: 制限なし
-    value: '60'
+    value: '30'
     unit: 秒
     rationale: '`check_indexes` が project-index の `search_docs`（`source: "*"`・`group_by: tags`）を 1 回呼び出すときの、接続から応答までの上限。
 
-      規約『資源値の決め方』の「外部 API・ネットワークの応答を待つタイムアウト」に従い、実測の p99.9 の 3 倍と 60 秒の長い方にする。
+      規約『資源値の決め方』の「値の妥当性」に従い、ほかの問い合わせと重なる条件を含む実測の最大（18.0 秒）に余裕を加えて 30 秒にした。
 
-      配信元ごとに 1,000 回測った p99.9 の大きい方（16.972 秒）の 3 倍は 50.9 秒で、下限の 60 秒に届かない'
+      利用者が応答を待つ呼び出しで、過ぎてもタグの確認のみを飛ばして続けられるため、下限値の 60 秒と、p99.9 の 3 倍（50.9 秒）は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）'
     measurement: 'project-index が配信する文書の数ごとに `search_docs`（`source: "*"`・`group_by: tags`・`format: json`・`cwd` に配信元の中）を 1,000 回呼び出し、接続から応答までの時間の p99.9 を測る。
 
       応答しない偽の project-index に向けて `check_indexes` を呼び出し、応答までの時間と `tag_check.state` を確認する'
@@ -271,42 +267,31 @@ requirements:
       - part: claude-balancer を `cwd` に指定した応答
         value: 1,000 回で 1.7〜12.8 秒（p50 3.1 秒・p99 9.4 秒・p99.9 12.8 秒）
         notes: 上と同じ測定
-      - part: p99.9 の 3 倍
-        value: 50.9 秒
-        notes: 2 つの配信元の p99.9 の大きい方（16.972 秒）の 3 倍
       - part: 決定値
-        value: 60 秒
-        notes: 下限値
+        value: 30 秒
+        notes: 2 つの配信元の最大（18.0 秒）に、約 1.7 倍の余裕を見込んだ値
   - id: NFR-14
     name: 再起動の停止の待ち
     english_name: restart_drain_timeout
     category: 可用性
     external_constraint: 未確定（Claude Code が HTTP の MCP のツールの呼び出しを待つ時間の既定値は公開されていない）
     source_kind: 制限なし
-    value: '180'
+    value: '60'
     unit: 秒
     rationale: '`restart_server`・`update_server` が、待ち受けを閉じる前に処理中のツールの呼び出しの終わりを待つ上限。
 
       応答が終わらない通知の購読（`subscriptions/listen` の POST）は待たない。
 
-      規約『資源の値の決め方』の「入れ子の待ち」で、待つ相手のうち最も長い `check_indexes` の内側の待ちの合計に余裕を加算する。
-
-      内側の待ち以外の処理の実測が無いため、余裕は規約の既定の 50% を仮の値とし、測定は今後の作業とする（内訳）'
+      待つ相手のうち最も長い `check_indexes` は、ファイルを辿る処理と問い合わせを並べて行うため、合計ではなく 1 回の呼び出しの上限から決めた（内訳）'
     measurement: 辿るファイルの多いプロジェクトの `check_indexes` を呼び出したまま `restart_server` を呼び出し、`check_indexes` の応答が返却されてから待ち受けを閉じることと、`check_indexes` の内側の待ち以外の処理の時間を 1,000 回測る
     overflow: 上限を超えたら待つのをやめて待ち受けを閉じ、残った呼び出しの接続は非機能要件「待ち受けを閉じた後の接続の待ち」で切って再起動する（インターフェース定義「サーバーの再起動」の制約「停止の待ち」「待ち受けの閉じ方」）。切られた呼び出しは接続の失敗になる
     breakdown:
-      - part: プロジェクトのファイルを辿る時間
-        value: 30 秒
-        notes: 非機能要件「プロジェクトのファイルを辿る時間」
-      - part: project-index への問い合わせの待ち時間
-        value: 60 秒
-        notes: 非機能要件「project-index への問い合わせの待ち時間」
-      - part: 余裕
-        value: 45 秒
-        notes: 内側の待ちの合計 90 秒の 50%（実測が無いときの規約の既定）
+      - part: '`check_indexes` の 1 回の呼び出しの上限'
+        value: 35 秒
+        notes: 並べて行う 2 つの待ち（どちらも 30 秒）に、ほかの処理の余裕 5 秒を加えた値（インターフェース定義「索引のチェック」の制約「問い合わせと辿る順」）
       - part: 決定値
-        value: 180 秒
-        notes: 90 + 45 = 135 秒を 60 秒単位に切り上げ
+        value: 60 秒
+        notes: 約 1.7 倍の余裕を見込んだ値
   - id: NFR-15
     name: 待ち受けを閉じた後の接続の待ち
     english_name: graceful_shutdown_timeout
@@ -314,12 +299,13 @@ requirements:
     external_constraint: uvicorn は `timeout_graceful_shutdown` が無い（既定 `None`）と、待ち受けを閉じた後に全ての接続が閉じるまで待つ。Streamable HTTP のクライアントは `GET /mcp` の SSE のストリームか、通知の購読（`subscriptions/listen`）の POST の応答を開いたままにする
     source_kind: 実行基盤の制限
     source: https://www.uvicorn.org/settings/#timeouts
-    value: '10'
+    value: '3'
     unit: 秒
     rationale: |-
       再起動・更新・Ctrl+C・SIGTERM で待ち受けを閉じた後、残った接続を切るまでの上限（`uvicorn.Config` の `timeout_graceful_shutdown`）。
       再起動・更新では処理中のツールの呼び出しを非機能要件「再起動の停止の待ち」で待ち終えているため、残るのは終わらない SSE のストリーム・通知の購読と、送信し終えていない応答だけになる。
-      規約『資源値の決め方』の「条件の成立時に終了する待機」に従う。ループバックで応答を送信し終える時間の実測が無いため下限の 10 秒にし、測定は今後の作業とする
+      通知の購読があると正常な再起動でも上限まで待つため、下限値の 10 秒は適用せず、3 秒にする（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      ループバックで応答を送信し終える時間の測定は今後の作業とする
     measurement: 再起動の応答を返却した直後に待ち受けを閉じ、接続が全て閉じるか切られるまでの時間を、SSE のストリームか通知の購読を開いたクライアントがある状態と無い状態で 1,000 回測る
     overflow: 上限を超えた接続は uvicorn が切り、停止を続ける。SSE のストリームか通知の購読を持つクライアントは再接続する
   - id: NFR-16
@@ -328,10 +314,12 @@ requirements:
     category: 可用性
     external_constraint: 制限なし
     source_kind: 制限なし
-    value: git の各コマンド 60 秒・`uv sync` 900 秒・`migrate --plan` 600 秒
+    value: git の各コマンド 60 秒・`uv sync` 300 秒・`migrate --plan` 60 秒
     rationale: '`update_server`・`get_server_status` が子プロセスで呼び出すコマンドの上限。
 
-      規約『資源値の決め方』に従い、`git fetch` は「外部 API・ネットワークの応答を待つタイムアウト」、`uv sync` と `migrate --plan` は「長い処理の完了を待つタイムアウト」で決めた（内訳）。
+      git は、実測が少なく外部と通信するため、規約『資源値の決め方』の外部 API・ネットワークの応答の下限値にする。
+
+      `uv sync` と `migrate --plan` は、同じ規約の「値の妥当性」に従い、実測の最大に余裕を加えて決めた（内訳）。更新の失敗に早く気づくため、長い処理の下限値の 10 分は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
 
       `uv sync` は `.venv` を再作成するときが最も長い'
     measurement: クローンで `git fetch`・`uv sync --extra server`（`.venv` が無い状態とある状態）・`python -m rule_inject.migrate --plan` をそれぞれ測り、最大の値を採用する
@@ -341,23 +329,24 @@ requirements:
         value: 最大 4.84 秒 → 60 秒
         notes: 実測が 1,000 回に満たないため下限値。rule-inject の worktree で GitHub から 3 回（3.84・4.43・4.84 秒、2026-11-06、WSL の `/mnt/c`）。git の各コマンドに同じ上限を設定する
       - part: uv sync --extra server
-        value: 最大 86.36 秒 → 900 秒
-        notes: 10 倍の 863.6 秒を切り上げ。`.venv` が無い状態で 86.36 秒、ある状態で 1.30・1.10 秒（同日、同じ worktree）
+        value: 最大 86.36 秒 → 300 秒
+        notes: 取得元の遅延を見込み、約 3.5 倍の余裕にする。`.venv` が無い状態で 86.36 秒、ある状態で 1.30・1.10 秒（同日、同じ worktree）
       - part: migrate --plan
-        value: 最大 5.66 秒 → 600 秒
-        notes: 10 倍が 10 分に届かないため下限値。`uv run --extra server python -m rule_inject.migrate --plan` を 3 回（5.66・2.47・4.05 秒、同日）
+        value: 最大 5.66 秒 → 60 秒
+        notes: 実測が 3 回のため、約 10 倍の余裕にする。`uv run --extra server python -m rule_inject.migrate --plan` を 3 回（5.66・2.47・4.05 秒、同日）
   - id: NFR-17
     name: サーバーの応答の確認の待ち
     english_name: server_probe_timeout
     category: 性能
     external_constraint: 制限なし
     source_kind: 制限なし
-    value: '10'
+    value: '2'
     unit: 秒
     rationale: |-
       サーバーの起動の補助が `127.0.0.1` の待ち受けのポートへ TCP で接続を試みるときの待ち。
       待ち受けていればカーネルが接続を受け、待ち受けていなければすぐに拒まれるため、待ちが上限に達するのは応答しない相手がポートを取っているときだけ。
-      規約『資源値の決め方』の「条件の成立時に終了する待機」に従う。接続だけの実測が無いため下限の 10 秒にし、非機能要件テストで測定する
+      接続を含むフック全体の実測が最大 187 ms（応答する経路を負荷がある状態で 564 回、2026-12-28）で、セッションの開始を待たせるため、下限値の 10 秒は適用せず 2 秒にした（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      接続だけの時間は非機能要件テストで測定する
     overflow: 待ちを過ぎたら応答しないものとして扱い、ユニットの確認へ進む。ポートを取っているのがサーバーでなければ、起動したサービスは待ち受けに失敗して終わる（インターフェース定義「サーバーの起動」の異常系）
     measurement: 待ち受けているポートと待ち受けていないポートのそれぞれへ、接続の試みを 1,000 回行い、接続が決まるまでの時間の最大値を求める
   - id: NFR-18
@@ -366,11 +355,13 @@ requirements:
     category: 性能
     external_constraint: 制限なし
     source_kind: 制限なし
-    value: '10'
+    value: '5'
     unit: 秒
     rationale: 'サーバーの起動の補助が実行する `systemctl --user is-enabled` と `systemctl --user start --no-block` のそれぞれの打ち切り。
 
-      規約『資源値の決め方』の「条件の成立時に終了する待機」に従う。起動を依頼する経路のフック全体でも 1,000 回の p99.9 が 369 ms（[サーバーの起動の補助](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）で、10 倍が 10 秒に届かないため、下限の 10 秒にした'
+      起動を依頼する経路のフック全体でも 1,000 回の p99.9 が 369 ms（[サーバーの起動の補助](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）で、セッションの開始を待たせるため、下限値の 10 秒は適用せず 5 秒にした（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+
+      2 回とも遅い場合は、非機能要件「フックの実行時間」の上限で打ち切る'
     overflow: 打ち切ったら起動を依頼しないまま終了し、上限の秒数と設定のキーを ER 図「ログ」へ記録する。次のセッションの開始で再度確認する
     measurement: 有効なユニットへ `is-enabled` と `start --no-block` を 1,000 回ずつ実行し、それぞれの最大値を求める
   - id: NFR-19
@@ -380,20 +371,20 @@ requirements:
     external_constraint: command フックの既定のタイムアウト 600 秒
     source_kind: 実行基盤の制限
     source: https://code.claude.com/docs/en/hooks
-    value: '90'
+    value: '30'
     unit: 秒
     rationale: |-
       `hooks.json` の `timeout`。フックの中の処理時間の上限が機能しないとき（Python の起動の停止など）に、Claude Code がフックを打ち切る上限。
-      規約『資源値の決め方』の「入れ子の待ち」に従い、内側の処理時間の上限に設定できる最大の 60 秒に余裕を加算した。
+      規約『資源値の決め方』の「入れ子の待ち」に従い、内側の処理時間の上限に設定できる最大の 20 秒に余裕を加算した（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
       `hooks.json` はユーザー設定で変更できないため、上書きの対象にしない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587134)）
     breakdown:
       - part: フックの処理時間の上限の最大
-        value: 60 秒
+        value: 20 秒
         notes: 設定『プラグイン』の `global.timeouts.hook_seconds`・`global.timeouts.server_start_hook_seconds` で許可する最大の値
       - part: 余裕
-        value: 30 秒
+        value: 10 秒
         notes: 内側の待ちの 50%（実測が無いときの規約の既定）
       - part: 決定値
-        value: 90 秒
+        value: 30 秒
     overflow: Claude Code がフックを打ち切り、操作は案内なしで通常の許可の流れへ進む（止める判定が無効になる。Hooks の公式ドキュメント「A timed-out command ... hook doesn't block the tool call」）
 lead: Claude Code のフックの制約から逆算した rule-inject が守る値を定め、時間・保持期間などの値を決める・変えるときに参照する。

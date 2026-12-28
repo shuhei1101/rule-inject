@@ -36,7 +36,7 @@ flows:
       - '`config_path` が `RULE_INJECT_CONFIG` と同じ'
       - '`indexes` に追加した索引が載り、`log_retention_days` が 7'
       - 設定ファイルが書き換わっていない
-      - '`timeouts` の `project_index_query_seconds` が 120 で、`restart_drain_seconds` が 240（算出した値）'
+      - '`timeouts` の `project_index_query_seconds` が 120 で、`restart_drain_seconds` が 180（算出した値）'
       - '`timeouts` に `connection_close_seconds` が無い'
     test: test_normal
   - name: 正常系（プロジェクトを指す）
@@ -141,16 +141,16 @@ response_example: |-
     "log_retention_days": 3,
     "dev_docs_url": "http://127.0.0.1:8786/mcp",
     "timeouts": {
-      "hook_seconds": 10,
-      "server_start_hook_seconds": 60,
-      "server_probe_seconds": 10,
-      "systemctl_seconds": 10,
+      "hook_seconds": 5,
+      "server_start_hook_seconds": 10,
+      "server_probe_seconds": 2,
+      "systemctl_seconds": 5,
       "project_index_query_seconds": 120,
       "file_scan_seconds": 30,
-      "restart_drain_seconds": 240,
+      "restart_drain_seconds": 180,
       "git_seconds": 60,
-      "dependency_sync_seconds": 900,
-      "migration_plan_seconds": 600
+      "dependency_sync_seconds": 300,
+      "migration_plan_seconds": 60
     }
   }
   ```
@@ -159,7 +159,7 @@ exceptions:
   - name: なし（正常終了）
     condition: 設定ファイルを読めた
   - name: ToolError（設定ファイルが読めない）
-    condition: 設定ファイルが読めない・書式に合わない・知らないキーか許す値の外の値を持つ（外側のタイムアウトが内側の合計を下回る場合を含む）
+    condition: 設定ファイルが読めない・書式に合わない・知らないキーか許す値の外の値を持つ（外側のタイムアウトに記載した値が、内側の値を下回る場合を含む）
     notes: インターフェース定義「ルールの一覧」と同じく、設定ファイルの場所と理由を返却する
   - name: ToolError（project_dir が絶対パスでない）
     condition: '`project_dir` が絶対パスでない'

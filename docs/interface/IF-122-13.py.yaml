@@ -305,8 +305,8 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 設定ファイル
-        description: '正常系の設定ファイルに、`global.timeouts` の `server_probe_seconds: 1`・`systemctl_seconds: 1`・`server_start_hook_seconds: 3` を加える'
-        notes: '`server_start_hook_seconds` は内側の待ちの合計（1 + 1 × 2 秒）以上の値のみを許可する'
+        description: '正常系の設定ファイルに、`global.timeouts` の `server_probe_seconds: 1`・`systemctl_seconds: 1`・`server_start_hook_seconds: 1` を加える'
+        notes: '`server_start_hook_seconds` は、内側の待ちを下回らない値のみを許可する'
       - name: 入力
         description: 標準入力へ何も書き込まず、フックが終わるまで開いたままにする
     flow: |-
@@ -319,7 +319,7 @@ flows:
         participant LG as ログ
 
         CC->>S: 起動する（標準入力は開いたまま）
-        S->>S: 標準入力を待ち、3 秒で処理をやめる
+        S->>S: 標準入力を待ち、1 秒で処理をやめる
         S->>LG: hook_timeout を追記する
         S-->>CC: 終了コード 0
       ```
@@ -328,7 +328,7 @@ flows:
     expected:
       - '`systemctl` が呼ばれていない'
       - 標準出力が空
-      - '今日のログのファイルに `component: start_server`・`operation: hook_timeout` の行が 1 行あり、`reason` に `3 秒` と `global.timeouts.server_start_hook_seconds` が載っている'
+      - '今日のログのファイルに `component: start_server`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.server_start_hook_seconds` が載っている'
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
 lead: セッションの開始時に応答しない MCP サーバーのユニットへ起動を依頼するフックの入出力を定め、サーバーの起動の補助を修正するときに参照する。

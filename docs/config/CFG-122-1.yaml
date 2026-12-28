@@ -366,18 +366,18 @@ settings:
     default: 非機能要件「フックの実行時間」の決定値
     description: フックの 1 回の処理を打ち切るまでの秒数。サーバーの起動の補助のフックには適用しない
     reload: immediate
-    allowed: 1〜60 の整数。それ以外の値は設定ファイルの誤りとして扱う
-    reason: 上限の 60 は、`hooks.json` に記載する固定の上限より先に打ち切り、時間切れを記録するための値
+    allowed: 1〜20 の整数。それ以外の値は設定ファイルの誤りとして扱う
+    reason: 上限の 20 は、`hooks.json` に記載する固定の上限より先に打ち切り、時間切れを記録するための値
     visibility: user
   - key: global.timeouts.server_start_hook_seconds
     title: サーバーの起動の補助の処理時間の上限
     file: ~/.config/rule-inject/settings.yaml
     type: int
     required: false
-    default: なし（内側のタイムアウトから算出する。補足「タイムアウトの内側と外側」）
+    default: 非機能要件「フックの実行時間」の決定値。内側のタイムアウトを延長した場合は自動で延長する（補足「タイムアウトの内側と外側」）
     description: サーバーの起動の補助のフックの 1 回の処理を打ち切るまでの秒数
     reload: immediate
-    allowed: 1〜60 の整数で、内側のタイムアウトの合計以上。それ以外の値は設定ファイルの誤りとして扱う
+    allowed: 1〜20 の整数で、内側のどのタイムアウトも下回らない値。それ以外の値は設定ファイルの誤りとして扱う
     visibility: user
   - key: global.timeouts.server_probe_seconds
     title: サーバーの応答の確認のタイムアウト
@@ -424,10 +424,10 @@ settings:
     file: ~/.config/rule-inject/settings.yaml
     type: int
     required: false
-    default: なし（内側のタイムアウトから算出する。補足「タイムアウトの内側と外側」）
+    default: 非機能要件「再起動の停止の待ち」の決定値。内側のタイムアウトを延長した場合は自動で延長する（補足「タイムアウトの内側と外側」）
     description: MCP サーバーの再起動で、処理中の呼び出しの終了を待つ秒数
     reload: immediate
-    allowed: 1 以上の整数で、内側のタイムアウトの合計以上。それ以外の値は設定ファイルの誤りとして扱う
+    allowed: 1 以上の整数で、内側のどのタイムアウトも下回らない値。それ以外の値は設定ファイルの誤りとして扱う
     visibility: user
   - key: global.timeouts.connection_close_seconds
     title: 待ち受けを閉じた後の接続の待ちの上限
@@ -621,18 +621,18 @@ notes:
     | MCP のツールの呼び出し（次の行のツールを除く） | `isError: true` で場所と理由を返却する |
     | `restart_server`・`update_server`・`get_server_status` | タイムアウトを既定値にして動作し、場所と理由をサーバーのログの警告へ出力する。設定ファイルの誤りがあっても、サーバーの状態の確認と復旧を可能にするため |
   タイムアウトの内側と外側: |
-    次のキーを省いた場合は、内側のタイムアウトの合計の 1.5 倍を、60 秒単位に切り上げた値にする。
-    内側のタイムアウトは、既定値と上書きした値のうち、使用する値で合計する。
+    次のキーを省いた場合は、既定値と、内側のタイムアウトの最大の 1.5 倍を 10 秒単位に切り上げた値の、大きい方にする。
+    内側のタイムアウトは、既定値と上書きした値のうち、使用する値で比べる。
 
-    | キー | 内側のタイムアウトの合計 |
+    | キー | 内側のタイムアウト |
     | --- | --- |
-    | `server_start_hook_seconds` | `server_probe_seconds` + `systemctl_seconds` × 2 |
-    | `restart_drain_seconds` | `file_scan_seconds` + `project_index_query_seconds` |
+    | `server_start_hook_seconds` | `server_probe_seconds`・`systemctl_seconds` |
+    | `restart_drain_seconds` | `file_scan_seconds`・`project_index_query_seconds` |
 
     次のどれかに該当する設定は、設定ファイルの誤りとして扱う。
 
-    - 表のキーに記載した値が、内側のタイムアウトの合計を下回る
-    - 省いた `server_start_hook_seconds` の算出した値が 60 秒を超える
+    - 表のキーに記載した値が、内側のタイムアウトのどれかを下回る
+    - 省いた `server_start_hook_seconds` の算出した値が 20 秒を超える
   タイムアウトの見本: |
     ```yaml
     global:
