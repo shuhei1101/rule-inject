@@ -6,7 +6,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from _common import BRANCH, StepError, check_worktree, report, run_git  # noqa: E402  `__pycache__` を作らない設定の後に import する
+from _common import BRANCH, StepError, check_worktree, report, run_git_network  # noqa: E402  `__pycache__` を作らない設定の後に import する
 
 
 def main() -> int:
@@ -14,11 +14,13 @@ def main() -> int:
     try:
         check_worktree()
         print("knowledge の worktree: ok")
-        run_git("knowledge の origin", "ls-remote", "origin", f"refs/heads/{BRANCH}")
+        run_git_network("knowledge の origin", "ls-remote", "origin", f"refs/heads/{BRANCH}")
         print("knowledge の origin: ok")
         ref = "refs/reflection/rule-index-access"
-        run_git("プッシュの権限", "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
-        run_git("プッシュの権限", "push", "--dry-run", "origin", f"{ref}:refs/heads/{BRANCH}")
+        run_git_network("プッシュの権限", "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
+        run_git_network(
+            "プッシュの権限", "push", "--dry-run", "origin", f"{ref}:refs/heads/{BRANCH}"
+        )
         print("プッシュの権限: ok")
     except StepError as error:
         return report(error)

@@ -14,12 +14,8 @@ STEP = "ルール索引の書き戻し"
 def main() -> int:
     """加えた条件とエントリを取り除いてプッシュし、終了コードを返却する。"""
     try:
-        text = check_worktree()
+        check_worktree()
         print("前提確認: ok")
-        # 加えた条件とエントリが無いか
-        if restored(text) == text:
-            print(f"{STEP}: skipped")
-            return 0
         publish(STEP, restored, REVERT_SUBJECT, switched_index=False)
     except StepError as error:
         return report(error)

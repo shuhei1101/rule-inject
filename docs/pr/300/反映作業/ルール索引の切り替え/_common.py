@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
+import random
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,6 +44,19 @@ CODE_GLOB = f"**/{PROJECT}/**/{{src,hooks,scripts}}/**/*.py"
 WRITE_TOOL = "mcp__plugin_project-index_project-index__write_docs"
 # git の 1 回の実行の上限（秒）。rule-inject の非機能要件「更新のコマンドの打ち切り」の git と同じ値
 GIT_TIMEOUT_SECONDS = 60
+# origin との通信の試行回数の上限。最も長い `publish` は、fetch 3 回・push 3 回・push の前の再判定の fetch 2 回で
+# 8 × 60 秒 + 間隔 12 秒 = 492 秒になり、コマンドの待ちの上限（600 秒）に収まる。4 回にすると 600 秒を超える
+NETWORK_ATTEMPTS = 3
+# 再試行の間隔の基準（秒）。試行ごとに 2 倍にし、ジッターで 50〜100% にする
+RETRY_BASE_SECONDS = 2
+# 一時的な通信エラーの stderr。認証の失敗と push の拒否は含めない
+TRANSIENT_ERROR = re.compile(
+    r"Could not resolve host|Temporary failure in name resolution|Failed to connect"
+    r"|Couldn't connect|Connection (?:timed out|reset|refused|closed)|Operation timed out"
+    r"|requested URL returned error: 5\d\d|RPC failed|early EOF|unexpected disconnect"
+    r"|SSL_ERROR_SYSCALL|SSL_read|GnuTLS recv error",
+    re.IGNORECASE,
+)
 APPLY_SUBJECT = (
     "ルール索引の設計書のスキーマの案内を、rule-inject のみ design-schemas/v17.0.0 以降へ切り替える"
 )
@@ -53,6 +69,10 @@ class StepError(Exception):
     def __init__(self, *, step: str, reason: str) -> None:
         super().__init__(reason)
         self.step = step
+
+
+class TransientError(StepError):
+    """再試行で解消する見込みがある、origin との通信の失敗。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,15 +95,62 @@ def run_git(step: str, *args: str, cwd: Path = KNOWLEDGE) -> str:
     command = ["git", *args]
     try:
         done = subprocess.run(
-            command, cwd=cwd, capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS
+            command,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT_SECONDS,
+            # stderr を英語にして分類し、認証の入力待ちで止まらないようにする
+            env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0"},
         )
     except subprocess.TimeoutExpired as error:
-        raise StepError(
+        raise TransientError(
             step=step, reason=f"{' '.join(command)}\n{GIT_TIMEOUT_SECONDS} 秒を過ぎた"
         ) from error
     if done.returncode != 0:
-        raise StepError(step=step, reason=f"{' '.join(command)}\n{done.stderr.strip()}")
+        kind = TransientError if TRANSIENT_ERROR.search(done.stderr) else StepError
+        raise kind(step=step, reason=f"{' '.join(command)}\n{done.stderr.strip()}")
     return done.stdout
+
+
+def wait_before_retry(attempt: int) -> None:
+    """`attempt` 回目（1 始まり）の失敗の後、再試行の間隔だけ待つ。"""
+    limit = RETRY_BASE_SECONDS * (1 << (attempt - 1))
+    time.sleep(random.SystemRandom().uniform(limit / 2, limit))
+
+
+def run_git_network(step: str, *args: str) -> str:
+    """origin と通信する冪等な git を、一時的な通信エラーの場合のみ上限まで再試行する。"""
+    for attempt in range(1, NETWORK_ATTEMPTS):
+        try:
+            return run_git(step, *args)
+        except TransientError:
+            wait_before_retry(attempt)
+    return run_git(step, *args)
+
+
+def contains(step: str, descendant: str, commit: str) -> bool:
+    """`descendant` の履歴が `commit` を含むかを返却する。"""
+    return not run_git(step, "rev-list", "-n", "1", commit, "--not", descendant).strip()
+
+
+def push_commit(step: str, commit: str, ref: str) -> None:
+    """コミットを origin の develop へプッシュする。再試行の前に、プッシュ済みかを再判定する。"""
+    attempt = 1
+    while True:
+        try:
+            if attempt > 1:
+                run_git(step, "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
+                if contains(step, ref, commit):
+                    return
+            run_git(step, "push", "origin", f"{commit}:refs/heads/{BRANCH}")
+        except TransientError:
+            if attempt == NETWORK_ATTEMPTS:
+                raise
+            wait_before_retry(attempt)
+            attempt += 1
+        else:
+            return
 
 
 def split_entries(text: str) -> tuple[list[str], list[list[str]]]:
@@ -337,31 +404,51 @@ def failed_cases(text: str, *, switched_index: bool) -> tuple[list[str], int]:
     return failures, len(cases)
 
 
+def commit_index(step: str, updated: str, subject: str, ref: str) -> str:
+    """端末の worktree とブランチを切り替えずに、一時の worktree でコミットし、その SHA を返却する。"""
+    folder = KNOWLEDGE.parent / "reflection-rule-index-switch"
+    # 前の実行が強制終了で残した一時の worktree
+    if folder.exists():
+        run_git(step, "worktree", "remove", "--force", str(folder))
+    run_git(step, "worktree", "add", "--detach", str(folder), ref)
+    try:
+        (folder / INDEX_NAME).write_text(updated, encoding="utf-8")
+        body = "https://github.com/shuhei1101/rule-inject/issues/293 の試行で使用する。"
+        run_git(step, "commit", "-m", subject, "-m", body, "--", INDEX_NAME, cwd=folder)
+        return run_git(step, "rev-parse", "HEAD", cwd=folder).strip()
+    finally:
+        run_git(step, "worktree", "remove", "--force", str(folder))
+
+
 def publish(
     step: str, transform: Callable[[str], str], subject: str, *, switched_index: bool
 ) -> None:
-    """origin の develop の先端に変更をコミットしてプッシュし、端末の worktree へ取り込む。"""
+    """origin の develop への反映と、端末の worktree への取り込みを、未適用のもののみ実行する。"""
     ref = "refs/reflection/rule-index-switch"
-    run_git(step, "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
+    run_git_network(step, "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
+    if not contains("前提確認", ref, "HEAD"):
+        raise StepError(
+            step="前提確認", reason=f"{KNOWLEDGE} に、origin へ未プッシュのコミットがある"
+        )
     text = run_git(step, "show", f"{ref}:{INDEX_NAME}")
     updated = transform(text)
     failures, _ = failed_cases(updated, switched_index=switched_index)
     if failures:
         raise StepError(step="検証", reason="\n".join(failures))
     print("検証: ok")
-    # 端末の worktree とブランチを切り替えずに、一時の worktree でコミットする
-    folder = KNOWLEDGE.parent / "reflection-rule-index-switch"
-    run_git(step, "worktree", "add", "--detach", str(folder), ref)
-    try:
-        (folder / INDEX_NAME).write_text(updated, encoding="utf-8")
-        body = "https://github.com/shuhei1101/rule-inject/issues/293 の試行で使用する。"
-        run_git(step, "commit", "-m", subject, "-m", body, "--", INDEX_NAME, cwd=folder)
-        run_git(step, "push", "origin", f"HEAD:{BRANCH}", cwd=folder)
-    finally:
-        run_git(step, "worktree", "remove", "--force", str(folder))
-    print(f"{step}: changed")
-    run_git("端末の worktree への取り込み", "pull", "--ff-only", "origin", BRANCH)
-    print("端末の worktree への取り込み: changed")
+    target = ref
+    if updated == text:
+        print(f"{step}: skipped")
+    else:
+        target = commit_index(step, updated, subject, ref)
+        push_commit(step, target, ref)
+        print(f"{step}: changed")
+    merge_step = "端末の worktree への取り込み"
+    if contains(merge_step, "HEAD", target):
+        print(f"{merge_step}: skipped")
+        return
+    run_git(merge_step, "merge", "--ff-only", target)
+    print(f"{merge_step}: changed")
 
 
 def check_worktree() -> str:

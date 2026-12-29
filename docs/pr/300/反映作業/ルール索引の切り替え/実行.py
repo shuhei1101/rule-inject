@@ -31,10 +31,6 @@ def main(arguments: list[str]) -> int:
         text = check_worktree()
         updated = switched(text)
         print("前提確認: ok")
-        # 既に切り替わっているか
-        if updated == text:
-            print(f"{STEP}: skipped")
-            return 0
         target = str(KNOWLEDGE / INDEX_NAME)
         sys.stdout.writelines(
             difflib.unified_diff(
@@ -46,7 +42,7 @@ def main(arguments: list[str]) -> int:
             raise StepError(step="切り替えた索引の照合", reason="\n".join(failures))
         print(f"切り替えた索引の照合: ok（{count} 件の操作）")
         if arguments:
-            print(f"{STEP}: changed")
+            print(f"{STEP}: {'skipped' if updated == text else 'changed'}")
             return 0
         publish(STEP, switched, APPLY_SUBJECT, switched_index=True)
     except StepError as error:

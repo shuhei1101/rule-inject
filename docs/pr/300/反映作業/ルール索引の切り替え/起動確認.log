@@ -2,6 +2,7 @@ $ python3 docs/pr/300/反映作業/ルール索引の切り替え/疎通確認.p
 knowledge の worktree: ok
 knowledge の origin: ok
 プッシュの権限: ok
+[1]   Done                    timeout -k 30 90 bash /tmp/ri300/clone.sh "$D" $g > /tmp/ri300/g$g.log 2>&1
 終了コード: 0
 
 $ python3 docs/pr/300/反映作業/ルール索引の切り替え/確認.py
@@ -92,6 +93,7 @@ rule-inject: write_docs {"id": "MOD-1-1"}（docs/rule/dev-v-model.yaml）: ['des
 rule-inject: src/sample/service.py（docs/rule/dev-v-model.yaml）: []（期待は ['None']）
 rule-inject: hooks/run.py（docs/rule/dev-v-model.yaml）: []（期待は ['None']）
 rule-inject: scripts/sample.py（docs/rule/dev-v-model.yaml）: []（期待は ['None']）
+[2]   Done                    timeout -k 30 90 bash /tmp/ri300/clone.sh "$D" $g > /tmp/ri300/g$g.log 2>&1
 終了コード: 1
 
 $ python3 docs/pr/300/反映作業/ルール索引の切り替え/切り戻し-import.py

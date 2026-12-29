@@ -1,25 +1,121 @@
 ==> 置き換えた箇所
 /home/shuhei2441/repo/knowledge/.claude/worktrees/develop -> 複製したクローン
 origin -> 複製した bare リポジトリ
+git -> 指定した失敗を起こす git（失敗の模擬を記載した手順のみ）
 ==> 実行
 前提確認: ok
 切り替えた索引の照合: ok（172 件の操作）
 検証: ok
 ルール索引の書き換え: changed
 端末の worktree への取り込み: changed
+終了コード: 0
 ==> 確認
 案内される文書: ok（172 件の操作）
 origin の索引: ok
+終了コード: 0
 ==> 実行
 前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
 ルール索引の書き換え: skipped
+端末の worktree への取り込み: skipped
+終了コード: 0
 ==> 切り戻し
 前提確認: ok
 検証: ok
 ルール索引の書き戻し: changed
 端末の worktree への取り込み: changed
+終了コード: 0
 ==> 切り戻し
 前提確認: ok
+検証: ok
 ルール索引の書き戻し: skipped
+端末の worktree への取り込み: skipped
+終了コード: 0
 ==> 切り戻しの後の比較
 rules.yaml: ok（元の内容と一致）
+==> 実行（端末への取り込みのみ失敗）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: failed
+git merge --ff-only 7a33910d0646ecd4eac5da812cca43e5ee7f51ad
+fatal: 取り込みの失敗（模擬）
+終了コード: 1
+通信と取り込みの git: fetch push merge
+==> 実行（取り込みの失敗からの再実行）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
+ルール索引の書き換え: skipped
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 確認
+案内される文書: ok（172 件の操作）
+origin の索引: ok
+終了コード: 0
+==> 切り戻し（端末への取り込みのみ失敗）
+前提確認: ok
+検証: ok
+ルール索引の書き戻し: changed
+端末の worktree への取り込み: failed
+git merge --ff-only ac349f8286cfbe30b693808840cf30528e7b13d8
+fatal: 取り込みの失敗（模擬）
+終了コード: 1
+通信と取り込みの git: fetch push merge
+==> 切り戻し（取り込みの失敗からの再実行）
+前提確認: ok
+検証: ok
+ルール索引の書き戻し: skipped
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 実行（fetch が 1 回通信エラー）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+通信と取り込みの git: fetch fetch push merge
+==> 実行（push が 1 回通信エラー）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+通信と取り込みの git: fetch push fetch push merge
+==> 実行（push は届いたが応答で通信エラー）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+通信と取り込みの git: fetch push fetch merge
+origin に加わったコミット: 1 件
+==> 実行（push が認証エラー。再試行しない）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+検証: ok
+ルール索引の書き換え: failed
+git push origin 7a33910d0646ecd4eac5da812cca43e5ee7f51ad:refs/heads/develop
+git@github.com: Permission denied (publickey).
+終了コード: 1
+通信と取り込みの git: fetch push
+==> 実行（通信エラーが続く）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+ルール索引の書き換え: failed
+git fetch origin +refs/heads/develop:refs/reflection/rule-index-switch
+ssh: Could not resolve hostname github.com
+終了コード: 1
+通信と取り込みの git: fetch fetch fetch
+==> 実行（端末に未プッシュのコミットがある）
+前提確認: ok
+切り替えた索引の照合: ok（172 件の操作）
+前提確認: failed
+{複製}/k/develop に、origin へ未プッシュのコミットがある
+終了コード: 1
+origin に加わったコミット: 0 件

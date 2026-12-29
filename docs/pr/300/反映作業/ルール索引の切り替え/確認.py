@@ -14,6 +14,7 @@ from _common import (  # noqa: E402  `__pycache__` を作らない設定の後�
     failed_cases,
     report,
     run_git,
+    run_git_network,
 )
 
 
@@ -26,7 +27,7 @@ def main() -> int:
             raise StepError(step="案内される文書", reason="\n".join(failures))
         print(f"案内される文書: ok（{count} 件の操作）")
         ref = "refs/reflection/rule-index-check"
-        run_git("origin の索引", "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
+        run_git_network("origin の索引", "fetch", "origin", f"+refs/heads/{BRANCH}:{ref}")
         if run_git("origin の索引", "show", f"{ref}:{INDEX_NAME}") != text:
             raise StepError(step="origin の索引", reason=f"端末の {INDEX_NAME} と一致しない")
         print("origin の索引: ok")
