@@ -14,12 +14,19 @@ tags:
   - name: action:実行
 entry:
   kind: trigger
-  value: "`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`uv.lock`・`.python-version` に該当するもの、定期の起動 `schedule` の `cron: '0 18 * * 0,3'`）"
+  value: |-
+    `.github/workflows/test.yml`
+
+    - 手動の起動 `workflow_dispatch`
+    - `develop` への `push` のうち、`paths` が `.github/workflows/test.yml`・`uv.lock`・`.python-version` に該当するもの
+    - 定期の起動 `schedule` の `cron: '0 18 * * 0,3'`
 lead: 単体・結合・非機能要件テストを GitHub Actions のランナーで実行する workflow の入力とフローを定め、テストの workflow を修正する際に参照する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
 side_effects: テストの出力を成果物 `test-log` に保存する。キーに一致するキャッシュが無い場合は、依存を Actions のキャッシュに保存する。リポジトリには書き込まない
-exclusivity: "同じブランチ・同じ層の実行は、先に起動した実行を停止する（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}`・`cancel-in-progress: true`）"
+exclusivity: |-
+  同じブランチ・同じ層の実行は、先に起動した実行を停止する。
+  `concurrency` は、`group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}`・`cancel-in-progress: true` にする。
 idempotent: true
 request:
   - name: layer
@@ -38,36 +45,55 @@ constraints:
   - item: ランナー
     constraint: '`ubuntu-latest`'
   - item: ジョブの構成
-    constraint: "テストを実行するジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存のキャッシュを保存するのみのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`）の 2 つ"
+    constraint: |-
+      - `test`: テストを実行するジョブ（`if: github.event_name == 'workflow_dispatch'`）
+      - `cache`: 依存のキャッシュを保存するのみのジョブ（`if: github.event_name != 'workflow_dispatch'`）
   - item: 実行するコマンド
-    constraint: '`uv run --frozen pytest {対象} -v --timeout 120`。対象は `unit` が `tests/unit`、`integration` が `paths` の値か `tests/integration`、`nfr` が `tests/nfr`'
-    notes: テスト実行方法の全件実行と同じテストを実行する
+    constraint: |-
+      - `uv run --frozen pytest {対象} -v --timeout 120`
+      - 対象は `unit` が `tests/unit`、`integration` が `paths` の値か `tests/integration`、`nfr` が `tests/nfr`
+      - テスト実行方法の全件実行と同じテストを実行する
   - item: パスの検証
-    constraint: '`integration` 以外の `layer` で `paths` を指定された場合と、`paths` が制限に合わない場合は、理由を `test.log` に出力し、テストを実行せずに失敗で終わる'
-    notes: 入力は環境変数で受け取り、`run` のスクリプトに直接埋め込まない
+    constraint: |-
+      `integration` 以外の `layer` で `paths` を指定された場合と、`paths` が制限に合わない場合は、理由を `test.log` に出力し、テストを実行せずに失敗で終わる。
+      入力は環境変数で受け取り、`run` のスクリプトに直接埋め込まない
   - item: Python
-    constraint: '両方のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`.python-version` の Python を uv にインストールさせる'
-    notes: ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
+    constraint: |-
+      両方のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`.python-version` の Python を uv にインストールさせる。
+      ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
   - item: 依存のキャッシュ
-    constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）で、`.venv`・uv のキャッシュ（`uv cache dir` の値）・Python（`uv python dir` の値）を、キー `python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}` で保存・復元する。復元できた場合は step「依存をインストールする」（`uv sync --frozen`）を実行しない。2 つのジョブで同じパスとキーにする。`astral-sh/setup-uv` は `enable-cache: false` にする"
-    notes: uv のキャッシュは、サーバーの更新の結合テストが実行する `uv sync` が使用する。キャッシュが空の場合も PyPI から取得して pass することを、手元の一時フォルダで確認した
+    constraint: |-
+      - step「依存のキャッシュを復元する」（`id: deps-cache`）で、`.venv`・uv のキャッシュ（`uv cache dir` の値）・Python（`uv python dir` の値）を、
+        キー `python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}` で保存・復元する
+      - 復元できた場合は step「依存をインストールする」（`uv sync --frozen`）を実行しない
+      - 2 つのジョブで同じパスとキーにする
+      - `astral-sh/setup-uv` は `enable-cache: false` にする
+      - uv のキャッシュは、サーバーの更新の結合テストが実行する `uv sync` が使用する
+      - キャッシュが空の場合も PyPI から取得して pass することを、手元の一時フォルダで確認した
   - item: 定期の起動の間隔
-    constraint: "最大 4 日（`cron: '0 18 * * 0,3'`。UTC の日曜と水曜）"
-    notes: 7 日アクセスの無いキャッシュが削除される上限から、安全率 20% を減算した 5.6 日以内にする
+    constraint: |-
+      最大 4 日（`cron: '0 18 * * 0,3'`。UTC の日曜と水曜）。
+      7 日アクセスの無いキャッシュが削除される上限から、安全率 20% を減算した 5.6 日以内にする
   - item: 無出力の時間
-    constraint: step「テストを実行する」で、`test.log` のサイズが 180 秒を超えて変わらない場合は、テストを停止して失敗で終わる。停止した理由を `test.log` に出力する
-    notes: テスト 1 件の上限 120 秒に、余裕 50% を加算した値。手元で測定した出力間隔の最長 14.6 秒（結合テスト）の 10 倍も上回る。全ての層で同じ値を使用する
+    constraint: |-
+      step「テストを実行する」で、`test.log` のサイズが 180 秒を超えて変わらない場合は、テストを停止して失敗で終わる。停止した理由を `test.log` に出力する。
+      テスト 1 件の上限 120 秒に、余裕 50% を加算した値。手元で測定した出力間隔の最長 14.6 秒（結合テスト）の 10 倍も上回る。全ての層で同じ値を使用する
   - item: 実行時間の上限
-    constraint: step「テストを実行する」の `timeout-minutes` を 10 分、ジョブ `test` を 15 分、ジョブ `cache` を 5 分にする
-    notes: |-
-      step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒に、約 5 倍の余裕を見込んだ。
-      ジョブ `cache` の値は、キャッシュ無しの[ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)の 13 秒に、取得元の遅延を見込んだ。
-      ジョブ `test` の値は、step の 10 分に、準備の step の上限としてジョブ `cache` と同じ 5 分を加えた。
-      ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
-      テストと workflow の上限は、ユーザー設定での上書きの対象にしない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596)）。
-      step の上限を超えた場合は `failure`、ジョブの上限を超えた場合は `cancelled` で終わる
+    constraint: |-
+      - step「テストを実行する」の `timeout-minutes` を 10 分、ジョブ `test` を 15 分、ジョブ `cache` を 5 分にする
+      - step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒に、約 5 倍の余裕を見込んだ
+      - ジョブ `cache` の値は、キャッシュ無しの[ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)の 13 秒に、
+        取得元の遅延を見込んだ
+      - ジョブ `test` の値は、step の 10 分に、準備の step の上限としてジョブ `cache` と同じ 5 分を加えた
+      - ハングに早く気づくため、
+        規約『資源値の決め方』の長い処理の下限値は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）
+      - テストと workflow の上限は、
+        ユーザー設定での上書きの対象にしない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596)）
+      - step の上限を超えた場合は `failure`、ジョブの上限を超えた場合は `cancelled` で終わる
   - item: ログ
-    constraint: 'pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。`test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）'
+    constraint: |-
+      pytest の標準出力と標準エラーを `test.log` と step のログの両方に出力する。
+      `test.log` は成否によらず成果物 `test-log` に保存する（`if: always()`・`if-no-files-found: ignore`）
   - item: 取り消し
     constraint: 後の実行に取り消された場合と、ジョブの実行時間の上限を超えた場合の結論は `cancelled`。ジョブ `test` は取り消しまでの `test.log` を成果物に保存し、ジョブ `cache` はキャッシュを保存しない
 overall_flow: |-
@@ -115,8 +141,10 @@ flows:
       - name: develop
         description: 依存のキャッシュがある
       - name: ブランチ
-        description: '`tests/unit/` を pass するテスト 1 件のみに置き換え、`uv.lock`・`.python-version` が develop と同じブランチ'
+        description: '`tests/unit/` を、pass するテスト 1 件のみに置き換えたブランチ'
         notes: '`layer: unit`'
+      - name: ブランチの内容
+        description: '`uv.lock`・`.python-version` は develop と同じ'
     flow: |-
       <!-- map -->
 
@@ -213,8 +241,10 @@ flows:
       - name: develop
         description: 依存のキャッシュがある
       - name: ブランチ
-        description: '`on.push.branches` に検証用のブランチを追加し、`uv.lock`・`.python-version` が develop と同じ検証用のブランチ'
+        description: '`on.push.branches` に検証用のブランチを追加したブランチ'
         notes: 検証用のブランチへの push で起動する
+      - name: ブランチの内容
+        description: '`uv.lock`・`.python-version` は develop と同じ'
     flow: |-
       <!-- map -->
 
@@ -290,7 +320,7 @@ flows:
         description: 依存のキャッシュがある
       - name: ブランチ
         description: develop と同じ内容のブランチ
-        notes: '次の組をケースごとに指定する。`layer: unit`・`paths: tests/integration/plugin`（結合テスト以外の層）/ `layer: integration`・`paths: tests/unit`（フォルダの外）/ `layer: integration`・`paths: tests/integration/../unit`（`..`）/ `layer: integration`・`paths: tests/integration/*`（使用できない文字）'
+        notes: '`paths` に、結合テスト以外の層での指定・フォルダの外・`..`・使用できない文字を順に指定する'
     flow: |-
       <!-- map -->
 
@@ -364,7 +394,7 @@ flows:
         description: 依存のキャッシュがある
       - name: ブランチ
         description: '`tests/unit/` を、出力せずに 300 秒待ち、`@pytest.mark.timeout(0)` を付けたテスト 1 件のみに置き換えたブランチ'
-        notes: '`layer: unit` で起動し、step「テストを実行する」の実行中に、同じブランチ・同じ `layer` でもう 1 回起動する。後の実行は、確認の後にテストが取り消す'
+        notes: '`layer: unit` の「テストを実行する」の実行中に、もう 1 回起動する。後の実行は確認後に取り消す'
     flow: |-
       <!-- map -->
 

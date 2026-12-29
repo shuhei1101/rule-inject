@@ -16,7 +16,8 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かす
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: プラグインは `--plugin-dir` で指定する
       - name: 環境変数
         description: '`XDG_CONFIG_HOME` をテスト用のフォルダへ向け、`RULE_INJECT_CONFIG` を指定しない'
       - name: 設定ファイル

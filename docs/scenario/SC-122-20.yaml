@@ -19,8 +19,10 @@ scenarios:
   - name: 正常シナリオ（違反が無い）
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とする要素とプロジェクトの索引を持つ'
         notes: '`RULE_INJECT_CONFIG` で指す'
@@ -145,7 +147,7 @@ scenarios:
         description: プロジェクトの直下に配置した数個のファイル
         notes: '例: `src/app.py` だけを配置する'
       - name: 索引
-        description: '`paths` がプロジェクトのファイルにヒットするエントリと、どのファイルにもヒットしないエントリを 1 つずつ持ち、各 `rule` の場所にルールの本文がある YAML'
+        description: '`paths` がヒットするエントリと、ヒットしないエントリを 1 つずつ持つ YAML。ルールの本文もある'
         notes: '例: ヒットする `**/*.py` と、ヒットしない `**/*.rs`'
       - name: ユーザー全体の索引
         description: '`paths` がプロジェクトのどのファイルにもヒットしないエントリを 1 つ持ち、`rule` の場所にルールの本文がある YAML'
@@ -225,12 +227,14 @@ scenarios:
   - name: 正常シナリオ（タグのパターンが使用中のどのタグにも該当しない）
     setup:
       - name: Mock
-        description: '違反が無いシナリオと同じ（SDK のクライアントでツールを呼ぶ）。project-index は、テストが起動した文書の MCP サーバーに差し替え、`search_docs` の `group_by: tags` に決まったタグの一覧を返却させる'
+        description: '違反が無いシナリオと同じ。project-index は、テストが起動した MCP サーバーに差し替える'
         notes: '例: `python`・`mcp` の 2 つのタグを返却する'
+      - name: Mockの内容
+        description: '`search_docs` の `group_by: tags` に、決まったタグの一覧を返却させる'
       - name: 設定ファイル
         description: 違反が無いシナリオの設定に、project-index の接続先として差し替えた文書の MCP サーバーを指す
       - name: 索引
-        description: 'MCP のツールの引数の条件の木の `field: tags` の値に適用するエントリを 2 つ持ち、各 `rule` の場所にルールの本文があり、各 `paths` を持たない YAML'
+        description: '条件の木の `field: tags` の値に適用するエントリを 2 つ持つ YAML。`paths` は持たない'
         notes: '例: 使用されているタグにヒットする `re:^python` と、どのタグにもヒットしない `re:^rust`'
     flow: |-
       sequenceDiagram
@@ -326,7 +330,7 @@ scenarios:
       - name: 設定ファイル
         description: 違反が無いシナリオと同じ
       - name: 索引
-        description: MCP のツールでないツール名を `tools` に持つエントリと、MCP のツールにヒットする `tools` を持つエントリを 1 つずつ持ち、各 `rule` の場所にルールの本文がある YAML
+        description: MCP のツールでない名前と、MCP のツールにヒットする名前のエントリを 1 つずつ持つ YAML
         notes: '例: `tools: ["Bash"]` と `tools: ["mcp__*__create_*"]`。どちらもフックは読め、値の型は索引の書式どおり'
     flow: |-
       <!-- map -->

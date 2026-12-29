@@ -22,7 +22,8 @@ flows:
     summary: 待ち受けのポート・プロセス・起動した時刻・バージョン・クローンの commit・設定ファイルを返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 索引を記載した設定ファイル
         notes: '`RULE_INJECT_CONFIG` で指し、`RULE_INJECT_PORT` に空いているポートを指定する'
@@ -98,38 +99,38 @@ response:
   - name: success
     type: bool
     description: 状態を取れたか
-    notes: 設定ファイルが読めなくても `true`
+    constraints: 設定ファイルが読めなくても `true`
   - name: output
     type: str
     description: バージョン・commit・ポートの 1 行
   - name: port
     type: int
     description: 待ち受けているポート
-    notes: 起動時に読んだ値。動いているプロセスでは変わらない
+    constraints: 起動時に読んだ値。動いているプロセスでは変わらない
   - name: pid
     type: int
     description: サーバーのプロセス ID
-    notes: 再起動の後も同じ（インターフェース定義「サーバーの再起動」の制約「再起動する方法」）
+    constraints: 再起動の後も同じ（インターフェース定義「サーバーの再起動」の制約「再起動する方法」）
   - name: started_at
     type: str
     format: date-time
     description: 今のプロセスのイメージで待ち受けを始めた時刻（UTC）
-    notes: 再起動のたびに新しくなる
+    constraints: 再起動のたびに新しくなる
   - name: version
     type: str | None
     description: クローンの `version.ini` の値
-    notes: ファイルが無いときは `null`
+    constraints: ファイルが無いときは `null`
   - name: clone
     type: str
     description: サーバーのパッケージを読んでいるクローンの直下
   - name: commit
     type: str | None
     description: クローンの `HEAD` の commit
-    notes: git のリポジトリでないとき・git が無いときは `null`
+    constraints: git のリポジトリでないとき・git が無いときは `null`
   - name: config.path
     type: str | None
     description: 読んだ設定ファイルの場所
-    notes: 既定のパスにファイルが無く読まなかったときは `null`
+    constraints: 既定のパスにファイルが無く読まなかったときは `null`
   - name: config.readable
     type: bool
     description: 設定ファイルを読めたか
@@ -156,18 +157,24 @@ response_example: |-
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: 状態を取れた
-    notes: 設定ファイルが読めないときも、`config.error` に理由を記載して正常に返却する
+    condition: |-
+      状態を取れた。
+      設定ファイルが読めないときも、`config.error` に理由を記載して正常に返却する
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 再起動の途中の呼び出し
-    constraint: 再起動の途中でも断らずに返却する
-    notes: 再起動の途中に他のツールは断る（インターフェース定義「サーバーの再起動」）。状態の確認だけは、再起動の途中かを確認するために受け付ける
+    constraint: |-
+      再起動の途中でも断らずに返却する。
+      再起動の途中に他のツールは断る（インターフェース定義「サーバーの再起動」）。状態の確認だけは、再起動の途中かを確認するために受け付ける
   - item: クローン
-    constraint: サーバーのパッケージ（`rule_inject`）の場所から上へ辿った、`version.ini` を持つフォルダ
-    notes: 起動の作業ディレクトリに依存しない（規約『MCP サーバー作成ルール』の `structure-02`）
+    constraint: |-
+      サーバーのパッケージ（`rule_inject`）の場所から上へ辿った、`version.ini` を持つフォルダ。
+      起動の作業ディレクトリに依存しない（規約『MCP サーバー作成ルール』の `structure-02`）
   - item: git の呼び出し
-    constraint: '`git -C {clone} rev-parse HEAD` を 1 回呼ぶ。上限は `global.timeouts.git_seconds`（既定値は非機能要件の決定値）。設定ファイルを読み込めない場合も既定値にし、`config.error` で理由を返却したうえで、設定ファイルの場所と理由をログの警告に出力する'
+    constraint: |-
+      - `git -C {clone} rev-parse HEAD` を 1 回呼ぶ
+      - 上限は `global.timeouts.git_seconds`（既定値は非機能要件の決定値）
+      - 設定ファイルを読み込めない場合も既定値にし、`config.error` で理由を返却したうえで、設定ファイルの場所と理由をログの警告に出力する
     decided_by: NFR-122-1#requirements[更新のコマンドの打ち切り]
   - item: 認可
     constraint: 制限なし

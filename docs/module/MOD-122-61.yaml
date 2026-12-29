@@ -10,3 +10,16 @@ tags:
   - name: tool:claude-code
   - name: action:案内
 lead: フックが返却する案内文を組み立てるモジュールの構成を定め、案内の文面を変えるときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        hooks["フック"] -.-> guidance["案内"]
+        guidance -.-> prompts["プロンプトの読み込み（共通）"]
+        guidance -.-> errors["例外（共通）"]
+      ```
+
+      <!-- /map -->

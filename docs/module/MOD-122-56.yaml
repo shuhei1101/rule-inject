@@ -15,3 +15,15 @@ tags:
   - name: action:検索
   - name: action:抽出
 lead: Bash のコマンドから読むファイルのパスと検索結果の実在するファイルを取り出すモジュールの構成を定め、コマンドの解析を修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        hooks["フック"] -.-> command["コマンドの解析"]
+        server["サーバー"] -.-> command
+      ```
+
+      <!-- /map -->

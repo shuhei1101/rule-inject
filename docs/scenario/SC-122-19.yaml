@@ -21,8 +21,10 @@ scenarios:
   - name: 正常シナリオ（エントリを新規作成する）
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とする要素とプロジェクトの索引を持つ'
         notes: '`RULE_INJECT_CONFIG` で指す'
@@ -402,6 +404,9 @@ trigger: Claude Code が編集のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code に HTTP の MCP サーバーとして登録されている
   - サーバーは、ツールを呼んだセッションのフックと同じ設定ファイルを読む
-success_guarantee: 書き込みで索引に新しい問題（フックが読めない・Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無い）を生まず、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び）は書き換えない。書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しに反映される。
+success_guarantee: |-
+  書き込みで索引に新しい問題（フックが読めない・Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無い）を生まず、対象のエントリ以外の行（コメント・引用符・字下げ・
+  キーの並び）は書き換えない。
+  書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しに反映される。
 minimal_guarantee: 書き込まなかったときは、索引のファイルを 1 バイトも変えない。設定ファイルで読まないファイルには書き込まない。
 test_file: tests/e2e/単一ユースケース/test_edit_index_entries.py

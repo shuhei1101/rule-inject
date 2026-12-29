@@ -20,10 +20,12 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
-        description: '`global.indexes` にユーザーの索引を 1 つ、`projects` にプロジェクトの直下を `match` とする要素とプロジェクトの索引を 1 つ持つ'
+        description: '`global.indexes` にユーザーの索引、`projects` にプロジェクトの索引を 1 つずつ持つ'
         notes: '`RULE_INJECT_CONFIG` で指す'
       - name: 索引
         description: ユーザーの索引とプロジェクトの索引に、それぞれ有効なエントリを 1 つずつ持つ YAML
@@ -53,7 +55,7 @@ scenarios:
       - name: 設定ファイル
         description: 正常シナリオの設定ファイルの `projects[].indexes` に、無い索引の場所を 1 つ追加する
       - name: 索引
-        description: 'プロジェクトの索引に、展開できない変数参照（`!{名前}`）を `rule` に持つエントリと、`enabled: false` のエントリを 1 つずつ追加する'
+        description: '展開できない変数参照を持つエントリと、`enabled: false` のエントリを 1 つずつ追加する'
         notes: 変数参照の名前は起動の側の環境変数に設定しない
     flow: |-
       sequenceDiagram

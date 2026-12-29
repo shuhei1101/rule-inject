@@ -21,11 +21,12 @@ flows:
     summary: パスに該当する 2 つのルールを、止めるかとともに返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
-        description: '`paths: ["**/*.py"]`・`on: [write]` のエントリと、`paths: ["**/*.py"]`・`on: [read]` のエントリ'
+        description: '`paths: ["**/*.py"]` のエントリを 2 つ持つ。`on` は `[write]` と `[read]`'
         notes: ルールの場所は別々にする
       - name: 引数
         description: '`.py` の絶対パスと `operation: write`'
@@ -58,7 +59,8 @@ flows:
     summary: ツール名と引数に該当するルールを返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: ファイルのパスで検索するフローと同じ
       - name: 索引
@@ -93,7 +95,8 @@ flows:
     summary: 無効のエントリだけが該当するときは空で返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: ファイルのパスで検索するフローと同じ
       - name: 索引
@@ -123,7 +126,8 @@ flows:
     summary: 引数の組み合わせの誤りをエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 引数
         description: '`project_dir` に加え、`path`・`operation` と `tool_name` を指定する'
     flow: |-
@@ -146,7 +150,8 @@ flows:
     summary: 呼び出しの時点で読めない設定ファイルをエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`global` に知らないキーを持つ設定ファイル'
       - name: 引数
@@ -174,7 +179,8 @@ flows:
     summary: '`session_env` の `RULE_INJECT_CONFIG` が指す設定ファイルで照合し、ルール案内と同じ止めるルールを返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: サーバーの設定ファイル
         description: '`projects` を持たない設定ファイル'
         notes: サーバーの `RULE_INJECT_CONFIG` で指す
@@ -183,7 +189,7 @@ flows:
       - name: 索引
         description: '`paths: ["**/*.py"]`・`on: [write]` のエントリ'
       - name: 引数
-        description: '`.py` の絶対パス・`operation: write`・`session_env` の `RULE_INJECT_CONFIG` にセッションの設定ファイルの場所'
+        description: '`.py` の絶対パス・`operation: write`・`session_env` にセッションの設定ファイルの場所'
     flow: |-
       <!-- map -->
 
@@ -210,13 +216,14 @@ flows:
     summary: ツール名に該当しても、引数が `exclude_args` に該当するエントリは返却しない
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: ファイルのパスで検索するフローと同じ
       - name: 索引
-        description: '`tools: ["mcp__*__write_docs"]`・`exclude_args: {source: ["workspace-*"]}`・`on: [mcp]` のエントリ'
+        description: '`exclude_args` に `source: ["workspace-*"]`、`on: [mcp]` を持つ `write_docs` のエントリ'
       - name: 引数
-        description: 'パターンに該当する `tool_name` で 2 回呼ぶ。1 回目は `arguments` が `{source: "workspace-1"}`、2 回目は `{source: "docs"}`'
+        description: 'パターンに該当する `tool_name` を、`source` が `workspace-1`・`docs` の順に 2 回呼ぶ'
     flow: |-
       <!-- map -->
 
@@ -247,13 +254,15 @@ flows:
     summary: コマンドに該当するルールを、止めるかとともに返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: ファイルのパスで検索するフローと同じ
       - name: 索引
-        description: '`commands: ["gh issue create*"]` を持つ、`on: [command]` のエントリと `on: [write]` のエントリ（ルールは別々）と、`paths: ["**/*.py"]`・`on: [read]` のエントリ'
+        description: '`commands` を持つ `on: [command]` と `on: [write]` のエントリと、`paths` のエントリ'
+        notes: 'ルールは別々。`paths` のエントリは `["**/*.py"]`・`on: [read]`'
       - name: 引数
-        description: '`tool_name: Bash` と `arguments: {command: "cat app.py && gh issue create --title a"}`'
+        description: '`tool_name: Bash` と、`command` が `cat app.py && gh issue create --title a` の引数'
         notes: 実在する `app.py` を `project_dir` に配置する
     flow: |-
       <!-- map -->
@@ -284,7 +293,8 @@ flows:
     summary: '`tool_name: Bash` で `command` を指定しない呼び出しをエラーにする'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: ファイルのパスで検索するフローと同じ
       - name: 引数
@@ -315,23 +325,27 @@ request:
     required: true
     location: argument
     description: プロジェクトの直下
-    constraints: 絶対パス
-    notes: インターフェース定義「ルールの一覧」の `project_dir` と同じ
+    constraints: |-
+      絶対パス。
+      インターフェース定義「ルールの一覧」の `project_dir` と同じ
   - name: path
     type: str
     required: false
     default: なし（ツールの呼び出しで検索する）
     location: argument
     description: 操作の対象のファイルのパス
-    constraints: 絶対パス。`tool_name` とどちらか 1 つだけ
-    notes: まだ無いパスも受ける
+    constraints: |-
+      絶対パス。`tool_name` とどちらか 1 つだけ。
+      まだ無いパスも受ける
   - name: operation
     type: Literal['read', 'write']
     required: false
     default: なし（`path` を指定するときは必須）
     location: argument
     description: パスへの操作の種別
-    notes: '`read` は Read・Grep・Bash の読み取り、`write` は Edit・Write・NotebookEdit に該当する。ツールの呼び出しのときは、MCP のツールを `mcp`、`Bash` をルール案内と同じ `read`（読むパス）と `command`（コマンド）で照合する'
+    constraints: |-
+      `read` は Read・Grep・Bash の読み取り、`write` は Edit・Write・NotebookEdit に該当する。
+      ツールの呼び出しのときは、MCP のツールを `mcp`、`Bash` をルール案内と同じ `read`（読むパス）と `command`（コマンド）で照合する
   - name: tool_name
     type: str
     required: false
@@ -345,21 +359,23 @@ request:
     default: なし（引数を持たない呼び出しとして照合する）
     location: argument
     description: ツールの引数
-    notes: '`tool_name` を指定するときだけ使用する。MCP のツールはエントリの `args`・`exclude_args` と照合する。`Bash` は `command`（文字列）が必須で、コマンドを実行せずに照合だけをする。コマンドの相対パスは `project_dir` から解く'
+    constraints: |-
+      `tool_name` を指定するときだけ使用する。MCP のツールはエントリの `args`・`exclude_args` と照合する。`Bash` は `command`（文字列）が必須で、コマンドを実行せずに照合だけをする。
+      コマンドの相対パスは `project_dir` から解く
   - name: format
     type: Literal['markdown', 'json']
     required: false
     default: markdown
     location: argument
     description: 応答の形式
-    notes: インターフェース定義「ルールの一覧」の `format` と同じ
+    constraints: インターフェース定義「ルールの一覧」の `format` と同じ
   - name: session_env
     type: dict[str, str]
     required: false
     default: なし（サーバーを起動した環境の環境変数で決める）
     location: argument
     description: 呼んだセッションの環境変数のうち、設定ファイルと既定の配置場所を決めるもの
-    notes: インターフェース定義「ルールの一覧」の `session_env` と同じ
+    constraints: インターフェース定義「ルールの一覧」の `session_env` と同じ
 request_example: |-
   ```json
   {
@@ -369,11 +385,21 @@ request_example: |-
     "format": "json"
   }
   ```
+
+  Bash のコマンドで検索する場合:
+
+  ```json
+  {
+    "project_dir": "/home/user/project",
+    "tool_name": "Bash",
+    "arguments": {"command": "cd docs && gh issue create --title a"}
+  }
+  ```
 response:
   - name: success
     type: bool
     description: 照合できたか
-    notes: 該当するルールが無くても `true`
+    constraints: 該当するルールが無くても `true`
   - name: output
     type: str
     description: 該当したルールの件数と、止めるルールの件数の 1 行
@@ -386,11 +412,11 @@ response:
   - name: matched[].rule
     type: str
     description: 該当したルールの場所（解いた後）
-    notes: 同じ場所に該当したエントリは 1 件にまとめる
+    constraints: 同じ場所に該当したエントリは 1 件にまとめる
   - name: matched[].blocking
     type: bool
     description: 未読のときに操作を止めるか
-    notes: 該当したエントリのどれか 1 つでも `operation` が `on` に入っていれば `true`。`Bash` のときは、読むパスでヒットしたエントリは `read`、コマンドでヒットしたエントリは `command` で判定する
+    constraints: 該当したエントリのどれか 1 つでも `operation` が `on` に入っていれば `true`。`Bash` のときは、読むパスでヒットしたエントリは `read`、コマンドでヒットしたエントリは `command` で判定する
   - name: matched[].entries[].index
     type: str
     description: 該当したエントリを持つ索引の場所
@@ -400,11 +426,11 @@ response:
   - name: unreadable_indexes[]
     type: list[object]
     description: 読めない索引の場所と理由
-    notes: インターフェース定義「ルールの一覧」の `unreadable_indexes` と同じ項目
+    constraints: インターフェース定義「ルールの一覧」の `unreadable_indexes` と同じ項目
   - name: skipped_entries[]
     type: list[object]
     description: 読み飛ばして照合に使用しなかったエントリと理由
-    notes: インターフェース定義「ルールの一覧」の `skipped_entries` と同じ項目
+    constraints: インターフェース定義「ルールの一覧」の `skipped_entries` と同じ項目
 response_example: |-
   ```json
   {
@@ -422,19 +448,24 @@ response_example: |-
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: 照合できた
-    notes: 該当するルールが無いときは `matched` を空で返却する
+    condition: |-
+      照合できた。
+      該当するルールが無いときは `matched` を空で返却する
   - name: ToolError（引数の組み合わせが誤り）
-    condition: '`path` と `tool_name` の両方を指定した、どちらも指定しない、`path` を指定して `operation` を指定しない、`project_dir` か `path` が絶対パスでない、`tool_name` が `Bash` で `arguments.command` が無いか文字列でない'
-    notes: 'ツールの結果を `isError: true` にし、指定方法を返却する'
+    condition: |-
+      `path` と `tool_name` の両方を指定した、どちらも指定しない、`path` を指定して `operation` を指定しない、`project_dir` か `path` が絶対パスでない、
+      `tool_name` が `Bash` で `arguments.command` が無いか文字列でない。
+      ツールの結果を `isError: true` にし、指定方法を返却する
   - name: ToolError（設定ファイルが読めない）
-    condition: インターフェース定義「ルールの一覧」と同じ
-    notes: 設定ファイルの場所と理由を返却する
+    condition: |-
+      インターフェース定義「ルールの一覧」と同じ。
+      設定ファイルの場所と理由を返却する
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 照合
-    constraint: フックの `PreToolUse`（インターフェース定義「ルール案内」）と同じ索引・同じコードで当て、既読の記録と破棄の記録を確認せずに未読とみなした結果を返却する（繰り返し捨てられたルールも、止めるルールとして返却する）
-    notes: '`enabled: false` のエントリは照合に使用しない。パターンの正規表現・引数の照合（`exclude_args` の除外を含む）・コマンドの照合・ルールのファイルを読む操作の規則も「ルール案内」と同じ'
+    constraint: |-
+      フックの `PreToolUse`（インターフェース定義「ルール案内」）と同じ索引・同じコードで当て、既読の記録と破棄の記録を確認せずに未読とみなした結果を返却する（繰り返し捨てられたルールも、止めるルールとして返却する）。
+      `enabled: false` のエントリは照合に使用しない。パターンの正規表現・引数の照合（`exclude_args` の除外を含む）・コマンドの照合・ルールのファイルを読む操作の規則も「ルール案内」と同じ
   - item: 読む索引
     constraint: インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ
   - item: 認可
@@ -450,12 +481,3 @@ refs:
     when: ヒットの条件と操作を止める判定を変える際に、フックの判定と結果が一致するかを確認する。
 test_file: tests/integration/server/test_search_rules.py
 read_only: true
-notes:
-  Bash のコマンドで検索する引数の例: |
-    ```json
-    {
-      "project_dir": "/home/user/project",
-      "tool_name": "Bash",
-      "arguments": {"command": "cd docs && gh issue create --title a"}
-    }
-    ```

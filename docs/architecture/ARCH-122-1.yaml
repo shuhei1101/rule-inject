@@ -102,7 +102,9 @@ subsystems:
     runs_on: ユーザーの端末（Linux / WSL）
   - name: MCP サーバー
     scope: server
-    role: 有効なルールの一覧・検索、索引のチェックとエントリの作成・編集・削除を MCP のツールで提供する常駐のサーバー。サーバーの状態の確認・設定の再読込・再起動と、クローンへ上流を取り込む更新は管理のツールで提供する。索引のエントリ 1 件を検査するコマンド（`rule-inject-validate-entry`）も同じクローンの環境で提供する
+    role: |-
+      有効なルールの一覧・検索、索引のチェックとエントリの作成・編集・削除を MCP のツールで提供する常駐のサーバー。サーバーの状態の確認・設定の再読込・再起動と、クローンへ上流を取り込む更新は管理のツールで提供する。
+      索引のエントリ 1 件を検査するコマンド（`rule-inject-validate-entry`）も同じクローンの環境で提供する
     runtime: Python 3（mcp・jsonschema・ruamel.yaml）
     runs_on: ユーザーの端末（Linux / WSL）の 127.0.0.1
     refs:
@@ -118,11 +120,9 @@ external_systems:
     purpose: フックの呼び出し
     direction: 双方向
     protocol: フックの JSON（標準入出力）
-    notes:
-      事前確認: 不要（Claude Code がフックを起動する）
     detail: LIB-122-1#
   - name: project-index
-    purpose: '`check_indexes` で、使用されているタグを取得する。索引を配信する配信元では、書き込みの前に `validators[]` から検査のコマンドを実行する'
+    purpose: '使用中のタグの取得と、索引の書き込みの前の検査のコマンドの実行'
     direction: 双方向
     protocol: MCP（Streamable HTTP）
     detail: API-122-1#
@@ -132,8 +132,6 @@ external_systems:
     protocol: '`gh workflow run` で workflow を起動し、`gh run view` でログを取得する'
     detail: LIB-273-1#
     cost: なし（public のリポジトリの標準のランナー）
-    notes:
-      事前確認: 不要（起動に失敗した場合は、手元の全件実行に切り替える）
 constraints: |-
   - フックは Python の標準ライブラリだけで実装する
   - フックは MCP サーバーが停止していても案内できる

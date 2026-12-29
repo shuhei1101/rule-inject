@@ -12,3 +12,15 @@ tags:
   - name: action:記録
   - name: action:抽出
 lead: MCP のツールの結果から文書の場所と範囲を取り出すモジュールの構成を定め、MCP で受け取った文書を既読にする処理を修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        hooks["フック"] -.-> doc["MCP の結果の文書"]
+        doc -.-> json["JSON の値の型（共通）"]
+      ```
+
+      <!-- /map -->

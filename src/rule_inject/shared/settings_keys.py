@@ -38,13 +38,14 @@ class TimeoutKeySpec:
     reported: bool = True
 
 
-# `global` に許可するキー
+# `global` に許可するキー。保持日数の理由は、非機能要件の「既読の記録の保持期間」「ログの保持日数」が持つ
 GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
     SettingKeySpec(name="indexes", kind="list", reported=True),
     SettingKeySpec(name="state_dir", kind="text", reported=True),
     SettingKeySpec(name="log_dir", kind="text"),
     SettingKeySpec(name="record_retention_days", kind="text", default=30, reported=True),
     SettingKeySpec(name="log_retention_days", kind="text", default=3, reported=True),
+    # project-index の既定の待ち受けに合わせる
     SettingKeySpec(
         name="dev_docs_url", kind="text", default="http://127.0.0.1:8786/mcp", reported=True
     ),
@@ -52,28 +53,30 @@ GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
     # マップのキーと既定値は `TIMEOUT_KEY_SPECS` が持つ
     SettingKeySpec(name="timeouts", kind="map", reported=True),
 )
-# `global.timeouts` に許可するキーと既定値
+# `global.timeouts` に許可するキーと既定値。値の理由は、非機能要件の、行の横に記載した要件が持つ
 TIMEOUT_KEY_SPECS: tuple[TimeoutKeySpec, ...] = (
-    TimeoutKeySpec(name="hook_seconds", default=5, maximum=20),
+    TimeoutKeySpec(name="hook_seconds", default=5, maximum=20),  # フックの実行時間
     TimeoutKeySpec(
         name="server_start_hook_seconds",
-        default=10,
+        default=10,  # フックの実行時間
         maximum=20,
         inner=("server_probe_seconds", "systemctl_seconds"),
     ),
-    TimeoutKeySpec(name="server_probe_seconds", default=2),
-    TimeoutKeySpec(name="systemctl_seconds", default=5),
+    TimeoutKeySpec(name="server_probe_seconds", default=2),  # サーバーの応答の確認の待ち
+    TimeoutKeySpec(name="systemctl_seconds", default=5),  # ユニットの確認と起動の依頼の待ち
+    # project-index への問い合わせの待ち時間
     TimeoutKeySpec(name="project_index_query_seconds", default=30),
-    TimeoutKeySpec(name="file_scan_seconds", default=30),
+    TimeoutKeySpec(name="file_scan_seconds", default=30),  # プロジェクトのファイルを辿る時間
     TimeoutKeySpec(
         name="restart_drain_seconds",
-        default=60,
+        default=60,  # 再起動の停止の待ち
         inner=("file_scan_seconds", "project_index_query_seconds"),
     ),
+    # 待ち受けを閉じた後の接続の待ち
     TimeoutKeySpec(name="connection_close_seconds", default=3, reported=False),
-    TimeoutKeySpec(name="git_seconds", default=60),
-    TimeoutKeySpec(name="dependency_sync_seconds", default=300),
-    TimeoutKeySpec(name="migration_plan_seconds", default=60),
+    TimeoutKeySpec(name="git_seconds", default=60),  # 更新のコマンドの打ち切り
+    TimeoutKeySpec(name="dependency_sync_seconds", default=300),  # 更新のコマンドの打ち切り
+    TimeoutKeySpec(name="migration_plan_seconds", default=60),  # 更新のコマンドの打ち切り
 )
 # `projects` の要素に許可するキー
 PROJECT_KEY_SPECS: tuple[SettingKeySpec, ...] = (

@@ -17,7 +17,8 @@ flows:
     summary: 応答を返却し、処理中の呼び出しの終わりを待ってから待ち受けを閉じ、同じプロセスで再起動する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 再起動の前の状態
         description: '`get_server_status` を呼び、`pid` と `started_at` を記録する'
     flow: |-
@@ -151,29 +152,51 @@ exceptions:
   - name: なし（正常終了）
     condition: 再起動を始めた
   - name: RestartInProgressError
-    condition: 前の再起動・更新の再起動がまだ待ち受けを閉じていないか、更新が動いている
-    notes: '`isError: true`。再起動の途中か、更新が動いている旨を返却する。更新が取り込みを終えて再起動するときは、更新の中から再起動を始める（インターフェース定義「サーバーの更新」）'
+    condition: |-
+      前の再起動・更新の再起動がまだ待ち受けを閉じていないか、更新が動いている。
+      `isError: true`。再起動の途中か、更新が動いている旨を返却する。更新が取り込みを終えて再起動するときは、更新の中から再起動を始める（インターフェース定義「サーバーの更新」）
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 再起動の途中の呼び出し
-    constraint: 再起動を始めてから待ち受けを閉じるまでは待ち受けを続け、`get_server_status` 以外のツールの呼び出しを `ToolError`（再起動の途中）で断る
-    notes: 新しい呼び出しを受け付け続けると、処理中の呼び出しが尽きずに待ちが終わらないため。断った要求と `get_server_status`・`initialize` などツールの呼び出しでない要求は、すぐに応答を送信して終わるため、停止の待ちで数えても待ちを延ばし続けない。応答が終わらない通知の購読は、停止の待ちで数えない
+    constraint: |-
+      - 再起動を始めてから待ち受けを閉じるまでは待ち受けを続け、`get_server_status` 以外のツールの呼び出しを `ToolError`（再起動の途中）で断る。
+        新しい呼び出しを受け付け続けると、処理中の呼び出しが尽きずに待ちが終わらないため。
+      - 断った要求と `get_server_status`・`initialize` などツールの呼び出しでない要求は、すぐに応答を送信して終わるため、停止の待ちで数えても待ちを延ばし続けない
+      - 応答が終わらない通知の購読は、停止の待ちで数えない
   - item: 停止の待ち
-    constraint: 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ。`Mcp-Method` ヘッダーが `subscriptions/listen` の POST（通知の購読）は、クライアントが閉じるまで応答が終わらないため数えない。ヘッダーの無い POST は数える。上限は、再起動を始めた時点の設定ファイルの `global.timeouts.restart_drain_seconds`（既定値は非機能要件の決定値。設定ファイルを読み込めない場合も既定値にし、設定ファイルの場所と理由をログの警告に出力する）。過ぎたら待つのをやめ、残った要求のメソッド名ごとの件数・上限の秒数・設定のキーをログの警告に記載して待ち受けを閉じる
+    constraint: |-
+      - 処理中の `/mcp` への POST の要求（ツールの呼び出しと、この再起動・更新の呼び出し自身を含む）が応答を送信し終えるまで待つ
+      - `Mcp-Method` ヘッダーが `subscriptions/listen` の POST（通知の購読）は、クライアントが閉じるまで応答が終わらないため数えない
+      - ヘッダーの無い POST は数える
+      - 上限は、再起動を始めた時点の設定ファイルの `global.timeouts.restart_drain_seconds`（既定値は非機能要件の決定値。設定ファイルを読み込めない場合も既定値にし、
+        設定ファイルの場所と理由をログの警告に出力する）
+      - 過ぎたら待つのをやめ、残った要求のメソッド名ごとの件数・上限の秒数・設定のキーをログの警告に記載して待ち受けを閉じる
     decided_by: NFR-122-1#requirements[再起動の停止の待ち]
   - item: 待ち受けの閉じ方
-    constraint: インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる。`uvicorn.Config` の `timeout_graceful_shutdown` に、サーバーの起動時に読み込んだ `global.timeouts.connection_close_seconds`（既定値は非機能要件の決定値）を指定し、SSE のストリームのうち、`GET /mcp` のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答（停止の待ちを過ぎた呼び出し）は、外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする。ハンドシェイクを使用しないバージョン（`2026-07-28`）の POST の応答（通知の購読と、停止の待ちを過ぎた呼び出し）は、SDK が sse-starlette を使用せずに送信するため、`timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る。`timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にもする
+    constraint: |-
+      - インターフェース定義「サーバーの起動」が作った `uvicorn.Server` の `should_exit` を `True` にして閉じる
+      - `uvicorn.Config` の `timeout_graceful_shutdown` に、サーバーの起動時に読み込んだ `global.timeouts.connection_close_seconds`
+        （既定値は非機能要件の決定値）を指定し、SSE のストリームのうち、`GET /mcp` のストリームと、ハンドシェイクで接続する従来のバージョンの POST の応答（停止の待ちを過ぎた呼び出し）は、
+        外部ライブラリ [sse-starlette](id:LIB-122-6) が `should_exit` に気づいた時点でキャンセルする
+      - ハンドシェイクを使用しないバージョン（`2026-07-28`）の POST の応答（通知の購読と、停止の待ちを過ぎた呼び出し）は、SDK が sse-starlette を使用せずに送信するため、
+        `timeout_graceful_shutdown` を過ぎた時点で uvicorn が切る
+      - `timeout_graceful_shutdown` は、SSE でない残りの接続とタスクが閉じないときの上限にもする。
+        上限を指定するのは、クライアントが閉じない接続で停止が終わらなくなるのを防ぐため。
+      - 処理中の呼び出しは停止の待ちで応答を送信し終えるまで待っているため、閉じた後に残るのは SSE のストリーム・通知の購読と、停止の待ちを過ぎた呼び出しだけ
     decided_by: NFR-122-1#requirements[待ち受けを閉じた後の接続の待ち]
-    notes: 上限を指定するのは、クライアントが閉じない接続で停止が終わらなくなるのを防ぐため。処理中の呼び出しは停止の待ちで応答を送信し終えるまで待っているため、閉じた後に残るのは SSE のストリーム・通知の購読と、停止の待ちを過ぎた呼び出しだけ
   - item: 再起動する方法
-    constraint: '`uvicorn.Server.serve` が返った後、`os.execv(sys.executable, [sys.executable, "-m", "rule_inject.server"])` で同じプロセスを置き換える'
-    notes: systemd --user の unit・`uv run`・前面のどれで起動したプロセスでも、PID と親を変えずに続く。環境変数は引き継ぐため、`RULE_INJECT_PORT` と `RULE_INJECT_CONFIG` は起動時の値のまま
+    constraint: |-
+      - `uvicorn.Server.serve` が返った後、`os.execv(sys.executable, [sys.executable, "-m", "rule_inject.server"])` で同じプロセスを置き換える
+      - systemd --user の unit・`uv run`・前面のどれで起動したプロセスでも、PID と親を変えずに続く
+      - 環境変数は引き継ぐため、`RULE_INJECT_PORT` と `RULE_INJECT_CONFIG` は起動時の値のまま
   - item: 再起動した後
-    constraint: インターフェース定義「サーバーの起動」と同じ順（設定ファイルとポートを確認してから待ち受ける）で起動する
-    notes: 起動に失敗したときは、サーバーの起動と同じく標準エラーへ理由を書き込んで 0 以外の終了コードで終わる
+    constraint: |-
+      インターフェース定義「サーバーの起動」と同じ順（設定ファイルとポートを確認してから待ち受ける）で起動する。
+      起動に失敗したときは、サーバーの起動と同じく標準エラーへ理由を書き込んで 0 以外の終了コードで終わる
   - item: 状態
-    constraint: 再起動を始めたかと処理中の呼び出しの数は `build_server` が作るオブジェクトに持ち、モジュール変数に持たない
-    notes: 規約『MCP サーバー作成ルール』の `sdk-transport-07`
+    constraint: |-
+      再起動を始めたかと処理中の呼び出しの数は `build_server` が作るオブジェクトに持ち、モジュール変数に持たない。
+      規約『MCP サーバー作成ルール』の `sdk-transport-07`
   - item: 認可
     constraint: 制限なし
 refs:

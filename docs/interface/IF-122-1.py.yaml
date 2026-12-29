@@ -23,7 +23,8 @@ flows:
     summary: 位置で指したエントリを削除し、他のエントリとコメントを残す
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
@@ -60,7 +61,8 @@ flows:
     summary: '`dry_run` で差分だけを返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 索引
@@ -93,7 +95,8 @@ flows:
     summary: 他のエントリにもとから問題が残っていても削除する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 索引
@@ -126,7 +129,8 @@ flows:
     summary: 相対パスの `project_dir` をエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 引数
         description: '`project_dir` に相対パスを指定する'
     flow: |-
@@ -149,7 +153,8 @@ flows:
     summary: 呼び出しの時点で読めない設定ファイルをエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`global` に知らないキーを持つ設定ファイル'
       - name: 索引
@@ -179,7 +184,8 @@ flows:
     summary: 設定ファイルで読まないファイルからの削除を断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 対象のファイル
@@ -211,7 +217,8 @@ flows:
     summary: YAML として読めない索引からの削除を断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 索引
@@ -241,7 +248,8 @@ flows:
     summary: エントリの数以上の位置の削除を断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 索引
@@ -273,7 +281,8 @@ flows:
     summary: 一覧を取った後に書き換えられたエントリの削除を断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 索引
@@ -305,12 +314,13 @@ flows:
     summary: フックが読めない索引からの削除を断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 索引
         description: YAML としては読めるがフックが読めない索引
-        notes: 'エントリに `on: [foo]` を持つ索引と、`rules: [{rule: a.md}, {rule: b.md}]` の索引（パラメータ展開）。書き込みの前のバイト列を記録する'
+        notes: '`on: [foo]` を持つ索引と、`rules` をフロー形式で記載した索引。書き込みの前のバイト列を記録する'
       - name: 引数
         description: '`position: 0` と任意の `expected_rev`'
     flow: |-
@@ -344,8 +354,9 @@ request:
     required: true
     location: argument
     description: プロジェクトの直下
-    constraints: 絶対パス
-    notes: インターフェース定義「エントリの書き込み」の `project_dir` と同じ
+    constraints: |-
+      絶対パス。
+      インターフェース定義「エントリの書き込み」の `project_dir` と同じ
   - name: index
     type: str
     required: true
@@ -363,7 +374,7 @@ request:
     required: true
     location: argument
     description: 削除するエントリのバージョン
-    notes: インターフェース定義「ルールの一覧」の `rev`
+    constraints: インターフェース定義「ルールの一覧」の `rev`
   - name: dry_run
     type: bool
     required: false
@@ -376,7 +387,7 @@ request:
     default: なし（サーバーを起動した環境の環境変数で決める）
     location: argument
     description: 呼んだセッションの環境変数のうち、設定ファイルと既定の配置場所を決めるもの
-    notes: インターフェース定義「ルールの一覧」の `session_env` と同じ。削除できる索引は、この環境変数で決めた設定で読む索引
+    constraints: インターフェース定義「ルールの一覧」の `session_env` と同じ。削除できる索引は、この環境変数で決めた設定で読む索引
 request_example: |-
   ```json
   {
@@ -402,36 +413,43 @@ response:
   - name: written
     type: bool
     description: 索引のファイルを書き換えたか
-    notes: '`dry_run` のときは `false`'
+    constraints: '`dry_run` のときは `false`'
   - name: diff
     type: str
     description: 索引のファイルの書き換えの前後の unified diff
-    notes: 前後 3 行を添える
+    constraints: 前後 3 行を添える
 response_notes: 削除した位置より後ろのエントリは位置が 1 つずつ前へずれる。続けて書き込むときは一覧を再取得する
 exceptions:
   - name: なし（正常終了）
     condition: エントリを除いて書き込んだ（`dry_run` のときは書き込まずに返却した）
   - name: ToolError（絶対パスでない）
-    condition: '`project_dir` が絶対パスでない'
-    notes: インターフェース定義「ルールの一覧」と同じ
+    condition: |-
+      `project_dir` が絶対パスでない。
+      インターフェース定義「ルールの一覧」と同じ
   - name: ToolError（設定ファイルが読めない）
-    condition: インターフェース定義「ルールの一覧」と同じ
-    notes: 設定ファイルの場所と理由を返却する
+    condition: |-
+      インターフェース定義「ルールの一覧」と同じ。
+      設定ファイルの場所と理由を返却する
   - name: ToolError（設定ファイルで読む索引でない）
-    condition: インターフェース定義「エントリの書き込み」と同じ
-    notes: 設定ファイルで読む索引でない旨と、読む索引の場所を返却する
+    condition: |-
+      インターフェース定義「エントリの書き込み」と同じ。
+      設定ファイルで読む索引でない旨と、読む索引の場所を返却する
   - name: ToolError（索引が YAML として読めない）
-    condition: インターフェース定義「エントリの書き込み」と同じ
-    notes: 索引の場所と理由を返却する
+    condition: |-
+      インターフェース定義「エントリの書き込み」と同じ。
+      索引の場所と理由を返却する
   - name: ToolError（エントリの位置が無い）
-    condition: '`position` が索引のエントリの数以上'
-    notes: 位置が無い旨と索引のエントリの数を返却する
+    condition: |-
+      `position` が索引のエントリの数以上。
+      位置が無い旨と索引のエントリの数を返却する
   - name: ToolError（バージョンが合わない）
-    condition: '`expected_rev` が今のエントリのバージョンと違う'
-    notes: 今のバージョンと、一覧を再取得してから再度呼び出す旨を返却する
+    condition: |-
+      `expected_rev` が今のエントリのバージョンと違う。
+      今のバージョンと、一覧を再取得してから再度呼び出す旨を返却する
   - name: ToolError（フックが読めない索引）
-    condition: 索引が YAML としては読めるがフックの読み取りが読めない（エントリのバージョンを求められない。`rules` をフロー形式で記載した索引も含む）
-    notes: 削除せずに、フックが読めない理由（行の番号を含む）と、索引を手で修正する旨を返却する
+    condition: |-
+      索引が YAML としては読めるがフックの読み取りが読めない（エントリのバージョンを求められない。`rules` をフロー形式で記載した索引も含む）。
+      削除せずに、フックが読めない理由（行の番号を含む）と、索引を手で修正する旨を返却する
 error_format: インターフェース定義「エントリの書き込み」と同じ
 constraints:
   - item: 書き込める索引
@@ -439,21 +457,27 @@ constraints:
   - item: 書き込みの手順
     constraint: インターフェース定義「エントリの書き込み」と同じ（変更は対象のエントリを除くこと。チェックは行わない）
   - item: チェック
-    constraint: 行わない
-    notes: エントリを除くだけでは、フックが読めなくなることも新しい問題が出ることも無い。もとからある問題で削除を止めない（インターフェース定義「エントリの書き込み」の制約「チェック」）
+    constraint: |-
+      行わない。
+      エントリを除くだけでは、フックが読めなくなることも新しい問題が出ることも無い。もとからある問題で削除を止めない（インターフェース定義「エントリの書き込み」の制約「チェック」）
   - item: 書式の維持
-    constraint: 対象のエントリの行と、そのエントリに付いたコメントだけを除き、他の行を変えない
-    notes: 次のエントリの直前に配置したコメントは次のエントリに付くものとして残す
+    constraint: |-
+      対象のエントリの行と、そのエントリに付いたコメントだけを除き、他の行を変えない。
+      次のエントリの直前に配置したコメントは次のエントリに付くものとして残す
   - item: エントリのバージョン
     constraint: インターフェース定義「ルールの一覧」の制約「エントリのバージョン」と同じ求め方
   - item: 認可
-    constraint: 制限なし
-    notes: 書き込める範囲は制約「書き込める索引」で絞る。削除を別のツールにし、利用者が Claude Code の許可の設定で削除だけを止められるようにする。インターフェース定義「ツールの引数への設定の記入」のフックが `allow` を返却するため既定の確認は出ず、削除の前に確認したい利用者は設定に ask のルールを配置する
+    constraint: |-
+      - 制限なし
+      - 書き込める範囲は制約「書き込める索引」で絞る
+      - 削除を別のツールにし、利用者が Claude Code の許可の設定で削除だけを止められるようにする
+      - インターフェース定義「ツールの引数への設定の記入」のフックが `allow` を返却するため既定の確認は出ず、削除の前に確認したい利用者は設定に ask のルールを配置する
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
   - item: コミット
-    constraint: インターフェース定義「エントリの書き込み」と同じ
-    notes: 削除の直コミットは、project-index の `delete_docs` に `commit` を指定して実行する
+    constraint: |-
+      インターフェース定義「エントリの書き込み」と同じ。
+      削除の直コミットは、project-index の `delete_docs` に `commit` を指定して実行する
 refs:
   - to: SC-122-19
     type: references

@@ -17,3 +17,16 @@ tags:
   - name: action:書き込み
   - name: action:削除
 lead: セッションごとの既読の記録・案内済みの記録・破棄の記録・既読の履歴の読み込み・書き込みと掃除のモジュールの構成を定め、既読の記録を修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        hooks["フック"] -.-> record["既読の記録"]
+        server["サーバー"] -.-> record
+        record -.-> errors["例外（共通）"]
+      ```
+
+      <!-- /map -->

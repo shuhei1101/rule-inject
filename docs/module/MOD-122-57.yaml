@@ -14,5 +14,18 @@ tags:
   - name: tool:systemd
   - name: action:起動
 lead: 応答しない MCP サーバーの systemd --user のユニットへ起動を依頼するモジュールの構成を定め、サーバーの起動の補助を修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        hooks["フック"] -.-> start["サーバーの起動"]
+        start -.-> systemd["systemd --user のユニット"]
+        start -.-> shared["共通"]
+      ```
+
+      <!-- /map -->
 notes:
   外部との境界: ソケットと `systemctl` の呼び出しはこの分類だけが持つ。フック（`start_server`）はこの分類の関数を呼び、単体テストでは関数ごと差し替える

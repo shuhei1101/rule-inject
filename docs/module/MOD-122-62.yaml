@@ -13,3 +13,18 @@ tags:
   - name: action:照合
   - name: action:操作
 lead: 索引を読み込んで操作の対象やツールの呼び出しにヒットするルールを照合するモジュールの構成を定め、ルールの照合を修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        service["読み込みと照合"] -.-> iyaml["索引の YAML の読み取り"]
+        service -.-> types["エントリと照合結果の型"]
+        service -.-> variables["変数参照の展開（共通）"]
+        service -.-> paths["ルールの場所の解決（共通）"]
+        iyaml -.-> lines["YAML の行の読み取り（共通）"]
+      ```
+
+      <!-- /map -->

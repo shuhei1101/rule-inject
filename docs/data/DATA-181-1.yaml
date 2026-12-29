@@ -21,7 +21,7 @@ fields:
     title: 出した元
     type: string
     required: true
-    description: インターフェース定義の識別子（`rule_guide` / `record_read` / `work_rules` / `sweep_read` / `search_guide` / `start_server` / `fill_config`）
+    description: 失敗したフックの識別子。値は `rule_guide`・`record_read` などのモジュール名
   - key: session_id
     title: セッション
     type: string
@@ -31,7 +31,7 @@ fields:
     title: 失敗の操作
     type: string
     required: true
-    description: '`read_settings` / `read_index` / `read_record` / `write_record` / `write_history` / `delete_record` / `delete_log` / `check_unit` / `start_unit` / `read_prompt` / `hook_timeout` / `unexpected` のいずれか。`hook_timeout` は、フックの処理時間が上限に達して打ち切られたことを表す'
+    description: '失敗した操作。`hook_timeout` は、フックの処理時間の上限で打ち切られたこと'
   - key: path
     title: 対象のパス
     type: string

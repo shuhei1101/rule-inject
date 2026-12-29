@@ -19,9 +19,11 @@ flows:
     summary: 設定ファイルを再度読み込み、読んだ値を返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
-        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追加し、`global.log_retention_days` を 7、`global.timeouts.project_index_query_seconds` を 120 にする
+        description: サーバーを起動した後に、`global.indexes` へ索引を 1 つ追加し、2 つのキーの値を変更する
+        notes: '`log_retention_days` を 7、`timeouts.project_index_query_seconds` を 120 にする'
     flow: |-
       sequenceDiagram
         participant C as クライアント
@@ -93,8 +95,9 @@ request:
     default: なし（`global.indexes`（無ければユーザーの既定の索引）だけを返却する）
     location: argument
     description: 読む索引を決めるプロジェクトの直下
-    constraints: 絶対パス
-    notes: インターフェース定義「ルールの一覧」の `project_dir` と同じ
+    constraints: |-
+      絶対パス。
+      インターフェース定義「ルールの一覧」の `project_dir` と同じ
 request_example: |-
   ```json
   {"project_dir": "/home/user/project"}
@@ -109,7 +112,7 @@ response:
   - name: config_path
     type: str | None
     description: 読んだ設定ファイルの場所
-    notes: 既定のパスにファイルが無く読まなかったときは `null`（全てのキーを既定値で返却する）
+    constraints: 既定のパスにファイルが無く読まなかったときは `null`（全てのキーを既定値で返却する）
   - name: indexes
     type: list[str]
     description: 読む索引の場所。フックが読む順
@@ -128,7 +131,7 @@ response:
   - name: timeouts
     type: dict[str, int]
     description: 次のツールの呼び出しかフックの実行から適用されるタイムアウト（秒）。キーは設定『プラグイン』の `global.timeouts` の下のキー
-    notes: 上書きした値・算出した値・既定値のどれかを、`connection_close_seconds` を除く全てのキーについて返却する
+    constraints: 上書きした値・算出した値・既定値のどれかを、`connection_close_seconds` を除く全てのキーについて返却する
 response_example: |-
   ```json
   {
@@ -154,19 +157,24 @@ response_example: |-
     }
   }
   ```
-response_notes: '待ち受けのポートは起動したプロセスの環境変数 `RULE_INJECT_PORT` だけから読み、動いているプロセスでは変わらないため返却しない（`get_server_status` の `port`）。再起動の後に適用される `global.timeouts.connection_close_seconds` も返却しない。'
+response_notes: |-
+  待ち受けのポートは起動したプロセスの環境変数 `RULE_INJECT_PORT` だけから読み、動いているプロセスでは変わらないため返却しない（`get_server_status` の `port`）。
+  再起動の後に適用される `global.timeouts.connection_close_seconds` も返却しない。
 exceptions:
   - name: なし（正常終了）
     condition: 設定ファイルを読めた
   - name: ToolError（設定ファイルが読めない）
-    condition: 設定ファイルが読めない・書式に合わない・知らないキーか許す値の外の値を持つ（外側のタイムアウトに記載した値が、内側の値を下回る場合を含む）
-    notes: インターフェース定義「ルールの一覧」と同じく、設定ファイルの場所と理由を返却する
+    condition: |-
+      設定ファイルが読めない・書式に合わない・知らないキーか許す値の外の値を持つ（外側のタイムアウトに記載した値が、内側の値を下回る場合を含む）。
+      インターフェース定義「ルールの一覧」と同じく、設定ファイルの場所と理由を返却する
   - name: ToolError（project_dir が絶対パスでない）
-    condition: '`project_dir` が絶対パスでない'
-    notes: インターフェース定義「ルールの一覧」と同じ
+    condition: |-
+      `project_dir` が絶対パスでない。
+      インターフェース定義「ルールの一覧」と同じ
   - name: ToolError（再起動の途中）
-    condition: 再起動・更新の再起動を始めた後で、まだ待ち受けを閉じていない
-    notes: インターフェース定義「サーバーの再起動」の制約「再起動の途中の呼び出し」
+    condition: |-
+      再起動・更新の再起動を始めた後で、まだ待ち受けを閉じていない。
+      インターフェース定義「サーバーの再起動」の制約「再起動の途中の呼び出し」
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 読み方

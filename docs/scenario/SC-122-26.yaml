@@ -18,7 +18,9 @@ lead: 索引を配信する配信元で、project-index の書き込みが `vali
 primary_actor: project-index の書き込み（`write_docs`・画面のサーバーの書き込みの API）
 trigger: project-index が、索引を配信する行の文書（索引のエントリ）を書き込む前に `validators[]` のコマンドを実行する
 preconditions:
-  - '配信元の `project-index.yaml` に、索引を `records: rules` で配信する行があり、その行の `validators[]` が rule-inject の検査のコマンドを指す（`on` は既定の `[write]`）'
+  - |-
+    配信元の `project-index.yaml` に、索引を `records: rules` で配信する行があり、その行の `validators[]` が rule-inject の検査のコマンドを指す
+    （`on` は既定の `[write]`）
   - 索引のファイルと、エントリの `rule` が指すルールの本文が配信元のフォルダにある
   - 検査の CLI は project-index のサーバーのプロセスの環境で動き、Claude Code のセッションだけが持つ環境変数を参照できない
 stakeholders:

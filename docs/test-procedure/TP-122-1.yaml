@@ -9,7 +9,9 @@ layers:
       systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p RuntimeMaxSec=120 uv run pytest tests/unit --timeout 30
       ```
     prerequisites:
-      - MCP サーバーのテストは、`pyproject.toml` の任意の依存 `server`（`mcp`・`jsonschema`・`ruamel.yaml`）を使用する。同じ依存を `dev` グループにも追加し、`uv run` がインストールする
+      - |-
+        MCP サーバーのテストは、`pyproject.toml` の任意の依存 `server`（`mcp`・`jsonschema`・`ruamel.yaml`）を使用する。
+        同じ依存を `dev` グループにも追加し、`uv run` がインストールする
     run_one:
       label: ファイル
       command: |-
@@ -52,28 +54,14 @@ layers:
       systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 uv run pytest tests/integration --timeout 120
       ```
     prerequisites:
-      - MCP サーバーのテスト（`tests/integration/server/`）は、単体テストと同じ依存を使用し、サーバーを `127.0.0.1` の空いているポート（`RULE_INJECT_PORT`）で子プロセスとして起動し、`mcp` の Streamable HTTP のクライアントで呼び出す
-      - サーバー・偽の project-index の起動を待つときは、子プロセスの標準エラーに `Uvicorn running on http://127.0.0.1:{ポート}` が出力されたことで確認し、待ち受けに失敗して子プロセスが終わったら別の空いているポートで再起動する（5 回まで。導き方は補足の「再起動の回数」）
+      - |-
+        MCP サーバーのテスト（`tests/integration/server/`）は、単体テストと同じ依存を使用し、サーバーを `127.0.0.1` の空いているポート（`RULE_INJECT_PORT`）で子プロセスとして起動し、
+        `mcp` の Streamable HTTP のクライアントで呼び出す
+      - |-
+        サーバー・偽の project-index の起動を待つときは、子プロセスの標準エラーに `Uvicorn running on http://127.0.0.1:{ポート}` が出力されたことで確認し、
+        待ち受けに失敗して子プロセスが終わったら別の空いているポートで再起動する（5 回まで。導き方は補足の「再起動の回数」）
       - 起動の待ちと、起動して失敗で終わるまでの待ちには個別の上限を設けず、テスト 1 件の上限で停止する（理由は補足の「起動を待つ上限」）
       - 「ランナーでの実行」の `{結合テストのパス}` は、全件を実行する場合は空にする（`-f paths=""`）
-    notes:
-      再起動の回数: |-
-        | 元の値 | 値 | 出所 |
-        | --- | --- | --- |
-        | 取り合いが起きうる時間 | ポートを閉じてから子プロセスが待ち受けるまで。負荷の低いとき 7.8 秒 | [ポートの取り方の修正](https://github.com/shuhei1101/rule-inject/pull/87) のレビューでの実測 |
-        | OS が自動で割り当てるポートの幅 | 4,096 個（56905〜61000。ポート 0 で取る番号もこの範囲から出る） | `/proc/sys/net/ipv4/ip_local_port_range` |
-        | 1 回の実行での子プロセスの起動 | 約 13 回（個別の起動 7 回 + モジュールごとの共有のサーバー） | `tests/integration/server/` |
-        | 1 回の起動で取り合いが起きる確率 p | 0.1（負荷の高いときの 3 回の実行で、失敗の種類 3 件を取り合いの件数の上限とみなした 3 / 39 ≒ 0.08 を切り上げ。下の「起動を待つ上限」の 1,000 回の実測では 45 回 = 0.045） | [dev-docs への問い合わせの待ち時間の変更](https://github.com/shuhei1101/rule-inject/pull/80) の実装での失敗（[ポートの取り合いの不具合](https://github.com/shuhei1101/rule-inject/issues/83)） |
-
-        1 回の実行が再起動しても取り合いで失敗する確率を 0.1% 以下にする（規約『資源の値の決め方』の許せる誤り率に統一する）。13 × 0.1^n ≦ 0.001 から n ≧ 4.1 で、回数は 5 回。
-      起動を待つ上限: |-
-        | 元の値 | 値 | 出所 |
-        | --- | --- | --- |
-        | 起動のコマンドから標準エラーに待ち受けの開始の行が出るまで | 1,000 回で p50 8.2 秒・p99 25.5 秒・p99.9 33.8 秒・最大 33.82 秒（待ち受けた 955 回。45 回は取り合いで終了） | [ポートの取り方の修正の実測](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/87/%E5%AE%9F%E6%B8%AC)（結合テストを 2 本並べて実行し続け、測る処理も 4 本並べた中。load average 9〜37 / 8 コア） |
-
-        起動の最大はテスト 1 件の上限の 120 秒に収まるため、起動の待ちのみの上限は設けない。
-        内側の待ちごとに上限を設けると、外側の上限がその合計まで延び、ハングの検知が遅れる。
-        停止した箇所は、上限を超えた際に pytest-timeout が出力するスタックで確認する。
     run_one:
       label: ファイル
       command: |-
@@ -153,17 +141,33 @@ layers:
   - id: TL-4
     name: lint
     description: |-
-      ruff で linter・formatter の check を、basedpyright と ty で型検査を、`git grep` で理由の無い `Any` の抑止を、import-linter で依存の向きを検査し、mdmark check で `docs/` の文書を点検する。`.github/workflows/` の workflow は、actionlint で検査し、`uses:` のバージョンが GitHub に実在するかを `gh api` で確認する。型検査と依存の向きの検査はプロジェクト全体（`docs/pr/` を除く）に実行する。
-      `docs/pr/` のスクリプト（反映作業・実測）は、作業ブランチが `origin/develop` から追加・変更した `.py` のみを、ruff・basedpyright・ty・抑止の検査にパスを指定して検査する。マージ済みの作業 PR のスクリプトは、未実行の反映作業がレビュー時の内容のまま残るように検査しない。
+      ruff で linter・formatter の check を、basedpyright と ty で型検査を、`git grep` で理由の無い `Any` の抑止を、import-linter で依存の向きを検査し、
+      mdmark check で `docs/` の文書を点検する。
+      `.github/workflows/` の workflow は、actionlint で検査し、`uses:` のバージョンが GitHub に実在するかを `gh api` で確認する。
+      型検査と依存の向きの検査はプロジェクト全体（`docs/pr/` を除く）に実行する。
+      `docs/pr/` のスクリプト（反映作業・実測）は、作業ブランチが `origin/develop` から追加・変更した `.py` のみを、ruff・basedpyright・ty・抑止の検査にパスを指定して検査する。
+      マージ済みの作業 PR のスクリプトは、未実行の反映作業がレビュー時の内容のまま残るように検査しない。
       basedpyright は `--baselinemode=lock` で実行し、ベースラインに無い違反と、違反が減ったのにベースラインを更新していないときに失敗する。
-      basedpyright は明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き・到達しないコード・型スタブの無い import・`Literal`・`StrEnum` を網羅しない `match` を、ruff は規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）を検出する。
+      basedpyright は明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き・到達しないコード・型スタブの無い import・`Literal`・
+      `StrEnum` を網羅しない `match` を、ruff は規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）を検出する。
     prerequisites:
-      - 検査の設定は `pyproject.toml` の `[tool.ruff]`・`[tool.basedpyright]`・`[tool.ty]`・`[tool.importlinter]` が持つ。basedpyright のベースラインは `.basedpyright/baseline.json`
+      - |-
+        検査の設定は `pyproject.toml` の `[tool.ruff]`・`[tool.basedpyright]`・`[tool.ty]`・`[tool.importlinter]` が持つ。
+        basedpyright のベースラインは `.basedpyright/baseline.json`
       - '`[tool.basedpyright]` は `enableTypeIgnoreComments = false` にし、`# type: ignore` を basedpyright の抑止として扱わない'
       - 違反を修正してベースラインの違反が減ったら、`uv run basedpyright --writebaseline` でベースラインを更新して commit する
-      - '抑止の検査は、ファイル単位の `# pyright:` のコメント（`ignore` 以外。`basic`・`strict`・ルールの重さの指定）と `# ruff: noqa` を値によらず検出し、行単位は `# pyright: ignore[...reportExplicitAny...]`・`# pyright: ignore[...reportAny...]`（`ignore` と `[` の間の空白も検出する）・`# noqa: ... ANN401` の後ろに理由が無い行を検出して失敗する'
-      - mdmark check は Node 24 以降の `npx` で mdmark の develop の最新を参照する。固定するときは `#develop` をタグ（`#v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA に替える。タグに固定するときは `docs/mdmark.config.yaml` の `version` も同じタグにする
-      - '`docs/pr/` は ruff の `extend-exclude`・ty の `src.exclude`・basedpyright の `include`（`src`・`hooks`・`scripts`・`tests`）で全件実行の対象から除外する。パスを指定した検査には除外が適用されない'
+      - |-
+        抑止の検査は、ファイル単位の `# pyright:` のコメント（`ignore` 以外。`basic`・`strict`・ルールの重さの指定）と `# ruff: noqa` を値によらず検出し、
+        行単位は `# pyright: ignore[...reportExplicitAny...]`・`# pyright: ignore[...reportAny...]`（`ignore` と `[` の間の空白も検出する）・
+        `# noqa: ... ANN401` の後ろに理由が無い行を検出して失敗する
+      - |-
+        mdmark check は Node 24 以降の `npx` で mdmark の develop の最新を参照する。
+        固定するときは `#develop` をタグ（`#v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA に替える。
+        タグに固定するときは `docs/mdmark.config.yaml` の `version` も同じタグにする
+      - |-
+        `docs/pr/` は ruff の `extend-exclude`・ty の `src.exclude`・basedpyright の `include`（`src`・`hooks`・`scripts`・
+        `tests`）で全件実行の対象から除外する。
+        パスを指定した検査には除外が適用されない
       - 全件実行のコマンドは bash で実行する。検査するスクリプトは commit か `git add` をしてから実行する（Git が追跡していないファイルは対象に入らない）。移動・改名したファイルは対象に入らない
       - '`gh` が認証済みである（`uses:` のバージョンの確認で GitHub の API を呼ぶ）'
     run_all: |-
@@ -173,7 +177,10 @@ layers:
     location: local
   - id: TL-5
     name: E2E テスト
-    description: pytest で、`entry` が `trigger` の workflow のインターフェース定義のフローごとに、検証用のブランチを push して本物の GitHub Actions で workflow を実行し、実行の結論・step ごとの結論・成果物を確認する。検証用のブランチと、テストが保存したキャッシュは、テストの後に削除する。
+    description: |-
+      pytest で、`entry` が `trigger` の workflow のインターフェース定義のフローごとに、検証用のブランチを push して本物の GitHub Actions で workflow を実行し、実行の結論・
+      step ごとの結論・成果物を確認する。
+      検証用のブランチと、テストが保存したキャッシュは、テストの後に削除する。
     prerequisites:
       - rule-inject の origin に push でき、`gh` が、workflow の起動とキャッシュの削除ができるアカウントで認証済みである
       - 対象の workflow が develop にある（`workflow_dispatch` は既定のブランチにある workflow のみを起動できる）
@@ -203,44 +210,11 @@ notes:
 
     | 画面 | 起動 | 止め方 |
     | --- | --- | --- |
-    | 開発ドキュメントサーバー（dev-docs） | 下の「起動のコマンド」を実行する。一時のフォルダに 2 つの端末の設定を作り、作業ブランチの `project-index.yaml` を `storage.type: disk` で参照する project-index と、その project-index に接続する dev-docs を、空いているポートで裏で起動する。どちらかのプロセスが起動の途中で終わったら、そのログを出して止まる。最後の行に出る閲覧 URL に、リポジトリの直下からのパスを続けて開く | 一時のフォルダの `pi.pid`・`dd.pid` の pid のプロセスを `ps` で確認してから `kill` で止め、一時のフォルダを削除する |
+    | 開発ドキュメントサーバー（dev-docs） | `scripts/serve_dev_docs.sh {worktree} {project-index のクローン} {dev-docs のクローン} {knowledge のクローン}` を実行し、最後の行の閲覧 URL に、リポジトリの直下からのパスを続けて開く | 一時のフォルダの `pi.pid`・`dd.pid` の pid のプロセスを `ps` で確認してから `kill` で止め、一時のフォルダを削除する |
 
-    起動のコマンド（`{worktree}` は作業ブランチの worktree の直下、`{project-index のクローン}`・`{dev-docs のクローン}` は常駐の端末の設定の `clone`、`{knowledge のクローン}` は `KNOWLEDGE_ROOT` の値に置き換える）:
-
-    ```bash
-    T=$(mktemp -d /tmp/rule-inject-screen.XXXX); echo "一時のフォルダ: $T"
-    read PROJECT_INDEX_PORT DEV_DOCS_PORT < <(python3 -c 'import socket
-    def free():
-        s = socket.socket(); s.bind(("127.0.0.1", 0)); n = s.getsockname()[1]; s.close(); return n
-    print(free(), free())')
-    cat > "$T/project-index.yaml" <<YAML
-    version: "1"
-    clone: {project-index のクローン}
-    sources:
-      - id: rule-inject
-        config: [{worktree}/project-index.yaml]
-        storage: {type: disk}
-        scope: {read: ["/**"]}
-      - id: knowledge
-        config: [{knowledge のクローン}/project-index.yaml]
-        scope: {read: ["/**"]}
-    YAML
-    cat > "$T/dev-docs.yaml" <<YAML
-    version: "2"
-    clone: {dev-docs のクローン}
-    project_index: http://127.0.0.1:$PROJECT_INDEX_PORT
-    YAML
-    PROJECT_INDEX_CONFIG="$T/project-index.yaml" PROJECT_INDEX_PORT=$PROJECT_INDEX_PORT PROJECT_INDEX_STATE_DIR="$T/pi-state" \
-      nohup {project-index のクローン}/.venv/bin/project-index serve > "$T/pi.log" 2>&1 & echo $! > "$T/pi.pid"
-    until [ "$(curl -s "http://127.0.0.1:$PROJECT_INDEX_PORT/sources" | grep -o '"status":"serving"' | wc -l)" -eq 2 ]; do kill -0 "$(cat "$T/pi.pid")" 2>/dev/null || { cat "$T/pi.log"; exit 1; }; sleep 2; done
-    DEV_DOCS_CONFIG="$T/dev-docs.yaml" DEV_DOCS_PORT=$DEV_DOCS_PORT DEV_DOCS_STATE_DIR="$T/dd-state" KNOWLEDGE_ROOT={knowledge のクローン} \
-      nohup {dev-docs のクローン}/.venv/bin/python -m dev_docs serve > "$T/dd.log" 2>&1 & echo $! > "$T/dd.pid"
-    until grep -q "Uvicorn running" "$T/dd.log"; do kill -0 "$(cat "$T/dd.pid")" 2>/dev/null || { cat "$T/dd.log"; exit 1; }; sleep 2; done
-    echo "閲覧 URL: http://127.0.0.1:$DEV_DOCS_PORT/rule-inject/"
-    ```
-
-    配信元の設定は起動時に参照するため、`project-index.yaml` を変えたら 2 つとも再起動する。
-  実行の上限の導き方: |-
+    - クローンの場所は、常駐の端末の設定の `clone` と、`KNOWLEDGE_ROOT` の値を指定する
+    - `project-index.yaml` を変えたら、2 つとも再起動する（配信元の設定は起動時に参照するため）
+  実行の上限の実測: |-
     手元の全件実行を測定した最大値から決めた。
 
     | 層 | メモリ | 1 件の最長 | 全体 |
@@ -251,8 +225,10 @@ notes:
     | E2E テスト | 0.09 GB | 238.7 秒（準備と削除を含む） | 1094.6 秒 |
 
     - メモリ: 測定値（ファイルのキャッシュを含む cgroup の `memory.peak`）の 2 倍以上になる値。コマンドの終了後に表示される `Memory peak` は実際の最大値より小さいため、測定に使用しない
-    - 時間: 測定値に、実環境との差を見込んだ余裕を加え、区切りのよい値に切り上げる。ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値と、内側の上限の合計は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）
-
+    - 時間: 測定値に、実環境との差を見込んだ余裕を加え、区切りのよい値に切り上げる。
+      ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値と、内側の上限の合計は適用しない
+      （[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）
+  実行の上限: |-
     | 層 | 1 件ごとの時間 | 1 回の実行時間 |
     | --- | --- | --- |
     | 単体テスト（バック） | 出力間隔の最長 8.0 秒の約 4 倍 | 全体の約 5 倍 |
@@ -261,6 +237,27 @@ notes:
     | E2E テスト | 1 件の最長の約 3.8 倍 | 全体の約 3.3 倍 |
 
     上限で停止した場合は、メモリは `Finished with result: oom-kill`、実行時間は `Finished with result: timeout`、1 件ごとの時間は `Timeout` が出力される。
+  再起動の回数: |-
+    結合テストのサーバーの待ち受けに失敗した場合に、別のポートで再起動する回数の導き方。
+
+    | 元の値 | 値 |
+    | --- | --- |
+    | 1 回の実行での子プロセスの起動 | 約 13 回（`tests/integration/server/`） |
+    | 1 回の起動でポートの取り合いが起きる確率 | 0.1（見積もり 0.08 を切り上げ。実測は 0.045） |
+
+    1 回の実行が取り合いで失敗する確率を 0.1% 以下にする。13 × 0.1^n ≦ 0.001 から n ≧ 4.1 で、回数は 5 回。
+
+    出所:
+
+    - [ポートの取り合いの不具合](https://github.com/shuhei1101/rule-inject/issues/83)
+    - [修正](https://github.com/shuhei1101/rule-inject/pull/87)
+  起動を待つ上限: |-
+    結合テストのサーバーの起動の待ちのみの上限は設けない。
+    起動の実測は、1,000 回で p50 8.2 秒・p99.9 33.8 秒・最大 33.82 秒で、テスト 1 件の上限の 120 秒に収まる
+    （[実測](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/87/%E5%AE%9F%E6%B8%AC)）。
+
+    - 内側の待ちごとに上限を設けると、外側の上限がその合計まで延び、ハングの検知が遅れる
+    - 停止した箇所は、上限を超えた際に pytest-timeout が出力するスタックで確認する
 lead: テストの層ごとの実行コマンドと前提を定め、単体・結合・非機能要件のテストや lint を実行する際に参照する。
 tags:
   - name: topic:testing
@@ -281,5 +278,9 @@ tags:
   - name: tool:github-actions
   - name: topic:タイムアウト
 prerequisites:
-  - 実行場所が `runner` の層の「ランナーでの実行」は、`gh` 2.87.0 以上で認証し、作業ブランチを push してから実行する。`.github/workflows/test.yml` が develop に無い場合と、GitHub の障害などでランナーを使用できない場合は、手元の全件実行で実行する
-  - 手元の全件実行・個別実行は、メモリと実行時間の上限を systemd のユーザーのサービスとして適用する。ユーザーの systemd が動作している必要がある（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）
+  - |-
+    実行場所が `runner` の層の「ランナーでの実行」は、`gh` 2.87.0 以上で認証し、作業ブランチを push してから実行する。
+    `.github/workflows/test.yml` が develop に無い場合と、GitHub の障害などでランナーを使用できない場合は、手元の全件実行で実行する
+  - |-
+    手元の全件実行・個別実行は、メモリと実行時間の上限を systemd のユーザーのサービスとして適用する。
+    ユーザーの systemd が動作している必要がある（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）

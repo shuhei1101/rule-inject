@@ -3,9 +3,7 @@ visibility: internal
 title: rule-inject
 repository: shuhei1101/rule-inject
 lead: |-
-  プラグインのコードは `src/`、フックの登録は `hooks/`、スキルは `skills/`、テストは `tests/` に分ける。
-  開発用のスクリプトは `scripts/` に配置する。
-  設計書と手順書の原本は `docs/` の種類のフォルダ、knowledge から参照しないスキーマは `schemas/` に配置する。
+  プラグインのコード・フックの登録・スキル・テスト・スクリプト・設計書・スキーマの配置場所を定める。
 tags:
   - name: topic:フォルダ
     main: true
@@ -144,9 +142,9 @@ entries:
         naming: ['{スキル名}.yaml', 'index.yaml']
       - type: folder
         name: module
-        contents: モジュール構成の設計書
+        contents: 機能（分類）ごとの全体構成の設計書
         content_types: [design_doc]
-        naming: ['MOD-{pr}-{n}.yaml', 'MOD-{pr}-{n}.py.yaml', 'index.yaml']
+        naming: ['MOD-{pr}-{n}.yaml', 'index.yaml']
       - type: folder
         name: config
         contents: 設定の設計書
@@ -234,9 +232,9 @@ entries:
     naming: ['{kind}.schema.yaml']
   - type: folder
     name: scripts
-    contents: project-index が文書を表示する際に呼び出す変換のスクリプト
+    contents: 文書を表示する際に呼び出す変換のスクリプトと、開発ドキュメントの画面を起動するスクリプト
     content_types: [script]
-    naming: ['{name}.py']
+    naming: ['{name}.py', '{name}.sh']
   - type: folder
     name: skills
     contents: プラグインのスキル
@@ -298,7 +296,7 @@ entries:
     content_types: [tool_config]
   - type: file
     name: files.yaml
-    contents: リポジトリの直下と、管理用の YAML を持たないフォルダ（`.claude-plugin/`・`.github/`・`docs/` の直下・`schemas/`・`scripts/`）にあるファイルの名前・概要文・タグ
+    contents: 管理用の YAML を持たないフォルダにあるファイルの名前・概要文・タグ
     content_types: [file_list]
   - type: file
     name: rules.yaml

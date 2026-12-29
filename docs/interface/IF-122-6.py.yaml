@@ -44,8 +44,13 @@ flows:
       <!-- /map -->
     expected:
       - '`127.0.0.1` の `RULE_INJECT_PORT` のポートだけで待ち受けている'
-      - '`http://127.0.0.1:{ポート}/mcp` へ MCP のクライアントで接続でき、ツールの一覧に `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・`delete_read_records`・`get_server_status`・`reload_settings`・`restart_server`・`update_server` が並ぶ'
-      - '`initialize` の応答の `instructions` が 4,096 字以内で、`Write`・`空の内容`・`Edit`・`list_rules`・`search_rules`・`check_indexes`・`Read`・`grep` を含む'
+      - |-
+        `http://127.0.0.1:{ポート}/mcp` へ MCP のクライアントで接続でき、ツールの一覧に `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・
+        `delete_index_entry`・`get_read_records`・`delete_read_records`・`get_server_status`・`reload_settings`・`restart_server`・
+        `update_server` が並ぶ
+      - |-
+        `initialize` の応答の `instructions` が 4,096 字以内で、`Write`・`空の内容`・`Edit`・`list_rules`・`search_rules`・`check_indexes`・`Read`・
+        `grep` を含む
     test: test_normal
   - name: 正常系（止める）
     summary: SIGTERM で待ち受けを閉じて終わる
@@ -194,56 +199,84 @@ request:
     required: false
     default: '`${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml`（ファイルが無ければ全てのキーを既定値で動かす）'
     description: 設定ファイルの場所（起動の側の環境変数）
-    constraints: 絶対パスか `~` で始まるパス
-    notes: フックと同じ設定ファイルを指す
+    constraints: |-
+      絶対パスか `~` で始まるパス。
+      フックと同じ設定ファイルを指す
   - name: RULE_INJECT_PORT
     type: str
     required: false
     default: なし（既定のポート）
     description: 待ち受けのポートをその起動だけ上書きする環境変数
-    constraints: 1024〜65535 の整数
-    notes: '`.mcp.json` の接続先と同じ値になるよう、Claude Code の `env` にも同じ値を配置する'
+    constraints: |-
+      1024〜65535 の整数。
+      `.mcp.json` の接続先と同じ値になるよう、Claude Code の `env` にも同じ値を配置する
 exceptions:
   - name: なし（正常終了）
-    condition: Ctrl+C か SIGTERM を受けた
-    notes: 待ち受けを閉じ、標準エラーに終了の処理を書き込んで終わる。SIGTERM のときの終了コードは 143（シグナルで終わる）
+    condition: |-
+      Ctrl+C か SIGTERM を受けた。
+      待ち受けを閉じ、標準エラーに終了の処理を書き込んで終わる。SIGTERM のときの終了コードは 143（シグナルで終わる）
   - name: OSError（ポートが使用中）
-    condition: 待ち受けのポートを別のプロセスが使用している
-    notes: 待ち受けずに、標準エラーへポートの番号と使用されている旨を書き込み、0 以外の終了コードで終わる
+    condition: |-
+      待ち受けのポートを別のプロセスが使用している。
+      待ち受けずに、標準エラーへポートの番号と使用されている旨を書き込み、0 以外の終了コードで終わる
   - name: SettingsReadError（設定ファイルが読めない）
-    condition: '`RULE_INJECT_CONFIG` が指すファイルが無い、または設定ファイル（指していなければ既定のパス）が読めない・書式に合わない・知らないキーか許す値の外の値を持つ。`RULE_INJECT_PORT` が許す値の外'
-    notes: 待ち受ける前に確認し、待ち受けずに、標準エラーへ設定ファイルの場所（環境変数のときはその名前）と理由を書き込み、0 以外の終了コードで終わる
+    condition: |-
+      `RULE_INJECT_CONFIG` が指すファイルが無い、または設定ファイル（指していなければ既定のパス）が読めない・書式に合わない・知らないキーか許す値の外の値を持つ。`RULE_INJECT_PORT` が許す値の外。
+      待ち受ける前に確認し、待ち受けずに、標準エラーへ設定ファイルの場所（環境変数のときはその名前）と理由を書き込み、0 以外の終了コードで終わる
   - name: PromptLoadError（プロンプトファイルが読めない）
-    condition: instructions かツールの description のプロンプトファイルが無い・YAML として読めない・構造が違う・`lang` の本文が無い・本文を描画できない
-    notes: 待ち受ける前に確認し、待ち受けずに、標準エラーへプロンプトファイルの場所と理由を書き込み、0 以外の終了コードで終わる
+    condition: |-
+      instructions かツールの description のプロンプトファイルが無い・YAML として読めない・構造が違う・`lang` の本文が無い・本文を描画できない。
+      待ち受ける前に確認し、待ち受けずに、標準エラーへプロンプトファイルの場所と理由を書き込み、0 以外の終了コードで終わる
 constraints:
   - item: 待ち受けのアドレス
-    constraint: '`127.0.0.1` だけ'
+    constraint: |-
+      `127.0.0.1` だけ。
+      引数・設定ファイルでは変えられない
     decided_by: NFR-122-1#requirements[MCPサーバーの待ち受けのアドレス]
-    notes: 引数・設定ファイルでは変えられない
   - item: 待ち受けのポート
-    constraint: '`RULE_INJECT_PORT` があればその値、無ければ既定のポート'
+    constraint: |-
+      `RULE_INJECT_PORT` があればその値、無ければ既定のポート。
+      起動時に 1 回だけ読む。変えたときは再起動する
     decided_by: NFR-122-1#requirements[MCPサーバーの既定のポート]
-    notes: 起動時に 1 回だけ読む。変えたときは再起動する
   - item: MCP のエンドポイント
-    constraint: '`http://127.0.0.1:{ポート}/mcp`'
-    notes: Claude Code はプラグインの `.mcp.json` の `http://127.0.0.1:${RULE_INJECT_PORT:-8783}/mcp` で接続する
+    constraint: |-
+      `http://127.0.0.1:{ポート}/mcp`。
+      Claude Code はプラグインの `.mcp.json` の `http://127.0.0.1:${RULE_INJECT_PORT:-8783}/mcp` で接続する
   - item: 設定ファイルの再読込
-    constraint: 起動時に読み、待ち受けのポートと `global.timeouts.connection_close_seconds` 以外は各ツールの呼び出しのたびに再度読み込む
-    notes: 索引と設定ファイルを修正した結果を、再起動せずに次のツールの呼び出しで有効にする
+    constraint: |-
+      起動時に読み、待ち受けのポートと `global.timeouts.connection_close_seconds` 以外は各ツールの呼び出しのたびに再度読み込む。
+      索引と設定ファイルを修正した結果を、再起動せずに次のツールの呼び出しで有効にする
   - item: 待ち受けの方法
-    constraint: '`MCPServer.streamable_http_app()` のアプリを、`timeout_graceful_shutdown`（起動時に読み込んだ `global.timeouts.connection_close_seconds`。既定値は非機能要件の決定値）を指定した `uvicorn.Config` の `uvicorn.Server` で待ち受ける'
+    constraint: |-
+      - `MCPServer.streamable_http_app()` のアプリを、`timeout_graceful_shutdown`
+        （起動時に読み込んだ `global.timeouts.connection_close_seconds`。既定値は非機能要件の決定値）を指定した `uvicorn.Config` の `uvicorn.Server` で待ち受ける
+      - `MCPServer.run` は `uvicorn.Server` と `timeout_graceful_shutdown` を外へ出さないため使用しない
+      - インターフェース定義「サーバーの再起動」が `should_exit` で閉じる
+      - Ctrl+C・SIGTERM でも、SSE のストリームを持つ接続は同じ上限で切って終わる
     decided_by: NFR-122-1#requirements[待ち受けを閉じた後の接続の待ち]
-    notes: '`MCPServer.run` は `uvicorn.Server` と `timeout_graceful_shutdown` を外へ出さないため使用しない。インターフェース定義「サーバーの再起動」が `should_exit` で閉じる。Ctrl+C・SIGTERM でも、SSE のストリームを持つ接続は同じ上限で切って終わる'
   - item: 状態
-    constraint: ツールの呼び出しをまたぐ状態をプロセスに持たない
-    notes: 1 プロセスを複数のセッションが共有するため
+    constraint: |-
+      ツールの呼び出しをまたぐ状態をプロセスに持たない。
+      1 プロセスを複数のセッションが共有するため
   - item: 認可
-    constraint: 制限なし
-    notes: ループバックだけで待ち受け、同じ端末の利用者だけが呼べる
+    constraint: |-
+      制限なし。
+      ループバックだけで待ち受け、同じ端末の利用者だけが呼べる
   - item: instructions
-    constraint: '`initialize` の応答の `instructions` に、新しいファイルは Write で空の内容で作り、案内されたルールを参照してから Edit で中身を記載する、という決まりと、その後ろに rule-inject の MCP のツールの選び方を事実の文で記載する。4,096 字以内。選び方は、この MCP のツールを呼ぶ場面（有効なルールの一覧・ファイルやツールの呼び出しにヒットするルールの検索・索引のエントリの編集と索引のチェック・既読の記録の確認と削除・設定ファイルを書き換えた後の再読込とサーバーの状態の確認・再起動・更新）、呼ばない場面（ルールの本文は案内された場所を Read で参照する・プロジェクトのコードや文書は grep・Read で探す・どのルールがヒットするかは索引を grep・Read せず `search_rules` で調べる・索引は Edit で編集せず `write_index_entry`・`delete_index_entry` で編集する。エントリの新規作成・書き換え・削除を直コミットする場合は project-index の `write_docs`・`delete_docs` を使用できる）、ツール間の順序（エントリを書き換え・削除する前に `list_rules` で `position` と `rev` を取得する・ルールが案内されないときは `search_rules` でヒットするかを確認してから `get_read_records` で既読かを確認する）とする。ツールの引数と応答の説明は記載しない'
-    notes: 文面の原本はプロンプトファイル `content/prompts/mcp/rule-inject/instructions.yaml` で、起動時に `lang` の本文を描画する。接続のたびに同じ文面。設定ファイルでは変えられない。SessionStart のフックはこの決まりを記載しない（[圧縮の後の通知](id:IF-122-15)）
+    constraint: |-
+      `initialize` の応答の `instructions` に、次の順で記載する。4,096 字以内にする。
+
+      1. 新しいファイルは Write で空の内容で作り、案内されたルールを参照してから Edit で中身を記載する決まり
+      2. この MCP のツールを呼ぶ場面と、呼ばない場面（ルールの本文は Read、プロジェクトのコードと文書は grep・Read で探す）
+      3. ツール間の順序（エントリの編集の前に `list_rules`、案内されない場合は `search_rules` の後に `get_read_records`）
+
+      - 選び方は事実の文で記載し、ツールの引数と応答の説明は記載しない
+      - 文面の原本は `content/prompts/mcp/rule-inject/instructions.yaml` で、起動時に `lang` の本文を描画する
+      - 接続のたびに同じ文面で、設定ファイルでは変えられない
+      - SessionStart のフックはこの決まりを記載しない（[圧縮の後の通知](id:IF-122-15)）
+
+      文面の原本はプロンプトファイル `content/prompts/mcp/rule-inject/instructions.yaml` で、起動時に `lang` の本文を描画する。接続のたびに同じ文面。設定ファイルでは変えられない。
+      SessionStart のフックはこの決まりを記載しない（[圧縮の後の通知](id:IF-122-15)）
 refs:
   - to: SC-122-4
     type: references

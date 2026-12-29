@@ -18,13 +18,15 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、利用者の設定（`~/.claude`）のフック・プラグイン・MCP サーバーを読み込ませない
-        notes: 残るのは組み込みのプラグイン（agents-md・telemetry）だけ。起動時の init のプラグイン一覧で確認した（2026-09-29）。`--bare` は API キーの課金になるため使用しない
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: 残るのは組み込みのプラグインだけ（2026-09-29 に確認）。`--bare` は API キーの課金になる
+      - name: Mockの内容
+        description: プラグインは `--plugin-dir` で指定し、利用者の設定（`~/.claude`）を読み込ませない
       - name: ルールの本文
         description: ローカルに配置したルールの Markdown
       - name: 索引
         description: ルールの場所と、適用するパスの glob（対象のファイルにヒットする）・書く操作を必須とするエントリを 1 つ持つ YAML
-        notes: '`RULE_INJECT_CONFIG` で指した設定ファイルの `projects` の、起動したプロジェクトに該当する要素で指す。対象のファイルはまだ無いパスにし、書き込まれたかで結末を見分ける'
+        notes: '設定ファイルの `projects` で指す。対象はまだ無いパスにし、書き込まれたかで結末を見分ける'
       - name: 書く操作の許可
         description: '`--allowedTools` で Write と Edit を許可する'
         notes: Claude Code は作業の決まりに従い、対象のファイルを Write で空で作ってから Edit で中身を書き込むことがある
@@ -103,7 +105,7 @@ scenarios:
         notes: 以降の実行は、このセッションを `--resume {session_id}` で続ける
       - name: 圧縮
         description: '`claude -p "/compact" --resume {session_id}` で手動の圧縮を発生させる'
-        notes: '`-p` の `--resume` でも、同じ session_id に `PreCompact`（`trigger: manual`）が走ることを確認した（2026-09-29、Claude Code 2.1.284）'
+        notes: '`-p` の `--resume` でも `PreCompact` が走る（2026-09-29、Claude Code 2.1.284 で確認）'
       - name: 書く操作の許可
         description: 正常シナリオと同じ（`--allowedTools` で Write と Edit を許可する）
     flow: |-
@@ -136,15 +138,15 @@ scenarios:
   - name: 正常シナリオ（本文を文書のMCPで読む）
     setup:
       - name: Mock
-        description: 正常シナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）。文書を返却する MCP のツールは、テストが用意する stdio の MCP サーバーで代える
-        notes: MCP サーバーは `--mcp-config` で指定する。ツール `search_docs` は、ルールの本文を `<document path="{ルールの場所}" scope="full">` で包んで返却する
+        description: 正常シナリオと同じ。文書を返却するツールは、テストが用意する stdio の MCP サーバーで代える
+        notes: '`search_docs` は、本文を場所と `scope="full"` を持つ `<document>` で包んで返却する'
       - name: ルールの本文
         description: ローカルに配置したルールの Markdown
       - name: 索引
         description: 正常シナリオと同じエントリを 1 つ持つ YAML（`read_by` を持たない）
       - name: 読み方の指示
         description: プロンプトで、ルールの本文を Read ではなく `search_docs` で読むよう指示する
-        notes: '`--allowedTools` で `mcp__docs__search_docs` を許可し、Read と Bash を `--disallowedTools` で除外して読み方を 1 つに定める'
+        notes: '`mcp__docs__search_docs` だけを許可し、Read と Bash を除外して読み方を 1 つに定める'
       - name: 書く操作の許可
         description: 正常シナリオと同じ（`--allowedTools` で Write と Edit を許可する）
     flow: |-
@@ -216,12 +218,12 @@ scenarios:
   - name: 正常シナリオ（案内されたツールで読む）
     setup:
       - name: Mock
-        description: 正常シナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`）。文書を返却する MCP のツールは、テストが用意する stdio の MCP サーバーで代える
-        notes: MCP サーバーは `--mcp-config` で指定する。ツール `search_docs` は、`sections` を含む引数を受けたら、ルールの本文のうちそのセクションだけを `<document path="{ルールの場所}" scope="section">` で包んで返却し、受けた引数をテストが読めるファイルへ出力する
+        description: 正常シナリオと同じ。文書を返却するツールは、テストが用意する stdio の MCP サーバーで代える
+        notes: '`search_docs` は `sections` のセクションだけを `scope="section"` で返却し、受けた引数を記録する'
       - name: ルールの本文
         description: ローカルに配置した、セクションを 2 つ以上持つルールの Markdown
       - name: 索引
-        description: 正常シナリオと同じエントリに、ルールを参照する MCP のツール（`mcp__docs__search_docs`）と、`sections` を含む引数を記載した YAML（`read_by` を持たない）
+        description: 正常シナリオのエントリに、`sections` を含む `read_tool` を加えた YAML（`read_by` を持たない）
         notes: 引数は、テストが受けた引数と照らして見分けられる値にする
       - name: 読み方の指示
         description: プロンプトでは読み方を指示しない
@@ -256,14 +258,14 @@ scenarios:
   - name: 正常シナリオ（案内されたツールを使用できずReadで読む）
     setup:
       - name: Mock
-        description: 正常シナリオ（案内されたツールで読む）と同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}` と、テストが用意する stdio の MCP サーバー）
+        description: 正常シナリオ（案内されたツールで読む）と同じ
       - name: ルールの本文
         description: ローカルに配置したルールの Markdown
       - name: 索引
         description: 正常シナリオ（案内されたツールで読む）と同じエントリを 1 つ持つ YAML
       - name: ツールの禁止
         description: 案内するツールを使用できないセッションにする
-        notes: '`--disallowedTools` で `mcp__docs__search_docs` を除外し、`--allowedTools` で Read を許可する'
+        notes: '`mcp__docs__search_docs` を除外し、Read を許可する'
       - name: 書く操作の許可
         description: 正常シナリオと同じ（`--allowedTools` で Write と Edit を許可する）
     flow: |-

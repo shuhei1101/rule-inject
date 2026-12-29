@@ -15,3 +15,16 @@ tags:
   - name: action:書き込み
   - name: action:削除
 lead: 索引のエントリを round-trip で作成・書き換え・削除し、対象以外の行を変えずに書き込むサブフィーチャーの構成を定め、索引の編集処理を修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        server["サーバー"] -.-> edit["エントリの編集"]
+        edit -.-> index["索引"]
+        edit -.-> yaml["round-trip の YAML（共通）"]
+      ```
+
+      <!-- /map -->

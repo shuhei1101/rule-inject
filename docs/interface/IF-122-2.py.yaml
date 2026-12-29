@@ -24,7 +24,8 @@ flows:
     summary: 末尾にエントリを追加し、他の行を変えない
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
@@ -65,7 +66,8 @@ flows:
     summary: 位置で指したエントリのキーだけを書き換える
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -100,7 +102,8 @@ flows:
     summary: '`enabled: false` を記載し、照合に使用されなくする'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -133,7 +136,8 @@ flows:
     summary: '`dry_run` でチェックと差分だけを返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -166,7 +170,8 @@ flows:
     summary: 他のエントリにもとから問題が残っていても、新しい問題を生まない書き込みは許可する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -199,7 +204,8 @@ flows:
     summary: '`position` だけを指定し `expected_rev` を指定しない呼び出しをエラーにする'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 引数
         description: '`position: 0` と `entry` を指定し、`expected_rev` を指定しない'
     flow: |-
@@ -222,7 +228,8 @@ flows:
     summary: 呼び出しの時点で読めない設定ファイルをエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`global` に知らないキーを持つ設定ファイル'
       - name: 索引
@@ -252,7 +259,8 @@ flows:
     summary: 設定ファイルで読まないファイルへの書き込みを断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 対象のファイル
@@ -284,7 +292,8 @@ flows:
     summary: YAML として読めない索引への書き込みを断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -314,7 +323,8 @@ flows:
     summary: エントリの数以上の位置への書き込みを断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -346,7 +356,8 @@ flows:
     summary: 一覧を取った後に書き換えられたエントリへの書き込みを断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -378,7 +389,8 @@ flows:
     summary: Schema に違反するエントリの新規作成を断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -411,7 +423,8 @@ flows:
     summary: フックが読めない索引の、位置で指した書き換えを断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -443,14 +456,15 @@ flows:
     summary: 対象のエントリの外の行が変わる書き込みを断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
         description: 'エントリ 2 件。`rules[1]` が `paths: [docs/**, ~]` を持つ'
         notes: 書き込みの前のバイト列を記録する
       - name: 引数
-        description: '`position: 0`、`list_rules` で得た `rules[0]` の `rev` を `expected_rev`、`entry: {on: [write]}`'
+        description: '`position: 0`、`list_rules` で得た `rev`、`entry: {on: [write]}`'
     flow: |-
       sequenceDiagram
         participant C as クライアント
@@ -470,14 +484,16 @@ flows:
     summary: 位置で指したエントリに `read_tool` を記載し、`read_by` の後ろに並べる
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
         description: '`read_by` と `enabled` を持つエントリを 1 つ持つ'
         notes: 書き込みの前の内容を記録する
       - name: 引数
-        description: '`position: 0`、エントリの `expected_rev`、`entry` に `read_tool`（`tool: mcp__docs__search_docs`、`args` に JSON の文字列 `{"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}`）だけ'
+        description: '`position: 0`、エントリの `expected_rev`、`entry` に `read_tool` だけ'
+        notes: '`read_tool` の `args` は、ID `python` の `filter` と `sections: ["命名"]`'
     flow: |-
       <!-- map -->
 
@@ -505,7 +521,8 @@ flows:
     summary: 位置で指したエントリに `name` を記載し、照合の結果を変えない
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -539,7 +556,8 @@ flows:
     summary: 位置で指したエントリに `exclude_args` を記載し、フックの読み取りで除外の条件として読める
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
@@ -573,14 +591,15 @@ flows:
     summary: '`commands` を持つエントリを新規作成し、フックの読み取りでコマンドの条件として読める'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
         description: エントリを 1 つ持つ
         notes: 書き込みの前の内容を記録する
       - name: 引数
-        description: '`entry: {rule: ..., commands: ["gh issue create*"], on: ["command"]}`（`position` なし）'
+        description: '`entry` に `rule`・`commands`・`on: ["command"]` を指定する（`position` なし）'
     flow: |-
       <!-- map -->
 
@@ -607,14 +626,15 @@ flows:
     summary: 照合されない `tools` を持つエントリを、理由つきで断る
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: エントリを新規作成するフローと同じ
       - name: 索引
         description: エントリを 1 つ持つ
         notes: 書き込みの前のバイト列を記録する
       - name: 引数
-        description: '`entry` に `tools: ["Bash"]`・`args: {command: ["gh issue create*"]}` を指定し、`dry_run` を `false` と `true` で 1 回ずつ呼ぶ'
+        description: '`tools: ["Bash"]` と `args` を指定し、`dry_run` を `false` と `true` で 1 回ずつ呼ぶ'
     flow: |-
       <!-- map -->
 
@@ -647,8 +667,9 @@ request:
     required: true
     location: argument
     description: プロジェクトの直下
-    constraints: 絶対パス
-    notes: 設定ファイルで読む索引を決めるのに使用する。インターフェース定義「ルールの一覧」の `project_dir` と同じ
+    constraints: |-
+      絶対パス。
+      設定ファイルで読む索引を決めるのに使用する。インターフェース定義「ルールの一覧」の `project_dir` と同じ
   - name: index
     type: str
     required: true
@@ -660,30 +681,32 @@ request:
     required: true
     location: argument
     description: 書き込むキーと値
-    constraints: キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name`
-    notes: '`position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る）'
+    constraints: |-
+      キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name`。
+      `position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る）
   - name: position
     type: int
     required: false
     default: なし（`rules` の末尾に新規作成する）
     location: argument
     description: 書き換えるエントリの位置
-    constraints: 0 以上
-    notes: インターフェース定義「ルールの一覧」の `position`
+    constraints: |-
+      0 以上。
+      インターフェース定義「ルールの一覧」の `position`
   - name: expected_rev
     type: str
     required: false
     default: なし（`position` を指定するときは必須）
     location: argument
     description: 書き換える前のエントリのバージョン
-    notes: インターフェース定義「ルールの一覧」の `rev`
+    constraints: インターフェース定義「ルールの一覧」の `rev`
   - name: remove_keys
     type: list[str]
     required: false
     default: なし（キーを削除しない）
     location: argument
     description: エントリから削除するキー
-    notes: '`position` を指定するときだけ使用する。`entry` と同じキーは指定できない'
+    constraints: '`position` を指定するときだけ使用する。`entry` と同じキーは指定できない'
   - name: dry_run
     type: bool
     required: false
@@ -696,7 +719,7 @@ request:
     default: なし（サーバーを起動した環境の環境変数で決める）
     location: argument
     description: 呼んだセッションの環境変数のうち、設定ファイルと既定の配置場所を決めるもの
-    notes: インターフェース定義「ルールの一覧」の `session_env` と同じ。書き込める索引は、この環境変数で決めた設定で読む索引
+    constraints: インターフェース定義「ルールの一覧」の `session_env` と同じ。書き込める索引は、この環境変数で決めた設定で読む索引
 request_example: |-
   ```json
   {
@@ -724,11 +747,11 @@ response:
   - name: written
     type: bool
     description: 索引のファイルを書き換えたか
-    notes: '`dry_run` のときは `false`'
+    constraints: '`dry_run` のときは `false`'
   - name: diff
     type: str
     description: 索引のファイルの書き換えの前後の unified diff
-    notes: 前後 3 行を添える
+    constraints: 前後 3 行を添える
 response_example: |-
   ```json
   {
@@ -745,62 +768,94 @@ exceptions:
   - name: なし（正常終了）
     condition: 書き込んだ後の索引に新しい問題が無く、書き込んだ（`dry_run` のときは書き込まずに返却した）
   - name: ToolError（引数の組み合わせが誤り）
-    condition: '`project_dir` が絶対パスでない、`position` を指定して `expected_rev` を指定しない、`position` が無いのに `remove_keys` を指定する、`entry` と `remove_keys` に同じキーがある'
-    notes: 'ツールの結果を `isError: true` にし、指定方法を返却する'
+    condition: |-
+      `project_dir` が絶対パスでない、`position` を指定して `expected_rev` を指定しない、`position` が無いのに `remove_keys` を指定する、
+      `entry` と `remove_keys` に同じキーがある。
+      ツールの結果を `isError: true` にし、指定方法を返却する
   - name: ToolError（設定ファイルが読めない）
-    condition: インターフェース定義「ルールの一覧」と同じ
-    notes: 設定ファイルの場所と理由を返却する
+    condition: |-
+      インターフェース定義「ルールの一覧」と同じ。
+      設定ファイルの場所と理由を返却する
   - name: ToolError（設定ファイルで読む索引でない）
-    condition: '`index` が、`project_dir` で設定ファイルから決まる読む索引のどれでもない'
-    notes: 設定ファイルで読む索引でない旨と、読む索引の場所を返却する
+    condition: |-
+      `index` が、`project_dir` で設定ファイルから決まる読む索引のどれでもない。
+      設定ファイルで読む索引でない旨と、読む索引の場所を返却する
   - name: ToolError（索引が YAML として読めない）
-    condition: 索引のファイルが無い・読めない・YAML として読めない、または最上位がマップでない
-    notes: 索引の場所と理由を返却する
+    condition: |-
+      索引のファイルが無い・読めない・YAML として読めない、または最上位がマップでない。
+      索引の場所と理由を返却する
   - name: ToolError（エントリの位置が無い）
-    condition: '`position` が索引のエントリの数以上'
-    notes: 位置が無い旨と索引のエントリの数を返却する
+    condition: |-
+      `position` が索引のエントリの数以上。
+      位置が無い旨と索引のエントリの数を返却する
   - name: ToolError（バージョンが合わない）
-    condition: '`expected_rev` が今のエントリのバージョンと違う'
-    notes: 今のバージョンと、一覧を再取得してから再度呼び出す旨を返却する
+    condition: |-
+      `expected_rev` が今のエントリのバージョンと違う。
+      今のバージョンと、一覧を再取得してから再度呼び出す旨を返却する
   - name: ToolError（書き込んだ後の索引がチェックに通らない）
-    condition: 書き込んだ後の索引をフックが読めない、または書き込む前の索引に無かった問題（JSON Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無いエントリ）が出る
-    notes: 書き込まずに、新しく出た問題ごとの索引の中の場所と理由を返却する
+    condition: |-
+      書き込んだ後の索引をフックが読めない、または書き込む前の索引に無かった問題（JSON Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無いエントリ）が出る。
+      書き込まずに、新しく出た問題ごとの索引の中の場所と理由を返却する
   - name: ToolError（フックが読めない索引）
-    condition: '`position` を指定し、索引が YAML としては読めるがフックの読み取りが読めない（エントリのバージョンを求められない）'
-    notes: 書き込まずに、フックが読めない理由（行の番号を含む）と、索引を手で修正する旨を返却する。`position` を指定しない新規作成も、書き込んだ後の索引をフックが読めないため「書き込んだ後の索引がチェックに通らない」で断る
+    condition: |-
+      `position` を指定し、索引が YAML としては読めるがフックの読み取りが読めない（エントリのバージョンを求められない）。
+      書き込まずに、フックが読めない理由（行の番号を含む）と、索引を手で修正する旨を返却する。`position` を指定しない新規作成も、書き込んだ後の索引をフックが読めないため「書き込んだ後の索引がチェックに通らない」で断る
   - name: ToolError（索引の書式を保てない）
-    condition: 書き出した内容で、対象のエントリの外の行が変わる（他のエントリが `~`・アンカーなど round-trip が書き換える表記を持つ）
-    notes: 書き込まずに、索引の書式を保って書き込めない旨、最初に変わる行の番号、索引を手で修正する旨を返却する
+    condition: |-
+      書き出した内容で、対象のエントリの外の行が変わる（他のエントリが `~`・アンカーなど round-trip が書き換える表記を持つ）。
+      書き込まずに、索引の書式を保って書き込めない旨、最初に変わる行の番号、索引を手で修正する旨を返却する
 error_format: 'インターフェース定義「ルールの一覧」と同じ。チェックに通らないときは、問題を `{索引の中の場所}: {理由}` の行で全て並べる'
 constraints:
   - item: 書き込める索引
-    constraint: '`project_dir` を `CLAUDE_PROJECT_DIR` として設定ファイルから決めた読む索引だけ。`~` を展開し、シンボリックリンクを解いた場所で比べる'
-    notes: 任意のファイルへの書き込みを防ぐ
+    constraint: |-
+      `project_dir` を `CLAUDE_PROJECT_DIR` として設定ファイルから決めた読む索引だけ。`~` を展開し、シンボリックリンクを解いた場所で比べる。
+      任意のファイルへの書き込みを防ぐ
   - item: 書き込みの手順
-    constraint: ロックの中で、索引を読む → バージョンを比べる → 変更を適用する前と後の内容をチェックする → 同じフォルダの一時ファイルに書き込み、索引と置き換える
-    notes: フックは置き換えの前か後のどちらかの内容だけを読む。書き込まなかったときは索引のファイルを 1 バイトも変えない
+    constraint: |-
+      ロックの中で、索引を読む → バージョンを比べる → 変更を適用する前と後の内容をチェックする → 同じフォルダの一時ファイルに書き込み、索引と置き換える。
+      フックは置き換えの前か後のどちらかの内容だけを読む。書き込まなかったときは索引のファイルを 1 バイトも変えない
   - item: チェック
-    constraint: インターフェース定義「索引のチェック」と同じ順と内容（フックと同じ読み取り → JSON Schema → ツール名のパターン → ルールの場所の実在）で、書き込む前と書き込んだ後の索引を確認する。書き込んだ後にフックが読めないか、書き込む前に無かった問題が出るときだけ断る
-    notes: 問題はエントリのバージョンと理由で照らし合わせる（位置は新規作成・削除でずれるため）。書き換えたエントリの問題は、書き込む前に同じ理由があっても新しい問題として扱う。もとからある問題は、この書き込みで生じたものではないため書き込みを止めない
+    constraint: |-
+      - インターフェース定義「索引のチェック」と同じ順と内容（フックと同じ読み取り → JSON Schema → ツール名のパターン → ルールの場所の実在）で、書き込む前と書き込んだ後の索引を確認する
+      - 書き込んだ後にフックが読めないか、書き込む前に無かった問題が出るときだけ断る
+      - 問題はエントリのバージョンと理由で照らし合わせる（位置は新規作成・削除でずれるため）
+      - 書き換えたエントリの問題は、書き込む前に同じ理由があっても新しい問題として扱う
+      - もとからある問題は、この書き込みで生じたものではないため書き込みを止めない
   - item: 書式の維持
-    constraint: '`ruamel.yaml` の round-trip で読み込みと書き込みをし、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び・改行）を変えない。書き出した内容で対象のエントリの外の行が変わるときは書き込まない。新しく書き込む文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ（`tool`・`args`・`optional_args` の順。`args`・`optional_args` は単一引用符で囲んだ 1 行の文字列）、`name` は 1 行の文字列で記載する'
-    notes: 設定は PoC の結果（`width` 4096・`preserve_quotes`）。字下げは索引から推定し（推定できないときは mapping 2 / sequence 4 / offset 2）、改行は索引の改行に合わせる。`~`・アンカーなど round-trip が書き換える表記を他のエントリに持つ索引は、手で修正してもらう。フックの読み取りが受け付ける形式だけで書き込む。既にあるエントリへ無いキーを途中に書き込むと、挿入位置の直前のキーの後ろにあるコメント行は新しいキーの上に残る（コメントは対象のエントリの中のため、外の行を変えない確認には掛からない）
+    constraint: |-
+      - `ruamel.yaml` の round-trip で読み込みと書き込みをし、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び・改行）を変えない
+      - 書き出した内容で対象のエントリの外の行が変わるときは書き込まない
+      - 新しく書き込む文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ（`tool`・`args`・
+        `optional_args` の順。`args`・`optional_args` は単一引用符で囲んだ 1 行の文字列）、`name` は 1 行の文字列で記載する
+      - 設定は PoC の結果（`width` 4096・`preserve_quotes`）
+      - 字下げは索引から推定し（推定できないときは mapping 2 / sequence 4 / offset 2）、改行は索引の改行に合わせる
+      - `~`・アンカーなど round-trip が書き換える表記を他のエントリに持つ索引は、手で修正してもらう
+      - フックの読み取りが受け付ける形式だけで書き込む
+      - 既にあるエントリへ無いキーを途中に書き込むと、挿入位置の直前のキーの後ろにあるコメント行は新しいキーの上に残る（コメントは対象のエントリの中のため、外の行を変えない確認には掛からない）
   - item: 新規作成の位置
     constraint: '`rules` の末尾。`rules` が無い索引では `rules` を追加する'
   - item: エントリのバージョン
-    constraint: インターフェース定義「ルールの一覧」の制約「エントリのバージョン」と同じ求め方
-    notes: 一覧を取った後に手で修正されたエントリを上書きしない
+    constraint: |-
+      インターフェース定義「ルールの一覧」の制約「エントリのバージョン」と同じ求め方。
+      一覧を取った後に手で修正されたエントリを上書きしない
   - item: 反映
-    constraint: 書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しで有効になる
-    notes: 索引をキャッシュしない
+    constraint: |-
+      書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しで有効になる。
+      索引をキャッシュしない
   - item: 認可
-    constraint: 制限なし
-    notes: 書き込める範囲は制約「書き込める索引」で絞る
+    constraint: |-
+      制限なし。
+      書き込める範囲は制約「書き込める索引」で絞る
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
   - item: コミット
-    constraint: 索引のファイルのみを書き換え、Git のコミットとプッシュをしない
-    notes: エントリの新規作成と書き換えの直コミット（既定のブランチへコミットしてプッシュする書き込み）は、索引を配信して種類 `rule_index` の直コミットを許可した配信元で、project-index の `write_docs` に `commit` を指定して実行する。呼び出せる作業場所を project-index の端末の設定（`sources[].direct_commit`）で許可していることと、コミットするブランチのワークツリーがあることも条件になる。書き込みの前に、インターフェース定義「索引のエントリの検査」のコマンドがエントリを検査する。リポジトリ単位の排他・最新の取り込み・プッシュの失敗時の巻き戻しを、project-index と重複して実装しない
+    constraint: |-
+      - 索引のファイルのみを書き換え、Git のコミットとプッシュをしない
+      - エントリの新規作成と書き換えの直コミット（既定のブランチへコミットしてプッシュする書き込み）は、索引を配信して種類 `rule_index` の直コミットを許可した配信元で、
+        project-index の `write_docs` に `commit` を指定して実行する
+      - 呼び出せる作業場所を project-index の端末の設定（`sources[].direct_commit`）で許可していることと、コミットするブランチのワークツリーがあることも条件になる
+      - 書き込みの前に、インターフェース定義「索引のエントリの検査」のコマンドがエントリを検査する
+      - リポジトリ単位の排他・最新の取り込み・プッシュの失敗時の巻き戻しを、project-index と重複して実装しない
 refs:
   - to: SC-122-19
     type: references

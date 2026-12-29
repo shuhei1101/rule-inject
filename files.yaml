@@ -145,9 +145,18 @@ files:
       - topic:YAML
       - tool:mdmark
       - tool:ruamel-yaml
+  - path: scripts/serve_dev_docs.sh
+    name: 開発ドキュメントの画面の起動スクリプト
+    description: 作業ブランチの設定で project-index と dev-docs を一時的に起動するスクリプトで、開発ドキュメントの画面を確認するときに参照する。
+    tags:
+      - topic:画面
+      - topic:スクリプト
+      - topic:起動
+      - tool:dev-docs
+      - tool:project-index
     related:
-      - to: MOD-286-1
-        type: implements
+      - to: TP-122-1
+        type: see_also
   - path: settings.sample.yaml
     name: 設定ファイルのサンプル
     description: 端末に配置する設定ファイルのキーと既定値を例で示し、設定ファイルを新規作成するときや設定のキーを変えるときに参照する。

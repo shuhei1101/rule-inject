@@ -58,7 +58,8 @@ verification:
   state: 済
   date: '2026-11-06'
   detail: |-
-    0.54.0（uv.lock）で、`MCPServer.streamable_http_app(host="127.0.0.1")` を `Config(app, host, port, timeout_graceful_shutdown=...)` の `Server` で待ち受け、mcp 2.2.0 の `streamable_http_client` の `ClientSession` で `initialize` とツールの呼び出しをした後、接続を開いたままにして `should_exit` を真にした。
+    0.54.0（uv.lock）で、`MCPServer.streamable_http_app` のアプリを `Server` で待ち受けた。
+    mcp 2.2.0 のクライアントで `initialize` とツールの呼び出しをした後、接続を開いたままにして `should_exit` を真にした。
     `timeout_graceful_shutdown` が 3・0・`None` のいずれでも、GET のストリームが切られて `serve()` は 0.25〜0.44 秒で戻った（2026-11-06、WSL）。
     Claude Code のクライアントでの停止の時間は測っていない。上限は、クライアントが接続を閉じないときに停止が終わらなくなるのを防ぐために指定する
 license: BSD-3-Clause（商用利用可）

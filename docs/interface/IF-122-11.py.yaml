@@ -24,7 +24,8 @@ flows:
     summary: 問題の無い索引で `problem_count` が 0
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
@@ -62,7 +63,8 @@ flows:
     summary: フックは読めるが Schema に違反するエントリの場所と理由を返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 違反が無いフローと同じ
       - name: 索引
@@ -93,7 +95,8 @@ flows:
     summary: フックが読めない索引は理由だけを返却し、Schema には照らさない
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 違反が無いフローと同じ
       - name: 索引
@@ -122,7 +125,8 @@ flows:
     summary: ルールの場所にファイルが無いエントリを返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 違反が無いフローと同じ
       - name: 索引
@@ -155,7 +159,8 @@ flows:
     summary: 相対パスの `project_dir` をエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 引数
         description: '`project_dir` に相対パスを指定する'
     flow: |-
@@ -178,7 +183,8 @@ flows:
     summary: 呼び出しの時点で読めない設定ファイルをエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`global` に知らないキーを持つ設定ファイル'
     flow: |-
@@ -204,15 +210,18 @@ flows:
     summary: プロジェクトの索引の `paths` の該当しないエントリを返却し、ユーザー全体の索引の分は返却しない
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 違反が無いフローの設定に、`global.indexes` でユーザー全体の索引を指す
       - name: プロジェクトのファイル
         description: '`src/app.py` だけを配置する'
         notes: '`.git/config` も配置し、`.git` の下が辿られないことを確認する'
       - name: 索引
-        description: '`paths: ["**/*.py"]` のエントリ、`paths: ["**/*.rs"]` のエントリ、`paths: ["**/config"]` のエントリ、`paths: ["**/*.py"]` と `exclude: ["**/src/**"]` のエントリ、`enabled: false` で `paths: ["**/*.go"]` のエントリを持ち、各 `rule` の場所にルールの本文がある'
+        description: '`paths` を持つエントリ 5 件。各 `rule` の場所にルールの本文がある'
         notes: 位置 1・2・3 が該当しない。位置 4 は無効のため確認しない
+      - name: 索引の内容
+        description: '`**/*.py`・`**/*.rs`・`**/config`・`exclude` で除外される `**/*.py`・無効の `**/*.go`'
       - name: ユーザー全体の索引
         description: '`paths: ["**/*.java"]` のエントリを 1 つ持ち、`rule` の場所にルールの本文がある'
     flow: |-
@@ -241,10 +250,11 @@ flows:
       - '`unmatched_scan.completed` が `true` で、`scanned_files` が 1（`.git` の下を数えない）'
     test: test_normal_when_paths_unmatched
   - name: 正常系（ユーザー全体の索引も確認する）
-    summary: '`include_global` が `true` のとき、ユーザー全体の索引の `paths` の該当しないエントリも返却し、`problem_count` には数えない'
+    summary: '`include_global` が `true` の場合、ユーザー全体の索引も確認する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル・プロジェクトのファイル・索引
         description: paths がどのファイルにも該当しないフローと同じ
       - name: 引数
@@ -269,8 +279,10 @@ flows:
     summary: 上限を超えたら辿るのをやめ、`paths` の該当しないエントリを返却せずに、終えられなかったことと続きの位置を返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）。サーバーの辿る時間の上限をテスト用に 0 秒へ差し替えて起動する
-        notes: 差し替えのインターフェースはモジュール構成が決める。上限 0 秒では 1 回の呼び出しで 1 つのファイルだけを照合する
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: 上限 0 秒では 1 回の呼び出しで 1 つのファイルだけを照合する
+      - name: Mockの内容
+        description: project-index は起動しない
       - name: 設定ファイル・索引
         description: paths がどのファイルにも該当しないフローと同じ
       - name: プロジェクトのファイル
@@ -353,9 +365,11 @@ flows:
     summary: 読めない `cursor` と、別の `project_dir` で返却した `cursor` をエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 引数
-        description: 1 つ目の呼び出しは `cursor` に `not-a-cursor` を指定する。2 つ目の呼び出しは、辿る時間の上限を超えるフローの `next_cursor` を、別の `project_dir` で指定する
+        description: 1 つ目は `cursor` に `not-a-cursor` を指定し、2 つ目は別の `project_dir` で指定する
+        notes: 2 つ目の `cursor` は、辿る時間の上限を超えるフローの `next_cursor`
     flow: |-
       sequenceDiagram
         participant C as クライアント
@@ -372,12 +386,13 @@ flows:
     summary: project-index の使用されているタグに該当しないタグのパターンを、全ての索引について返却し、`problem_count` には数えない
     setup:
       - name: Mock
-        description: '偽の project-index（テストが MCP の Python SDK で `127.0.0.1` の空いているポートに起動した MCP サーバー。`search_docs` が `groups: [{value: "Python", count: 2}, {value: "mcp", count: 1}]` を返却する）。サーバーは違反が無いフローと同じく子プロセスとして起動し、MCP の Python SDK の Streamable HTTP のクライアントで接続する'
+        description: '偽の project-index。`search_docs` がタグ `Python`（2 件）と `mcp`（1 件）を返却する'
+        notes: テストが MCP の Python SDK で起動する。サーバーは違反が無いフローと同じ
       - name: 設定ファイル
-        description: 違反が無いフローの設定に、`global.dev_docs_url` で偽の project-index の URL を指し、`global.indexes` でユーザー全体の索引を指す
+        description: 違反が無いフローの設定に、偽の project-index の URL とユーザー全体の索引を加える
       - name: 索引
-        description: '`args: {"filter[tags]": ["python"]}` のエントリ、`args: {"filter[tags]": ["pyhton", "m*"]}` のエントリ、`read_by: [{tools: ["*search_docs"], args: {"filter[tags]": ["rust"]}}]` のエントリ、`args: {"filter.tags": ["go"]}` のエントリ、`enabled: false` で `args: {"filter[tags]": ["java"]}` のエントリを持つ'
-        notes: 位置 0 は正規化したタグ `python` に該当する。位置 1 の `pyhton` と位置 2 の `rust` が該当しない。位置 3 はドットの道筋のため、位置 4 は無効のため確認しない
+        description: 'タグの条件を持つエントリ 5 件。値は順に `python`・`pyhton` と `m*`・`rust`・`go`・`java`'
+        notes: '`pyhton` と `rust` が該当しない。位置 3 はドットの道筋、位置 4 は無効のため確認しない'
       - name: ユーザー全体の索引
         description: '`args: {"filter[tags]": ["re:^kotlin$"]}` のエントリを 1 つ持つ'
         notes: 正規表現のパターンも確認し、`global` の索引も記載することを確認する
@@ -397,21 +412,26 @@ flows:
         IF->>IF: パターンを返ったタグと正規化したタグに照合する
         IF-->>C: unused_tag_patterns・tag_check
     expected:
-      - '`origin` が `project` の索引の `unused_tag_patterns` に、位置 1 の `args` の `filter[tags]` の `pyhton` と、位置 2 の `read_by[0].args` の `filter[tags]` の `rust` が `rev` つきで載っている'
+      - |-
+        `origin` が `project` の索引の `unused_tag_patterns` に、位置 1 の `args` の `filter[tags]` の `pyhton` と、
+        位置 2 の `read_by[0].args` の `filter[tags]` の `rust` が `rev` つきで載っている
       - 位置 1 の `m*`、位置 0・3・4 のパターンは載っていない
       - '`origin` が `global` の索引の `unused_tag_patterns` に、位置 0 の `re:^kotlin$` が載っている'
       - '`tag_check.state` が `checked` で `reason` が `None`'
       - '`problem_count` が 0（使用されていないタグのパターンを数えない）'
-      - '偽の project-index が受けた `search_docs` の呼び出しが 1 回で、引数が `source: "*"`・`group_by: "tags"`・`format: "json"`・`cwd` が `project_dir`'
+      - |-
+        偽の project-index が受けた `search_docs` の呼び出しが 1 回で、引数が `source: "*"`・`group_by: "tags"`・`format: "json"`・
+        `cwd` が `project_dir`
     test: test_normal_when_tag_pattern_unused
   - name: 正常系（project-indexに届かない）
     summary: project-index に接続できないときは、使用されていないタグのパターンの確認だけを飛ばして理由を返却し、ツールのエラーにしない
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）。project-index は起動しない
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーの辿る時間の上限を、テスト用に 0 秒へ差し替えて起動する
       - name: 設定ファイル
         description: 違反が無いフローの設定に、`global.dev_docs_url` で何も待ち受けていない `127.0.0.1` のポートの URL を指す
-        notes: テストが `SO_REUSEADDR` を付けずにポート 0 で bind し、listen しないまま握っている番号を使用する（接続は拒否され、他のプロセスはそのポートで待ち受けられない）
+        notes: テストがポート 0 で bind し、listen せずに確保している番号を使用する（接続は拒否される）
       - name: 索引
         description: '`args: {"filter[tags]": ["python"]}` のエントリと、`rule` の場所にファイルが無いエントリを持つ'
         notes: ほかの確認が今どおり返ることを確認する
@@ -437,7 +457,8 @@ flows:
     summary: project-index が読める文書を 0 件と返却したときは、全てのパターンを使用されていないと報告せず、タグの確認を飛ばして理由を返却する
     setup:
       - name: Mock
-        description: '偽の project-index（タグのパターンが使用されているどのタグにも該当しないフローと同じ起動方法）。`search_docs` が `groups` を持たない `{total_count: 0, returned: 0}` を返却する'
+        description: '偽の project-index。`search_docs` が `groups` の無い `{total_count: 0}` を返却する'
+        notes: 起動方法は、タグのパターンが使用中のどのタグにも該当しないフローと同じ
       - name: 設定ファイル・索引
         description: タグのパターンが使用されているどのタグにも該当しないフローと同じ
     flow: |-
@@ -460,7 +481,8 @@ flows:
     summary: '`read_tool` が `tool` を持たないエントリを、フックが読めない索引として理由を返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 違反が無いフローと同じ
       - name: 索引
@@ -494,7 +516,7 @@ flows:
       - name: 設定ファイル
         description: 違反が無いフローと同じ
       - name: 索引
-        description: '1 つ目のエントリの `read_tool` が `tool: mcp__docs__search_docs` と、`args` に空のオブジェクトの JSON の文字列 `{}` を持つ'
+        description: '1 つ目のエントリの `read_tool` が、`args` に空のオブジェクトの JSON の文字列 `{}` を持つ'
         notes: フックは読めるが、Schema は `args` を記載するときキーを 1 つ以上求める
     flow: |-
       <!-- map -->
@@ -525,7 +547,8 @@ flows:
       - name: 設定ファイル
         description: タグのパターンが使用中のどのタグにも該当しないフローと同じ
       - name: 索引
-        description: '`tools: ["*search_docs"]` と `exclude_args: {"filter[tags]": ["pyhton", "python"]}` のエントリを 1 つ持つ'
+        description: '`tools: ["*search_docs"]` と `exclude_args` を持つエントリを 1 つ持つ'
+        notes: '`exclude_args` は `filter[tags]: ["pyhton", "python"]`'
     flow: |-
       <!-- map -->
 
@@ -548,19 +571,24 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`unused_tag_patterns` に、位置 0 の `location` が `exclude_args`・`key` が `filter[tags]`・`pattern` が `pyhton` の行が `rev` つきで載っている'
+      - |-
+        `unused_tag_patterns` に、位置 0 の `location` が `exclude_args`・`key` が `filter[tags]`・
+        `pattern` が `pyhton` の行が `rev` つきで載っている
       - '`python` のパターンは載っていない'
     test: test_normal_when_exclude_args_tag_unused
   - name: 正常系（ツール名のパターンがどのMCPのツールにも該当しない）
     summary: 照合されない `tools`・`read_by[].tools` のパターンを、場所と理由つきの違反として返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 違反が無いフローと同じ
       - name: 索引
-        description: '順に、`tools: ["Bash"]`、`tools: ["mcp__*__create_*", "re:^Bash$"]`、`read_by: [{tools: ["Read"]}]`、`tools: ["*__write_docs", "re:__create_", "re:^(Bash|mcp__x)", "re:^mcp", "re:^B?mcp__"]` を持つ 4 つのエントリ'
+        description: 'MCP のツールにヒットしない `tools` のパターンと、ヒットするパターンを混ぜた 4 つのエントリ'
         notes: 4 つ目は全てヒットしうるか、決められないパターン
+      - name: 索引の内容
+        description: 'ヒットしない値は `Bash`・`re:^Bash$`・`Read`（`read_by`）。4 つ目はヒットする値のみ'
     flow: |-
       <!-- map -->
 
@@ -588,9 +616,10 @@ flows:
     summary: project-index の応答が待ち時間の上限を過ぎた場合は、タグの確認を飛ばし、上限の設定のキーを含む理由を返却する
     setup:
       - name: Mock
-        description: '`127.0.0.1` の空いているポートで接続を受け、応答を返却しない偽の project-index（サーバーの起動とツールの呼び出しは、project-index に届かないフローと同じ）'
+        description: '接続を受けるが応答を返却しない偽の project-index'
+        notes: サーバーの起動とツールの呼び出しは、project-index に届かないフローと同じ
       - name: 設定ファイル
-        description: '違反が無いフローの設定に、偽の project-index を指す `global.dev_docs_url` と `global.timeouts.project_index_query_seconds: 1` を加える'
+        description: '偽の project-index の URL と、`project_index_query_seconds: 1` を加える'
       - name: 索引
         description: project-index に届かないフローと同じ
     flow: |-
@@ -618,41 +647,44 @@ request:
     required: true
     location: argument
     description: プロジェクトの直下
-    constraints: 絶対パス
-    notes: インターフェース定義「ルールの一覧」の `project_dir` と同じ
+    constraints: |-
+      絶対パス。
+      インターフェース定義「ルールの一覧」の `project_dir` と同じ
   - name: format
     type: Literal['markdown', 'json']
     required: false
     default: markdown
     location: argument
     description: 応答の形式
-    notes: インターフェース定義「ルールの一覧」の `format` と同じ
+    constraints: インターフェース定義「ルールの一覧」の `format` と同じ
   - name: include_global
     type: bool
     required: false
     default: 'False'
     location: argument
     description: ユーザー全体の索引（`global.indexes`、無ければユーザーの既定の索引）の `paths` の該当しないエントリも確認するか
-    notes: 既定ではプロジェクトの索引だけを確認する。ユーザー全体の索引の違反・ファイルが無いエントリ・読み飛ばすエントリは、この引数によらず今どおり確認する
+    constraints: 既定ではプロジェクトの索引だけを確認する。ユーザー全体の索引の違反・ファイルが無いエントリ・読み飛ばすエントリは、この引数によらず今どおり確認する
   - name: cursor
     type: str | None
     required: false
     default: なし（最初のファイルから辿る）
     location: argument
-    description: 前の呼び出しの `unmatched_scan.next_cursor`。指定すると、`paths` の該当しないエントリの検出を前の呼び出しが止まった続きから行う
-    notes: '`project_dir`・`include_global` は前の呼び出しと同じ値で指定する。違反・ファイルが無いエントリ・読み飛ばすエントリの確認は、この引数によらず毎回全て行う'
+    description: 前の呼び出しの `unmatched_scan.next_cursor`
+    constraints: |-
+      指定すると、`paths` の該当しないエントリの検出を、前の呼び出しが止まった続きから行う。
+      `project_dir`・`include_global` は前の呼び出しと同じ値で指定する。違反・ファイルが無いエントリ・読み飛ばすエントリの確認は、この引数によらず毎回全て行う
   - name: session_env
     type: dict[str, str]
     required: false
     default: なし（サーバーを起動した環境の環境変数で決める）
     location: argument
     description: 呼んだセッションの環境変数のうち、設定ファイルと既定の配置場所を決めるもの
-    notes: インターフェース定義「ルールの一覧」の `session_env` と同じ
+    constraints: インターフェース定義「ルールの一覧」の `session_env` と同じ
 response:
   - name: success
     type: bool
     description: チェックを最後まで行えたか
-    notes: 問題が見つかっても `true`。問題の有無は `problem_count` で確認する
+    constraints: 問題が見つかっても `true`。問題の有無は `problem_count` で確認する
   - name: output
     type: str
     description: チェックした索引の数と問題の件数の 1 行
@@ -661,15 +693,18 @@ response:
     description: サーバーが読んだ設定ファイルの場所
   - name: problem_count
     type: int
-    description: 全ての索引の `hook_error`・`violations`・`missing_rules`・`skipped_entries` の件数と、プロジェクトの索引の `unmatched_paths` の件数の合計（ユーザー全体の索引の `unmatched_paths` と、どの索引の `unused_tag_patterns` も数えない）
+    description: 問題の件数の合計
+    constraints: |-
+      全ての索引の `hook_error`・`violations`・`missing_rules`・`skipped_entries` と、プロジェクトの索引の `unmatched_paths` を数える。
+      ユーザー全体の索引の `unmatched_paths` と、`unused_tag_patterns` は数えない。
   - name: indexes[].index
     type: str
     description: チェックした索引の場所
-    notes: フックが読む順
+    constraints: フックが読む順
   - name: indexes[].hook_error
     type: str | None
     description: フックがその索引を読めない理由
-    notes: 書式の誤りは行の番号を含む。読めたときは `None`
+    constraints: 書式の誤りは行の番号を含む。読めたときは `None`
   - name: indexes[].violations[].location
     type: str
     description: 索引の中の場所
@@ -689,46 +724,50 @@ response:
   - name: indexes[].skipped_entries[].reason
     type: str
     description: 読み飛ばす理由
-    notes: インターフェース定義「ルールの一覧」の `skipped_entries[].reason` と同じ
+    constraints: インターフェース定義「ルールの一覧」の `skipped_entries[].reason` と同じ
   - name: unmatched_scan.completed
     type: bool
     description: '`paths` の該当しないエントリの検出を最後まで行えたか'
-    notes: '`false` のときはどの索引の `unmatched_paths` も空で、`next_cursor` を返却する'
+    constraints: '`false` のときはどの索引の `unmatched_paths` も空で、`next_cursor` を返却する'
   - name: unmatched_scan.scanned_files
     type: int
     description: 辿ったプロジェクトのファイルの数
-    notes: '`cursor` を指定したときは、最初の呼び出しからの合計'
+    constraints: '`cursor` を指定したときは、最初の呼び出しからの合計'
   - name: unmatched_scan.reason
     type: str | None
     description: 検出を終えられなかった理由
-    notes: 辿る時間の上限で止まったとき、上限の秒数・設定のキー（`global.timeouts.file_scan_seconds`）と、`next_cursor` を `cursor` に指定すると続きから辿れることを含む。終えられたときは `None`
+    constraints: |-
+      辿る時間の上限で止まったとき、上限の秒数・設定のキー（`global.timeouts.file_scan_seconds`）と、`next_cursor` を `cursor` に指定すると続きから辿れることを含む。
+      終えられたときは `None`
   - name: indexes[].origin
     type: Literal['global', 'project']
     description: 索引の出所
-    notes: '`global` は `global.indexes`（無ければユーザーの既定の索引）、`project` は該当した `projects[].indexes` とプロジェクトの既定の配置場所の索引'
+    constraints: '`global` は `global.indexes`（無ければユーザーの既定の索引）、`project` は該当した `projects[].indexes` とプロジェクトの既定の配置場所の索引'
   - name: indexes[].unmatched_paths[].position
     type: int
     description: '`paths` がプロジェクトのどのファイルにも該当しないエントリの位置'
-    notes: '`global` の索引は `include_global` が `true` のときだけ記載する'
+    constraints: '`global` の索引は `include_global` が `true` のときだけ記載する'
   - name: indexes[].unmatched_paths[].rev
     type: str
     description: エントリのバージョン
-    notes: インターフェース定義「ルールの一覧」の `rev` と同じ。編集のツールの `expected_rev` に指定できる
+    constraints: インターフェース定義「ルールの一覧」の `rev` と同じ。編集のツールの `expected_rev` に指定できる
   - name: indexes[].unmatched_paths[].rule
     type: str
     description: 変数参照を展開し、索引のフォルダから解いたルールの場所
   - name: unmatched_scan.next_cursor
     type: str | None
     description: 辿る時間の上限で止まったときの続きの位置。`cursor` に指定して再度呼び出すと続きから辿る
-    notes: 最後まで辿れたときは `None`。中身は辿り終えた最後のファイル・それまでに辿ったファイルの数・まだ該当していないエントリ・確認するエントリの一覧のハッシュ・`project_dir`・`include_global` を持つ不透明な文字列
+    constraints: |-
+      最後まで辿れたときは `None`。
+      中身は辿り終えた最後のファイル・それまでに辿ったファイルの数・まだ該当していないエントリ・確認するエントリの一覧のハッシュ・`project_dir`・`include_global` を持つ不透明な文字列
   - name: indexes[].unused_tag_patterns[].position
     type: int
     description: 使用されていないタグのパターンを持つエントリの位置
-    notes: '`global` と `project` のどちらの索引も記載する。project-index の文書の状態で増減する警告のため `problem_count` には数えない'
+    constraints: '`global` と `project` のどちらの索引も記載する。project-index の文書の状態で増減する警告のため `problem_count` には数えない'
   - name: indexes[].unused_tag_patterns[].rev
     type: str
     description: エントリのバージョン
-    notes: インターフェース定義「ルールの一覧」の `rev` と同じ。編集のツールの `expected_rev` に指定できる
+    constraints: インターフェース定義「ルールの一覧」の `rev` と同じ。編集のツールの `expected_rev` に指定できる
   - name: indexes[].unused_tag_patterns[].location
     type: str
     description: パターンを記載した条件の場所
@@ -743,11 +782,16 @@ response:
   - name: tag_check.state
     type: Literal['checked', 'skipped', 'no_patterns']
     description: 使用されていないタグのパターンの確認の結果
-    notes: '`checked` は project-index のタグに照らした、`skipped` は project-index に届かず飛ばした、`no_patterns` は確認するパターンが無く project-index に問い合わせなかった。`checked` 以外のときはどの索引の `unused_tag_patterns` も空'
+    constraints: |-
+      `checked` は project-index のタグに照らした、`skipped` は project-index に届かず飛ばした、
+      `no_patterns` は確認するパターンが無く project-index に問い合わせなかった。
+      `checked` 以外のときはどの索引の `unused_tag_patterns` も空
   - name: tag_check.reason
     type: str | None
     description: 飛ばした理由
-    notes: '`skipped` のとき、接続先と、接続できない・待ち時間の上限を超えた・エラーを返却した・読める文書が 0 件だったのどれかとその内容を含む。待ち時間の上限を超えた場合は、上限の秒数と設定のキー（`global.timeouts.project_index_query_seconds`）も含む。それ以外は `None`'
+    constraints: |-
+      `skipped` のとき、接続先と、接続できない・待ち時間の上限を超えた・エラーを返却した・読める文書が 0 件だったのどれかとその内容を含む。
+      待ち時間の上限を超えた場合は、上限の秒数と設定のキー（`global.timeouts.project_index_query_seconds`）も含む。それ以外は `None`
 response_example: |-
   ```json
   {
@@ -783,64 +827,125 @@ response_example: |-
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: チェックを最後まで行えた
-    notes: 索引の問題はエラーにせず応答に記載する
+    condition: |-
+      チェックを最後まで行えた。
+      索引の問題はエラーにせず応答に記載する
   - name: ToolError（絶対パスでない）
-    condition: '`project_dir` が絶対パスでない'
-    notes: インターフェース定義「ルールの一覧」と同じ
+    condition: |-
+      `project_dir` が絶対パスでない。
+      インターフェース定義「ルールの一覧」と同じ
   - name: ToolError（設定ファイルが読めない）
-    condition: インターフェース定義「ルールの一覧」と同じ
-    notes: 設定ファイルの場所と理由を返却する
+    condition: |-
+      インターフェース定義「ルールの一覧」と同じ。
+      設定ファイルの場所と理由を返却する
   - name: ToolError（cursor を使用できない）
-    condition: '`cursor` が読めない、または `project_dir`・`include_global` が `cursor` を返却した呼び出しと違う'
-    notes: '`cursor` を省いて再度呼び出す旨を返却する'
+    condition: |-
+      `cursor` が読めない、または `project_dir`・`include_global` が `cursor` を返却した呼び出しと違う。
+      `cursor` を省いて再度呼び出す旨を返却する
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: チェックの順
-    constraint: 索引ごとに、フックと同じ読み取り（`parse_index`）→ JSON Schema → ツール名のパターン → ルールの場所の実在の順に確認する。フックが読めない索引は JSON Schema に照らさず、ツール名のパターンとルールの場所も確認しない
-    notes: フックが読めない索引はどのエントリも案内に使用されないため、その理由だけを返却する
+    constraint: |-
+      - 索引ごとに、フックと同じ読み取り（`parse_index`）→ JSON Schema → ツール名のパターン → ルールの場所の実在の順に確認する
+      - フックが読めない索引は JSON Schema に照らさず、ツール名のパターンとルールの場所も確認しない
+      - フックが読めない索引はどのエントリも案内に使用されないため、その理由だけを返却する
   - item: 索引の JSON Schema
-    constraint: 索引のキーと値の範囲を JSON Schema 2020-12 で記載した YAML を `jsonschema` で照らす。違反は全て並べる
-    notes: 'Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）。配置場所はモジュール構成が決める。`read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、`{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない。`exclude_args` は `args` と同じ Schema にする。`commands` は `paths` と同じ、要素が 1 つ以上の空でない文字列のリストにする'
+    constraint: |-
+      - 索引のキーと値の範囲を JSON Schema 2020-12 で記載した YAML を `jsonschema` で照らす
+      - 違反は全て並べる
+      - Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）
+      - 配置場所は `src/rule_inject/features/index/check/index.schema.yaml`
+      - `read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、
+        `{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない
+      - `exclude_args` は `args` と同じ Schema にする
+      - `commands` は `paths` と同じ、要素が 1 つ以上の空でない文字列のリストにする
   - item: 索引の中の場所
     constraint: キーは `.`、リストの要素は `[位置]` で結ぶ（例 `rules[0].read_by[1].tools`）。最上位の違反は `$`
   - item: ルールの場所の実在
-    constraint: '照合に使用するエントリ（`enabled: false` と読み飛ばすエントリを除く）の、解いた場所にファイルがあるかを確認する'
-    notes: 読み飛ばすエントリは場所を解けないため `skipped_entries` に記載する
+    constraint: |-
+      照合に使用するエントリ（`enabled: false` と読み飛ばすエントリを除く）の、解いた場所にファイルがあるかを確認する。
+      読み飛ばすエントリは場所を解けないため `skipped_entries` に記載する
   - item: 読む索引
-    constraint: インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ
-    notes: 設定ファイルが指すのに無い索引は `hook_error` に理由を記載する
+    constraint: |-
+      インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ。
+      設定ファイルが指すのに無い索引は `hook_error` に理由を記載する
   - item: 認可
     constraint: 制限なし
   - item: paths の該当しないエントリ
-    constraint: '有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）のうち `paths` を持つものを、フックと同じ照合（`paths` と `exclude`。`on` は問わない）でプロジェクトのファイルの絶対パスに当て、どれにも該当しないものを返却する。確認するのは `project` の索引と、`include_global` が `true` のときの `global` の索引'
-    notes: 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。記載するエントリがまだ無いファイルを指すことがあるため
+    constraint: |-
+      - 有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）のうち `paths` を持つものを、フックと同じ照合
+        （`paths` と `exclude`。`on` は問わない）でプロジェクトのファイルの絶対パスに当て、どれにも該当しないものを返却する
+      - 確認するのは `project` の索引と、`include_global` が `true` のときの `global` の索引
+      - 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。
+        記載するエントリがまだ無いファイルを指すことがあるため
   - item: 辿るファイル
-    constraint: '`project_dir` の下を `.git` フォルダだけ除いて辿る。`.gitignore` で除いたファイルも辿る。フォルダへのシンボリックリンクは辿らない。辿る順はパスの部品ごとの名前の順に固定する。辿るのは 1 回の呼び出しで 1 回だけで、全ての索引のエントリをその結果と照合する'
-    notes: フックは `.gitignore` で除いたファイルにも案内を出すため（[paths の該当しないエントリの検出の要件](https://github.com/shuhei1101/rule-inject/blob/5f011a1b5f42dfd0bd76655c01280a17b432e23c/dev/pr/69/%E8%A6%81%E4%BB%B6.md) の推奨案 A）。リンクを辿るとループしうる。順を固定するのは、`cursor` で続きの位置を決めるため
+    constraint: |-
+      - `project_dir` の下を `.git` フォルダだけ除いて辿る
+      - `.gitignore` で除いたファイルも辿る
+      - フォルダへのシンボリックリンクは辿らない
+      - 辿る順はパスの部品ごとの名前の順に固定する
+      - 辿るのは 1 回の呼び出しで 1 回だけで、全ての索引のエントリをその結果と照合する。
+        フックは `.gitignore` で除いたファイルにも案内を出すため。
+      - リンクを辿るとループしうる。
+        順を固定するのは、`cursor` で続きの位置を決めるため
   - item: 辿る時間
-    constraint: 1 回の呼び出しで、ファイルを辿り、エントリと照合する時間は `global.timeouts.file_scan_seconds`（既定値は非機能要件の決定値）まで。その呼び出しの 2 つ目以降のファイルを照合する前ごとに経過時間を確認し、上限以上ならやめ、`unmatched_scan.completed` を `false` にしてどの索引の `unmatched_paths` も返却せず、`next_cursor` を返却する
+    constraint: |-
+      - 1 回の呼び出しで、ファイルを辿り、エントリと照合する時間は `global.timeouts.file_scan_seconds`（既定値は非機能要件の決定値）まで
+      - その呼び出しの 2 つ目以降のファイルを照合する前ごとに経過時間を確認し、上限以上ならやめ、`unmatched_scan.completed` を `false` にしてどの索引の `unmatched_paths` も返却せず、
+        `next_cursor` を返却する
+      - 該当したエントリは残りのファイルと照合せず、まだ該当していないエントリだけを次のファイルと照合する
+      - 全てのエントリが該当したら辿るのもやめる
+      - 1 回の呼び出しで少なくとも 1 つのファイルを照合するため、再度呼び出すたびに必ず先へ進む
     decided_by: NFR-122-1#requirements[プロジェクトのファイルを辿る時間]
-    notes: 該当したエントリは残りのファイルと照合せず、まだ該当していないエントリだけを次のファイルと照合する。全てのエントリが該当したら辿るのもやめる。1 回の呼び出しで少なくとも 1 つのファイルを照合するため、再度呼び出すたびに必ず先へ進む
   - item: 続きから辿る
-    constraint: '`cursor` を指定したときは、`cursor` の最後のファイルより後のファイルから辿り、`cursor` のまだ該当していないエントリだけを照合する。確認するエントリの一覧（索引・位置・`rev`）のハッシュが `cursor` と違うときは、`cursor` を使用せず最初のファイルから辿る'
-    notes: 索引が書き換わると、前の呼び出しで該当したエントリが変わりうるため。再度呼び出すまでの間に増えたファイルのうち、辿り終えた位置より前のものは照合しない
+    constraint: |-
+      - `cursor` を指定したときは、`cursor` の最後のファイルより後のファイルから辿り、`cursor` のまだ該当していないエントリだけを照合する
+      - 確認するエントリの一覧（索引・位置・`rev`）のハッシュが `cursor` と違うときは、`cursor` を使用せず最初のファイルから辿る。
+        索引が書き換わると、前の呼び出しで該当したエントリが変わりうるため。
+      - 再度呼び出すまでの間に増えたファイルのうち、辿り終えた位置より前のものは照合しない
   - item: 使用されていないタグのパターン
-    constraint: '`global` と `project` の全ての索引の有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）の `args`・`exclude_args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす。パターンはフックと同じ照合（glob・正規表現）で、返ったタグそのものか、NFKC と `casefold` で正規化したタグのどちらかに該当すれば使用されているとし、どれにも該当しないものを返却する'
-    notes: 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。記載する時点で、まだ文書に付けていないタグを指すことがあるため。ドットの道筋のキー（`filter.tags`）はタグとみなさない
+    constraint: |-
+      - `global` と `project` の全ての索引の有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）の `args`・
+        `exclude_args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす
+      - パターンはフックと同じ照合（glob・正規表現）で、返ったタグそのものか、NFKC と `casefold` で正規化したタグのどちらかに該当すれば使用されているとし、どれにも該当しないものを返却する
+      - 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。
+        記載する時点で、まだ文書に付けていないタグを指すことがあるため。
+      - ドットの道筋のキー（`filter.tags`）はタグとみなさない
   - item: project-index への問い合わせ
-    constraint: '確認するパターンが 1 つ以上あるときだけ、1 回の呼び出しにつき 1 回、`global.dev_docs_url` の project-index の `search_docs` を `source: "*"`・`group_by: "tags"`・`format: "json"`・`cwd: project_dir` で呼び、`groups[].value` を使用されているタグとする。接続できない・待ち時間の上限を超えた・`isError` が `true` のときと、`total_count` が 0（`project_dir` から読める配信元が無いか文書が無い。`groups` のキー自体が返らない）のときは、ツールのエラーにせず `tag_check.state` を `skipped` にして理由を記載する'
+    constraint: |-
+      - 確認するパターンが 1 つ以上あるときだけ、1 回の呼び出しにつき 1 回、`global.dev_docs_url` の project-index の `search_docs` を `source: "*"`・
+        `group_by: "tags"`・`format: "json"`・`cwd: project_dir` で呼び、`groups[].value` を使用されているタグとする
+      - 接続できない・待ち時間の上限を超えた・`isError` が `true` のときと、`total_count` が 0（`project_dir` から読める配信元が無いか文書が無い。`groups` のキー自体が返らない）のときは、
+        ツールのエラーにせず `tag_check.state` を `skipped` にして理由を記載する
+      - 索引ごとに再度問い合わせない
+      - ほかの確認（違反・ファイルが無いエントリ・読み飛ばすエントリ・`paths` の該当しないエントリ）は今どおり返却する
+      - 呼び出し方は外部 API「project-index」
     decided_by: NFR-122-1#requirements[project-index への問い合わせの待ち時間]
-    notes: 索引ごとに再度問い合わせない。ほかの確認（違反・ファイルが無いエントリ・読み飛ばすエントリ・`paths` の該当しないエントリ）は今どおり返却する。呼び出し方は外部 API「project-index」
   - item: 問い合わせと辿る順
-    constraint: project-index への問い合わせは、ファイルを辿る前に始め、辿るのと並べて行う。辿り終えた後（辿る時間の上限で止まったときを含む）に問い合わせの応答を待ち、待ち時間の上限（`global.timeouts.project_index_query_seconds`。既定値は非機能要件の決定値）は問い合わせを始めた時点から数える。1 回の呼び出しの所要時間の上限は、問い合わせの待ち時間と辿る時間の大きい方に、余裕の 5 秒を加えた値
+    constraint: |-
+      - project-index への問い合わせは、ファイルを辿る前に始め、辿るのと並べて行う
+      - 辿り終えた後（辿る時間の上限で止まったときを含む）に問い合わせの応答を待ち、待ち時間の上限
+        （`global.timeouts.project_index_query_seconds`。既定値は非機能要件の決定値）は問い合わせを始めた時点から数える
+      - 1 回の呼び出しの所要時間の上限は、問い合わせの待ち時間と辿る時間の大きい方に、余裕の 5 秒を加えた値
+      - 余裕は、内側の待ち以外の処理（索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て）の 1,000 回の実測の p99.9（4.071 秒。p50 1.247 秒・最大 4.781 秒）を秒に切り上げた値
+        （規約『資源の値の決め方』の「入れ子の待ち」）
+      - 実測は、手元の索引 3 件（エントリ 152 件）と、タグのパターンを 2 つずつ持つエントリ 152 件の索引（パターン 304 件）を 1 回ずつ順に確認し、1 回の全体の時間から辿る時間を除いた残りを測った
+      - 照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った
+        （[PR #90](https://github.com/shuhei1101/rule-inject/pull/90) の実測）
     decided_by: NFR-122-1#requirements[project-index への問い合わせの待ち時間]
-    notes: 余裕は、内側の待ち以外の処理（索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て）の 1,000 回の実測の p99.9（4.071 秒。p50 1.247 秒・最大 4.781 秒）を秒に切り上げた値（規約『資源の値の決め方』の「入れ子の待ち」）。実測は、手元の索引 3 件（エントリ 152 件）と、タグのパターンを 2 つずつ持つエントリ 152 件の索引（パターン 304 件）を 1 回ずつ順に確認し、1 回の全体の時間から辿る時間を除いた残りを測った。照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った（[実測の記録](https://github.com/shuhei1101/rule-inject/tree/4dee0c9f400d25d24bb562d381904449ac9df54d/dev/pr/90/%E5%AE%9F%E6%B8%AC)）
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ
   - item: ツール名のパターン
-    constraint: 全てのエントリの `tools` と `read_by[].tools` のうち、`mcp__` で始まる名前にヒットしえないパターンを `violations` に記載する。場所はパターンの位置（例 `rules[0].tools[0]`・`rules[0].read_by[1].tools[0]`）にする。glob は、最初のワイルドカード（`*`・`?`・`[`）より前の文字列が `mcp__` で始まらず、`mcp__` の先頭とも一致しないときにヒットしえないと判定する（ワイルドカードが無いときは `mcp__` で始まらないとき）。`re:` の正規表現は、`^` か `\A` で始まり `|` を含まないもののうち、続く固定の文字列が 1 文字以上あり、`mcp__` で始まらず、`mcp__` の先頭とも一致しないときだけヒットしえないと判定する。固定の文字列は、特殊文字か、直後に量指定子（`?`・`*`・`+`・`{`）が続く文字の手前までにする。部分一致で照合するため、`mcp__` の先頭と一致する固定の文字列（例 `re:^mcp`）は違反にしない
-    notes: ヒットしうるかを決められないパターンは違反にしない。理由には、`mcp__` で始まるツール名にヒットしないため照合されないことと、Bash のコマンドは `commands` に記載することを含める。`problem_count` にはほかの違反と同じく数える
+    constraint: |-
+      - 全てのエントリの `tools` と `read_by[].tools` のうち、`mcp__` で始まる名前にヒットしえないパターンを `violations` に記載する
+      - 場所はパターンの位置（例 `rules[0].tools[0]`・`rules[0].read_by[1].tools[0]`）にする
+      - glob は、最初のワイルドカード（`*`・`?`・`[`）より前の文字列が `mcp__` で始まらず、`mcp__` の先頭とも一致しないときにヒットしえないと判定する（ワイルドカードが無いときは `mcp__` で始まらないとき）
+      - `re:` の正規表現は、`^` か `\A` で始まり `|` を含まないもののうち、続く固定の文字列が 1 文字以上あり、`mcp__` で始まらず、`mcp__` の先頭とも一致しないときだけヒットしえないと判定する
+      - 固定の文字列は、特殊文字か、直後に量指定子（`?`・`*`・`+`・`{`）が続く文字の手前までにする
+      - 部分一致で照合するため、`mcp__` の先頭と一致する固定の文字列（例 `re:^mcp`）は違反にしない
+      - ヒットしうるかを決められないパターンは違反にしない
+      - 理由には、`mcp__` で始まるツール名にヒットしないため照合されないことと、Bash のコマンドは `commands` に記載することを含める
+      - `problem_count` にはほかの違反と同じく数える
 refs:
   - to: SC-122-20
     type: references
