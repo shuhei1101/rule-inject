@@ -17,8 +17,11 @@ steps:
   - name: 引数をそろえる
     body: |-
       - `$ARGUMENTS` はフラグで指定する。
-        `--clone` は rule-inject のクローンのパス、`--config` は端末の設定のパス、`--index` は端末の設定を作るときの `global.indexes` の値、
-        `--service` は systemd --user のサービス名（`.service` を付けない）。
+        `$ARGUMENTS` の値は次のとおり
+          - `--clone`: rule-inject のクローンのパス
+          - `--config`: 端末の設定のパス
+          - `--index`: 端末の設定を作るときの `global.indexes` の値
+          - `--service`: systemd --user のサービス名（`.service` を付けない）
         `--yes` は確認に了承、`--no` は確認に断りとして回答する
       - `$ARGUMENTS` の引数で指定しなかった値は、`AskUserQuestion` で既定値を推奨の選択肢にして質問する
       - 質問できないときに値が足りなければ、足りない引数を示して止まる
@@ -65,12 +68,12 @@ steps:
       - ポートは「設定を移し替える」の `RULE_INJECT_PORT`、スキルの環境の `RULE_INJECT_PORT`、`8783` の順に使用する
       - `http://127.0.0.1:{ポート}/mcp` に `tools/list` を要求して応答があれば、「フックを確認する」へ進む
       - 応答が無ければ `~/.config/systemd/user/{サービス名}.service` を配置する（サービス名の既定は `rule-inject`）
-        - `WorkingDirectory` はクローン、`ExecStart` は「依存を確認する」の `uv` の絶対パスに続けて `run --extra server python -m rule_inject.server`、
-          `SuccessExitStatus=143`
+        - `WorkingDirectory` はクローン、`SuccessExitStatus` は `143` にする
+          - `ExecStart` は、「依存を確認する」の `uv` の絶対パスに続けて `run --extra server python -m rule_inject.server` を記載する
         - `Environment=` に、「端末の設定のパスを決める」の絶対パスの `RULE_INJECT_CONFIG` を記載する
         - 既定と違うポートの `RULE_INJECT_PORT` を記載する
-        - 端末の設定に `global.state_dir` が無ければ、スキルの環境で解いた絶対パスの `RULE_INJECT_STATE_DIR`
-          （`${RULE_INJECT_STATE_DIR:-${XDG_STATE_HOME:-~/.local/state}/rule-inject}`）を記載する
+        - 端末の設定に `global.state_dir` が無ければ、スキルの環境で解いた絶対パスの `RULE_INJECT_STATE_DIR` を記載する
+          - 解く値は `${RULE_INJECT_STATE_DIR:-${XDG_STATE_HOME:-~/.local/state}/rule-inject}`
       - 端末の設定の `global.server_service` に、サービス名を記載する（既定の `rule-inject` と同じでも記載する。ほかのキーとコメントは変えない）
       - `systemctl --user daemon-reload` と `systemctl --user enable --now {サービス名}` を実行する
       - もう一度 `tools/list` を要求する。`list_rules` を含む一覧が返らなければ、記載したものを残し、済んだ手順と止まった手順・`journalctl --user -u {サービス名}`・修正方法を示して止まる

@@ -53,8 +53,12 @@ lead: 端末ごとの設定ファイルの作成か移し替え・サーバー�
 identifier: global_setup
 idempotent: true
 side_effects: |-
-  端末の設定（`global.server_service` を含む）・`${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json` の `env`・
-  `~/.config/systemd/user/{サービス名}.service` に記載し、古い `rule-inject` の登録を削除する。
+  次の 3 か所に記載し、古い `rule-inject` の登録を削除する。
+
+  - 端末の設定（`global.server_service` を含む）
+  - `${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json` の `env`
+  - `~/.config/systemd/user/{サービス名}.service`
+
   `uv tool dir --bin` に、クローンの `.venv/bin/rule-inject-validate-entry` へのシンボリックリンクを作成する
 request:
   - name: --clone
@@ -122,8 +126,8 @@ constraints:
       インターフェース定義「サーバーの起動の補助」がこの名前のユニットを起動する。端末の設定のほかのキーとコメントは変えない
   - item: 検査のコマンドの導入
     constraint: |-
-      - クローンの `uv sync --extra server` の後に、`uv tool dir --bin` に `rule-inject-validate-entry` の名前で、
-        クローンの `.venv/bin/rule-inject-validate-entry` へのシンボリックリンクを作成する
+      - クローンの `uv sync --extra server` の後に、`uv tool dir --bin` に `rule-inject-validate-entry` の名前でシンボリックリンクを作成する。
+        リンク先は、クローンの `.venv/bin/rule-inject-validate-entry`。
       - 同じ名前のリンクがあれば作り直し、リンクでないファイルがあれば置き換えない
       - project-index の `validators[]` がコマンド名で呼ぶ（インターフェース定義「索引のエントリの検査」）
       - MCP サーバーと同じクローンの `.venv` を使用するため、「サーバーの更新」の `uv sync --extra server` だけでコードと依存がそろう
@@ -173,5 +177,5 @@ exceptions:
     condition: |-
       リンクを作成できない（同じ名前のリンクでないファイルがある 等）、または `uv tool dir --bin` がスキルを実行したセッションの PATH に無い。
       記載済みのものは残して続け、結果に導入できなかった理由と PATH へ追加する方法を示す（索引の書き込みの検査だけが動かない）。
-      コマンドを検索するのは project-index のサーバーのプロセスの PATH のため、導入できたときも、
-      そのサーバーのユニットの `Environment=PATH=` に `uv tool dir --bin` が無ければ追加するように示す
+      コマンドを検索するのは、project-index のサーバーのプロセスの PATH である。
+      導入できたときも、そのサーバーのユニットの `Environment=PATH=` に `uv tool dir --bin` が無ければ、追加するように示す。

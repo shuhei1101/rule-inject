@@ -20,11 +20,20 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        service["読み込みと照合"] -.-> iyaml["索引の YAML の読み取り"]
-        service -.-> types["エントリと照合結果の型"]
-        service -.-> variables["変数参照の展開（共通）"]
-        service -.-> paths["ルールの場所の解決（共通）"]
-        iyaml -.-> lines["YAML の行の読み取り（共通）"]
+        ext_hooks["フック"] -.-> service["読み込みと照合"]
+        ext_hooks -.-> types["エントリと照合結果の型"]
+        ext_server["サーバー"] -.-> service
+        ext_server -.-> types
+        service -.-> types
+        service -.-> yaml["索引の YAML の読み取り"]
+        service -.-> ext_shared["共通"]
+        ext_check["索引のチェック"] -.-> service
+        ext_check -.-> types
+        ext_edit["エントリの編集"] -.-> service
+        ext_edit -.-> types
+        types -.-> ext_shared
+        yaml -.-> types
+        yaml -.-> ext_shared
       ```
 
       <!-- /map -->

@@ -229,8 +229,11 @@ flows:
       - '`systemctl` の `start` が呼ばれていない'
       - 標準出力が空
       - |-
-        今日のログのファイルに `component: start_server`・`operation: check_unit` の行が 1 行あり、
-        `reason` に `1 秒` と `global.timeouts.systemctl_seconds` が載っている
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `start_server`
+        - `operation`: `check_unit`
+        - `reason`: `1 秒` と `global.timeouts.systemctl_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_systemctl_timed_out
   - name: 異常系（設定ファイルが読めない・SettingsReadError）
@@ -334,8 +337,11 @@ flows:
       - '`systemctl` が呼ばれていない'
       - 標準出力が空
       - |-
-        今日のログのファイルに `component: start_server`・`operation: hook_timeout` の行が 1 行あり、
-        `reason` に `1 秒` と `global.timeouts.server_start_hook_seconds` が載っている
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `start_server`
+        - `operation`: `hook_timeout`
+        - `reason`: `1 秒` と `global.timeouts.server_start_hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
 lead: セッションの開始時に応答しない MCP サーバーのユニットへ起動を依頼するフックの入出力を定め、サーバーの起動の補助を修正するときに参照する。

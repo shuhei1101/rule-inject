@@ -351,8 +351,11 @@ flows:
     expected:
       - 標準出力が空
       - |-
-        今日のログのファイルに `component: sweep_read`・`operation: hook_timeout` の行が 1 行あり、
-        `reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `sweep_read`
+        - `operation`: `hook_timeout`
+        - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
 lead: セッションの開始時に保持期間を過ぎた既読の記録とログのファイルを削除するフックの入出力を定め、記録の掃除を修正するときに参照する。
@@ -407,8 +410,10 @@ constraints:
     decided_by: NFR-122-1#requirements[既読の記録の保持期間]
   - item: 削除の対象
     constraint: |-
-      - 記録フォルダの直下で、名前が `{session_id}.txt`・`{session_id}.guided.txt`・`{session_id}.discarded.txt`・`{session_id}.history.jsonl`
-        （`session_id` の形式）に合う通常のファイルと変更前のログ（`rule-inject.log`）、ログのフォルダの直下で、名前が `{yyyymmdd}_rule-inject.log` に合う通常のファイルだけ
+      - 削除するのは、次の通常のファイルだけ
+        - 記録フォルダの直下: `{session_id}.txt`・`{session_id}.guided.txt`・`{session_id}.discarded.txt`・`{session_id}.history.jsonl`
+        - 記録フォルダの直下: 変更前のログ（`rule-inject.log`）
+        - ログのフォルダの直下: `{yyyymmdd}_rule-inject.log`
       - それ以外のファイル・サブフォルダ・シンボリックリンクは削除しない
       - 案内済みの記録ファイルと破棄の記録ファイルと既読の履歴ファイルは、既読の記録ファイルと別に自分の最終更新で保持期間を比べる
   - item: ログ

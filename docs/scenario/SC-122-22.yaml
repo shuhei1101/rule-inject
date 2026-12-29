@@ -58,8 +58,8 @@ scenarios:
     expected:
       - セッションの記録（transcript）に、`/mcp` で再接続する案内の文面が載っている
       - |-
-        セッションの開始から 120 秒以内（[PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証の最大 26.0 秒に余裕を見込んだ値）に、
-        サーバーが `RULE_INJECT_PORT` で待ち受けている
+        セッションの開始から 120 秒以内に、サーバーが `RULE_INJECT_PORT` で待ち受けている。
+        120 秒は、[PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証の最大 26.0 秒に余裕を見込んだ値。
       - ユニットが `active` になっている
     test: test_normal
   - name: 正常シナリオ（サーバーが応答する）
@@ -179,7 +179,7 @@ minimal_guarantee: どの経路でも、フックの待ちの上限を超えて�
 notes:
   同じセッションで再接続する理由: |-
     Claude Code は接続を拒まれると 1 秒・2 秒・4 秒の間隔で 3 回だけ再接続し、セッションの開始から 8〜11 秒で諦める。
-    サーバーの待ち受けの開始はそれより遅く（9.3〜26.0 秒）、起動を依頼したセッションの最初の接続には間に合わない
-    （[PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）。
+    サーバーの待ち受けの開始はそれより遅く（9.3〜26.0 秒）、起動を依頼したセッションの最初の接続には間に合わない。
+    値は [PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証による。
     そのため `/mcp` で再接続する旨を案内する
 test_file: tests/e2e/単一ユースケース/test_stopped_server_started_at_session_start.py

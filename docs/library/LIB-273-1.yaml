@@ -122,8 +122,9 @@ verification:
   state: 済
   detail: |-
     作業ブランチへの push で、キーに一致するキャッシュが無い実行と、同じ実行の再実行を確認した。
-    1 回目は依存のインストールの後に post step が 127 MiB のキャッシュを保存し、再実行では依存のインストールの step が `skipped` になり、テストは全件 pass した
-    （https://github.com/shuhei1101/rule-inject/actions/runs/50980548386 ）。
+    1 回目は、依存のインストールの後に post step が 127 MiB のキャッシュを保存した。
+    再実行では、依存のインストールの step が `skipped` になり、テストは全件 pass した。
+    記録は[実行](https://github.com/shuhei1101/rule-inject/actions/runs/50980548386)にある。
     成果物は `gh run download` で取得できた。
     `workflow_dispatch`・`schedule` による起動と、`concurrency` による取り消しは未確認で、workflow が既定のブランチに入った後に確認する
   date: '2026-12-22'

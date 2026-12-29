@@ -453,8 +453,13 @@ exceptions:
       該当するルールが無いときは `matched` を空で返却する
   - name: ToolError（引数の組み合わせが誤り）
     condition: |-
-      `path` と `tool_name` の両方を指定した、どちらも指定しない、`path` を指定して `operation` を指定しない、`project_dir` か `path` が絶対パスでない、
-      `tool_name` が `Bash` で `arguments.command` が無いか文字列でない。
+      次のどれかに該当する。
+
+      - `path` と `tool_name` の両方を指定したか、どちらも指定しない
+      - `path` を指定して `operation` を指定しない
+      - `project_dir` か `path` が絶対パスでない
+      - `tool_name` が `Bash` で、`arguments.command` が無いか文字列でない
+
       ツールの結果を `isError: true` にし、指定方法を返却する
   - name: ToolError（設定ファイルが読めない）
     condition: |-

@@ -55,11 +55,11 @@ layers:
       ```
     prerequisites:
       - |-
-        MCP サーバーのテスト（`tests/integration/server/`）は、単体テストと同じ依存を使用し、サーバーを `127.0.0.1` の空いているポート（`RULE_INJECT_PORT`）で子プロセスとして起動し、
-        `mcp` の Streamable HTTP のクライアントで呼び出す
+        MCP サーバーのテスト（`tests/integration/server/`）は、単体テストと同じ依存を使用する。
+        サーバーは `127.0.0.1` の空いているポート（`RULE_INJECT_PORT`）で子プロセスとして起動し、`mcp` の Streamable HTTP のクライアントで呼び出す。
       - |-
-        サーバー・偽の project-index の起動を待つときは、子プロセスの標準エラーに `Uvicorn running on http://127.0.0.1:{ポート}` が出力されたことで確認し、
-        待ち受けに失敗して子プロセスが終わったら別の空いているポートで再起動する（5 回まで。導き方は補足の「再起動の回数」）
+        サーバー・偽の project-index の起動は、子プロセスの標準エラーに `Uvicorn running on http://127.0.0.1:{ポート}` が出力されたことで確認する。
+        待ち受けに失敗して子プロセスが終わったら、別の空いているポートで再起動する（5 回まで。導き方は補足の「再起動の回数」）。
       - 起動の待ちと、起動して失敗で終わるまでの待ちには個別の上限を設けず、テスト 1 件の上限で停止する（理由は補足の「起動を待つ上限」）
       - 「ランナーでの実行」の `{結合テストのパス}` は、全件を実行する場合は空にする（`-f paths=""`）
     run_one:
@@ -141,15 +141,24 @@ layers:
   - id: TL-4
     name: lint
     description: |-
-      ruff で linter・formatter の check を、basedpyright と ty で型検査を、`git grep` で理由の無い `Any` の抑止を、import-linter で依存の向きを検査し、
-      mdmark check で `docs/` の文書を点検する。
+      次の検査を実行する。
+
+      - ruff: linter・formatter の check
+      - basedpyright・ty: 型検査
+      - `git grep`: 理由の無い `Any` の抑止
+      - import-linter: 依存の向き
+      - mdmark check: `docs/` の文書
+
       `.github/workflows/` の workflow は、actionlint で検査し、`uses:` のバージョンが GitHub に実在するかを `gh api` で確認する。
       型検査と依存の向きの検査はプロジェクト全体（`docs/pr/` を除く）に実行する。
       `docs/pr/` のスクリプト（反映作業・実測）は、作業ブランチが `origin/develop` から追加・変更した `.py` のみを、ruff・basedpyright・ty・抑止の検査にパスを指定して検査する。
       マージ済みの作業 PR のスクリプトは、未実行の反映作業がレビュー時の内容のまま残るように検査しない。
       basedpyright は `--baselinemode=lock` で実行し、ベースラインに無い違反と、違反が減ったのにベースラインを更新していないときに失敗する。
-      basedpyright は明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き・到達しないコード・型スタブの無い import・`Literal`・
-      `StrEnum` を網羅しない `match` を、ruff は規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）を検出する。
+      検出する違反は次のとおり。
+
+      - basedpyright: 明示した `Any`・ライブラリなどから流れ込む `Any`・`@override` の無い上書き
+      - basedpyright: 到達しないコード・型スタブの無い import・`Literal` か `StrEnum` を網羅しない `match`
+      - ruff: 規則の無い `# type: ignore`（`PGH003`）と bool の位置引数（`FBT`）
     prerequisites:
       - |-
         検査の設定は `pyproject.toml` の `[tool.ruff]`・`[tool.basedpyright]`・`[tool.ty]`・`[tool.importlinter]` が持つ。
@@ -157,16 +166,23 @@ layers:
       - '`[tool.basedpyright]` は `enableTypeIgnoreComments = false` にし、`# type: ignore` を basedpyright の抑止として扱わない'
       - 違反を修正してベースラインの違反が減ったら、`uv run basedpyright --writebaseline` でベースラインを更新して commit する
       - |-
-        抑止の検査は、ファイル単位の `# pyright:` のコメント（`ignore` 以外。`basic`・`strict`・ルールの重さの指定）と `# ruff: noqa` を値によらず検出し、
-        行単位は `# pyright: ignore[...reportExplicitAny...]`・`# pyright: ignore[...reportAny...]`（`ignore` と `[` の間の空白も検出する）・
-        `# noqa: ... ANN401` の後ろに理由が無い行を検出して失敗する
+        抑止の検査は、次の行を検出して失敗する
+
+        - ファイル単位の `# pyright:` のコメント（`ignore` 以外。`basic`・`strict`・ルールの重さの指定）と `# ruff: noqa`。値によらず検出する
+        - 後ろに理由が無い、行単位の `# pyright: ignore[...reportExplicitAny...]`・`# pyright: ignore[...reportAny...]`・`# noqa: ... ANN401`
+
+        `ignore` と `[` の間に空白がある場合も検出する
       - |-
         mdmark check は Node 24 以降の `npx` で mdmark の develop の最新を参照する。
         固定するときは `#develop` をタグ（`#v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA に替える。
         タグに固定するときは `docs/mdmark.config.yaml` の `version` も同じタグにする
       - |-
-        `docs/pr/` は ruff の `extend-exclude`・ty の `src.exclude`・basedpyright の `include`（`src`・`hooks`・`scripts`・
-        `tests`）で全件実行の対象から除外する。
+        `docs/pr/` は、次の設定で全件実行の対象から除外する。
+
+        - ruff: `extend-exclude`
+        - ty: `src.exclude`
+        - basedpyright: `include`（`src`・`hooks`・`scripts`・`tests`）
+
         パスを指定した検査には除外が適用されない
       - 全件実行のコマンドは bash で実行する。検査するスクリプトは commit か `git add` をしてから実行する（Git が追跡していないファイルは対象に入らない）。移動・改名したファイルは対象に入らない
       - '`gh` が認証済みである（`uses:` のバージョンの確認で GitHub の API を呼ぶ）'
@@ -178,8 +194,8 @@ layers:
   - id: TL-5
     name: E2E テスト
     description: |-
-      pytest で、`entry` が `trigger` の workflow のインターフェース定義のフローごとに、検証用のブランチを push して本物の GitHub Actions で workflow を実行し、実行の結論・
-      step ごとの結論・成果物を確認する。
+      pytest で、`entry` が `trigger` の workflow のインターフェース定義のフローごとに、本物の GitHub Actions で workflow を実行する。
+      検証用のブランチを push して起動し、実行の結論・step ごとの結論・成果物を確認する。
       検証用のブランチと、テストが保存したキャッシュは、テストの後に削除する。
     prerequisites:
       - rule-inject の origin に push でき、`gh` が、workflow の起動とキャッシュの削除ができるアカウントで認証済みである
@@ -226,8 +242,8 @@ notes:
 
     - メモリ: 測定値（ファイルのキャッシュを含む cgroup の `memory.peak`）の 2 倍以上になる値。コマンドの終了後に表示される `Memory peak` は実際の最大値より小さいため、測定に使用しない
     - 時間: 測定値に、実環境との差を見込んだ余裕を加え、区切りのよい値に切り上げる。
-      ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値と、内側の上限の合計は適用しない
-      （[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）
+      ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値と、内側の上限の合計は適用しない。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
   実行の上限: |-
     | 層 | 1 件ごとの時間 | 1 回の実行時間 |
     | --- | --- | --- |
@@ -253,8 +269,8 @@ notes:
     - [修正](https://github.com/shuhei1101/rule-inject/pull/87)
   起動を待つ上限: |-
     結合テストのサーバーの起動の待ちのみの上限は設けない。
-    起動の実測は、1,000 回で p50 8.2 秒・p99.9 33.8 秒・最大 33.82 秒で、テスト 1 件の上限の 120 秒に収まる
-    （[実測](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/87/%E5%AE%9F%E6%B8%AC)）。
+    起動の実測は、1,000 回で p50 8.2 秒・p99.9 33.8 秒・最大 33.82 秒で、テスト 1 件の上限の 120 秒に収まる。
+    記録は[実測](https://github.com/shuhei1101/rule-inject/tree/develop/docs/pr/87/%E5%AE%9F%E6%B8%AC)にある。
 
     - 内側の待ちごとに上限を設けると、外側の上限がその合計まで延び、ハングの検知が遅れる
     - 停止した箇所は、上限を超えた際に pytest-timeout が出力するスタックで確認する

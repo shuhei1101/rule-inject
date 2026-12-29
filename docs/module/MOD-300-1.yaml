@@ -16,10 +16,14 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        command["移し替えのコマンド"] -.-> service["手順の算出と適用"]
+        cli["移し替えのコマンド"] -.-> service["手順の算出と適用"]
+        cli -.-> types["移し替えの結果の型"]
+        cli -.-> ext_shared["共通"]
         service -.-> steps["バージョンごとの手順"]
-        service -.-> yaml["round-trip の YAML（共通）"]
-        steps -.-> settings["設定の環境変数の名前（共通）"]
+        service -.-> types
+        service -.-> ext_shared
+        steps -.-> ext_shared
+        types -.-> ext_shared
       ```
 
       <!-- /map -->

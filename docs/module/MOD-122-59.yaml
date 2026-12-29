@@ -23,12 +23,16 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        settings["設定ファイルの読み込み"] -.-> syaml["設定の YAML の読み取り"]
+        settings["設定ファイルの読み込み"] -.-> errors["例外"]
         settings -.-> keys["設定のキーの定義"]
-        settings -.-> timeouts["タイムアウトの型"]
         settings -.-> paths["記録とルールの場所"]
+        settings -.-> syaml["設定の YAML の読み取り"]
+        settings -.-> timeouts["タイムアウトの型"]
+        logger["ログ"] -.-> errors
+        prompts["フックの文面の読み込み"] -.-> errors
+        prompts -.-> lines["YAML の行の読み取り"]
         syaml -.-> keys
-        syaml -.-> lines["YAML の行の読み取り"]
+        syaml -.-> lines
       ```
 
       <!-- /map -->
@@ -39,3 +43,4 @@ notes:
   プロンプトの読み込みの違い: |-
     フックは、標準ライブラリだけでプロンプトファイルを描画する。本文は `{{ 名前 }}` の置き換えだけ、`when` は変数の名前 1 つだけを使用する。
     サーバーは jinja2 と ruamel.yaml で描画する。フックの範囲の本文は、どちらでも同じ文に描画される。
+  図に記載しない依存: 共通は全ての分類が使用するため、呼び出し元を図に記載しない。ほかの分類の図では、共通の中の要素を分けずに「共通」にまとめる。

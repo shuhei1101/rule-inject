@@ -154,14 +154,27 @@ verification:
   state: 済
   date: '2026-12-08'
   detail: |-
-    1.40.2 で、strict + `reportExplicitAny = "error"` が型引数の中の `Any` を検知すること、`--writebaseline` で記録した違反を修正すると自動で減ること、
-    `--baselinemode=lock` で更新漏れが終了コード 3 になること、`# pyright: ignore[reportExplicitAny] {理由}` で 1 行を許可できることを確認した。
+    1.40.2 で、次の 4 つを確認した。
+
+    - strict + `reportExplicitAny = "error"` が、型引数の中の `Any` を検知する
+    - `--writebaseline` で記録した違反を修正すると、自動で減る
+    - `--baselinemode=lock` で、更新漏れが終了コード 3 になる
+    - `# pyright: ignore[reportExplicitAny] {理由}` で、1 行を許可できる
+
     rule-inject の src で 290 件（うち `reportExplicitAny` 99 件）を検出した。
-    2026-12-17 に 1.40.2 で、`reportAny`・`reportImplicitOverride`・`reportUnreachable` を `"error"` にすると、`json.loads` の戻り値・
-    `@override` の無い上書き・`isinstance` で到達しない分岐をそれぞれ検知し、`strict` だけで型スタブの無い `pycparser` の import を `reportMissingTypeStubs` で、
-    `StrEnum` を網羅しない `match` を `reportMatchNotExhaustive` で検知することを確認した。
-    2026-12-22 に 1.40.2 で、`include` の外のファイルをパスで指定すると検査すること、`exclude` に該当するファイルはパスで指定しても検査せず 0 件・終了コード 0 になること、
-    `--writebaseline` が `include` の外のファイルの記録をベースラインに残すことを確認した
+    2026-12-17 に 1.40.2 で、次の検知を確認した。
+
+    - `reportAny = "error"`: `json.loads` の戻り値
+    - `reportImplicitOverride = "error"`: `@override` の無い上書き
+    - `reportUnreachable = "error"`: `isinstance` で到達しない分岐
+    - `strict` の `reportMissingTypeStubs`: 型スタブの無い `pycparser` の import
+    - `strict` の `reportMatchNotExhaustive`: `StrEnum` を網羅しない `match`
+
+    2026-12-22 に 1.40.2 で、次の 3 つを確認した。
+
+    - `include` の外のファイルも、パスで指定すると検査する
+    - `exclude` に該当するファイルは、パスで指定しても検査せず、0 件・終了コード 0 になる
+    - `--writebaseline` は、`include` の外のファイルの記録をベースラインに残す
 tags:
   - name: tool:basedpyright
     main: true

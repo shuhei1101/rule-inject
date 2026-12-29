@@ -22,18 +22,34 @@ diagrams:
       ```mermaid
       flowchart LR
         main["起動の入口"] -.-> app["コンポジションルート"]
-        app -.-> tools["ツールの本体"]
+        main -.-> clone["クローンの更新"]
+        main -.-> control["再起動と停止の制御"]
+        main -.-> ext_shared["共通"]
+        app -.-> clone
+        app -.-> control
         app -.-> prompts["説明文の読み込み"]
-        app -.-> control["再起動と停止の制御"]
+        app -.-> tools["ツールの本体"]
+        app -.-> types["応答の型と形式"]
+        app -.-> ext_check["索引のチェック"]
+        app -.-> ext_edit["エントリの編集"]
+        app -.-> ext_shared
+        clone -.-> ext_shared
+        control -.-> ext_shared
+        prompts -.-> ext_shared
+        tools -.-> clone
         tools -.-> control
-        tools -.-> clone["クローンの更新"]
+        tools -.-> types
         tools -.-> used["使用中のタグの取得"]
-        tools -.-> edit["エントリの編集"]
-        tools -.-> check["索引のチェック"]
-        tools -.-> index["索引"]
-        tools -.-> record["既読の記録"]
-        tools -.-> command["コマンドの解析"]
-        tools -.-> shared["共通"]
+        tools -.-> ext_check
+        tools -.-> ext_command["コマンドの解析"]
+        tools -.-> ext_edit
+        tools -.-> ext_index["索引"]
+        tools -.-> ext_record["既読の記録"]
+        tools -.-> ext_shared
+        types -.-> ext_index
+        types -.-> ext_record
+        types -.-> ext_shared
+        used -.-> ext_shared
       ```
 
       <!-- /map -->

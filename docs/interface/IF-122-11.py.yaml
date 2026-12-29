@@ -413,15 +413,19 @@ flows:
         IF-->>C: unused_tag_patterns・tag_check
     expected:
       - |-
-        `origin` が `project` の索引の `unused_tag_patterns` に、位置 1 の `args` の `filter[tags]` の `pyhton` と、
-        位置 2 の `read_by[0].args` の `filter[tags]` の `rust` が `rev` つきで載っている
+        `origin` が `project` の索引の `unused_tag_patterns` に、次の 2 つが `rev` つきで載っている
+
+        - 位置 1 の `args` の `filter[tags]` の `pyhton`
+        - 位置 2 の `read_by[0].args` の `filter[tags]` の `rust`
       - 位置 1 の `m*`、位置 0・3・4 のパターンは載っていない
       - '`origin` が `global` の索引の `unused_tag_patterns` に、位置 0 の `re:^kotlin$` が載っている'
       - '`tag_check.state` が `checked` で `reason` が `None`'
       - '`problem_count` が 0（使用されていないタグのパターンを数えない）'
       - |-
-        偽の project-index が受けた `search_docs` の呼び出しが 1 回で、引数が `source: "*"`・`group_by: "tags"`・`format: "json"`・
-        `cwd` が `project_dir`
+        偽の project-index が受けた `search_docs` の呼び出しが 1 回で、引数が次の値である
+
+        - `source: "*"`・`group_by: "tags"`・`format: "json"`
+        - `cwd` は `project_dir`
     test: test_normal_when_tag_pattern_unused
   - name: 正常系（project-indexに届かない）
     summary: project-index に接続できないときは、使用されていないタグのパターンの確認だけを飛ばして理由を返却し、ツールのエラーにしない
@@ -572,8 +576,12 @@ flows:
       <!-- /map -->
     expected:
       - |-
-        `unused_tag_patterns` に、位置 0 の `location` が `exclude_args`・`key` が `filter[tags]`・
-        `pattern` が `pyhton` の行が `rev` つきで載っている
+        `unused_tag_patterns` に、次の値の行が `rev` つきで載っている
+
+        - `position`: 0
+        - `location`: `exclude_args`
+        - `key`: `filter[tags]`
+        - `pattern`: `pyhton`
       - '`python` のパターンは載っていない'
     test: test_normal_when_exclude_args_tag_unused
   - name: 正常系（ツール名のパターンがどのMCPのツールにも該当しない）
@@ -783,8 +791,10 @@ response:
     type: Literal['checked', 'skipped', 'no_patterns']
     description: 使用されていないタグのパターンの確認の結果
     constraints: |-
-      `checked` は project-index のタグに照らした、`skipped` は project-index に届かず飛ばした、
-      `no_patterns` は確認するパターンが無く project-index に問い合わせなかった。
+      - `checked`: project-index のタグに照らした
+      - `skipped`: project-index に届かず飛ばした
+      - `no_patterns`: 確認するパターンが無く、project-index に問い合わせなかった
+
       `checked` 以外のときはどの索引の `unused_tag_patterns` も空
   - name: tag_check.reason
     type: str | None
@@ -855,8 +865,9 @@ constraints:
       - 違反は全て並べる
       - Schema が受け付ける範囲は、フックの読み取りが受け付ける範囲の内側にする（例: `paths: []` はフックが読めるが Schema は要素を 1 つ以上求める）
       - 配置場所は `src/rule_inject/features/index/check/index.schema.yaml`
-      - `read_tool` は `tool`（`^mcp__` の文字列）を必須、`args`（文字列。空のオブジェクト `{}` を除くため、
-        `{` の後に空白を挟んで `"` が続く文字列を正規表現で求める）と `optional_args`（`args` と同じ）を任意とし、他のキーを許さない
+      - `read_tool` は次のとおり許可し、他のキーを許さない
+        - `tool`（必須）: `^mcp__` の文字列
+        - `args`・`optional_args`（任意）: `{` の後に空白を挟んで `"` が続く文字列。空のオブジェクト `{}` を除くため、正規表現で求める
       - `exclude_args` は `args` と同じ Schema にする
       - `commands` は `paths` と同じ、要素が 1 つ以上の空でない文字列のリストにする
   - item: 索引の中の場所
@@ -873,8 +884,9 @@ constraints:
     constraint: 制限なし
   - item: paths の該当しないエントリ
     constraint: |-
-      - 有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）のうち `paths` を持つものを、フックと同じ照合
-        （`paths` と `exclude`。`on` は問わない）でプロジェクトのファイルの絶対パスに当て、どれにも該当しないものを返却する
+      - `paths` を持つ有効なエントリを、プロジェクトのファイルの絶対パスに当て、どれにも該当しないものを返却する。
+        有効なエントリは、`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除いたもの。
+        照合はフックと同じ（`paths` と `exclude`。`on` は問わない）。
       - 確認するのは `project` の索引と、`include_global` が `true` のときの `global` の索引
       - 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。
         記載するエントリがまだ無いファイルを指すことがあるため
@@ -891,8 +903,9 @@ constraints:
   - item: 辿る時間
     constraint: |-
       - 1 回の呼び出しで、ファイルを辿り、エントリと照合する時間は `global.timeouts.file_scan_seconds`（既定値は非機能要件の決定値）まで
-      - その呼び出しの 2 つ目以降のファイルを照合する前ごとに経過時間を確認し、上限以上ならやめ、`unmatched_scan.completed` を `false` にしてどの索引の `unmatched_paths` も返却せず、
-        `next_cursor` を返却する
+      - その呼び出しの 2 つ目以降のファイルを照合する前ごとに、経過時間を確認する。
+        上限以上ならやめ、`unmatched_scan.completed` を `false` にして `next_cursor` を返却する。
+        この場合、どの索引の `unmatched_paths` も返却しない。
       - 該当したエントリは残りのファイルと照合せず、まだ該当していないエントリだけを次のファイルと照合する
       - 全てのエントリが該当したら辿るのもやめる
       - 1 回の呼び出しで少なくとも 1 つのファイルを照合するため、再度呼び出すたびに必ず先へ進む
@@ -905,18 +918,21 @@ constraints:
       - 再度呼び出すまでの間に増えたファイルのうち、辿り終えた位置より前のものは照合しない
   - item: 使用されていないタグのパターン
     constraint: |-
-      - `global` と `project` の全ての索引の有効なエントリ（`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除く）の `args`・
-        `exclude_args` と `read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす
+      - `args`・`exclude_args`・`read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす。
+        対象は、`global` と `project` の全ての索引の有効なエントリ。
+        `enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリは除く。
       - パターンはフックと同じ照合（glob・正規表現）で、返ったタグそのものか、NFKC と `casefold` で正規化したタグのどちらかに該当すれば使用されているとし、どれにも該当しないものを返却する
       - 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。
         記載する時点で、まだ文書に付けていないタグを指すことがあるため。
       - ドットの道筋のキー（`filter.tags`）はタグとみなさない
   - item: project-index への問い合わせ
     constraint: |-
-      - 確認するパターンが 1 つ以上あるときだけ、1 回の呼び出しにつき 1 回、`global.dev_docs_url` の project-index の `search_docs` を `source: "*"`・
-        `group_by: "tags"`・`format: "json"`・`cwd: project_dir` で呼び、`groups[].value` を使用されているタグとする
-      - 接続できない・待ち時間の上限を超えた・`isError` が `true` のときと、`total_count` が 0（`project_dir` から読める配信元が無いか文書が無い。`groups` のキー自体が返らない）のときは、
-        ツールのエラーにせず `tag_check.state` を `skipped` にして理由を記載する
+      - 確認するパターンが 1 つ以上あるときだけ、1 回の呼び出しにつき 1 回、`global.dev_docs_url` の project-index の `search_docs` を呼ぶ。
+        引数は `source: "*"`・`group_by: "tags"`・`format: "json"`・`cwd: project_dir` にする。
+        `groups[].value` を、使用されているタグとする。
+      - 次のどれかの場合は、ツールのエラーにせず、`tag_check.state` を `skipped` にして理由を記載する。
+        - 接続できない・待ち時間の上限を超えた・`isError` が `true`
+        - `total_count` が 0（`project_dir` から読める配信元か文書が無い。`groups` のキー自体が返らない）
       - 索引ごとに再度問い合わせない
       - ほかの確認（違反・ファイルが無いエントリ・読み飛ばすエントリ・`paths` の該当しないエントリ）は今どおり返却する
       - 呼び出し方は外部 API「project-index」
@@ -924,14 +940,16 @@ constraints:
   - item: 問い合わせと辿る順
     constraint: |-
       - project-index への問い合わせは、ファイルを辿る前に始め、辿るのと並べて行う
-      - 辿り終えた後（辿る時間の上限で止まったときを含む）に問い合わせの応答を待ち、待ち時間の上限
-        （`global.timeouts.project_index_query_seconds`。既定値は非機能要件の決定値）は問い合わせを始めた時点から数える
+      - 辿り終えた後（辿る時間の上限で止まったときを含む）に、問い合わせの応答を待つ。
+        待ち時間の上限（`global.timeouts.project_index_query_seconds`）は、問い合わせを始めた時点から数える。
+        既定値は非機能要件の決定値。
       - 1 回の呼び出しの所要時間の上限は、問い合わせの待ち時間と辿る時間の大きい方に、余裕の 5 秒を加えた値
-      - 余裕は、内側の待ち以外の処理（索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て）の 1,000 回の実測の p99.9（4.071 秒。p50 1.247 秒・最大 4.781 秒）を秒に切り上げた値
-        （規約『資源の値の決め方』の「入れ子の待ち」）
+      - 余裕は、内側の待ち以外の処理の 1,000 回の実測の p99.9（4.071 秒）を、秒に切り上げた値（規約『資源の値の決め方』の「入れ子の待ち」）。
+        内側の待ち以外の処理は、索引の読み取り・JSON Schema・ルールの場所の実在・照合・結果の組み立て。
+        実測の p50 は 1.247 秒、最大は 4.781 秒。
       - 実測は、手元の索引 3 件（エントリ 152 件）と、タグのパターンを 2 つずつ持つエントリ 152 件の索引（パターン 304 件）を 1 回ずつ順に確認し、1 回の全体の時間から辿る時間を除いた残りを測った
-      - 照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った
-        （[PR #90](https://github.com/shuhei1101/rule-inject/pull/90) の実測）
+      - 照合は、dev-docs が実際に返却する件数（最大 1,081 件）より多い 2,000 件の、どのパターンにも該当しないタグで測った。
+        実測の記録は [PR #90](https://github.com/shuhei1101/rule-inject/pull/90) にある。
     decided_by: NFR-122-1#requirements[project-index への問い合わせの待ち時間]
   - item: 設定ファイルの決め方
     constraint: インターフェース定義「ルールの一覧」の制約「設定ファイルの決め方」と同じ

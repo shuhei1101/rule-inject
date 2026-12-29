@@ -29,8 +29,9 @@ selection:
   candidates: jinja2 と、標準ライブラリだけで部品の本文を連結する案
   decision: |-
     規約『プロンプトファイル』が本文を Jinja2（StrictUndefined）、`when` を Jinja2 の式と定め、書式を変えずに描画できるのは jinja2 だけ。
-    同じプロンプトファイルを project-index の `prompt-doc` が jinja2 で文書の画面に描画するため、同じエンジンと同じ `Environment` の設定で描画して画面と注入する文面を一致させる
-    （[レビュー](https://github.com/shuhei1101/rule-inject/pull/203#discussion_r4652200716)）
+    同じプロンプトファイルを、project-index の `prompt-doc` が jinja2 で文書の画面に描画する。
+    同じエンジンと同じ `Environment` の設定で描画し、画面と注入する文面を一致させる。
+    経緯は[レビュー](https://github.com/shuhei1101/rule-inject/pull/203#discussion_r4652200716)にある。
   consequences: 依存に jinja2 と markupsafe が加わる。テンプレートはリポジトリ内の開発者が書くファイルだけにし、利用者の入力をテンプレートの本文に入れない（`SandboxedEnvironment` を使用しない前提）
 catalogs:
   - name: API
@@ -62,7 +63,8 @@ verification:
     uv の隔離環境で 3.1.6 を使用し、`catalogs` の `Environment` の設定で次を確認した。
     `a<b&c` を含む本文はエスケープされず、末尾の改行も残る。
     `{% for %}` の行は `trim_blocks`・`lstrip_blocks` で空行を残さず `- 1\n- 2\n` になる。
-    本文の未定義の変数と、`undefined_to_none=False` で `bool()` した式の未定義の変数は `UndefinedError`、構文の誤りは `TemplateSyntaxError` になり、
-    どちらも `TemplateError` で受けられた
+    未定義の変数は `UndefinedError` になる（本文と、`undefined_to_none=False` で `bool()` した式の両方）。
+    構文の誤りは `TemplateSyntaxError` になる。
+    どちらも `TemplateError` で受けられた。
 used_in:
   - src/rule_inject/server/prompts.py

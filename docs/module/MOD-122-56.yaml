@@ -22,8 +22,8 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        hooks["フック"] -.-> command["コマンドの解析"]
-        server["サーバー"] -.-> command
+        ext_hooks["フック"] -.-> service["コマンドの解析"]
+        ext_server["サーバー"] -.-> service
       ```
 
       <!-- /map -->

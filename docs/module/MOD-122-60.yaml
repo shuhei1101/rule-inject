@@ -24,9 +24,11 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        hooks["フック"] -.-> record["既読の記録"]
-        server["サーバー"] -.-> record
-        record -.-> errors["例外（共通）"]
+        ext_hooks["フック"] -.-> service["記録の読み書きと掃除"]
+        ext_server["サーバー"] -.-> service
+        ext_server -.-> types["記録の型"]
+        service -.-> types
+        service -.-> ext_shared["共通"]
       ```
 
       <!-- /map -->

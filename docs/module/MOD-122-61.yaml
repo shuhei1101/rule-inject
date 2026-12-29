@@ -17,9 +17,10 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        hooks["フック"] -.-> guidance["案内"]
-        guidance -.-> prompts["プロンプトの読み込み（共通）"]
-        guidance -.-> errors["例外（共通）"]
+        ext_hooks["フック"] -.-> service["案内文の組み立て"]
+        service -.-> types["案内の型"]
+        service -.-> ext_shared["共通"]
+        types -.-> ext_shared
       ```
 
       <!-- /map -->

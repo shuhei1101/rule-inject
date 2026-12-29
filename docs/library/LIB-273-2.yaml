@@ -62,8 +62,9 @@ catalogs:
 verification:
   state: 済
   detail: |-
-    作業ブランチへの push で、`enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した workflow を実行し、
-    uv のインストールと `uv sync --frozen` が成功した。
-    `uv cache dir`・`uv python dir` のフォルダを `actions/cache` で保存し、復元した `.venv` で `uv sync` を実行せずにテストが全件 pass した
-    （https://github.com/shuhei1101/rule-inject/actions/runs/50980548386 ）
+    作業ブランチへの push で、uv のインストールと `uv sync --frozen` が成功した。
+    workflow には `enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した。
+    `uv cache dir`・`uv python dir` のフォルダを、`actions/cache` で保存した。
+    復元した `.venv` で `uv sync` を実行せずに、テストが全件 pass した。
+    記録は[実行](https://github.com/shuhei1101/rule-inject/actions/runs/50980548386)にある。
   date: '2026-12-22'

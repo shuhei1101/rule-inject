@@ -22,9 +22,14 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        server["サーバー"] -.-> edit["エントリの編集"]
-        edit -.-> index["索引"]
-        edit -.-> yaml["round-trip の YAML（共通）"]
+        ext_server["サーバー"] -.-> service["書き込みと削除"]
+        ext_server -.-> types["編集の結果の型"]
+        service -.-> types
+        service -.-> yaml["書き込みの YAML の書式"]
+        service -.-> ext_index["索引"]
+        service -.-> ext_shared["共通"]
+        yaml -.-> ext_index
+        yaml -.-> ext_shared
       ```
 
       <!-- /map -->

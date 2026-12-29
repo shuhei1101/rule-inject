@@ -769,8 +769,13 @@ exceptions:
     condition: 書き込んだ後の索引に新しい問題が無く、書き込んだ（`dry_run` のときは書き込まずに返却した）
   - name: ToolError（引数の組み合わせが誤り）
     condition: |-
-      `project_dir` が絶対パスでない、`position` を指定して `expected_rev` を指定しない、`position` が無いのに `remove_keys` を指定する、
-      `entry` と `remove_keys` に同じキーがある。
+      次のどれかに該当する。
+
+      - `project_dir` が絶対パスでない
+      - `position` を指定して `expected_rev` を指定しない
+      - `position` が無いのに `remove_keys` を指定する
+      - `entry` と `remove_keys` に同じキーがある
+
       ツールの結果を `isError: true` にし、指定方法を返却する
   - name: ToolError（設定ファイルが読めない）
     condition: |-
@@ -825,8 +830,12 @@ constraints:
     constraint: |-
       - `ruamel.yaml` の round-trip で読み込みと書き込みをし、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び・改行）を変えない
       - 書き出した内容で対象のエントリの外の行が変わるときは書き込まない
-      - 新しく書き込む文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ（`tool`・`args`・
-        `optional_args` の順。`args`・`optional_args` は単一引用符で囲んだ 1 行の文字列）、`name` は 1 行の文字列で記載する
+      - 新しく書き込む値の書式は次のとおり
+        - 文字列のリスト: 1 行のフロー形式
+        - `args`・`exclude_args`: ブロックのマップ
+        - `read_by`: ブロックのリスト
+        - `read_tool`: ブロックのマップ（`tool`・`args`・`optional_args` の順。後の 2 つは、単一引用符で囲んだ 1 行の文字列）
+        - `name`: 1 行の文字列
       - 設定は PoC の結果（`width` 4096・`preserve_quotes`）
       - 字下げは索引から推定し（推定できないときは mapping 2 / sequence 4 / offset 2）、改行は索引の改行に合わせる
       - `~`・アンカーなど round-trip が書き換える表記を他のエントリに持つ索引は、手で修正してもらう
@@ -851,8 +860,9 @@ constraints:
   - item: コミット
     constraint: |-
       - 索引のファイルのみを書き換え、Git のコミットとプッシュをしない
-      - エントリの新規作成と書き換えの直コミット（既定のブランチへコミットしてプッシュする書き込み）は、索引を配信して種類 `rule_index` の直コミットを許可した配信元で、
-        project-index の `write_docs` に `commit` を指定して実行する
+      - エントリの新規作成と書き換えの直コミットは、project-index の `write_docs` に `commit` を指定して実行する。
+        直コミットは、既定のブランチへコミットしてプッシュする書き込み。
+        使用できるのは、索引を配信して、種類 `rule_index` の直コミットを許可した配信元。
       - 呼び出せる作業場所を project-index の端末の設定（`sources[].direct_commit`）で許可していることと、コミットするブランチのワークツリーがあることも条件になる
       - 書き込みの前に、インターフェース定義「索引のエントリの検査」のコマンドがエントリを検査する
       - リポジトリ単位の排他・最新の取り込み・プッシュの失敗時の巻き戻しを、project-index と重複して実装しない

@@ -52,8 +52,10 @@ flows:
     expected:
       - '`rules` に 2 つのルールの場所が載り、どちらも `state` が `current`'
       - |-
-        `Read` で読んだルールの `reads` が `method: read`・`count: 1`、もう片方が `method: mcp`・`tool: mcp__docs__get_doc`・`count: 2` で、
-        `last_time` が履歴の最後の時刻
+        2 つのルールの `reads` が次の値で、`last_time` が履歴の最後の時刻である
+
+        - `Read` で読んだルール: `method: read`・`count: 1`
+        - もう片方: `method: mcp`・`tool: mcp__docs__get_doc`・`count: 2`
       - '`state_dir` が設定ファイルで指した記録フォルダ'
       - 既読の記録と既読の履歴のファイルが書き換わっていない
     test: test_normal
@@ -298,8 +300,8 @@ error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: 記録フォルダ
     constraint: |-
-      - 設定ファイルを `CLAUDE_PROJECT_DIR` 無しでフックと同じ規則で読み、`global.state_dir`
-        （既定 `${XDG_STATE_HOME:-~/.local/state}/rule-inject`）を使用する
+      - 設定ファイルを、`CLAUDE_PROJECT_DIR` 無しでフックと同じ規則で読み、`global.state_dir` を使用する。
+        `global.state_dir` の既定は `${XDG_STATE_HOME:-~/.local/state}/rule-inject`。
       - 呼び出しのたびに再度読み込む
       - 記録フォルダは `projects[]` の要素で変わらず、記録のファイルはプロジェクトを持たない
   - item: 既読の判定

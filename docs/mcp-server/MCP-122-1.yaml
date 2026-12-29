@@ -33,8 +33,12 @@ tools:
 notes:
   クライアント: |-
     利用者の Claude Code が、プラグインの MCP の設定でつなぎ、全てのツールを使用する。エージェントの定義を持たないため `clients` は記載しない。
-    `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`・`get_read_records`・
-    `delete_read_records` の引数 `session_env` は、フック『ツールの引数への設定の記入』（IF-122-23）が呼び出しの前に入れる。
+    次のツールの引数 `session_env` は、フック『ツールの引数への設定の記入』（IF-122-23）が呼び出しの前に入れる。
+
+    - `list_rules`・`search_rules`・`check_indexes`
+    - `write_index_entry`・`delete_index_entry`
+    - `get_read_records`・`delete_read_records`
+
     待ち受けと停止は『サーバーの起動』（IF-122-6）が定める。
   複数のツールに共通する引数: |
     | 引数 | 受け取るツール | 定義 |

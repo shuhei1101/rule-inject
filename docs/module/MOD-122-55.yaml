@@ -19,8 +19,9 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        hooks["フック"] -.-> doc["MCP の結果の文書"]
-        doc -.-> json["JSON の値の型（共通）"]
+        ext_hooks["フック"] -.-> service["文書の取り出し"]
+        service -.-> types["文書の型"]
+        service -.-> ext_shared["共通"]
       ```
 
       <!-- /map -->

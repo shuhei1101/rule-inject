@@ -844,8 +844,11 @@ flows:
     expected:
       - '`additionalContext` に、既読の記録が動かなかった旨・`1 秒`・`global.timeouts.hook_seconds`・ログの場所が載っている'
       - |-
-        今日のログのファイルに `component: record_read`・`operation: hook_timeout` の行が 1 行あり、
-        `reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `record_read`
+        - `operation`: `hook_timeout`
+        - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
 lead: Read・Bash・MCP のツールで全体を読んだルールの場所を本文のハッシュと一緒に既読として記録するフックを定め、既読の判定を修正するときに参照する。
@@ -886,8 +889,11 @@ request:
     description: MCP のツールに指定された引数
     constraints: |-
       `tool_name` が MCP のツールのときだけ使用する。
-      `read_by` の `args` を、ルール案内の `args` と同じ規則（ドット区切りのキー・`{道筋}[{field}]` のキーは条件の木の中の `field` の条件の `values`・配列は要素ごと・
-      文字列以外のスカラーは JSON の表記）で照合する
+      `read_by` の `args` は、ルール案内の `args` と同じ規則で照合する。
+
+      - ドット区切りのキー
+      - `{道筋}[{field}]` のキーは、条件の木の中の `field` の条件の `values`
+      - 配列は要素ごと、文字列以外のスカラーは JSON の表記
   - name: '`tool_response.file`'
     type: dict[str, Any]
     required: false
@@ -906,8 +912,8 @@ exceptions:
   - name: OSError（既読の記録に書き込めない）
     condition: |-
       記録フォルダ（設定ファイルの `global.state_dir`）が作れない・書き込めない（権限・容量）。
-      フックの中で捕まえ、`hookSpecificOutput.additionalContext`（PostToolUse）へ「既読にできなかったルールの場所と理由」を記載し、
-      ログへ `write_record` を書き込んで終了コード 0 で終える
+      フックの中で捕まえ、`additionalContext`（PostToolUse）へ「既読にできなかったルールの場所と理由」を記載する。
+      ログへ `write_record` を書き込み、終了コード 0 で終える。
   - name: Exception（想定外の例外）
     condition: |-
       上のどれにも該当しない例外。
@@ -958,12 +964,13 @@ constraints:
   - item: Read の全体の判定
     constraint: |-
       `tool_response.file.startLine` が 1 で、`numLines` が `totalLines` と同じときだけ全体を読んだと判定する。
-      [PR #47](https://github.com/shuhei1101/rule-inject/pull/47) の PoC 検証で、`offset`・`limit` の指定・ファイルの長さ・長い行によらず、
-      この値で判定できることを確認した
+      この値で判定できることは、[PR #47](https://github.com/shuhei1101/rule-inject/pull/47) の PoC 検証で確認した。
+      `offset`・`limit` の指定・ファイルの長さ・長い行によらず判定できる。
   - item: MCP の結果の文書
     constraint: |-
-      - 結果の中の全ての文字列の値から、閉じタグ `</document>` までそろった `<document path="..." scope="...">` を取り出し、
-        あわせて結果の中の全てのオブジェクトのうち文字列の `path` と `scope` を持つものを取り出す
+      - 結果の中から、次の 2 つを取り出す
+        - 文字列の値にある、閉じタグ `</document>` までそろった `<document path="..." scope="...">`
+        - 文字列の `path` と `scope` を持つオブジェクト
       - `path` は Read・Bash と同じ規則（`~` の展開・`cwd` から解く・`..` を畳む。シンボリックリンクは辿らない）で解く
       - `scope` が `full` 以外の文書・`path` が `http://` か `https://` で始まる文書は記録しない
       - 書式は制約「MCP の結果の書式」
@@ -980,8 +987,9 @@ constraints:
   - item: 参照するツールの一致
     constraint: |-
       - `read_tool` の `tool` がツールの完全名と同じで、`args`（JSON のオブジェクト）に記載した全てのキーが `tool_input` の最上位にあり、値が JSON の値として該当するときに一致とする
-      - オブジェクトは同じキーの集合を持ち（キーの順は問わない）キーごとの値が該当し、配列は `args` の配列の要素が全て `tool_input` の配列のどれかの要素に該当する（順と、
-        `tool_input` の配列の余分な要素は問わない。入れ子の配列も同じ）ときに該当する
+      - 値の種類ごとに、次の場合に該当する
+        - オブジェクト: 同じキーの集合を持ち（キーの順は問わない）、キーごとの値が該当する
+        - 配列: `args` の配列の要素が全て、`tool_input` の配列のどれかの要素に該当する。順と余分な要素は問わず、入れ子の配列も同じ
       - 文字列・数値・真偽値・`null` は等しいときに該当し、真偽値と数値は区別する
       - `tool_input` が `args` に無いキーを持っていても一致とする
       - `args` を持たない `read_tool` は、ツールの完全名が同じなら一致とする
@@ -991,19 +999,27 @@ constraints:
       - 案内された複数のルールを 1 回の呼び出しで参照してもそれぞれを既読にするため、配列は要素を含むかで比べる（`values: ["a", "b"]` の呼び出しは `values: ["b"]` の `args` に一致する）
   - item: 文面の原本
     constraint: |-
-      `additionalContext` の文面（既読にできなかった通知・既読の履歴に書き込めなかった通知・返却済みの文書のため既読にしなかった通知・設定ファイルが読めない通知・想定外の例外の通知）の本文は、
-      ルール案内の制約「文面の原本」と同じくプロンプトファイルに記載する。
+      次の通知の `additionalContext` の本文は、ルール案内の制約「文面の原本」と同じく、プロンプトファイルに記載する。
+
+      - 既読にできなかった
+      - 既読の履歴に書き込めなかった
+      - 返却済みの文書のため既読にしなかった
+      - 設定ファイルが読めない
+      - 想定外の例外
+
       描画した文面はプロンプトファイルへ移す前と同じ
   - item: 返却済みの文書
     constraint: |-
       - 結果の中の全ての文字列の値から取り出した、閉じタグ `</document>` までそろった `<document>`（属性の有無を問わない）のうち、`- ` で始まる行と空行を除いた中身が `（この会話で返却済み）` だけのもの
-      - 結果に返却済みの文書が 1 つでもあるときは、`read_by` と `read_tool` の一致では記録せず、一致したルールの場所と、
-        同じツールを本文を返却させる指定で呼び直すことを `additionalContext` に記載する
+      - 結果に返却済みの文書が 1 つでもあるときは、`read_by` と `read_tool` の一致では記録しない。
+        一致したルールの場所と、同じツールを本文を返却させる指定で呼び直すことを、`additionalContext` に記載する。
       - 文面はツールの引数名を含めない
       - `scope` が `full` の文書の場所は記録する
       - 返却済みの文書がどのルールに該当するかは結果から決められないため、呼び出しの一致で選んだルールをまとめて記録しない
-      - 圧縮の後は既読の記録と project-index の返却済みの記録が同じ時期に削除されるため（[圧縮の後の通知](id:IF-122-15)）、既読の記録だけが削除されて返却済みの記録が残るのは、どちらかの削除が失敗したときと、
-        [既読の記録を削除する](id:SC-122-14) で記録を削除したとき
+      - 圧縮の後は、既読の記録と project-index の返却済みの記録が同じ時期に削除される（[圧縮の後の通知](id:IF-122-15)）。
+        既読の記録だけが削除されて返却済みの記録が残るのは、次のどちらかの場合。
+        - どちらかの削除が失敗した
+        - [既読の記録を削除する](id:SC-122-14) で記録を削除した
       - どちらも、通知に従って本文を返却させる指定で呼び直せば既読になる
   - item: 外側のタイムアウト
     constraint: インターフェース定義「ルール案内」の制約「外側のタイムアウト」と同じ

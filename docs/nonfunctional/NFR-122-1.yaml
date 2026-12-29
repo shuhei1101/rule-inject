@@ -30,8 +30,8 @@ requirements:
     rationale: |-
       フックの中で数える処理時間の上限。
       規約『資源値の決め方』の「値の妥当性」に従い、処理全体の実測に、実環境との差を見込んだ余裕を加えて決めた（内訳）。
-      操作のたびに利用者が待つため、下限値の 10 秒と、
-      内側の上限の合計は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      操作のたびに利用者が待つため、下限値の 10 秒と、内側の上限の合計は適用しない。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
       正規表現は索引を読み込むときにエントリごとに 1 回だけコンパイルし、照合のたびにはコンパイルしない。
       コンパイルと照合を含めたフックの実行全体を、非機能要件テストで `args` を持つエントリ 231 件（実測の索引と同じ件数）と、照合する引数の値 100,000 字の条件で測る。
       止める操作で破棄の記録を全行読み込む経路は、ER 図「既読の記録」の規模の最大の 10,000 行の条件で測る
@@ -56,8 +56,8 @@ requirements:
     external_constraint: |-
       フックの additionalContext・systemMessage・initialUserMessage と plain stdout は 1 つあたり 10,000 字まで。
       超えるとファイルへ退避され、先頭 2,000 字のプレビューに置き換わる。
-      止めるときの permissionDecisionReason はこの上限の対象に挙がっておらず、15,709 字を返却すると、切られず退避もされずにツールの結果へそのまま表示された（2026-09-29、
-      Claude Code 2.1.284 で実測）
+      止めるときの `permissionDecisionReason` は、この上限の対象に挙がっていない。
+      15,709 字を返却すると、切られず退避もされずに、ツールの結果へそのまま表示された（2026-09-29、Claude Code 2.1.284 で実測）。
     source_kind: 実行基盤の制限
     source: https://code.claude.com/docs/en/hooks
     value: 10,000
@@ -91,8 +91,8 @@ requirements:
     measurement: フックの入口（`hooks/run.py`）を 3.12 と 3.11 の `python3` で起動し、前者は案内が動作し、後者はバージョンの不足の通知が出ることを確認する
     overflow: |-
       これより古い `python3` で起動されたときは、`hooks/run.py` が冒頭でバージョンを確認し、パッケージを import する前に終了する。
-      PreToolUse・PostToolUse・SessionStart は `additionalContext` で「フックには Python 3.12 以上が要ること、実行した `python3` のバージョン」を通知し、ログ
-      （`unexpected`）に記録して終了コード 0 で終了する
+      PreToolUse・PostToolUse・SessionStart は、`additionalContext` で Python 3.12 以上が要ることと、実行した `python3` のバージョンを通知する。
+      ログ（`unexpected`）に記録し、終了コード 0 で終了する。
   - id: NFR-5
     name: 既読の記録の保持期間
     english_name: record_retention
@@ -158,24 +158,29 @@ requirements:
     english_name: version_consistency
     category: 保守性
     external_constraint: |-
-      `.claude-plugin/plugin.json` に `version` を記載すると、その値を変えるまで利用者はそのバージョンに固定される（値が変わらない間、
-      marketplace からインストールした利用者へ新しいバージョンは届かない）。
+      `.claude-plugin/plugin.json` に `version` を記載すると、その値を変えるまで、利用者はそのバージョンに固定される。
+      値が変わらない間、marketplace からインストールした利用者へ新しいバージョンは届かない。
       `plugin.json` にも marketplace の `plugins[]` にも `version` が無ければ、commit の SHA をバージョンにして更新を判定する
     source_kind: 実行基盤の制限
     source: https://code.claude.com/docs/en/plugins/loading#how-claude-code-computes-the-version
     value: |-
-      `version.ini`・`pyproject.toml`・`uv.lock` の 3 つの値が全て一致し、
-      `plugin.json` と `marketplace.json` の `plugins[]` は `version` を持たない
+      次の 2 つを満たす。
+
+      - `version.ini`・`pyproject.toml`・`uv.lock` の 3 つの値が全て一致する
+      - `plugin.json` と `marketplace.json` の `plugins[]` は `version` を持たない
     rationale: |-
-      `.claude-plugin/plugin.json` か `marketplace.json` の `plugins[]` に `version` があると、その値の更新を忘れたときにバージョンの更新が利用者へ届かない
-      （v0.1.1 と v0.2.0 で `plugin.json` が `0.1.0` のままだった）。
+      `plugin.json` か `marketplace.json` の `plugins[]` に `version` があると、値の更新を忘れたときに、バージョンの更新が利用者へ届かない。
+      v0.1.1 と v0.2.0 では、`plugin.json` が `0.1.0` のままだった。
       規約『Claude プラグインルール』の `no-version-01` のとおり、どちらにも `version` を持たせない。
-      `pyproject.toml` の `version` と `uv.lock` の `rule-inject` の `version` は、規約『バージョニング』の `## SoT`
-      （リポジトリ内のファイルはタグの値の複製）で統一する対象。
+      `pyproject.toml` の `version` と `uv.lock` の `rule-inject` の `version` は、タグの値と統一する対象。
+      規約『バージョニング』の `## SoT` は、リポジトリ内のファイルをタグの値の複製と定めている。
       食い違いと `version` の再追加はテストで検知する
     measurement: |-
-      `version.ini`・`pyproject.toml`・`uv.lock`（`rule-inject` のパッケージ）の 3 つからバージョンを取り出して比べ、
-      `.claude-plugin/plugin.json` と `.claude-plugin/marketplace.json` の `plugins[]` に `version` が無いことを確認する。
+      次の 2 つを確認する。
+
+      - `version.ini`・`pyproject.toml`・`uv.lock`（`rule-inject` のパッケージ）の 3 つのバージョンが一致する
+      - `plugin.json` と `marketplace.json` の `plugins[]` に `version` が無い
+
       食い違うときは 3 つの値を並べ、`version` があるときはそのファイルを挙げて fail する
     test_file: tests/nfr/test_version_consistency.py
     overflow: |-
@@ -185,8 +190,10 @@ requirements:
       - name: test_version_consistency_when_all_match
         summary: 3 つのバージョンが一致し、マニフェストが `version` を持たないとき、検査に合格する
         condition: |-
-          リポジトリの直下の `version.ini`・`pyproject.toml`・`uv.lock`・`.claude-plugin/plugin.json`・`.claude-plugin/marketplace.json`
-          （値は固定しない）
+          リポジトリの直下の次のファイル（値は固定しない）
+
+          - `version.ini`・`pyproject.toml`・`uv.lock`
+          - `.claude-plugin/plugin.json`・`.claude-plugin/marketplace.json`
         measurement: 実物のファイルからバージョンを取り出して `version.ini` は先頭の `v` を除いて比べ、マニフェストの `version` の有無を確認する
         expected: 検査に合格する（fail しない）
       - name: test_version_consistency_when_mismatch
@@ -199,8 +206,8 @@ requirements:
       - name: test_version_consistency_when_plugin_has_version
         summary: '`plugin.json` が `version` を持つとき、検査が fail する'
         condition: |-
-          3 つのバージョンが `0.1.1` で一致し、`plugin.json` の `version` が `0.1.0`
-          （[プラグインのバージョンの食い違い](https://github.com/shuhei1101/rule-inject/issues/24)）
+          3 つのバージョンが `0.1.1` で一致し、`plugin.json` の `version` が `0.1.0`。
+          [プラグインのバージョンの食い違い](https://github.com/shuhei1101/rule-inject/issues/24)で起きた状態。
         measurement: '`plugin.json` に `version` を記載した一時フォルダのファイルを検査へ指定する'
         expected: 検査が fail し、失敗の文に `plugin.json` が挙がる
       - name: test_version_consistency_when_marketplace_has_version
@@ -269,8 +276,9 @@ requirements:
       値は、WSL の `/mnt/c` に配置したリポジトリ 1 つ（約 2 万ファイル、実測 14.2 秒）を余裕を持って辿り終えられる長さ'
     measurement: 1 万・10 万ファイルを配置したプロジェクトで `check_indexes` を呼び出し、応答までの時間と辿り終えたかを確認する
     overflow: |-
-      上限を超えたら辿るのをやめ、`paths` のヒットしないエントリを返却せず、検出を終えられなかったこと・辿ったファイルの数・続きの位置（`next_cursor`）を応答に記載する
-      （途中までにヒットしなかったエントリを返却すると誤検出になる）。
+      上限を超えたら辿るのをやめ、`paths` のヒットしないエントリを返却しない。
+      途中までにヒットしなかったエントリを返却すると、誤検出になるため。
+      応答には、検出を終えられなかったこと・辿ったファイルの数・続きの位置（`next_cursor`）を記載する。
       `next_cursor` を `cursor` に指定して再度呼び出すと続きから辿る（インターフェース定義「索引のチェック」の正常系（辿る時間の上限を超える）・正常系（続きから辿る））
     breakdown:
       - part: WSL の /mnt/c を辿る速さ
@@ -290,11 +298,11 @@ requirements:
     rationale: |-
       `check_indexes` が project-index の `search_docs`（`source: "*"`・`group_by: tags`）を 1 回呼び出すときの、接続から応答までの上限。
       規約『資源値の決め方』の「値の妥当性」に従い、ほかの問い合わせと重なる条件を含む実測の最大（18.0 秒）に余裕を加えて 30 秒にした。
-      利用者が応答を待つ呼び出しで、過ぎてもタグの確認のみを飛ばして続けられるため、下限値の 60 秒と、p99.9 の 3 倍（50.9 秒）は適用しない
-      （[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）
+      利用者が応答を待つ呼び出しで、過ぎてもタグの確認のみを飛ばして続けられるため、下限値の 60 秒と、p99.9 の 3 倍（50.9 秒）は適用しない。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
     measurement: |-
-      project-index が配信する文書の数ごとに `search_docs`（`source: "*"`・`group_by: tags`・`format: json`・`cwd` に配信元の中）を 1,000 回呼び出し、
-      接続から応答までの時間の p99.9 を測る。
+      project-index が配信する文書の数ごとに、`search_docs` を 1,000 回呼び出し、接続から応答までの時間の p99.9 を測る。
+      引数は `source: "*"`・`group_by: tags`・`format: json`・`cwd` に配信元の中を指定する。
       応答しない偽の project-index に向けて `check_indexes` を呼び出し、応答までの時間と `tag_check.state` を確認する
     overflow: |-
       上限を超えたら問い合わせをやめ、使用されていないタグのパターンの確認だけを飛ばして `tag_check.state` を `skipped`、`reason` に上限の秒数と設定のキーを記載する。
@@ -323,8 +331,9 @@ requirements:
 
       待つ相手のうち最も長い `check_indexes` は、ファイルを辿る処理と問い合わせを並べて行うため、合計ではなく 1 回の呼び出しの上限から決めた（内訳）'
     measurement: |-
-      辿るファイルの多いプロジェクトの `check_indexes` を呼び出したまま `restart_server` を呼び出し、`check_indexes` の応答が返却されてから待ち受けを閉じることと、
-      `check_indexes` の内側の待ち以外の処理の時間を 1,000 回測る
+      辿るファイルの多いプロジェクトの `check_indexes` を呼び出したまま、`restart_server` を呼び出す。
+      `check_indexes` の応答が返却されてから、待ち受けを閉じることを確認する。
+      `check_indexes` の内側の待ち以外の処理の時間も、1,000 回測る。
     overflow: |-
       上限を超えたら待つのをやめて待ち受けを閉じ、残った呼び出しの接続は非機能要件「待ち受けを閉じた後の接続の待ち」で切って再起動する（インターフェース定義「サーバーの再起動」の制約「停止の待ち」「待ち受けの閉じ方」）。
       切られた呼び出しは接続の失敗になる
@@ -349,8 +358,8 @@ requirements:
     rationale: |-
       再起動・更新・Ctrl+C・SIGTERM で待ち受けを閉じた後、残った接続を切るまでの上限（`uvicorn.Config` の `timeout_graceful_shutdown`）。
       再起動・更新では処理中のツールの呼び出しを非機能要件「再起動の停止の待ち」で待ち終えているため、残るのは終わらない SSE のストリーム・通知の購読と、送信し終えていない応答だけになる。
-      通知の購読があると正常な再起動でも上限まで待つため、下限値の 10 秒は適用せず、3 秒にする
-      （[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      通知の購読があると正常な再起動でも上限まで待つため、下限値の 10 秒は適用せず、3 秒にする。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
       ループバックで応答を送信し終える時間の測定は今後の作業とする
     measurement: 再起動の応答を返却した直後に待ち受けを閉じ、接続が全て閉じるか切られるまでの時間を、SSE のストリームか通知の購読を開いたクライアントがある状態と無い状態で 1,000 回測る
     overflow: 上限を超えた接続は uvicorn が切り、停止を続ける。SSE のストリームか通知の購読を持つクライアントは再接続する
@@ -392,8 +401,9 @@ requirements:
     rationale: |-
       サーバーの起動の補助が `127.0.0.1` の待ち受けのポートへ TCP で接続を試みるときの待ち。
       待ち受けていればカーネルが接続を受け、待ち受けていなければすぐに拒まれるため、待ちが上限に達するのは応答しない相手がポートを取っているときだけ。
-      接続を含むフック全体の実測が最大 187 ms（応答する経路を負荷がある状態で 564 回、2026-12-28）で、セッションの開始を待たせるため、下限値の 10 秒は適用せず 2 秒にした
-      （[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      接続を含むフック全体の実測は、最大 187 ms（応答する経路を負荷がある状態で 564 回、2026-12-28）。
+      セッションの開始を待たせるため、下限値の 10 秒は適用せず 2 秒にした。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
       接続だけの時間は非機能要件テストで測定する
     overflow: 待ちを過ぎたら応答しないものとして扱い、ユニットの確認へ進む。ポートを取っているのがサーバーでなければ、起動したサービスは待ち受けに失敗して終わる（インターフェース定義「サーバーの起動」の異常系）
     measurement: 待ち受けているポートと待ち受けていないポートのそれぞれへ、接続の試みを 1,000 回行い、接続が決まるまでの時間の最大値を求める
@@ -407,9 +417,9 @@ requirements:
     unit: 秒
     rationale: |-
       サーバーの起動の補助が実行する `systemctl --user is-enabled` と `systemctl --user start --no-block` のそれぞれの打ち切り。
-      起動を依頼する経路のフック全体でも 1,000 回の p99.9 が 369 ms（[サーバーの起動の補助](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）で、
-      セッションの開始を待たせるため、
-      下限値の 10 秒は適用せず 5 秒にした（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
+      起動を依頼する経路のフック全体でも、1,000 回の p99.9 は 369 ms（[PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）。
+      セッションの開始を待たせるため、下限値の 10 秒は適用せず 5 秒にした。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
       2 回とも遅い場合は、非機能要件「フックの実行時間」の上限で打ち切る
     overflow: 打ち切ったら起動を依頼しないまま終了し、上限の秒数と設定のキーを ER 図「ログ」へ記録する。次のセッションの開始で再度確認する
     measurement: 有効なユニットへ `is-enabled` と `start --no-block` を 1,000 回ずつ実行し、それぞれの最大値を求める
@@ -424,10 +434,10 @@ requirements:
     unit: 秒
     rationale: |-
       `hooks.json` の `timeout`。フックの中の処理時間の上限が機能しないとき（Python の起動の停止など）に、Claude Code がフックを打ち切る上限。
-      規約『資源値の決め方』の「入れ子の待ち」に従い、内側の処理時間の上限に設定できる最大の 20 秒に余裕を加算した
-      （[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）。
-      `hooks.json` はユーザー設定で変更できないため、
-      上書きの対象にしない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587134)）
+      規約『資源値の決め方』の「入れ子の待ち」に従い、内側の処理時間の上限に設定できる最大の 20 秒に余裕を加算した。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
+      `hooks.json` はユーザー設定で変更できないため、上書きの対象にしない。
+      この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587134)で決めた。
     breakdown:
       - part: フックの処理時間の上限の最大
         value: 20 秒
@@ -438,6 +448,6 @@ requirements:
       - part: 決定値
         value: 30 秒
     overflow: |-
-      Claude Code がフックを打ち切り、操作は案内なしで通常の許可の流れへ進む
-      （止める判定が無効になる。Hooks の公式ドキュメント「A timed-out command ... hook doesn't block the tool call」）
+      Claude Code がフックを打ち切り、操作は案内なしで通常の許可の流れへ進む（止める判定が無効になる）。
+      出典は Hooks の公式ドキュメントの「A timed-out command ... hook doesn't block the tool call」。
 lead: Claude Code のフックの制約から逆算した rule-inject が守る値を定め、時間・保持期間などの値を決める・変えるときに参照する。

@@ -22,8 +22,8 @@ verification:
   state: 済
   date: '2026-11-10'
   detail: |-
-    3.5.0（uv.lock）で、`MCPServer.streamable_http_app(host="127.0.0.1")` を uvicorn 0.54.0 の `Server`
-    （`timeout_graceful_shutdown=3`）で待ち受け、mcp 2.2.0 の `streamable_http_client` で、`delay` 秒待ってから戻るツールを呼び出した。
+    3.5.0（uv.lock）で、`MCPServer.streamable_http_app` のアプリを uvicorn 0.54.0 の `Server`（`timeout_graceful_shutdown=3`）で待ち受けた。
+    mcp 2.2.0 の `streamable_http_client` で、`delay` 秒待ってから戻るツールを呼び出した。
     ツールの中で `exit_after` 秒後に `should_exit` を真にした（各 3 回、2026-11-10、WSL）。
 
     | delay | exit_after | クライアントの結果 | `should_exit` から `serve()` が戻るまで |
@@ -44,8 +44,9 @@ docs_url: https://github.com/sysid/sse-starlette#readme
 selection:
   candidates: '`mcp` が依存に持つ sse-starlette だけを候補にした。'
   decision: |-
-    `mcp` の Streamable HTTP は GET と POST のどちらの応答にも `EventSourceResponse` を使用する
-    （ハンドシェイクを使用しないバージョン `2026-07-28` の POST を除く。このバージョンの応答は、`mcp` が ASGI の `send` で直接送信する）ため、直接は呼び出さず、停止の振る舞いだけを既定のまま使用する。
+    直接は呼び出さず、停止の振る舞いだけを既定のまま使用する。
+    `mcp` の Streamable HTTP は、GET と POST のどちらの応答にも `EventSourceResponse` を使用するため。
+    ハンドシェイクを使用しないバージョン `2026-07-28` の POST のみ、`mcp` が ASGI の `send` で直接送信する。
   consequences: 依存は `mcp` の依存のまま増やさない。バージョンは `mcp` の依存の範囲に従う
 catalogs:
   - name: API

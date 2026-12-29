@@ -23,8 +23,8 @@ scenarios:
       - name: Mock
         description: なし。実の Claude Code を `claude -p --plugin-dir {プラグイン}` で動かしてスキルを実行する
       - name: 環境変数
-        description: '設定・状態・Claude Code の設定・`UV_TOOL_BIN_DIR` の場所を、テスト用のフォルダへ向ける'
-        notes: '`RULE_INJECT_PORT` に空いているポートを指定する。利用者の `~/.local/bin` に触れない'
+        description: '`XDG_CONFIG_HOME`・`XDG_STATE_HOME`・`CLAUDE_CONFIG_DIR` をテスト用のフォルダへ向ける'
+        notes: '`UV_TOOL_BIN_DIR` もテスト用のフォルダへ向け、利用者の `~/.local/bin` に触れない'
       - name: 引数
         description: クローンのパス・索引のパス・サービス名をスキルの引数で指定する
         notes: 指定した値は質問しない。サービス名は一意にし、利用者の `rule-inject` のユニットに触れない
@@ -61,8 +61,8 @@ scenarios:
       - サーバーが `RULE_INJECT_PORT` で待ち受け、ツールの一覧を返却する
       - 結果に、作った端末の設定のパスと接続の結果が記載されている
       - |-
-        `UV_TOOL_BIN_DIR` の `rule-inject-validate-entry` がクローンの `.venv/bin/rule-inject-validate-entry` を指し、
-        `--index` とエントリを指定して実行すると終了コード 0 で `[]` を返却する
+        `UV_TOOL_BIN_DIR` の `rule-inject-validate-entry` が、クローンの `.venv/bin/rule-inject-validate-entry` を指す。
+        `--index` とエントリを指定して実行すると、終了コード 0 で `[]` を返却する。
     test: test_normal
   - name: 正常シナリオ（古い設定を移し替える）
     setup:

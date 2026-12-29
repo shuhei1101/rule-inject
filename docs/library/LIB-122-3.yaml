@@ -37,8 +37,8 @@ catalogs:
             default: '`None`'
             description: '`initialize` の応答の `instructions` に入る文面'
             constraints: |-
-              Claude Code は接続時に server instructions を参照する
-              （[Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)。上限 4,096 字）
+              Claude Code は、接続時に server instructions を参照する。上限は 4,096 字。
+              出典は [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)。
       - name: MCPServer.tool
         kind: デコレータ
         purpose: 関数をツールとして登録し、引数の型と docstring から入力の Schema と説明を作る
@@ -118,8 +118,12 @@ verification:
   state: 済
   date: '2026-10-28'
   detail: |-
-    本実装で 2.2.0（uv.lock）の `MCPServer.tool`（`name`・`meta`・`Annotated` の `Field` による引数の説明）を、
-    単体テストのインメモリのクライアントと stdio の子プロセスで動かし、ツールの一覧の `_meta`・引数の説明・`ToolError` のエラー応答が想定どおりに返却されることを確認した。
+    2.2.0（uv.lock）の `MCPServer.tool` を、単体テストのインメモリのクライアントと stdio の子プロセスで動かした。
+    次の 3 つが想定どおりに返却されることを確認した。
+
+    - ツールの一覧の `_meta`
+    - `Annotated` の `Field` による引数の説明
+    - `ToolError` のエラー応答
 
     | 確認した対象 | 確認した場所 | 結果 |
     | --- | --- | --- |

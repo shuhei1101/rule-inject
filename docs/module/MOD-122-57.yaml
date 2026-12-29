@@ -21,9 +21,9 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        hooks["フック"] -.-> start["サーバーの起動"]
-        start -.-> systemd["systemd --user のユニット"]
-        start -.-> shared["共通"]
+        ext_hooks["フック"] -.-> service["応答の確認と起動の依頼"]
+        service -.-> types["依頼の結果の型"]
+        service -.-> ext_shared["共通"]
       ```
 
       <!-- /map -->

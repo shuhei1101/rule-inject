@@ -45,12 +45,16 @@ flows:
     expected:
       - '`127.0.0.1` の `RULE_INJECT_PORT` のポートだけで待ち受けている'
       - |-
-        `http://127.0.0.1:{ポート}/mcp` へ MCP のクライアントで接続でき、ツールの一覧に `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・
-        `delete_index_entry`・`get_read_records`・`delete_read_records`・`get_server_status`・`reload_settings`・`restart_server`・
-        `update_server` が並ぶ
+        `http://127.0.0.1:{ポート}/mcp` へ MCP のクライアントで接続でき、ツールの一覧に次の 11 個が並ぶ
+
+        - 索引: `list_rules`・`search_rules`・`check_indexes`・`write_index_entry`・`delete_index_entry`
+        - 既読の記録: `get_read_records`・`delete_read_records`
+        - サーバー: `get_server_status`・`reload_settings`・`restart_server`・`update_server`
       - |-
-        `initialize` の応答の `instructions` が 4,096 字以内で、`Write`・`空の内容`・`Edit`・`list_rules`・`search_rules`・`check_indexes`・`Read`・
-        `grep` を含む
+        `initialize` の応答の `instructions` が 4,096 字以内で、次の語を含む
+
+        - `Write`・`空の内容`・`Edit`・`Read`・`grep`
+        - `list_rules`・`search_rules`・`check_indexes`
     test: test_normal
   - name: 正常系（止める）
     summary: SIGTERM で待ち受けを閉じて終わる
@@ -248,8 +252,8 @@ constraints:
       索引と設定ファイルを修正した結果を、再起動せずに次のツールの呼び出しで有効にする
   - item: 待ち受けの方法
     constraint: |-
-      - `MCPServer.streamable_http_app()` のアプリを、`timeout_graceful_shutdown`
-        （起動時に読み込んだ `global.timeouts.connection_close_seconds`。既定値は非機能要件の決定値）を指定した `uvicorn.Config` の `uvicorn.Server` で待ち受ける
+      - `MCPServer.streamable_http_app()` のアプリを、`uvicorn.Config` の `uvicorn.Server` で待ち受ける。
+        `timeout_graceful_shutdown` に、起動時に読み込んだ `global.timeouts.connection_close_seconds`（既定値は非機能要件の決定値）を指定する。
       - `MCPServer.run` は `uvicorn.Server` と `timeout_graceful_shutdown` を外へ出さないため使用しない
       - インターフェース定義「サーバーの再起動」が `should_exit` で閉じる
       - Ctrl+C・SIGTERM でも、SSE のストリームを持つ接続は同じ上限で切って終わる
@@ -274,9 +278,6 @@ constraints:
       - 文面の原本は `content/prompts/mcp/rule-inject/instructions.yaml` で、起動時に `lang` の本文を描画する
       - 接続のたびに同じ文面で、設定ファイルでは変えられない
       - SessionStart のフックはこの決まりを記載しない（[圧縮の後の通知](id:IF-122-15)）
-
-      文面の原本はプロンプトファイル `content/prompts/mcp/rule-inject/instructions.yaml` で、起動時に `lang` の本文を描画する。接続のたびに同じ文面。設定ファイルでは変えられない。
-      SessionStart のフックはこの決まりを記載しない（[圧縮の後の通知](id:IF-122-15)）
 refs:
   - to: SC-122-4
     type: references

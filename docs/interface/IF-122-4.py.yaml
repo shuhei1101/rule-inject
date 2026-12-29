@@ -245,25 +245,26 @@ constraints:
       6. `{clone}/.venv/bin/python -m rule_inject.migrate --plan`
 
       `uv` は環境変数 `UV`（`uv run` が配置する）、無ければ `PATH` から検索する。
-
-      `uv` は環境変数 `UV`（`uv run` が配置する）、無ければ `PATH` から検索する
   - item: 前後の確認
     constraint: |-
-      - `HEAD` と `@{u}` が同じか、`@{u}` が `HEAD` の祖先
-        （`git merge-base --is-ancestor @{u} HEAD`。クローンが上流より先に進んでいるだけ）なら `up_to_date` を返却し、クローンに触らない
+      - `HEAD` と `@{u}` が同じか、`@{u}` が `HEAD` の祖先なら、`up_to_date` を返却してクローンに触らない。
+        祖先かは `git merge-base --is-ancestor @{u} HEAD` で判定する（クローンが上流より先に進んでいるだけの状態）。
       - `HEAD` が `@{u}` の祖先なら取り込む
       - どちらでもなければ `UpdateFailedError`（fast-forward できない）
   - item: 打ち切りの上限
     constraint: |-
-      - git の各コマンドは `global.timeouts.git_seconds`、`uv sync` は `global.timeouts.dependency_sync_seconds`、
-        `migrate --plan` は `global.timeouts.migration_plan_seconds` を上限にする
+      - コマンドごとに、次のキーの値を上限にする
+        - git の各コマンド: `global.timeouts.git_seconds`
+        - `uv sync`: `global.timeouts.dependency_sync_seconds`
+        - `migrate --plan`: `global.timeouts.migration_plan_seconds`
       - 更新を始めた時点の設定ファイルから読み込む
       - 既定値は非機能要件の決定値で、設定ファイルを読み込めない場合も既定値にし、設定ファイルの場所と理由をログの警告に出力する
     decided_by: NFR-122-1#requirements[更新のコマンドの打ち切り]
   - item: 移し替えの確認
     constraint: |-
-      - `migrate --plan` はサーバーと同じ環境（`RULE_INJECT_CONFIG`）で実行し、標準出力の JSON の `migrations`（`version` の更新を除いた、
-        該当した移し替えの手順）が空でなければ要るとする
+      - `migrate --plan` は、サーバーと同じ環境（`RULE_INJECT_CONFIG`）で実行する。
+        標準出力の JSON の `migrations` が空でなければ要るとする。
+        `migrations` は、`version` の更新を除いた、該当した移し替えの手順。
       - `steps` は設定の `version` がツールと違えば `version を … にする` を必ず含むため、判定に使用しない
       - `version` だけが古い設定はサーバーが読めるため、再起動する
       - 設定ファイルは書き換えない

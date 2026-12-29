@@ -15,17 +15,24 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        entry["起動の入口"] -.-> hooks["フックごとの処理"]
-        hooks -.-> runner["標準入出力と例外の共通処理"]
-        runner -.-> limit["処理時間の制限"]
-        hooks -.-> tooltable["ツールの表"]
-        hooks -.-> index["索引"]
-        hooks -.-> guidance["案内"]
-        hooks -.-> record["既読の記録"]
-        hooks -.-> command["コマンドの解析"]
-        hooks -.-> doc["MCP の結果の文書"]
-        hooks -.-> start["サーバーの起動"]
-        hooks -.-> shared["共通"]
+        entry["起動の入口とフックごとの処理"] -.-> runner["標準入出力と例外の共通処理"]
+        entry -.-> tools["ツールの表"]
+        entry -.-> ext_command["コマンドの解析"]
+        entry -.-> ext_document["MCP の結果の文書"]
+        entry -.-> ext_guidance["案内"]
+        entry -.-> ext_index["索引"]
+        entry -.-> ext_record["既読の記録"]
+        entry -.-> ext_server_start["サーバーの起動"]
+        entry -.-> ext_shared["共通"]
+        limit["処理時間の制限"] -.-> ext_shared
+        runner -.-> limit
+        runner -.-> ext_guidance
+        runner -.-> ext_record
+        runner -.-> ext_shared
+        tools -.-> runner
+        tools -.-> ext_index
+        tools -.-> ext_record
+        tools -.-> ext_shared
       ```
 
       <!-- /map -->

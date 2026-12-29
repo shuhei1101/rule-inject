@@ -390,8 +390,11 @@ flows:
     expected:
       - 標準出力が空
       - |-
-        今日のログのファイルに `component: work_rules`・`operation: hook_timeout` の行が 1 行あり、
-        `reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `work_rules`
+        - `operation`: `hook_timeout`
+        - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
   - name: 異常系（記録を削除する前に処理時間の上限を過ぎる・通知する）
@@ -428,8 +431,11 @@ flows:
     expected:
       - '`additionalContext` に記録を削除できなかったことと記録ファイル・ログの場所が載っている'
       - |-
-        今日のログのファイルに `component: work_rules`・`operation: hook_timeout` の行が 1 行あり、
-        `reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `work_rules`
+        - `operation`: `hook_timeout`
+        - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out_with_record_left
 lead: 圧縮の後に始まったセッションの既読の記録を破棄し、破棄できなかったことと設定ファイルが読めない理由を通知するフックの入出力を定め、圧縮の後の通知と既読の記録の破棄を修正するときに参照する。

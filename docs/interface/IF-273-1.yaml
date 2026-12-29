@@ -63,8 +63,12 @@ constraints:
       ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
   - item: 依存のキャッシュ
     constraint: |-
-      - step「依存のキャッシュを復元する」（`id: deps-cache`）で、`.venv`・uv のキャッシュ（`uv cache dir` の値）・Python（`uv python dir` の値）を、
-        キー `python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}` で保存・復元する
+      - step「依存のキャッシュを復元する」（`id: deps-cache`）で、次の 3 つを保存・復元する。
+        - `.venv`
+        - uv のキャッシュ（`uv cache dir` の値）
+        - Python（`uv python dir` の値）
+
+        キーは `python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}`。
       - 復元できた場合は step「依存をインストールする」（`uv sync --frozen`）を実行しない
       - 2 つのジョブで同じパスとキーにする
       - `astral-sh/setup-uv` は `enable-cache: false` にする
@@ -82,13 +86,13 @@ constraints:
     constraint: |-
       - step「テストを実行する」の `timeout-minutes` を 10 分、ジョブ `test` を 15 分、ジョブ `cache` を 5 分にする
       - step の値は、出力が続いたまま終わらない場合の上限で、手元で測定した結合テストの全件実行（`uv run pytest tests/integration`）の 112 秒に、約 5 倍の余裕を見込んだ
-      - ジョブ `cache` の値は、キャッシュ無しの[ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)の 13 秒に、
-        取得元の遅延を見込んだ
+      - ジョブ `cache` の値は、キャッシュ無しの実行の 13 秒に、取得元の遅延を見込んだ。
+        実測は[ランナーでの実行](https://github.com/shuhei1101/rule-inject/actions/runs/50979528728)による。
       - ジョブ `test` の値は、step の 10 分に、準備の step の上限としてジョブ `cache` と同じ 5 分を加えた
-      - ハングに早く気づくため、
-        規約『資源値の決め方』の長い処理の下限値は適用しない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)）
-      - テストと workflow の上限は、
-        ユーザー設定での上書きの対象にしない（[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596)）
+      - ハングに早く気づくため、規約『資源値の決め方』の長い処理の下限値は適用しない。
+        この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070888275)で決めた。
+      - テストと workflow の上限は、ユーザー設定での上書きの対象にしない。
+        この扱いは、[利用者の回答](https://github.com/shuhei1101/rule-inject/pull/295#discussion_r5070587596)で決めた。
       - step の上限を超えた場合は `failure`、ジョブの上限を超えた場合は `cancelled` で終わる
   - item: ログ
     constraint: |-
@@ -320,7 +324,14 @@ flows:
         description: 依存のキャッシュがある
       - name: ブランチ
         description: develop と同じ内容のブランチ
-        notes: '`paths` に、結合テスト以外の層での指定・フォルダの外・`..`・使用できない文字を順に指定する'
+      - name: 入力の内容
+        description: '`layer: unit` と `paths: tests/integration/plugin`（結合テスト以外の層）'
+      - name: 入力の内容
+        description: '`layer: integration` と `paths: tests/unit`（フォルダの外）'
+      - name: 入力の内容
+        description: '`layer: integration` と `paths: tests/integration/../unit`（`..`）'
+      - name: 入力の内容
+        description: '`layer: integration` と `paths: tests/integration/*`（使用できない文字）'
     flow: |-
       <!-- map -->
 

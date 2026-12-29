@@ -72,7 +72,11 @@ verification:
   state: 未確認
   date: '2026-09-29'
   detail: |-
-    [PoC 検証](https://github.com/shuhei1101/rule-inject/pull/4) と設計の工程で、`-p` での `updatedInput` の注入・
-    `permissionDecisionReason` の長さ・`/compact` での `PreCompact` を確認した。
+    [PoC 検証](https://github.com/shuhei1101/rule-inject/pull/4) と設計の工程で、次の 3 つを確認した。
+
+    - `-p` での `updatedInput` の注入
+    - `permissionDecisionReason` の長さ
+    - `/compact` での `PreCompact`
+
     本実装のフックは、入力の JSON を標準入力へ指定する単体テストで確認し、`claude plugin validate` でプラグインと marketplace のマニフェストの検査に合格した。
     実際の Claude Code で本実装のフックを動かす確認は API の利用（課金）が要るため、E2E テストで tester が実施する
