@@ -1,0 +1,28 @@
+ルール索引の切り替え:
+  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定する 40 エントリから rule-inject を除外し、変更後の設計書のスキーマと規約『V字モデル』を案内する rule-inject 用のエントリを追加して、knowledge の develop へ直コミットする。Python の実装ファイルを対象にするエントリも追加する。試行の開発作業を変更後の規約で進めるため、設計書のスキーマの移行のレビューに合格した後、開発作業の設計を始める前に実施する。展開が承認されなかった場合は切り戻す。変更する本物の対象は knowledge の develop の `rules.yaml` で、端末の rule-inject は `~/repo/knowledge/.claude/worktrees/develop/rules.yaml` を参照する"
+  タグ: [ルール索引, スキーマ]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "端末が参照する `rules.yaml` で、`docs/interface/IF-122-14.py.yaml` への書き込みにヒットするルールを検索すると、rule-inject のパスでは `ref` の指定が無い `read_tool` のみ、ほかのリポジトリのパスでは `design-schemas/v16.0.2` を指定した `read_tool` のみが返却される"
+  状態: todo
+タグの固定の解除の起票:
+  説明: "展開が承認された場合に、knowledge の `rules.yaml` の `design-schemas/v16.0.2` の指定と rule-inject 用のエントリを、全リポジトリ共通のエントリへ統合する Issue を knowledge へ起票する。ai-monitor#4245 で起票した 15 件を依存に記載し、`確認:task-planner` を付ける。変更する本物の対象は knowledge の Issue"
+  タグ: [起票]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: knowledge に該当する open の Issue が 1 件あり、本文の依存に 15 件の Issue の番号があり、`確認:task-planner` が付いている
+  状態: skipped
