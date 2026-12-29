@@ -1,0 +1,1034 @@
+前提確認: ok
+--- /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/rules.yaml
++++ /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/rules.yaml
+@@ -75,222 +75,566 @@
+   - rule: schemas/design/scenario.schema.yaml
+     paths:
+       - "**/docs/scenario/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - scenario
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/scenario.schema.yaml
++    name: scenario 1（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/scenario/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - scenario
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/interface.schema.yaml
+     paths:
+       - "**/docs/interface/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - interface
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/interface.schema.yaml
++    name: interface 2（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/interface/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - interface
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/module.schema.yaml
+     paths:
+       - "**/docs/module/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - module
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/module.schema.yaml
++    name: module 3（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/module/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - module
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/architecture.schema.yaml
+     paths:
+       - "**/docs/architecture/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - architecture
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/architecture.schema.yaml
++    name: architecture 4（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/architecture/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - architecture
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/nonfunctional.schema.yaml
+     paths:
+       - "**/docs/nonfunctional/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - nonfunctional
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/nonfunctional.schema.yaml
++    name: nonfunctional 5（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/nonfunctional/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - nonfunctional
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/config.schema.yaml
+     paths:
+       - "**/docs/config/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - config
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/config.schema.yaml
++    name: config 6（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/config/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - config
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/er.schema.yaml
+     paths:
+       - "**/docs/er/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - er
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/er.schema.yaml
++    name: er 7（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/er/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - er
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/data.schema.yaml
+     paths:
+       - "**/docs/data/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - data
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/data.schema.yaml
++    name: data 8（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/data/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - data
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/state_transition.schema.yaml
+     paths:
+       - "**/docs/state-transition/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - state_transition
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/state_transition.schema.yaml
++    name: state_transition 9（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/state-transition/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - state_transition
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/screen.schema.yaml
+     paths:
+       - "**/docs/screen/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - screen
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/screen.schema.yaml
++    name: screen 10（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/screen/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - screen
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/dataflow.schema.yaml
+     paths:
+       - "**/docs/dataflow/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dataflow
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/dataflow.schema.yaml
++    name: dataflow 11（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/dataflow/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - dataflow
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/external_api.schema.yaml
+     paths:
+       - "**/docs/external-api/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - external_api
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/external_api.schema.yaml
++    name: external_api 12（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/external-api/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - external_api
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/library.schema.yaml
+     paths:
+       - "**/docs/library/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - library
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/library.schema.yaml
++    name: library 13（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/library/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - library
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/test_procedure.schema.yaml
+     paths:
+       - "**/docs/test-procedure/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - test_procedure
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/test_procedure.schema.yaml
++    name: test_procedure 14（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/test-procedure/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - test_procedure
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/dev_command.schema.yaml
+     paths:
+       - "**/docs/dev-command/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dev_command
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/dev_command.schema.yaml
++    name: dev_command 15（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/dev-command/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - dev_command
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/component.schema.yaml
+     paths:
+       - "**/docs/component/**/*.yaml"
+     exclude:
+       - "**/index.yaml"
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - component
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/component.schema.yaml
++    name: component 16（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/component/**/*.yaml"
++    exclude:
++      - "**/index.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - component
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/agent_flow.schema.yaml
+     paths:
+       - "**/docs/skill/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - skill
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/agent_flow.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/agent_flow.schema.yaml
++    name: agent_flow 17（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/skill/*.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - skill
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/agent_flow.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/index.schema.yaml
+     paths:
+       - "**/docs/**/index.yaml"
+       - "**/docs/index.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - index
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/index.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/index.schema.yaml
++    name: index 18（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/docs/**/index.yaml"
++      - "**/rule-inject/**/docs/index.yaml"
++    tools:
++      - "mcp__*__write_docs"
++    args:
++      operations.kind:
++        - index
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/index.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: docs/rule/convention-writing-style.yaml
+     paths:
+       - "**/docs/**/*.{md,yaml}"
+@@ -1108,13 +1452,29 @@
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-docs-navigation"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/glossary.schema.yaml
+     paths: ['**/docs/glossary/*.yaml']
++    exclude:
++      - "**/rule-inject/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
++    exclude_args:
++      source:
++        - rule-inject
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/glossary.schema.yaml
++    name: glossary 19（rule-inject の試行）
++    paths: ['**/docs/glossary/*.yaml']
++    tools: [mcp__*__write_docs]
++    args:
++      operations.kind: [glossary]
++      source: [rule-inject]
++    on: [write, mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: docs/template/template-knowhow.yaml
+     paths: ['**/docs/knowhow/*.yaml']
+     tools: [mcp__*__write_docs]
+@@ -1128,18 +1488,44 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [human_escalation]
++    exclude_args:
++      source:
++        - rule-inject
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/human_escalation.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/human_escalation.schema.yaml
++    name: human_escalation 20（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.kind: [human_escalation]
++      source: [rule-inject]
++    on: [mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/human_escalation.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/review_checklist.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [review_checklist]
++    exclude_args:
++      source:
++        - rule-inject
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/review_checklist.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/review_checklist.schema.yaml
++    name: review_checklist 21（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.kind: [review_checklist]
++      source: [rule-inject]
++    on: [mcp]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/review_checklist.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: docs/rule/react-form-schema.yaml
+     paths: ['**/frontend/src/features/**/form.ts', '**/frontend/src/shared/core/schema.ts']
+     read_tool:
+@@ -1214,121 +1600,325 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SC-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/scenario.schema.yaml
++    name: scenario 22（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^SC-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/interface.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^IF-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/interface.schema.yaml
++    name: interface 23（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^IF-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/module.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^MOD-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/module.schema.yaml
++    name: module 24（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^MOD-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/architecture.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ARCH-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/architecture.schema.yaml
++    name: architecture 25（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^ARCH-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/nonfunctional.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^NFR-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/nonfunctional.schema.yaml
++    name: nonfunctional 26（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^NFR-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/config.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CFG-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/config.schema.yaml
++    name: config 27（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^CFG-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/er.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ER-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/er.schema.yaml
++    name: er 28（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^ER-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/data.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DATA-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/data.schema.yaml
++    name: data 29（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^DATA-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/state_transition.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ST-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/state_transition.schema.yaml
++    name: state_transition 30（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^ST-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/screen.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SCR-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/screen.schema.yaml
++    name: screen 31（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^SCR-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/dataflow.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DF-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/dataflow.schema.yaml
++    name: dataflow 32（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^DF-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/external_api.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^API-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/external_api.schema.yaml
++    name: external_api 33（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^API-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/library.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^LIB-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/library.schema.yaml
++    name: library 34（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^LIB-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/test_procedure.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^TP-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/test_procedure.schema.yaml
++    name: test_procedure 35（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^TP-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/dev_command.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMD-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/dev_command.schema.yaml
++    name: dev_command 36（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^CMD-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/component.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMP-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/component.schema.yaml
++    name: component 37（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^CMP-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: schemas/design/glossary.schema.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^GLO-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: schemas/design/glossary.schema.yaml
++    name: glossary 38（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^GLO-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true}'
+   - rule: docs/template/template-checksheet.yaml
+     tools: [mcp__*__write_docs]
+     args:
+@@ -1401,19 +1991,49 @@
+       - "**/tests/{unit,integration,e2e,nfr,external}/**"
+       - "**/docs/{nonfunctional,architecture,scenario,interface,screen,module}/*.yaml"
+       - "**/docs/component/**/*.yaml"
++    exclude:
++      - "**/rule-inject/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+   - rule: docs/rule/dev-v-model.yaml
++    name: dev-v-model 39（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/tests/{unit,integration,e2e,nfr,external}/**"
++      - "**/rule-inject/**/docs/{nonfunctional,architecture,scenario,interface,screen,module}/*.yaml"
++      - "**/rule-inject/**/docs/component/**/*.yaml"
++    tools: [mcp__*__write_docs]
++    args:
++      operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
++  - rule: docs/rule/dev-v-model.yaml
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^(NFR|ARCH|SC|IF|SCR|CMP|MOD)-]
++    exclude_args:
++      source:
++        - rule-inject
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
++  - rule: docs/rule/dev-v-model.yaml
++    name: dev-v-model 40（rule-inject の試行）
++    tools: [mcp__*__write_docs]
++    args:
++      operations.id: [re:^(NFR|ARCH|SC|IF|SCR|CMP|MOD)-]
++      source: [rule-inject]
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+   - rule: docs/rule/convention-project-name.yaml
+     paths:
+       - "**/README.md"
+@@ -2060,3 +2680,10 @@
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["template-constant"]}, "view": "full", "outside_scope": true}'
++  - rule: docs/rule/dev-v-model.yaml
++    name: dev-v-model の実装ファイル（rule-inject の試行）
++    paths:
++      - "**/rule-inject/**/{src,hooks,scripts}/**/*.py"
++    read_tool:
++      tool: mcp__plugin_project-index_project-index__search_docs
++      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+切り替えた索引の照合: ok（172 件の操作）
+ルール索引の書き換え: changed
