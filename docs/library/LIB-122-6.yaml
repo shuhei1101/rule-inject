@@ -22,7 +22,8 @@ verification:
   state: 済
   date: '2026-11-10'
   detail: |-
-    3.5.0（uv.lock）で、`MCPServer.streamable_http_app` のアプリを uvicorn 0.54.0 の `Server`（`timeout_graceful_shutdown=3`）で待ち受けた。
+    3.5.0（uv.lock）で、uvicorn 0.54.0 の `Server`（`timeout_graceful_shutdown=3`）を使用して待ち受けた。
+    アプリは `MCPServer.streamable_http_app(host="127.0.0.1")` で作成した。
     mcp 2.2.0 の `streamable_http_client` で、`delay` 秒待ってから戻るツールを呼び出した。
     ツールの中で `exit_after` 秒後に `should_exit` を真にした（各 3 回、2026-11-10、WSL）。
 

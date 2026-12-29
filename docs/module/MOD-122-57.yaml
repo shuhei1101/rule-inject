@@ -22,7 +22,8 @@ diagrams:
       ```mermaid
       flowchart LR
         ext_hooks["フック"] -.-> service["応答の確認と起動の依頼"]
-        service -.-> types["依頼の結果の型"]
+        ext_hooks -.-> types["依頼の結果の型"]
+        service -.-> types
         service -.-> ext_shared["共通"]
       ```
 

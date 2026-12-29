@@ -24,10 +24,10 @@ diagrams:
       flowchart LR
         cli["検査のコマンド"] -.-> service["索引の検査"]
         cli -.-> ext_shared["共通"]
-        ext_server["サーバー"] -.-> service
+        ext_server["サーバー"] -.-> scan["該当しない paths の検出"]
+        ext_server -.-> service
+        ext_server -.-> tags["使用されていないタグの検出"]
         ext_server -.-> types["チェックの型"]
-        service -.-> scan["該当しない paths の検出"]
-        service -.-> tags["使用されていないタグの検出"]
         service -.-> types
         service -.-> ext_index["索引"]
         service -.-> ext_shared

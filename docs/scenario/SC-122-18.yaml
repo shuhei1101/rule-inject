@@ -25,6 +25,8 @@ scenarios:
       - name: 環境変数
         description: '`XDG_CONFIG_HOME`・`XDG_STATE_HOME`・`CLAUDE_CONFIG_DIR` をテスト用のフォルダへ向ける'
         notes: '`UV_TOOL_BIN_DIR` もテスト用のフォルダへ向け、利用者の `~/.local/bin` に触れない'
+      - name: 環境変数の内容
+        description: '`RULE_INJECT_PORT` に、空いているポートを指定する'
       - name: 引数
         description: クローンのパス・索引のパス・サービス名をスキルの引数で指定する
         notes: 指定した値は質問しない。サービス名は一意にし、利用者の `rule-inject` のユニットに触れない

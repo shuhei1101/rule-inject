@@ -18,7 +18,8 @@ diagrams:
       ```mermaid
       flowchart LR
         ext_hooks["フック"] -.-> service["案内文の組み立て"]
-        service -.-> types["案内の型"]
+        ext_hooks -.-> types["案内の型"]
+        service -.-> types
         service -.-> ext_shared["共通"]
         types -.-> ext_shared
       ```

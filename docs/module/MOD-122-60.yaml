@@ -25,8 +25,9 @@ diagrams:
       ```mermaid
       flowchart LR
         ext_hooks["フック"] -.-> service["記録の読み書きと掃除"]
+        ext_hooks -.-> types["記録の型"]
         ext_server["サーバー"] -.-> service
-        ext_server -.-> types["記録の型"]
+        ext_server -.-> types
         service -.-> types
         service -.-> ext_shared["共通"]
       ```
