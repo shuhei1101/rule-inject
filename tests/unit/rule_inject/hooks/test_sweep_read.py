@@ -73,18 +73,19 @@ def test_sweep_read_when_undeletable(
 
 
 def test_sweep_read_when_old_logs(
-    hook_env: dict[str, str],
+    settings_env: Callable[..., dict[str, str]],
     hook_payload: Callable[..., JsonObject],
     write_dated_log: Callable[[date], Path],
 ) -> None:
     """保持日数を過ぎたログのファイルを削除する（正常系）。"""
     # 準備
+    env = settings_env(log_retention_days=3)
     today = datetime.now(UTC).date()
     today_log = write_dated_log(today)
     expired_log = write_dated_log(today - timedelta(days=3))
     payload = hook_payload("SessionStart", source="startup")
     # 実行
-    sweep_read(payload, hook_env)
+    sweep_read(payload, env)
     # 検証
     assert not expired_log.exists()
     assert today_log.exists()

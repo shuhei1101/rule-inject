@@ -371,13 +371,15 @@ def test_current_timeouts_when_unreadable(
 ) -> None:
     """設定ファイルを読み込めなければ警告を書き込んで既定値を返却する（正常系）。"""
     from rule_inject.server.admin_tools import _current_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
 
     # 準備
+    defaults = {spec.name: spec.default for spec in TIMEOUT_KEY_SPECS}
     env = server_env("global:\n  unknown_key: 1\n  timeouts:\n    git_seconds: 180\n")
     # 実行
     timeouts = _current_timeouts(env)
     # 検証
-    assert timeouts.git_seconds.seconds == 60
+    assert timeouts.git_seconds.seconds == defaults["git_seconds"]
     assert len(caplog.records) == 1
     assert caplog.records[0].levelname == "WARNING"
     message = caplog.records[0].getMessage()

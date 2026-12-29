@@ -58,7 +58,10 @@ def test_load_settings(
 
 def test_load_settings_when_no_config(tmp_path: Path, project_dir: Path) -> None:
     """`RULE_INJECT_CONFIG` が無ければ既定値を使用する（正常系）。"""
+    from rule_inject.shared.settings_keys import GLOBAL_KEY_SPECS
+
     # 準備
+    defaults = {spec.name: spec.default for spec in GLOBAL_KEY_SPECS}
     user_index = tmp_path / "xdg_config" / "rule-inject" / "rules.yaml"
     user_index.parent.mkdir(parents=True)
     user_index.write_text("rules: []\n", encoding="utf-8")
@@ -75,8 +78,8 @@ def test_load_settings_when_no_config(tmp_path: Path, project_dir: Path) -> None
     assert result.indexes == (str(user_index), str(project_index))
     assert result.state_dir == tmp_path / "xdg_state" / "rule-inject"
     assert result.log_dir == tmp_path / "xdg_state" / "rule-inject" / "logs"
-    assert result.record_retention_days == 30
-    assert result.log_retention_days == 3
+    assert result.record_retention_days == defaults["record_retention_days"]
+    assert result.log_retention_days == defaults["log_retention_days"]
 
 
 def test_load_settings_when_default_missing(tmp_path: Path, project_dir: Path) -> None:
@@ -578,13 +581,15 @@ def test_load_timeouts(make_settings: Callable[..., Path]) -> None:
 def test_load_timeouts_when_unreadable(make_settings: Callable[..., Path]) -> None:
     """設定ファイルを読み込めなければ既定値と理由を返却する（正常系）。"""
     from rule_inject.shared.settings import load_timeouts
+    from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
 
     # 準備
+    defaults = {spec.name: spec.default for spec in TIMEOUT_KEY_SPECS}
     config = make_settings("global:\n  unknown_key: 1\n  timeouts:\n    git_seconds: 180\n")
     # 実行
     timeouts, error = load_timeouts({"RULE_INJECT_CONFIG": str(config)})
     # 検証
-    assert timeouts.git_seconds.seconds == 60
+    assert timeouts.git_seconds.seconds == defaults["git_seconds"]
     assert isinstance(error, SettingsReadError)
     assert error.path == str(config)
 
@@ -593,24 +598,19 @@ def test_resolve_timeouts() -> None:
     """記載が無ければ全て既定値にする（正常系）。"""
     from rule_inject.shared.settings import _resolve_timeouts  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
     from rule_inject.shared.settings_keys import TIMEOUT_KEY_SPECS
-    from rule_inject.shared.timeouts import Timeouts
+    from rule_inject.shared.timeouts import TimeLimit, Timeouts
 
+    # 準備
+    expected = Timeouts(
+        **{
+            spec.name: TimeLimit(key=f"global.timeouts.{spec.name}", seconds=spec.default)
+            for spec in TIMEOUT_KEY_SPECS
+        }
+    )
     # 実行
     timeouts = _resolve_timeouts("/c/settings.yaml", {})
     # 検証
-    assert timeouts.hook_seconds.seconds == 5
-    assert timeouts.server_start_hook_seconds.seconds == 10
-    assert timeouts.server_probe_seconds.seconds == 2
-    assert timeouts.systemctl_seconds.seconds == 5
-    assert timeouts.project_index_query_seconds.seconds == 30
-    assert timeouts.file_scan_seconds.seconds == 30
-    assert timeouts.restart_drain_seconds.seconds == 60
-    assert timeouts.connection_close_seconds.seconds == 3
-    assert timeouts.git_seconds.seconds == 60
-    assert timeouts.dependency_sync_seconds.seconds == 300
-    assert timeouts.migration_plan_seconds.seconds == 60
-    assert timeouts.git_seconds.key == "global.timeouts.git_seconds"
-    assert set(Timeouts.__dataclass_fields__) == {spec.name for spec in TIMEOUT_KEY_SPECS}
+    assert timeouts == expected
 
 
 @pytest.mark.parametrize(
@@ -620,7 +620,6 @@ def test_resolve_timeouts() -> None:
             {"project_index_query_seconds": "120"}, "restart_drain_seconds", 180, id="query"
         ),
         pytest.param({"systemctl_seconds": "10"}, "server_start_hook_seconds", 20, id="systemctl"),
-        pytest.param({"file_scan_seconds": "31"}, "restart_drain_seconds", 60, id="default"),
     ],
 )
 def test_resolve_timeouts_when_inner_extended(
@@ -634,6 +633,19 @@ def test_resolve_timeouts_when_inner_extended(
     timeouts = _resolve_timeouts("/c/settings.yaml", written)
     # 検証
     assert getattr(timeouts, outer) == TimeLimit(key=f"global.timeouts.{outer}", seconds=expected)
+
+
+def test_timeout_seconds_when_default_longer() -> None:
+    """内側から算出した値より既定値が長ければ、既定値にする（正常系）。"""
+    from rule_inject.shared.settings import _timeout_seconds  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+    from rule_inject.shared.settings_keys import TimeoutKeySpec
+
+    # 準備
+    spec = TimeoutKeySpec(name="outer_seconds", default=60, inner=("inner_seconds",))
+    # 実行
+    seconds = _timeout_seconds("/c/settings.yaml", spec, None, {"inner_seconds": 31})
+    # 検証
+    assert seconds == 60
 
 
 def test_resolve_timeouts_when_outer_written() -> None:
