@@ -38,12 +38,14 @@ class TimeoutKeySpec:
     reported: bool = True
 
 
-# `global` に許可するキー。保持日数の理由は、非機能要件の「既読の記録の保持期間」「ログの保持日数」が持つ
+# `global` に許可するキー
 GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
     SettingKeySpec(name="indexes", kind="list", reported=True),
     SettingKeySpec(name="state_dir", kind="text", reported=True),
     SettingKeySpec(name="log_dir", kind="text"),
+    # 会話の既定の保持期間と同じ長さにし、再開できる間は記録を保持する
     SettingKeySpec(name="record_retention_days", kind="text", default=30, reported=True),
+    # 原因の調査に必要な直近の失敗のみを保持する
     SettingKeySpec(name="log_retention_days", kind="text", default=3, reported=True),
     # project-index の既定の待ち受けに合わせる
     SettingKeySpec(
@@ -53,30 +55,39 @@ GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
     # マップのキーと既定値は `TIMEOUT_KEY_SPECS` が持つ
     SettingKeySpec(name="timeouts", kind="map", reported=True),
 )
-# `global.timeouts` に許可するキーと既定値。値の理由は、非機能要件の、行の横に記載した要件が持つ
+# `global.timeouts` に許可するキーと既定値
 TIMEOUT_KEY_SPECS: tuple[TimeoutKeySpec, ...] = (
-    TimeoutKeySpec(name="hook_seconds", default=5, maximum=20),  # フックの実行時間
+    # 実測の p99.9（409 ms）に、実環境との差を見込んだ余裕を加える
+    TimeoutKeySpec(name="hook_seconds", default=5, maximum=20),
+    # `systemctl` の遅延を見込み、ほかのフックの 2 倍にする
     TimeoutKeySpec(
         name="server_start_hook_seconds",
-        default=10,  # フックの実行時間
+        default=10,
         maximum=20,
         inner=("server_probe_seconds", "systemctl_seconds"),
     ),
-    TimeoutKeySpec(name="server_probe_seconds", default=2),  # サーバーの応答の確認の待ち
-    TimeoutKeySpec(name="systemctl_seconds", default=5),  # ユニットの確認と起動の依頼の待ち
-    # project-index への問い合わせの待ち時間
+    # セッションの開始を待たせるため、実測の最大（187 ms）に余裕を加えた短い値にする
+    TimeoutKeySpec(name="server_probe_seconds", default=2),
+    # セッションの開始を待たせるため、実測の p99.9（369 ms）に余裕を加えた短い値にする
+    TimeoutKeySpec(name="systemctl_seconds", default=5),
+    # 実測の最大（18.0 秒）に余裕を加える
     TimeoutKeySpec(name="project_index_query_seconds", default=30),
-    TimeoutKeySpec(name="file_scan_seconds", default=30),  # プロジェクトのファイルを辿る時間
+    # 約 2 万ファイルのリポジトリ（実測 14.2 秒）を辿り終えられる長さにする
+    TimeoutKeySpec(name="file_scan_seconds", default=30),
+    # 最も長い `check_indexes` の上限（35 秒）の約 1.7 倍にする
     TimeoutKeySpec(
         name="restart_drain_seconds",
-        default=60,  # 再起動の停止の待ち
+        default=60,
         inner=("file_scan_seconds", "project_index_query_seconds"),
     ),
-    # 待ち受けを閉じた後の接続の待ち
+    # 通知の購読があると必ず上限まで待つため、短い値にする
     TimeoutKeySpec(name="connection_close_seconds", default=3, reported=False),
-    TimeoutKeySpec(name="git_seconds", default=60),  # 更新のコマンドの打ち切り
-    TimeoutKeySpec(name="dependency_sync_seconds", default=300),  # 更新のコマンドの打ち切り
-    TimeoutKeySpec(name="migration_plan_seconds", default=60),  # 更新のコマンドの打ち切り
+    # 実測が 3 回のみのため、規約の下限値にする
+    TimeoutKeySpec(name="git_seconds", default=60),
+    # 取得元の遅延を見込み、実測（86 秒）の約 3.5 倍にする
+    TimeoutKeySpec(name="dependency_sync_seconds", default=300),
+    # 実測が 3 回のみのため、最大（5.66 秒）の約 10 倍にする
+    TimeoutKeySpec(name="migration_plan_seconds", default=60),
 )
 # `projects` の要素に許可するキー
 PROJECT_KEY_SPECS: tuple[SettingKeySpec, ...] = (
