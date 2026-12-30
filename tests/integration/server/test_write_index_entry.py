@@ -623,3 +623,35 @@ def test_error_when_tool_pattern_never_matches(
     assert "どの呼び出しにも照合されない" in text
     assert "Bash のコマンドは commands に記載する" in text
     assert index.read_bytes() == before
+
+
+def test_normal_when_excluded_projects_written(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+    list_revs: Callable[[RunningServer], list[str]],
+) -> None:
+    """位置で指したエントリに `projects.exclude` を記載し、フックの読み取りで除外の条件として読める（正常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    head = f'rules:\n  - rule: {rule}\n    commands: ["gh issue create*"]\n'
+    tail = "    on: [command]\n"
+    index = make_index(head + tail)
+    server = running_server(index)
+    expected_rev = list_revs(server)[0]
+    # 実行
+    server.call(
+        "write_index_entry",
+        project_dir=str(project_dir),
+        index=str(index),
+        position=0,
+        expected_rev=expected_rev,
+        entry={"projects": {"exclude": ["app"]}},
+    )
+    # 検証
+    after = index.read_text(encoding="utf-8")
+    assert after == f"{head}    projects:\n      exclude: [app]\n{tail}"
+    assert load_indexes([str(index)], {"CLAUDE_PROJECT_DIR": "/work/app"}).entries == ()
+    used = load_indexes([str(index)], {"CLAUDE_PROJECT_DIR": "/work/other"})
+    assert [entry.location for entry in used.entries] == [str(rule)]
+    assert used.failures == ()

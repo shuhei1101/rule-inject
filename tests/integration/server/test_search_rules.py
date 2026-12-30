@@ -315,3 +315,42 @@ def test_error_when_command_missing(
     # 検証
     assert result.is_error is True
     assert "arguments.command" in text_of(result)
+
+
+def test_normal_when_project_excluded(
+    tmp_path: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """`project_dir` を除外するエントリは返却せず、ほかのプロジェクトでは返却する（正常系）。"""
+    # 準備
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {tmp_path}/rules/write.md\n"
+        '    paths: ["**/*.py"]\n'
+        "    projects:\n"
+        "      exclude: [app]\n"
+        "    on: [write]\n"
+    )
+    server = running_server(global_indexes=[index])
+    # 実行
+    first = server.call(
+        "search_rules",
+        project_dir=str(tmp_path / "app"),
+        path=SEARCH_PATH,
+        operation="write",
+        format="json",
+    )
+    second = server.call(
+        "search_rules",
+        project_dir=str(tmp_path / "other"),
+        path=SEARCH_PATH,
+        operation="write",
+        format="json",
+    )
+    # 検証
+    assert cast("JsonTree", first.structured_content)["matched"] == []
+    matched = cast("JsonTree", second.structured_content)["matched"]
+    assert [(match["rule"], match["blocking"]) for match in matched] == [
+        (f"{tmp_path}/rules/write.md", True)
+    ]

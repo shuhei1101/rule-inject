@@ -308,7 +308,7 @@ def index_text() -> Callable[..., str]:
     """エントリの dict を並べた索引の YAML の文字列を返却する factory。"""
 
     def _text(*entries: Mapping[str, object], default_on: Sequence[str] | None = None) -> str:
-        """各エントリの rule・paths・exclude・tools・commands・args・exclude_args・on・read_by・read_tool・enabled から索引の文字列を組み立てる。"""
+        """各エントリの rule・paths・exclude・tools・commands・args・exclude_args・projects・on・read_by・read_tool・enabled から索引の文字列を組み立てる。"""
         lines: list[str] = []
         # 索引の既定の止める操作
         if default_on is not None:
@@ -319,6 +319,8 @@ def index_text() -> Callable[..., str]:
             entry = cast("JsonTree", raw_entry)
             lines.append(f"  - rule: {entry['rule']}")
             lines.extend(_condition_lines(entry))
+            # プロジェクトの条件は、`exclude` のリストを持つブロックのマップで記載する
+            lines.extend(_pattern_map_lines("projects", entry.get("projects"), "    "))
             on = entry.get("on")
             if on is not None:
                 lines.append(f"    on: [{', '.join(str(value) for value in on)}]")

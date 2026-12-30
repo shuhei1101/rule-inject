@@ -473,3 +473,32 @@ def test_error_when_hook_timed_out(
     assert "1 秒" in logged[0]["reason"]
     assert "global.timeouts.hook_seconds" in logged[0]["reason"]
     assert completed.returncode == 0
+
+
+def test_normal_when_project_excluded(
+    tmp_path: Path,
+    state_dir: Path,
+    session_id: str,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    src_files: Path,
+    search_payload: Callable[..., dict[str, object]],
+) -> None:
+    """結果のファイルが、起動したプロジェクトを除外するエントリにのみ該当する場合は案内しない（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "paths": ["**/*.py"],
+            "projects": {"exclude": ["app"]},
+            "on": ["write"],
+        }
+    )
+    payload = search_payload("Grep", {"mode": "files_with_matches", "filenames": ["src/app.py"]})
+    # 実行
+    completed = run_hook("search_guide", payload, index=index, project_dir=tmp_path / "app")
+    # 検証
+    assert (src_files / "app.py").exists()
+    assert completed.stdout == ""
+    assert not (state_dir / f"{session_id}.guided.txt").exists()
+    assert completed.returncode == 0

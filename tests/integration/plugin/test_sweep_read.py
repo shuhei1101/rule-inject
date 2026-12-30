@@ -25,29 +25,29 @@ def test_normal(
 ) -> None:
     """保持期間を過ぎた既読の記録ファイル・案内済みの記録ファイル・破棄の記録ファイル・既読の履歴ファイルだけを削除する（正常系）。"""
     # 準備
-    expired = set_age_days(write_record(["/r/a.md"], "expired-session"), 31)
-    within = set_age_days(write_record(["/r/b.md"], "within-session"), 29)
-    expired_guided = set_age_days(write_guided(["/r/a.md"], "expired-session"), 31)
-    within_guided = set_age_days(write_guided(["/r/b.md"], "within-session"), 29)
+    expired = set_age_days(write_record(["/r/a.md"], "expired-session"), 11)
+    within = set_age_days(write_record(["/r/b.md"], "within-session"), 9)
+    expired_guided = set_age_days(write_guided(["/r/a.md"], "expired-session"), 11)
+    within_guided = set_age_days(write_guided(["/r/b.md"], "within-session"), 9)
     not_record = state_dir / "a b.txt"
     not_record.write_text("メモ\n", encoding="utf-8")
-    set_age_days(not_record, 31)
+    set_age_days(not_record, 11)
     not_guided = state_dir / "a b.guided.txt"
     not_guided.write_text("メモ\n", encoding="utf-8")
-    set_age_days(not_guided, 31)
-    expired_discarded = set_age_days(write_discarded(["/r/a.md"], "expired-session"), 31)
-    within_discarded = set_age_days(write_discarded(["/r/b.md"], "within-session"), 29)
+    set_age_days(not_guided, 11)
+    expired_discarded = set_age_days(write_discarded(["/r/a.md"], "expired-session"), 11)
+    within_discarded = set_age_days(write_discarded(["/r/b.md"], "within-session"), 9)
     not_discarded = state_dir / "a b.discarded.txt"
     not_discarded.write_text("メモ\n", encoding="utf-8")
-    set_age_days(not_discarded, 31)
-    expired_history = set_age_days(write_history("expired-session"), 31)
-    within_history = set_age_days(write_history("within-session"), 29)
+    set_age_days(not_discarded, 11)
+    expired_history = set_age_days(write_history("expired-session"), 11)
+    within_history = set_age_days(write_history("within-session"), 9)
     not_history = state_dir / "a b.history.jsonl"
     not_history.write_text("メモ\n", encoding="utf-8")
-    set_age_days(not_history, 31)
+    set_age_days(not_history, 11)
     payload = hook_payload("SessionStart", source="startup")
     # 実行
-    completed = run_hook("sweep_read", payload)
+    completed = run_hook("sweep_read", payload, global_values={"record_retention_days": 10})
     # 検証
     assert not expired.exists()
     assert not expired_guided.exists()
@@ -73,11 +73,11 @@ def test_normal_when_own_record_old(
 ) -> None:
     """始まったセッション自身の記録ファイルは、保持期間を過ぎていても削除しない（正常系）。"""
     # 準備
-    own = set_age_days(write_record(["/r/a.md"]), 31)
-    other = set_age_days(write_record(["/r/b.md"], "other-session"), 31)
+    own = set_age_days(write_record(["/r/a.md"]), 11)
+    other = set_age_days(write_record(["/r/b.md"], "other-session"), 11)
     payload = hook_payload("SessionStart", source="resume")
     # 実行
-    completed = run_hook("sweep_read", payload)
+    completed = run_hook("sweep_read", payload, global_values={"record_retention_days": 10})
     # 検証
     assert own.exists()
     assert not other.exists()
@@ -110,13 +110,13 @@ def test_error_when_record_undeletable(
 ) -> None:
     """記録を削除できず、ログにも書き込めないとき、セッションの開始は止めずに標準エラー出力に書き込む（異常系）。"""
     # 準備
-    expired = set_age_days(write_record(["/r/a.md"], "expired-session"), 31)
+    expired = set_age_days(write_record(["/r/a.md"], "expired-session"), 11)
     unwritable(state_dir, 0o555)
     log_folder.mkdir()
     unwritable(log_folder, 0o555)
     payload = hook_payload("SessionStart", source="startup")
     # 実行
-    completed = run_hook("sweep_read", payload)
+    completed = run_hook("sweep_read", payload, global_values={"record_retention_days": 10})
     # 検証
     assert completed.stdout == ""
     assert '"component": "sweep_read"' in completed.stderr
@@ -135,13 +135,13 @@ def test_normal_when_old_logs(
     # 準備
     today = datetime.now(UTC).date()
     today_log = write_dated_log(today)
-    within_log = write_dated_log(today - timedelta(days=2))
-    expired_log = write_dated_log(today - timedelta(days=3))
+    within_log = write_dated_log(today - timedelta(days=4))
+    expired_log = write_dated_log(today - timedelta(days=5))
     notes = log_folder / "notes.txt"
     notes.write_text("メモ\n", encoding="utf-8")
     payload = hook_payload("SessionStart", source="startup")
     # 実行
-    completed = run_hook("sweep_read", payload)
+    completed = run_hook("sweep_read", payload, global_values={"log_retention_days": 5})
     # 検証
     assert not expired_log.exists()
     assert within_log.exists()
@@ -184,11 +184,11 @@ def test_error_when_log_undeletable(
 ) -> None:
     """ログを削除できず、ログにも書き込めないとき、セッションの開始は止めずに標準エラー出力に書き込む（異常系）。"""
     # 準備
-    expired_log = write_dated_log(datetime.now(UTC).date() - timedelta(days=3))
+    expired_log = write_dated_log(datetime.now(UTC).date() - timedelta(days=5))
     unwritable(log_folder, 0o555)
     payload = hook_payload("SessionStart", source="startup")
     # 実行
-    completed = run_hook("sweep_read", payload)
+    completed = run_hook("sweep_read", payload, global_values={"log_retention_days": 5})
     # 検証
     assert completed.stdout == ""
     assert '"component": "sweep_read"' in completed.stderr
@@ -226,7 +226,7 @@ def test_error_when_settings_unreadable(
     # 準備
     today = datetime.now(UTC).date()
     default_log_folder.mkdir(parents=True)
-    expired_log = default_log_folder / f"{today - timedelta(days=3):%Y%m%d}_rule-inject.log"
+    expired_log = default_log_folder / f"{today - timedelta(days=365):%Y%m%d}_rule-inject.log"
     expired_log.write_text("{}\n", encoding="utf-8")
     payload = hook_payload("SessionStart", source="startup")
     # 実行

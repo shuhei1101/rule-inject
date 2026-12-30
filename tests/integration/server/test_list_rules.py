@@ -253,3 +253,44 @@ def test_normal_when_entry_has_commands(
         (["gh issue create*"], ["command"]),
         ([], ["write"]),
     ]
+
+
+def test_normal_when_entry_has_excluded_projects(
+    tmp_path: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """`project_dir` を除外するエントリを `excluded_entries` に分け、ほかのプロジェクトでは `entries` に返却する（正常系）。"""
+    # 準備
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {tmp_path}/rules/a.md\n"
+        "    projects:\n"
+        '      exclude: ["app"]\n'
+        f"  - rule: {tmp_path}/rules/b.md\n"
+    )
+    server = running_server(global_indexes=[index])
+    # 実行
+    first = server.call("list_rules", project_dir=str(tmp_path / "app"), format="json")
+    second = server.call("list_rules", project_dir=str(tmp_path / "other"), format="json")
+    # 検証
+    excluded = cast("JsonTree", first.structured_content)
+    used = cast("JsonTree", second.structured_content)
+    assert [(entry["rule"], entry["projects"]) for entry in excluded["entries"]] == [
+        (f"{tmp_path}/rules/b.md", {})
+    ]
+    assert excluded["total"] == 1
+    assert excluded["excluded_entries"] == [
+        {
+            "index": str(index),
+            "position": 0,
+            "rev": used["entries"][0]["rev"],
+            "rule": f"{tmp_path}/rules/a.md",
+        }
+    ]
+    assert "除外したエントリ 1 件" in excluded["output"]
+    assert [(entry["rule"], entry["projects"]) for entry in used["entries"]] == [
+        (f"{tmp_path}/rules/a.md", {"exclude": ["app"]}),
+        (f"{tmp_path}/rules/b.md", {}),
+    ]
+    assert used["excluded_entries"] == []

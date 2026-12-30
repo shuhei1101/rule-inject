@@ -1671,3 +1671,167 @@ def test_error_when_hook_timed_out(
     assert "1 秒" in logged[0]["reason"]
     assert "global.timeouts.hook_seconds" in logged[0]["reason"]
     assert completed.returncode == 0
+
+
+def test_normal_when_project_excluded(
+    tmp_path: Path,
+    state_dir: Path,
+    session_id: str,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """起動したプロジェクトを除外するエントリにのみ該当する MCP のツールの呼び出しでは、止めずに何も出さない（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "tools": ["mcp__*__write_docs"],
+            "projects": {"exclude": ["other", "app"]},
+            "on": ["mcp"],
+        }
+    )
+    payload = hook_payload("PreToolUse", tool_name="mcp__docs__write_docs", tool_input={})
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index, project_dir=tmp_path / "app")
+    # 検証
+    assert completed.stdout == ""
+    assert not (state_dir / f"{session_id}.guided.txt").exists()
+    assert completed.returncode == 0
+
+
+def test_normal_when_excluded_project_worktree(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`.claude/worktrees/` の下で起動した場合も、本体のフォルダ名で除外する（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "paths": ["**/*.py"],
+            "projects": {"exclude": ["app"]},
+            "on": ["write"],
+        }
+    )
+    project_dir = tmp_path / "app" / ".claude" / "worktrees" / "feature"
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index, project_dir=project_dir)
+    # 検証
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_normal_when_excluded_project_subfolder(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    hook_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`projects.exclude` の絶対パスの配下で起動した場合は、コマンドに該当するエントリも除外する（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "commands": ["gh issue create*"],
+            "projects": {"exclude": [str(tmp_path / "repos")]},
+            "on": ["command"],
+        }
+    )
+    payload = hook_payload(
+        "PreToolUse", tool_name="Bash", tool_input={"command": "gh issue create --title a"}
+    )
+    # 実行
+    completed = run_hook("rule_guide", payload, index=index, project_dir=tmp_path / "repos" / "app")
+    # 検証
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_normal_when_project_not_excluded(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+) -> None:
+    """起動したプロジェクトが `projects.exclude` のどれにも該当しない場合は、エントリを適用する（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "paths": ["**/*.py"],
+            "projects": {"exclude": [str(tmp_path / "app"), "other"]},
+            "on": ["write"],
+        }
+    )
+    # 実行
+    completed = run_hook(
+        "rule_guide", write_payload(), index=index, project_dir=tmp_path / "app-next"
+    )
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_normal_when_excluded_and_other_entries(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+) -> None:
+    """同じルールの場所を指すほかのエントリの、条件と参照するツールのみで案内する（正常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "paths": ["**/*.py"],
+            "projects": {"exclude": ["app"]},
+            "on": ["write"],
+            "read_tool": {"tool": "mcp__docs__search_docs", "args": '{"id": "excluded"}'},
+        },
+        {
+            "rule": RULE,
+            "paths": ["**/*.py"],
+            "on": ["write"],
+            "read_tool": {"tool": "mcp__docs__search_docs", "args": '{"id": "used"}'},
+        },
+    )
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index, project_dir=tmp_path / "app")
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    assert RULE in output["permissionDecisionReason"]
+    assert '{"id": "used"}' in output["permissionDecisionReason"]
+    assert '{"id": "excluded"}' not in output["permissionDecisionReason"]
+    assert completed.returncode == 0
+
+
+def test_error_when_projects_invalid(
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    write_index: Callable[..., Path],
+    write_payload: Callable[..., dict[str, object]],
+) -> None:
+    """`projects` の書式が誤っている索引は、操作を止めずに場所と理由を記載する（異常系）。"""
+    # 準備
+    index = write_index(
+        {
+            "rule": RULE,
+            "paths": ["**/*.py"],
+            "projects": {"include": ["app"]},
+            "on": ["write"],
+        }
+    )
+    # 実行
+    completed = run_hook("rule_guide", write_payload(), index=index)
+    # 検証
+    output = cast("JsonTree", json.loads(completed.stdout))["hookSpecificOutput"]
+    assert "permissionDecision" not in output
+    assert str(index) in output["additionalContext"]
+    assert re.search(r"\d+行目", str(output["additionalContext"])) is not None
+    assert "include" in output["additionalContext"]
+    assert completed.returncode == 0
