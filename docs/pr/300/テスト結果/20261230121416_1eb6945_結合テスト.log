@@ -1,3 +1,5 @@
+ランナーで実行しない理由: GitHub Actions の利用制限（2027-01-01 まで）でジョブが開始されないため、手元で実行した。
+
 $ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 uv run pytest tests/integration/plugin/test_fill_config.py tests/integration/plugin/test_record_read.py tests/integration/plugin/test_rule_guide.py tests/integration/plugin/test_search_guide.py tests/integration/plugin/test_sweep_read.py tests/integration/server/test_check_indexes.py tests/integration/server/test_delete_index_entry.py tests/integration/server/test_list_rules.py tests/integration/server/test_search_rules.py tests/integration/server/test_server_start.py tests/integration/server/test_validate_entry.py tests/integration/server/test_write_index_entry.py --timeout 120 -v
 
 Running as unit: run-u420656.service; invocation ID: c4a0b4c93b7848e0b79d830e901e06a2
