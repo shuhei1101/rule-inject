@@ -30,7 +30,7 @@ MCP サーバーの再起動:
   確認方法: 稼働中のサーバーの tools/list か応答に、除外するプロジェクトに対応した項目がある
   状態: skipped
 除外するプロジェクトの追加:
-  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定する 40 エントリに、除外するプロジェクトとして rule-inject を追加し、knowledge の develop へ直コミットする。`source` を省略した `write_docs` にも、変更前の文書が案内されないようにする。`exclude`・`exclude_args` は残す。同じ commit で、knowledge の `project-index.yaml` にある索引のスキーマの `ref`（rule-inject の #272 の commit）を、この作業 PR の squash commit へ更新する。更新しないと、追加したキーがスキーマの検査で拒否される。変更する本物の対象は、origin の knowledge の develop の `rules.yaml`・`project-index.yaml` と、端末の rule-inject が参照する worktree。変更前のプラグインと MCP サーバーは、許可されていないキーを持つ索引の全体を読み込めず、全てのプロジェクトで knowledge のルールが案内されなくなる。そのため、前提確認で、端末にインストールされた全てのスコープの rule-inject・稼働中のセッションが使用する rule-inject・稼働中の MCP サーバー・索引のエントリの検査のコマンド（`rule-inject-validate-entry`）が、追加したキーに対応済みであることを確認し、1 つでも未対応なら変更せずに止める。スクリプトは、実装の工程で作成してレビューを受ける"
+  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定する 40 エントリに、除外するプロジェクトとして rule-inject を追加し、knowledge の develop へ直コミットする。`source` を省略した `write_docs` にも、変更前の文書が案内されないようにする。`exclude`・`exclude_args` は残す。同じ commit で、knowledge の `project-index.yaml` にある索引のスキーマの `ref`（rule-inject の #272 の commit）を、この作業 PR の squash commit へ更新する。更新しないと、追加したキーがスキーマの検査で拒否される。変更する本物の対象は、origin の knowledge の develop の `rules.yaml`・`project-index.yaml` と、端末の rule-inject が参照する worktree。変更前のプラグインと MCP サーバーは、許可されていないキーを持つ索引の全体を読み込めず、全てのプロジェクトで knowledge のルールが案内されなくなる。そのため、前提確認で、端末にインストールされた全てのスコープの rule-inject・稼働中のセッションが使用する rule-inject・稼働中の MCP サーバー・索引のエントリの検査のコマンド（`rule-inject-validate-entry`）が、追加したキーに対応済みであることを確認し、1 つでも未対応なら変更せずに止める。端末には project スコープの変更前のプラグインが残っているため、プラグインを更新する手段と担当は、スクリプトを作成する際に決定する。スクリプトは、実装の工程で作成してレビューを受ける"
   タグ: [ルール索引]
   実行者: planner
   時期: マージの後
