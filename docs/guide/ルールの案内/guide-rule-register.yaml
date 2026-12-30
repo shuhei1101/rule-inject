@@ -19,7 +19,7 @@ tags:
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-28'
+last_reviewed: '2026-12-30'
 lead: |-
   ルールの場所と適用するファイルを索引に登録し、Claude Code が操作の前にルールを参照するようにします。
 mechanism:
@@ -141,6 +141,7 @@ tips:
       | MCP ツール | `tools` | `"mcp__*__create_*"` |
       | MCP ツールの引数 | `args`・`exclude_args` | `filter[kind]: [rule]` |
       | Bash のコマンド | `commands` | `"gh issue create*"` |
+      | 除外するプロジェクト | `projects.exclude` | `my-project` |
 
       <!-- /table -->
 

@@ -121,20 +121,20 @@ external_systems:
     direction: 双方向
     protocol: フックの JSON（標準入出力）
     detail: LIB-122-1#
-    reason: 事前確認は不要。Claude Code がフックを起動するため、起動した時点で到達を確認できている。
+    reason: '事前確認: 不要（Claude Code がフックを起動するため、起動した時点で到達を確認できている）'
   - name: project-index
     purpose: '使用中のタグの取得と、索引の書き込みの前の検査のコマンドの実行'
     direction: 双方向
     protocol: MCP（Streamable HTTP）
     detail: API-122-1#
-    reason: 事前確認は不要。使用中のタグの取得に失敗した場合は、タグの確認のみを飛ばし、ほかの確認の結果を返却するため。
+    reason: '事前確認: 不要（使用中のタグの取得に失敗した場合は、タグの確認のみを飛ばし、ほかの確認の結果を返却するため）'
   - name: GitHub Actions
     purpose: 開発時に、単体・結合・非機能要件テストをランナーで実行する。利用者の端末では使用しない
     direction: 双方向
     protocol: '`gh workflow run` で workflow を起動し、`gh run view` でログを取得する'
     detail: LIB-273-1#
     cost: なし（public のリポジトリの標準のランナー）
-    reason: 事前確認は不要。起動に失敗した場合は、手元の全件実行に切り替えるため。
+    reason: '事前確認: 不要（起動に失敗した場合は、手元の全件実行に切り替えるため）'
 constraints: |-
   - フックは Python の標準ライブラリだけで実装する
   - フックは MCP サーバーが停止していても案内できる
