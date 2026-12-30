@@ -14,7 +14,8 @@ from rule_inject.shared.json_types import JsonValue
 type Operation = Literal["read", "write", "mcp", "command"]
 
 OPERATIONS = cast("tuple[Operation, ...]", get_args(cast("object", Operation.__value__)))
-# 索引を読んだときのエントリごとの扱い（照合に使用する・読み飛ばした・無効）
+# エントリごとの扱い（照合に使用する・読み飛ばした・無効・起動したプロジェクトを除外する）
+# `excluded` は索引を読んだ時点では付かず、`exclude_project` の適用後にのみ付く
 type EntryStatus = Literal["effective", "skipped", "disabled", "excluded"]
 
 # 索引が `default_on` を記載しないときの止める操作

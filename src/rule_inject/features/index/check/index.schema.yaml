@@ -96,6 +96,10 @@ $defs:
               type: string
               pattern: ^(~?/|[^/]+$)
               description: 絶対パス・`~/` で始まるパス・プロジェクト名のどれか。
+              examples:
+              - sandbox
+              - ~/repo/sandbox
+              - /srv/sandbox
       'on':
         $ref: '#/$defs/operations'
         title: 止める操作
