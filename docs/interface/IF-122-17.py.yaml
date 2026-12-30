@@ -23,7 +23,7 @@ flows:
       - name: Mock
         description: なし（フックを子プロセスとして起動し、標準入力へ JSON を指定する）
       - name: 既読の記録
-        description: 別のセッションの記録ファイル 2 つの最終更新を、保持期間の 1 日前と 1 日後にする
+        description: '`global.record_retention_days: 10` で、別のセッションの記録ファイル 2 つの最終更新を 9 日前と 11 日前にする'
         notes: 名前が形式に合わない `a b.txt` も、最終更新を保持期間より前にして配置する
       - name: 案内済みの記録
         description: 同じ 2 つのセッションの `{session_id}.guided.txt` を、既読の記録と同じ最終更新で配置する
@@ -66,7 +66,7 @@ flows:
       - name: Mock
         description: なし
       - name: 既読の記録
-        description: 始まったセッションの記録ファイルと、別のセッションの記録ファイルを 1 つずつ配置し、どちらも最終更新を保持期間より 1 日前にする
+        description: '`global.record_retention_days: 10` で、始まったセッションと別のセッションの記録ファイルを、どちらも最終更新 11 日前にする'
         notes: 古い記録を持つセッションを再開した状態。別のセッションのファイルが削除されることで、掃除が走ったうえで始まったセッションのファイルだけが残ったと見分ける
       - name: 入力
         description: '`source: resume`、`session_id` は始まったセッション'
@@ -124,7 +124,7 @@ flows:
       - name: Mock
         description: なし
       - name: 既読の記録
-        description: 保持期間を過ぎた別のセッションの記録ファイルを配置し、フォルダを書き込み権限なし（`chmod 555`）にする
+        description: '`global.record_retention_days: 10` で、最終更新が 11 日前の記録ファイルを配置し、フォルダを書き込み権限なしにする'
       - name: ログのフォルダ
         description: 設定ファイルの `global.log_dir` を書き込み権限の無い空のフォルダ（`chmod 555`）にする
         notes: 今日のログのファイルも作れないため、標準エラー出力へ出る経路に定まる
@@ -158,8 +158,8 @@ flows:
       - name: Mock
         description: なし（今日の日付は実行時の UTC から求める）
       - name: ログ
-        description: '`global.log_dir` に、今日・2 日前・3 日前のログと、名前が形式に合わない `notes.txt` を配置する'
-        notes: 保持日数は既定の 3 日で動かし、2 日前が残り 3 日前が削除されることで境界を確認する
+        description: '`global.log_dir` に、今日・4 日前・5 日前のログと、名前が形式に合わない `notes.txt` を配置する'
+        notes: '`global.log_retention_days: 5` で動かし、4 日前が残り 5 日前が削除されることで境界を確認する'
       - name: 入力
         description: '`source: startup`'
     flow: |-
@@ -180,8 +180,8 @@ flows:
 
       <!-- /map -->
     expected:
-      - 3 日前のログのファイルが無い
-      - 今日と 2 日前のログのファイルが残っている
+      - 5 日前のログのファイルが無い
+      - 今日と 4 日前のログのファイルが残っている
       - '`notes.txt` が残っている'
       - 標準出力が空
       - 終了コードが `0`
@@ -229,7 +229,7 @@ flows:
       - name: Mock
         description: なし
       - name: ログ
-        description: 日付が 3 日前のログのファイルだけを配置し、ログのフォルダを書き込み権限なし（`chmod 555`）にする
+        description: '`global.log_retention_days: 5` で、5 日前のログのファイルのみを配置し、フォルダを書き込み権限なしにする'
         notes: 今日のログのファイルも作れないため、標準エラー出力へ出る経路に定まる
       - name: 入力
         description: '`source: startup`'
@@ -252,7 +252,7 @@ flows:
     expected:
       - 標準出力が空
       - '標準エラー出力に `component: sweep_read`・`operation: delete_log` の 1 行がある'
-      - 3 日前のログのファイルが残っている（次のセッションの開始でまた削除する）
+      - 5 日前のログのファイルが残っている（次のセッションの開始でまた削除する）
       - 終了コードが `0`
     test: test_error_when_log_undeletable
   - name: 正常系（変更前のログが残っている）
@@ -295,8 +295,8 @@ flows:
         description: '`global.log_retention_days: 0`'
         notes: '`abc` など整数でない値も同じ扱い。単体テストで並べて確認する'
       - name: ログ
-        description: '`XDG_STATE_HOME` の既定のログのフォルダに、日付が 3 日前のログのファイルを配置する'
-        notes: 既定の 3 日でも削除しないことを確認する
+        description: '`XDG_STATE_HOME` の既定のログのフォルダに、日付が 365 日前のログのファイルを配置する'
+        notes: 既定の保持日数を過ぎたログも削除しないことを確認する
       - name: 入力
         description: '`source: startup`'
         notes: '-'
@@ -318,7 +318,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 3 日前のログのファイルが残っている
+      - 365 日前のログのファイルが残っている
       - '今日のログのファイルに `operation: read_settings` の行が 1 行ある'
       - 標準出力が空
       - 終了コードが `0`
