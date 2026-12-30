@@ -566,7 +566,7 @@ def test_check_indexes_when_project_excluded(
     report = next(
         report
         for report in cast("JsonTree", result.structured_content)["indexes"]
-        if report["index"] == str(index)
+        if str(report["index"]) == str(index)
     )
     assert report["unmatched_paths"] == []
     assert [entry["position"] for entry in report["missing_rules"]] == [1]
