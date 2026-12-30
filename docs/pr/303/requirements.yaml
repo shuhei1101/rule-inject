@@ -2,27 +2,39 @@ docs:
   - page: docs/module
     new: false
     change: 機能単位の全体構成 12 件と目次 index.yaml を、フォルダごと削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:13:18.951569+00:00'
   - page: docs/index.yaml
     new: false
     change: 目次から module/ の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:13:18.951569+00:00'
   - page: docs/layout/LAY-173-1.yaml
     new: false
     change: docs/ の module フォルダのエントリを削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:13:18.951569+00:00'
   - page: project-index.yaml
     new: false
     change: 'nav からモジュール構成の 2 グループを削除する。documents[] の id: module の行は維持する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:13:18.951569+00:00'
   - page: src/files.yaml
     new: false
     change: MOD-* への implements 70 件を削除し、check/cli.py に IF-122-24、migrate/__main__.py に IF-122-22 への関連を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:13:18.951569+00:00'
   - page: hooks/files.yaml
     new: false
     change: MOD-122-58 への implements 2 件を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:13:18.951569+00:00'
 scope_out:
   - item: 'project-index.yaml の documents[] にある id: module の行の削除'
     reason: AI Monitor がこの行の schema.ref で適用する手順を判別しており、起点 Issue が維持を指定している。判別方法の変更（shuhei1101/ai-monitor#4287）の完了後に削除できる
