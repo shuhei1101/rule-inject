@@ -24,9 +24,16 @@ SERVER_CONFIG = "/home/shuhei2441/.config/rule-inject/settings.yaml"
 MARKER_TOOL = "list_rules"
 MARKER = "プロジェクトを除外するエントリ"
 MARKER_FILE = "content/prompts/mcp/rule-inject/tools/list-rules.yaml"
-# 1 本のスクリプトの待ちの合計の上限（秒）。更新と再起動の待ちに使用し、コマンドの待ちの上限 600 秒に収まる値
-TOTAL_TIMEOUT = 280
-# 参照だけの要求と git の 1 回の上限（秒）。合計の上限の中で 3 回試せる値
+# 更新と切り戻しの待ちの合計の上限（秒）。依存の同期の上限（300 秒。`global.timeouts.dependency_sync_seconds` の既定値）に、
+# ほかの工程の実測の最大の合計（fetch 2.0・移し替えの確認 5.7・処理中の呼び出しの終了 35・起動 3.8 の 46.5 秒）の 2 倍を加え、
+# 切り上げた値。fetch と起動は 2026-12-30 に、起動は CPU の全コアに負荷をかけた条件を含めて測った。
+# 処理中の呼び出しは、最も長い `check_indexes` の上限を使用した。コマンドの待ちの上限 600 秒に収まる
+TOTAL_TIMEOUT = 420
+# 起動した後の確認の待ちの合計の上限（秒）。起動の実測の最大（3.8 秒）の 10 倍に、参照の要求 1 回の上限を加えて切り上げた値
+CHECK_TIMEOUT = 60
+# origin と通信する git の 1 回の上限（秒）。`global.timeouts.git_seconds` の既定値と同じ
+GIT_TIMEOUT = 60
+# 参照だけの要求とローカルのコマンドの 1 回の上限（秒）。起動の実測の最大（3.8 秒）の約 5 倍
 READ_TIMEOUT = 20
 READ_ATTEMPTS = 3
 RETRY_INTERVAL = 1.0
@@ -41,15 +48,16 @@ class StepFailedError(Exception):
 class Deadline:
     """スクリプト全体の残り時間。"""
 
-    def __init__(self) -> None:
-        """今から `TOTAL_TIMEOUT` 秒後を期限にする。"""
-        self._end = time.monotonic() + TOTAL_TIMEOUT
+    def __init__(self, total: float = TOTAL_TIMEOUT) -> None:
+        """今から `total` 秒後を期限にする。"""
+        self._total = total
+        self._end = time.monotonic() + total
 
     def remaining(self) -> float:
         """残りの秒数を返却する。過ぎていれば StepFailedError。"""
         left = self._end - time.monotonic()
         if left <= 0:
-            msg = f"待ちの合計の上限 {TOTAL_TIMEOUT} 秒を過ぎました"
+            msg = f"待ちの合計の上限 {self._total:g} 秒を過ぎました"
             raise StepFailedError(msg)
         return left
 
@@ -76,6 +84,18 @@ def run(
         msg = f"{command}\n終了コード {done.returncode}\n{done.stderr.strip()}"
         raise StepFailedError(msg)
     return done.stdout.strip()
+
+
+def run_network(args: list[str], deadline: Deadline) -> str:
+    """origin と通信する冪等な git を、間隔を倍に延ばしながら `READ_ATTEMPTS` 回まで試す。"""
+    interval = RETRY_INTERVAL
+    for _ in range(1, READ_ATTEMPTS):
+        try:
+            return run(args, deadline, limit=GIT_TIMEOUT)
+        except StepFailedError:
+            time.sleep(interval)
+            interval *= 2
+    return run(args, deadline, limit=GIT_TIMEOUT)
 
 
 def _post(
@@ -181,7 +201,7 @@ def wait_updated(deadline: Deadline) -> bool:
 
 def fetch_change(deadline: Deadline) -> str:
     """上流の develop を取得し、description に作業 PR の文字列を初めて追加した commit を返却する。"""
-    _ = run(["git", "fetch", "origin", f"+refs/heads/{BRANCH}:{REFLECTION_REF}"], deadline)
+    _ = run_network(["git", "fetch", "origin", f"+refs/heads/{BRANCH}:{REFLECTION_REF}"], deadline)
     log = ["git", "log", "--first-parent", "-m", "--reverse", "--format=%H", f"-S{MARKER}"]
     changes = run([*log, REFLECTION_REF, "--", MARKER_FILE], deadline).splitlines()
     if not changes:

@@ -180,3 +180,6 @@ scope_out:
   - item: 設計書のスキーマが v17.0.0 以降の場合の、外部システム連携の事前確認の記載先の決定
     reason: フェーズ『設計』と観点 aspect-foundation-04 が求める記載先がスキーマに無い。AI Monitor の手順の問題で、要望に含まれない。ai-monitor#4270 として起票した
     plan: none
+  - item: knowledge の rules.yaml の 40 エントリへの、除外するプロジェクト（projects.exclude）の追加
+    reason: 変更前のプラグインで動く使用中のセッションがあり、マージの直後に追加すると knowledge の全てのルールが案内されなくなるため。反映作業『後続の Issue の起票』で knowledge へ起票する
+    plan: none

@@ -7,12 +7,12 @@ import sys
 # __pycache__ を作らない指定を、共通の処理の import より先に行う
 sys.dont_write_bytecode = True
 
-from _common import CLONE, Deadline, StepFailedError, call_tool, wait_until  # noqa: E402
+from _common import CHECK_TIMEOUT, CLONE, Deadline, StepFailedError, call_tool, wait_until  # noqa: E402
 
 
 def main() -> int:
     """応答を待って判定し、観測した値を出す。"""
-    deadline = Deadline()
+    deadline = Deadline(CHECK_TIMEOUT)
     step = "稼働中のプロセス"
     try:
         wait_until(updated=True, deadline=deadline)

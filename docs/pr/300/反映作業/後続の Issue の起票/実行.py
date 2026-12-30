@@ -2,47 +2,37 @@
 
 from __future__ import annotations
 
-import json
 import sys
+from typing import cast
 
 # __pycache__ を作らない指定を、共通の処理の import より先に行う
 sys.dont_write_bytecode = True
 
 from _common import (  # noqa: E402
     DRAFTS,
-    GH_ATTEMPTS,
     LABEL,
     REPOSITORY,
+    Deadline,
     Draft,
+    JsonObject,
     StepFailedError,
-    TransientError,
     check_label,
-    check_premise,
     find_issue,
-    run_gh,
-    wait_before_retry,
+    is_merged,
+    request,
 )
 
 
-def create(draft: Draft) -> str:
-    """Issue をラベルと同時に起票して URL を返却する。再試行の前に、起票済みかを再判定する。"""
-    payload = json.dumps({"title": draft.title, "body": draft.body, "labels": [LABEL]})
-    attempt = 1
-    while True:
-        try:
-            return run_gh(
-                *("api", f"repos/{REPOSITORY}/issues", "--method", "POST", "--input", "-"),
-                *("--jq", ".html_url"),
-                stdin=payload,
-            ).strip()
-        except TransientError:
-            if attempt == GH_ATTEMPTS:
-                raise
-            wait_before_retry(attempt)
-            attempt += 1
-            created = find_issue(draft)
-            if created is not None:
-                return str(created["url"])
+def create(draft: Draft, deadline: Deadline) -> str:
+    """Issue をラベルと同時に起票して URL を返却する。"""
+    issue = request(
+        f"repos/{REPOSITORY}/issues",
+        deadline,
+        method="POST",
+        payload={"title": draft.title, "body": draft.body, "labels": [LABEL]},
+        applied=lambda: find_issue(draft, deadline),
+    )
+    return str(cast("JsonObject", issue)["html_url"])
 
 
 def main() -> int:
@@ -51,24 +41,25 @@ def main() -> int:
     if arguments not in ([], ["--dry-run"]):
         print(f"前提確認: failed\n受け付けない引数です: {arguments}")
         return 1
+    deadline = Deadline()
     step = "前提確認"
     try:
-        # マージの前の dry-run では、作業 PR の状態を除く前提だけを確認する
-        if arguments:
-            check_label()
-        else:
-            check_premise()
+        check_label(deadline)
+        # 展開が承認された場合だけ作業 PR がマージされる。マージの前の dry-run では確認しない
+        if not arguments and not is_merged(deadline):
+            msg = "作業 PR #300 がマージされていません"
+            raise StepFailedError(msg)
         print(f"{step}: ok")
         for draft in DRAFTS:
             step = f"起票（{draft.title}）"
-            existing = find_issue(draft)
+            existing = find_issue(draft, deadline)
             if existing is not None:
-                print(f"{existing['url']}\n{step}: skipped")
+                print(f"{existing['html_url']}\n{step}: skipped")
                 continue
             if arguments:
                 print(f"--- /dev/null\n+++ {REPOSITORY} の Issue（{LABEL}）\n{draft.body}")
             else:
-                print(create(draft))
+                print(create(draft, deadline))
             print(f"{step}: changed")
     except StepFailedError as exc:
         print(f"{step}: failed\n{exc}")

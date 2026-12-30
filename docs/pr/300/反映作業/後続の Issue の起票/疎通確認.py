@@ -7,22 +7,21 @@ import sys
 # __pycache__ を作らない指定を、共通の処理の import より先に行う
 sys.dont_write_bytecode = True
 
-from _common import DRAFTS, StepFailedError, check_label, find_issues, read_gh  # noqa: E402
+from _common import DRAFTS, Deadline, StepFailedError, check_label, find_issue, is_merged  # noqa: E402
 
 
 def main() -> int:
     """対象ごとに結果を 1 行出す。"""
-    step = "gh の認証"
+    deadline = Deadline()
+    step = "knowledge のラベル"
     try:
-        _ = read_gh("auth", "status")
+        check_label(deadline)
         print(f"{step}: ok")
         step = "knowledge の Issue"
-        check_label()
-        _ = find_issues(DRAFTS[0])
+        _ = find_issue(DRAFTS[0], deadline)
         print(f"{step}: ok")
         step = "作業 PR"
-        _ = read_gh("pr", "view", "300", "--repo", "shuhei1101/rule-inject", "--json", "state")
-        print(f"{step}: ok")
+        print(f"{'マージ済み' if is_merged(deadline) else 'マージ前'}\n{step}: ok")
     except StepFailedError as exc:
         print(f"{step}: failed\n{exc}")
         return 1

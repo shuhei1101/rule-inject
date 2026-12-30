@@ -6,22 +6,38 @@ import json
 import re
 import subprocess
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import cast
+from urllib.parse import quote
+
+type JsonObject = dict[str, object]
 
 REPOSITORY = "shuhei1101/knowledge"
 LABEL = "確認:task-planner"
 # 除外するプロジェクトのキーを追加した、索引のスキーマのファイル
 SCHEMA_FILE = "src/rule_inject/features/index/check/index.schema.yaml"
-# 一覧で参照する Issue の件数の上限。knowledge の全ての Issue を含む
-ISSUE_LIMIT = 1000
-# `gh` の 1 回の上限（秒）と試行回数。3 回と間隔 6 秒の合計が、コマンドの待ちの上限 600 秒に収まる
+# 起票した Issue を検索する期間の始まり（この作業 PR を作成した日）
+SEARCH_SINCE = "2026-12-29T00:00:00Z"
+PAGE_SIZE = 100
+# スクリプト全体の待ちの上限（秒）。コマンドの待ちの上限 600 秒から、安全率 20% を除いた値。
+# レートリミットの回復もこの範囲で待ち、超える場合は待たずに回復の時刻を出して止める
+TOTAL_TIMEOUT = 480
+# `gh` の 1 回の上限（秒）。外部 API の応答を待つ下限値
 GH_TIMEOUT = 60
+# 一時的な通信エラーの試行回数の上限と、間隔の基準（秒。試行ごとに 2 倍）
 GH_ATTEMPTS = 3
 RETRY_INTERVAL = 2.0
-# 一時的な通信エラーの stderr
+# 回復の時刻を持たないレートリミットの応答で待つ時間（秒）。GitHub の資料が示す最短の 1 分
+RATE_LIMIT_FALLBACK = 60
+RATE_LIMIT_STATUSES = (403, 429)
+SERVER_ERROR = 500
+STATUS_PATTERN = re.compile(r"HTTP/\S+ (\d{3})")
+# HTTP の応答が無い、一時的な通信エラーの stderr
 TRANSIENT_ERROR = re.compile(
-    r"HTTP 5\d\d|timeout|timed out|connection (?:reset|refused)|no such host|EOF", re.IGNORECASE
+    r"timeout|timed out|connection (?:reset|refused)|no such host|EOF|error connecting",
+    re.IGNORECASE,
 )
 # ai-monitor#4245 で起票した、各リポジトリの移行の Issue
 MIGRATIONS = (
@@ -47,8 +63,29 @@ class StepFailedError(Exception):
     """手順の失敗（実行したコマンドと、返った内容を持つ）。"""
 
 
-class TransientError(StepFailedError):
-    """再試行で解消する見込みがある、通信の失敗。"""
+class RetryableError(StepFailedError):
+    """再試行で解消する見込みがある失敗。"""
+
+    def __init__(self, message: str, *, recovery: float | None = None) -> None:
+        super().__init__(message)
+        # レートリミットの回復までの秒数。通信エラーは None
+        self.recovery = recovery
+
+
+class Deadline:
+    """スクリプト全体の残り時間。"""
+
+    def __init__(self) -> None:
+        """今から `TOTAL_TIMEOUT` 秒後を期限にする。"""
+        self._end = time.monotonic() + TOTAL_TIMEOUT
+
+    def remaining(self) -> float:
+        """残りの秒数を返却する。過ぎていれば StepFailedError。"""
+        left = self._end - time.monotonic()
+        if left <= 0:
+            msg = f"待ちの合計の上限 {TOTAL_TIMEOUT} 秒を過ぎました"
+            raise StepFailedError(msg)
+        return left
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -132,76 +169,112 @@ shuhei1101/rule-inject#293 で、ファイル単位のモジュール構成を�
 DRAFTS = (EXCLUDE_DRAFT, UNPIN_DRAFT)
 
 
-def run_gh(*args: str, stdin: str | None = None) -> str:
-    """`gh` を 1 回実行して標準出力を返却する。失敗は StepFailedError。"""
-    command = ["gh", *args]
+def _recovery_seconds(headers: Mapping[str, str], body: str) -> float | None:
+    """403・429 の応答から、レートリミットの回復までの秒数を返却する。レートリミットでなければ None。"""
+    if "retry-after" in headers:
+        return float(headers["retry-after"])
+    # `x-ratelimit-reset` は全ての応答が持つため、残りの回数が 0 の場合だけ使用する
+    if headers.get("x-ratelimit-remaining") == "0" and "x-ratelimit-reset" in headers:
+        return max(0.0, float(headers["x-ratelimit-reset"]) - time.time())
+    return RATE_LIMIT_FALLBACK if "rate limit" in body.lower() else None
+
+
+def _request_once(command: list[str], payload: str | None, timeout: float) -> str:
+    """`gh api -i` を 1 回実行し、応答の本文を返却する。"""
     shown = " ".join(command)
     try:
         done = subprocess.run(
-            command, input=stdin, capture_output=True, text=True, timeout=GH_TIMEOUT, check=False
+            command, input=payload, capture_output=True, text=True, timeout=timeout, check=False
         )
     except subprocess.TimeoutExpired as exc:
-        msg = f"{shown}\n{GH_TIMEOUT} 秒を過ぎました"
-        raise TransientError(msg) from exc
-    if done.returncode != 0:
-        kind = TransientError if TRANSIENT_ERROR.search(done.stderr) else StepFailedError
-        msg = f"{shown}\n終了コード {done.returncode}\n{done.stderr.strip()}"
-        raise kind(msg)
-    return done.stdout
+        msg = f"{shown}\n{timeout:.0f} 秒を過ぎました"
+        raise RetryableError(msg) from exc
+    head, _, body = done.stdout.replace("\r\n", "\n").partition("\n\n")
+    status_line, *header_lines = head.split("\n")
+    status = STATUS_PATTERN.match(status_line)
+    if done.returncode == 0 and status is not None:
+        return body
+    msg = f"{shown}\n{status_line}\n{done.stderr.strip()}"
+    # HTTP の応答が無い失敗は、stderr で通信エラーかを分ける
+    if status is None:
+        raise (RetryableError if TRANSIENT_ERROR.search(done.stderr) else StepFailedError)(msg)
+    code = int(status[1])
+    if code >= SERVER_ERROR:
+        raise RetryableError(msg)
+    if code in RATE_LIMIT_STATUSES:
+        pairs = (line.partition(":") for line in header_lines)
+        headers = {name.strip().lower(): value.strip() for name, _, value in pairs}
+        recovery = _recovery_seconds(headers, body)
+        if recovery is not None:
+            raise RetryableError(msg, recovery=recovery)
+    raise StepFailedError(msg)
 
 
-def wait_before_retry(attempt: int) -> None:
-    """`attempt` 回目（1 始まり）の失敗の後、試行ごとに 2 倍になる間隔だけ待つ。"""
+def wait_before_retry(error: RetryableError, attempt: int, deadline: Deadline) -> None:
+    """`attempt` 回目（1 始まり）の失敗の後、再試行できるまで待つ。待てなければ StepFailedError。"""
+    # レートリミットは、回復の時刻まで待っても要求 1 回分の時間が残る場合だけ待つ
+    if error.recovery is not None:
+        if error.recovery + GH_TIMEOUT > deadline.remaining():
+            at = datetime.now(UTC) + timedelta(seconds=error.recovery)
+            msg = f"{error}\nレートリミットの回復の時刻: {at.isoformat(timespec='seconds')}"
+            raise StepFailedError(msg) from error
+        time.sleep(error.recovery)
+        return
+    if attempt >= GH_ATTEMPTS:
+        raise error
     time.sleep(RETRY_INTERVAL * (1 << (attempt - 1)))
 
 
-def read_gh(*args: str) -> str:
-    """参照だけの `gh` を、一時的な通信エラーの場合だけ上限まで再試行する。"""
-    for attempt in range(1, GH_ATTEMPTS):
+def request(
+    path: str,
+    deadline: Deadline,
+    *,
+    method: str = "GET",
+    payload: Mapping[str, object] | None = None,
+    applied: Callable[[], JsonObject | None] | None = None,
+) -> object:
+    """GitHub の REST API を呼び、応答の JSON を返却する。書き込みは、再試行の前に `applied` で適用済みかを再判定する。"""
+    command = ["gh", "api", "-i", path, "--method", method]
+    text = None
+    if payload is not None:
+        command += ["--input", "-"]
+        text = json.dumps(payload)
+    attempt = 0
+    while True:
+        attempt += 1
         try:
-            return run_gh(*args)
-        except TransientError:
-            wait_before_retry(attempt)
-    return run_gh(*args)
+            body = _request_once(command, text, min(GH_TIMEOUT, deadline.remaining()))
+            return cast("object", json.loads(body))
+        except RetryableError as error:
+            wait_before_retry(error, attempt, deadline)
+        done = applied() if applied is not None else None
+        if done is not None:
+            return done
 
 
-def find_issues(draft: Draft) -> list[dict[str, object]]:
-    """本文の 1 行目が `marker` の Issue を、閉じたものも含めて返却する。"""
-    text = read_gh(
-        *("issue", "list", "--repo", REPOSITORY, "--state", "all", "--limit", str(ISSUE_LIMIT)),
-        *("--json", "number,title,body,state,labels,url"),
-    )
-    issues = cast("list[dict[str, object]]", json.loads(text))
-    return [issue for issue in issues if str(issue["body"]).startswith(draft.marker)]
-
-
-def find_issue(draft: Draft) -> dict[str, object] | None:
-    """起票済みの Issue を返却する。無ければ None、2 件以上あれば StepFailedError。"""
-    found = find_issues(draft)
+def find_issue(draft: Draft, deadline: Deadline) -> JsonObject | None:
+    """本文の 1 行目が `marker` の Issue を、閉じたものも含めて返却する。無ければ None、2 件以上あれば StepFailedError。"""
+    found: list[JsonObject] = []
+    page = 0
+    while True:
+        page += 1
+        query = f"state=all&since={SEARCH_SINCE}&per_page={PAGE_SIZE}&page={page}"
+        issues = cast("list[JsonObject]", request(f"repos/{REPOSITORY}/issues?{query}", deadline))
+        found += [issue for issue in issues if str(issue["body"]).startswith(draft.marker)]
+        if len(issues) < PAGE_SIZE:
+            break
     if len(found) > 1:
-        msg = f"同じ依頼の Issue が複数あります: {[issue['url'] for issue in found]}"
+        msg = f"同じ依頼の Issue が複数あります: {[issue['html_url'] for issue in found]}"
         raise StepFailedError(msg)
     return found[0] if found else None
 
 
-def check_premise() -> None:
-    """展開が承認されて作業 PR がマージ済みで、起票に使用するラベルがあることを確認する。"""
-    state = read_gh(
-        *("pr", "view", "300", "--repo", "shuhei1101/rule-inject", "--json", "state"),
-        *("--jq", ".state"),
-    ).strip()
-    if state != "MERGED":
-        msg = f"作業 PR #300 がマージされていません: {state}"
-        raise StepFailedError(msg)
-    check_label()
+def check_label(deadline: Deadline) -> None:
+    """起票に使用するラベルがあることを確認する（無ければ 404 の StepFailedError）。"""
+    _ = request(f"repos/{REPOSITORY}/labels/{quote(LABEL, safe='')}", deadline)
 
 
-def check_label() -> None:
-    """起票に使用するラベルがあることを確認する。"""
-    labels = read_gh(
-        *("label", "list", "--repo", REPOSITORY, "--limit", "200", "--json", "name"),
-        *("--jq", ".[].name"),
-    ).splitlines()
-    if LABEL not in labels:
-        msg = f"{REPOSITORY} にラベル {LABEL} がありません"
-        raise StepFailedError(msg)
+def is_merged(deadline: Deadline) -> bool:
+    """作業 PR #300 がマージ済みかを返却する。"""
+    pull = cast("JsonObject", request("repos/shuhei1101/rule-inject/pulls/300", deadline))
+    return pull["merged"] is True

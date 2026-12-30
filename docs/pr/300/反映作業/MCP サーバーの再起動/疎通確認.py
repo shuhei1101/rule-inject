@@ -17,6 +17,7 @@ from _common import (  # noqa: E402
     is_stopped,
     read,
     run,
+    run_network,
 )
 
 
@@ -28,7 +29,7 @@ def main() -> int:
         check_clone(deadline)
         print(f"{step}: ok")
         step = "リモート"
-        remote = run(["git", "ls-remote", "origin", f"refs/heads/{BRANCH}"], deadline)
+        remote = run_network(["git", "ls-remote", "origin", f"refs/heads/{BRANCH}"], deadline)
         print(f"{remote}\n{step}: ok")
         step = "uv"
         print(f"{run([UV, '--version'], deadline)}\n{step}: ok")
