@@ -116,6 +116,7 @@ documents:
       visibility: visibility
       tags: tags[].name
       main_tags: tags[main].name
+  # 該当する文書は無い。AI Monitor が schema.ref で適用する手順を判別するため維持する
   - id: module
     title: モジュール構成
     paths: ["docs/module/*.yaml"]
@@ -603,23 +604,6 @@ nav:
                 - page: data/DATA-181-4
                 - page: data/DATA-181-1
                 - auto: {document: data}
-        - group: モジュール構成（プラグイン）
-          items:
-            - page: module/MOD-122-58
-            - page: module/MOD-122-62
-            - page: module/MOD-122-61
-            - page: module/MOD-122-60
-            - page: module/MOD-122-56
-            - page: module/MOD-122-55
-            - page: module/MOD-122-57
-            - page: module/MOD-300-1
-            - page: module/MOD-122-59
-        - group: モジュール構成（MCP サーバー）
-          items:
-            - page: module/MOD-122-53
-            - page: module/MOD-122-52
-            - page: module/MOD-122-54
-            - auto: {document: module}
         - group: スキルと MCP サーバー
           items:
             - page: mcp_server
