@@ -12,7 +12,7 @@ from jsonschema.protocols import Validator
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult
 
-from rule_inject.features.index import read_index
+from rule_inject.features.index import exclude_project, read_index
 from rule_inject.features.index.check import (
     ScanCursor,
     TagPattern,
@@ -236,7 +236,8 @@ async def check_indexes(
                 continue
             readable.append(content)
             if origin == "project" or include_global:
-                contents.append(content)
+                # 除外は `paths` のヒットの確認にだけ適用する（場所とタグは、どのプロジェクトからも確認する）
+                contents.append(exclude_project(content, project_dir))
     patterns = tag_patterns(readable)
     # project-index への問い合わせはファイルを辿る前に始め、辿り終えた後に応答を待つ（問い合わせと辿るのを並べて行う）
     async with asyncio.TaskGroup() as group:

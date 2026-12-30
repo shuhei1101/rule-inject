@@ -26,6 +26,7 @@ ARGS_KEY = "args"
 READ_BY_KEY = "read_by"
 READ_BY_TOOLS_KEY = "tools"
 READ_TOOL_KEY = "read_tool"
+PROJECTS_KEY = "projects"
 
 
 def round_trip_yaml(
@@ -50,7 +51,7 @@ def _flow_list(values: Sequence[JsonValue]) -> CommentedSeq:
 
 
 def _arguments(value: Mapping[str, JsonValue]) -> CommentedMap:
-    """引数の条件を、キーごとのリストを 1 行のフロー形式にしたブロックのマップにする。"""
+    """引数の条件とプロジェクトの条件を、キーごとのリストを 1 行のフロー形式にしたブロックのマップにする。"""
     mapping = CommentedMap()
     for key, patterns in value.items():
         mapping[key] = _flow_list(patterns) if isinstance(patterns, list) else patterns
@@ -87,10 +88,10 @@ def _read_tool(value: Mapping[str, JsonValue]) -> CommentedMap:
 
 def to_yaml_value(key: str, value: JsonValue) -> object:
     """ツールの引数の `entry` の値を、キーごとの書式を指定した round-trip の値にする。型の合わない値はそのまま返却する。"""
-    # 文字列のリストは 1 行のフロー形式、`args`・`exclude_args` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ
+    # 文字列のリストは 1 行のフロー形式、`args`・`exclude_args`・`projects` はブロックのマップ、`read_by` はブロックのリスト、`read_tool` はブロックのマップ
     if key in LIST_ENTRY_KEYS and isinstance(value, list):
         return _flow_list(value)
-    if key in ARG_CONDITION_KEYS and isinstance(value, dict):
+    if key in (*ARG_CONDITION_KEYS, PROJECTS_KEY) and isinstance(value, dict):
         return _arguments(value)
     if key == READ_BY_KEY and isinstance(value, list):
         return CommentedSeq(_read_by_item(item) for item in value)

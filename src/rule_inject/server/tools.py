@@ -18,6 +18,7 @@ from rule_inject.features.command import (
     reads_only,
 )
 from rule_inject.features.index import (
+    exclude_project,
     match_bash,
     match_path,
     match_tool,
@@ -89,21 +90,21 @@ def _editable_index(index: str, settings: Settings) -> str:
 
 
 def _read_indexes(
-    settings: Settings, env: Mapping[str, str]
+    settings: Settings, project_dir: str, env: Mapping[str, str]
 ) -> tuple[list[IndexContent], list[IndexIssue]]:
-    """設定で読む索引を順に読み、読めた索引と読めなかった索引の理由を返却する。"""
+    """設定で読む索引を順に読み、`project_dir` での除外を適用した索引と、読めなかった索引の理由を返却する。"""
     contents: list[IndexContent] = []
     unreadable: list[IndexIssue] = []
     for index in settings.indexes:
         try:
-            contents.append(read_index(index, env))
+            contents.append(exclude_project(read_index(index, env), project_dir))
         except IndexReadError as exc:
             unreadable.append(IndexIssue(index=exc.path, reason=exc.reason))
     return contents, unreadable
 
 
 def _issue(content: IndexContent, outcome: EntryOutcome) -> EntryIssue:
-    """読み飛ばした・無効のエントリを、応答の 1 件にする。"""
+    """読み飛ばした・無効・除外したエントリを、応答の 1 件にする。"""
     return EntryIssue(
         index=content.path,
         position=outcome.position,
@@ -127,6 +128,7 @@ def _rule_entry(content: IndexContent, outcome: EntryOutcome, entry: IndexEntry)
         args=dict(raw.get("args", {})),
         exclude_args=dict(raw.get("exclude_args", {})),
         commands=list(raw.get("commands", [])),
+        projects={"exclude": list(raw["projects"]["exclude"])} if "projects" in raw else {},
         on=[operation for operation in OPERATIONS if operation in entry.on],
         read_by=list(raw.get("read_by", [])),
         read_tool=raw.get("read_tool"),
@@ -152,9 +154,9 @@ def list_rules(
     format: ResponseFormat = "markdown",
     env: Mapping[str, str],
 ) -> CallToolResult:
-    """プロジェクトで読む索引と、有効なエントリを返却する。読めない索引・読み飛ばしたエントリ・無効のエントリも理由とともに返却する。"""
+    """プロジェクトで読む索引と、有効なエントリを返却する。読めない索引・読み飛ばしたエントリ・無効のエントリ・除外したエントリも返却する。"""
     settings = project_settings(project_dir, env)
-    contents, unreadable = _read_indexes(settings, env)
+    contents, unreadable = _read_indexes(settings, project_dir, env)
     effective = [
         _rule_entry(content, outcome, outcome.entry)
         for content in contents
@@ -163,6 +165,7 @@ def list_rules(
     ]
     skipped = _issues(contents, "skipped")
     disabled = _issues(contents, "disabled")
+    excluded = _issues(contents, "excluded")
     start = int(cursor or 0)
     page = effective[start : start + limit]
     # 理由の一覧は先頭のページだけに記載する
@@ -176,7 +179,7 @@ def list_rules(
             output=(
                 f"索引 {len(settings.indexes)} 件・有効なエントリ {len(effective)} 件・"
                 f"読めない索引 {len(unreadable)} 件・読み飛ばしたエントリ {len(skipped)} 件・"
-                f"無効のエントリ {len(disabled)} 件"
+                f"無効のエントリ {len(disabled)} 件・除外したエントリ {len(excluded)} 件"
             ),
             config_path=configured_config_path(env),
             indexes=list(settings.indexes),
@@ -184,6 +187,7 @@ def list_rules(
             unreadable_indexes=unreadable if first_page else [],
             skipped_entries=skipped if first_page else [],
             disabled_entries=disabled if first_page else [],
+            excluded_entries=excluded if first_page else [],
             total=len(effective),
             next_cursor=str(end) if end < len(effective) else None,
         )
@@ -256,7 +260,7 @@ def search_rules(
     if error is not None:
         raise error
     settings = project_settings(project_dir, env)
-    contents, unreadable = _read_indexes(settings, env)
+    contents, unreadable = _read_indexes(settings, project_dir, env)
     entries = [
         outcome.entry
         for content in contents

@@ -61,7 +61,7 @@ class EntryIssue(BaseModel):
 
     @model_serializer(mode="wrap")
     def _drop_empty_reason(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        """`reason` が無いとき（無効のエントリ）は応答から除外する。"""
+        """`reason` が無いとき（無効のエントリ・除外したエントリ）は応答から除外する。"""
         # 既定の直列化はモデルをオブジェクトにする
         data = cast("dict[str, object]", handler(self))
         if data.get("reason") is None:

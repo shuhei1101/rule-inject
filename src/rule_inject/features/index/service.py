@@ -32,6 +32,7 @@ from rule_inject.features.index.types import (
 from rule_inject.shared.errors import IndexReadError, describe
 from rule_inject.shared.json_types import JsonValue
 from rule_inject.shared.paths import resolve_location
+from rule_inject.shared.settings import PROJECT_DIR_ENV, matches_project
 from rule_inject.shared.variables import expand_variables
 
 NAME_SEPARATOR = "、"
@@ -195,23 +196,45 @@ def read_index(index_path: str, env: Mapping[str, str]) -> IndexContent:
     return read_index_text(index_path, text, env)
 
 
+def _exclude_outcome(outcome: EntryOutcome, project_dir: str) -> EntryOutcome:
+    """エントリ 1 つを、`projects.exclude` のどれかが起動したプロジェクトに該当すれば `excluded` にする。"""
+    projects = outcome.raw.get("projects")
+    # 無効のエントリは無効のまま、該当する値の無いエントリは読み取った結果のままにする
+    if (
+        outcome.status == "disabled"
+        or projects is None
+        or not any(matches_project(value, project_dir) for value in projects["exclude"])
+    ):
+        return outcome
+    # 読み飛ばしたエントリも除外し、理由を残さない
+    return dataclasses.replace(outcome, status="excluded", entry=None, reason=None)
+
+
 def exclude_project(content: IndexContent, project_dir: str | None) -> IndexContent:
     """起動したプロジェクトが `projects.exclude` に該当するエントリを、無効のエントリを除いて `excluded` にした読み取り結果を返却する。"""
-    raise NotImplementedError
+    # 起動したプロジェクトの直下が分からなければ除外しない
+    if project_dir is None:
+        return content
+    return dataclasses.replace(
+        content,
+        outcomes=tuple(_exclude_outcome(outcome, project_dir) for outcome in content.outcomes),
+    )
 
 
 def load_indexes(index_paths: Sequence[str], env: Mapping[str, str]) -> IndexLoadResult:
     """設定が決めた索引を引き渡された順に読み、読めたエントリと読めなかった索引・読み飛ばしたエントリを返却する。"""
     entries: list[IndexEntry] = []
     failures: list[IndexReadError] = []
+    # 空の値は、起動したプロジェクトの直下が分からないものとして扱う
+    project_dir = env.get(PROJECT_DIR_ENV) or None
     for index_path in index_paths:
         # 読めない索引は集めて、次の索引へ進む
         try:
-            content = read_index(index_path, env)
+            content = exclude_project(read_index(index_path, env), project_dir)
         except IndexReadError as exc:
             failures.append(exc)
             continue
-        # 有効なエントリは照合に使用し、読み飛ばしたエントリは理由を残す（無効のエントリはどちらにも入れない）
+        # 有効なエントリは照合に使用し、読み飛ばしたエントリは理由を残す（無効のエントリと除外したエントリはどちらにも入れない）
         for outcome in content.outcomes:
             if outcome.status == "effective" and outcome.entry is not None:
                 entries.append(outcome.entry)

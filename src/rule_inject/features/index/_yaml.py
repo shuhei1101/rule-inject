@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Mapping
 from typing import cast
 
 from rule_inject.features.index.types import (
@@ -11,6 +12,7 @@ from rule_inject.features.index.types import (
     LIST_ENTRY_KEYS,
     MCP_TOOL_PREFIX,
     OPERATIONS,
+    PROJECTS_KEYS,
     READ_BY_KEYS,
     READ_TOOL_JSON_KEYS,
     READ_TOOL_KEYS,
@@ -40,6 +42,7 @@ READ_BY_KEY = "read_by"
 READ_BY_TOOLS_KEY = "tools"
 READ_TOOL_KEY = "read_tool"
 READ_TOOL_TOOL_KEY = "tool"
+PROJECTS_KEY = "projects"
 
 
 def _parse_operations(values: list[str], number: int) -> tuple[Operation, ...]:
@@ -184,7 +187,21 @@ def _read_projects(
     lines: list[Line], line: Line, next_position: int, rest: str, key_indent: int
 ) -> tuple[RawProjects, int]:
     """`projects` の続く行に並ぶ `exclude` のブロックのマップを読み、次に読む行の位置を返却する。"""
-    raise NotImplementedError
+    # 書式は `args` と同じ（キーごとのリストを並べたブロックのマップ）
+    projects, position = _read_args(lines, line, next_position, PROJECTS_KEY, rest, key_indent)
+    # 許すキーは `exclude` だけのため、知らないキーが無ければ `exclude` を必ず持つ
+    unknown = [key for key in projects if key not in PROJECTS_KEYS]
+    if unknown:
+        raise yaml_error(line.number, f"{PROJECTS_KEY} に許さないキーです: {', '.join(unknown)}")
+    return cast("RawProjects", projects), position
+
+
+# キーごとに決まった形のブロックを持つキーと、その読み取り
+BLOCK_READERS: Mapping[str, Callable[[list[Line], Line, int, str, int], tuple[object, int]]] = {
+    READ_BY_KEY: _read_read_by,
+    READ_TOOL_KEY: _read_read_tool,
+    PROJECTS_KEY: _read_projects,
+}
 
 
 def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, object], int]:
@@ -202,13 +219,12 @@ def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, object], in
             raise yaml_error(current.number, f"許さないキーです: {key}")
         if key in entry:
             raise yaml_error(current.number, f"キーが重複しています: {key}")
-        # args・exclude_args はキーごとのパターンのリストを並べたマップ、read_by は要素のリスト、read_tool は文字列のマップ、それ以外は文字列かリスト
+        # args・exclude_args はキーごとのパターンのリストを並べたマップ、read_by は要素のリスト、read_tool は文字列のマップ、projects は `exclude` のリストを持つマップ、それ以外は文字列かリスト
         if key in ARG_CONDITION_KEYS:
             entry[key], position = _read_args(lines, current, position + 1, key, rest, key_indent)
-        elif key == READ_BY_KEY:
-            entry[key], position = _read_read_by(lines, current, position + 1, rest, key_indent)
-        elif key == READ_TOOL_KEY:
-            entry[key], position = _read_read_tool(lines, current, position + 1, rest, key_indent)
+        elif key in BLOCK_READERS:
+            read_block = BLOCK_READERS[key]
+            entry[key], position = read_block(lines, current, position + 1, rest, key_indent)
         else:
             entry[key], position = read_value(lines, current, position + 1, key, rest, key_indent)
         # `enabled` は文字列 `true` / `false` だけを許す（リストや他の値は、キーの行番号で拒む）
