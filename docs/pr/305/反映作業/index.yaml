@@ -1,0 +1,15 @@
+端末の設定からの種類 module の削除:
+  説明: 端末の設定（~/.config/project-index/settings.yaml）の `sources[]` の `rule-inject` の行にある `direct_commit.write_api_kinds` から `module` を削除する。必ず満たす値は `module` が無いことで、ほかの種類の追加・削除は許容し、変更しない。書き換える前に同じフォルダへ `settings.yaml.bak-{YYYYMMDD-HHMMSS}` のバックアップを取得する。`project-index.yaml` の `direct_commit.kinds` に `module` が無いことを前提にするため、マージの後に develop の worktree を最新にしてから実行する。変更する本物の対象は、この端末で稼働している project-index の端末の設定
+  タグ: [端末の設定]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 端末の設定の `rule-inject` の行の `direct_commit.write_api_kinds` に `module` が無く、project-index の `GET /settings/sources` の `rule-inject` の行の `status` が `serving`、`errors` が空で、`directCommit.writeApiKinds` に `module` が無い
+  事前の実行: 対象外
+  状態: skipped
