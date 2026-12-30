@@ -15,7 +15,6 @@ direct_commit:
     - nonfunctional
     - scenario
     - interface
-    - module
     - config
     - er
     - data
@@ -109,21 +108,6 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/interface.schema.yaml
-      ref: design-schemas/v17.0.0
-    metadata:
-      name: title
-      description: lead
-      visibility: visibility
-      tags: tags[].name
-      main_tags: tags[main].name
-  # 該当する文書は無い。AI Monitor が schema.ref で適用する手順を判別するため維持する
-  - id: module
-    title: モジュール構成
-    paths: ["docs/module/*.yaml"]
-    exclude: [index.yaml]
-    schema:
-      source: knowledge
-      path: schemas/design/module.schema.yaml
       ref: design-schemas/v17.0.0
     metadata:
       name: title
