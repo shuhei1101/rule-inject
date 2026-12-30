@@ -422,6 +422,8 @@ def test_search_rules_when_project_excluded(
         '  - rule: "!{UNSET}/b.md"\n'
         "    projects:\n"
         "      exclude: [project]\n"
+        "  - rule: /r/c.md\n"
+        '    paths: ["**/*.py"]\n'
     )
     # 実行
     result = search_rules(
@@ -433,5 +435,6 @@ def test_search_rules_when_project_excluded(
     )
     # 検証
     content = cast("JsonTree", result.structured_content)
-    assert content["matched"] == []
+    assert [match["rule"] for match in content["matched"]] == ["/r/c.md"]
+    assert content["unreadable_indexes"] == []
     assert content["skipped_entries"] == []
