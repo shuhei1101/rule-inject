@@ -12,6 +12,8 @@ tags:
   - name: topic:索引
   - name: topic:キー
   - name: topic:タイムアウト
+  - name: topic:プロジェクト
+  - name: action:除外
 lead: プラグインが読み込む環境変数・設定ファイルのキーと、ルール索引のキーを定め、設定や索引のキーを追加・変更するときに参照する。
 files:
   - file: ~/.claude/settings.json
@@ -564,6 +566,35 @@ settings:
     reload: immediate
     allowed: 1 以上の整数。それ以外の値は設定ファイルの誤りとして扱う
     visibility: user
+  - key: rules[].projects
+    title: プロジェクトの条件
+    file: 索引（*.yaml）
+    type: object
+    required: false
+    description: 起動したプロジェクトで、エントリを使用するかを決める条件
+    reload: immediate
+    allowed: |-
+      - `exclude`（必須）のみを持つマップ
+      - 続く行に `キー:` を並べたブロックのマップのみを読み込む
+      - フローのマップ・空の `projects`・知らないキー・キーの重複は、索引を読み込めなくする
+    visibility: user
+  - key: rules[].projects.exclude
+    title: 除外するプロジェクト
+    file: 索引（*.yaml）
+    type: list[str]
+    required: true
+    description: 起動したプロジェクトがどれかにヒットする場合に、エントリを使用しない
+    missing: その索引を読み込まず、索引を読み込めない場合と同じく索引の場所と理由をコンテキストへ追加する
+    reload: immediate
+    allowed: |-
+      - 絶対パス・`~` で始まるパス・プロジェクト名のどれか。照合の規則は `projects[].match` と同じ（配下のフォルダと worktree を含む）
+      - glob と `re:` の正規表現は使用できない
+      - `/` を含む相対パスは、どのプロジェクトにもヒットしないため、索引のチェックとエントリの書き込みが違反にする
+      - 除外したエントリは、`enabled: false` と同じく、案内と既読の記録（`read_by`・`read_tool` を含む）に使用しない
+      - 同じルールの場所を指すほかのエントリは照合する
+      - 起動したプロジェクトの直下が分からない場合は、除外しない
+    reason: '`exclude` と `exclude_args` は、操作の対象のパスと引数で決める。引数を省略した呼び出しなど、対象から判別できない操作を除外する場合に使用する'
+    visibility: user
 aliases:
   - '設定: プラグイン'
   - 索引の書式
@@ -604,6 +635,8 @@ notes:
         exclude_args:
           source:
             - "workspace-*"
+        projects:
+          exclude: [sandbox]
         read_by:
           - tools:
               - "mcp__docs__get_doc"
