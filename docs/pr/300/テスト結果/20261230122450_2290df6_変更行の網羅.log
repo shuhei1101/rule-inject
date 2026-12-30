@@ -1,0 +1,24 @@
+測定方法: マージ後（#300 は 2290df6 の時点）のコードで `uv run --with pytest-cov pytest tests/unit --cov=src --cov-branch --cov-report=json` を実行し、マージ前との差分（src/）の追加・変更行のうち、実行された行と分岐を数えた。
+書式: PR番号 行 実行/対象 分岐 実行/対象 [未実行のファイル・行・分岐]
+
+250 行 67/70 分岐 39/40 [('features/index/_yaml.py', [70, 76], []), ('features/index/service.py', [377], [(376, 377)])]
+   変更した関数 12 公開 [('features/index/check/tags.py', 'tag_patterns'), ('features/index/edit/_yaml.py', 'to_yaml_value'), ('features/index/service.py', 'match_tool')]
+272 行 205/206 分岐 69/72 [('features/command/service.py', [], [(129, -123), (185, 182)]), ('server/tools.py', [241], [(230, 241)])]
+   変更した関数 32 公開 9
+295 行 263/266 分岐 40/40 [('server/app.py', [127], []), ('server/clone.py', [162], []), ('shared/_settings_yaml.py', [79], [])]
+   変更した関数 53 公開 26
+300 行 40/40 分岐 10/10 []
+   変更した関数 17 公開 [('features/index/edit/_yaml.py', 'to_yaml_value'), ('features/index/service.py', 'exclude_project'), ('features/index/service.py', 'load_indexes'), ('server/check_tools.py', 'check_indexes'), ('server/tools.py', 'list_rules'), ('server/tools.py', 'search_rules'), ('server/tools.py', 'build'), ('shared/settings.py', 'matches_project'), ('shared/settings.py', 'load_settings')]
+
+== #250
+マージ前: 646 tests collected in 4.91s
+マージ後: 681 passed, 28 warnings in 15.08s
+== #272
+マージ前: 716 tests collected in 3.02s
+マージ後: 809 passed, 28 warnings in 18.85s
+== #295
+マージ前: 829 tests collected in 3.04s
+マージ後: 881 passed, 28 warnings in 20.88s
+== #300
+マージ前: 881 tests collected in 5.60s
+マージ後: 906 passed, 28 warnings in 19.07s
