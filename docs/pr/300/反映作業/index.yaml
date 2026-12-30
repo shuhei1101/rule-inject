@@ -13,7 +13,7 @@
   確認方法: "端末が参照する `rules.yaml` を、変更前の 40 エントリの全てのパス・文書の種類・文書 ID と Python の実装ファイルから作成した 172 件の操作と照合する。rule-inject の操作には `ref` の指定が無い文書のみ、ほかの監視対象の操作には `design-schemas/v16.0.2` の文書のみが案内され（実装ファイルには案内されない）、端末の `rules.yaml` が origin の develop と一致する"
   事前の実行: 対象外
   確認の範囲: 目的の全て
-  状態: todo
+  状態: done
 タグの固定の解除の起票:
   説明: "展開が承認された場合に、knowledge の `rules.yaml` の `design-schemas/v16.0.2` の指定と rule-inject 用のエントリを、全リポジトリ共通のエントリへ統合する Issue を knowledge へ起票する。ai-monitor#4245 で起票した 15 件を依存に記載し、`確認:task-planner` を付ける。変更する本物の対象は knowledge の Issue。スクリプトは、実装の工程で作成してレビューを受ける"
   タグ: [起票]
