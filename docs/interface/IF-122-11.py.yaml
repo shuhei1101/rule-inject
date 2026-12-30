@@ -647,7 +647,7 @@ flows:
       - どの索引の `unused_tag_patterns` も空
     test: test_normal_when_dev_docs_timed_out
   - name: 正常系（除外するプロジェクトのエントリがある）
-    summary: '`project_dir` を除外するエントリは `paths` のヒットを確認せず、ルールの場所の実在は確認する'
+    summary: '`project_dir` を除外するエントリは `paths` のヒットを確認せず、ルールの場所の実在と変数参照は確認する'
     setup:
       - name: Mock
         description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
@@ -657,8 +657,8 @@ flows:
       - name: プロジェクトのファイル
         description: '`src/app.py` のみを配置する'
       - name: 索引
-        description: 'どのファイルにも該当しない `paths: ["**/*.rs"]` のエントリを 2 つ持つ'
-        notes: どちらも `projects.exclude` に `project_dir` のフォルダ名を記載する
+        description: 'どのファイルにも該当しない `paths: ["**/*.rs"]` のエントリを 3 つ持つ'
+        notes: 全て `project_dir` のフォルダ名を除外する。3 つ目の `rule` は展開できない `!{名前}` を持つ
       - name: ルールの本文
         description: 1 つ目のエントリの場所のみに配置する
     flow: |-
@@ -674,17 +674,19 @@ flows:
         C->>IF: project_dir
         IF->>IDX: フックと同じ読み取りで読む
         IDX-->>IF: 読めた
-        IF->>FS: 全てのエントリの場所を確認する
+        IF->>IF: 3 つ目の変数参照を展開できない
+        IF->>FS: 1 つ目と 2 つ目のエントリの場所を確認する
         FS-->>IF: 2 つ目が無い
         IF->>IF: project_dir を除外するエントリを、paths の確認から除く
-        IF-->>C: missing_rules
+        IF-->>C: missing_rules・skipped_entries
       ```
 
       <!-- /map -->
     expected:
       - '`missing_rules` に、2 つ目のエントリの位置と解いたルールの場所のみが載っている'
+      - '`skipped_entries` に、3 つ目のエントリの位置と、展開できない名前を含む理由が載っている'
       - '`unmatched_paths` が空'
-      - '`problem_count` が 1'
+      - '`problem_count` が 2'
     test: test_normal_when_project_excluded
   - name: 正常系（除外するプロジェクトが相対パス）
     summary: どのプロジェクトにも該当しない相対パスを、`violations` に記載する
@@ -801,7 +803,7 @@ response:
     description: 変数参照を展開し、索引のフォルダから解いたルールの場所
   - name: indexes[].skipped_entries[].position
     type: int
-    description: フックが読み飛ばすエントリの位置
+    description: フックが読み飛ばすエントリの位置（`project_dir` を除外するエントリを含む）
   - name: indexes[].skipped_entries[].reason
     type: str
     description: 読み飛ばす理由
@@ -950,7 +952,14 @@ constraints:
     constraint: |-
       照合に使用するエントリ（`enabled: false` と読み飛ばすエントリを除く）の、解いた場所にファイルがあるかを確認する。
       読み飛ばすエントリは場所を解けないため `skipped_entries` に記載する。
-      `project_dir` を除外するエントリも、除外しない場合と同じく確認する。場所の誤りは、どのプロジェクトでも修正が必要なため
+
+      `project_dir` を除外するエントリは、除外しない場合と同じく扱う。
+
+      - 場所にファイルが無い場合は、`missing_rules` に記載する
+      - 変数参照を展開できない・`rule` が URL・正規表現を読み取れない場合は、`skipped_entries` に記載する
+      - どちらも `problem_count` に数える
+
+      フックは、除外したエントリの読み飛ばした理由を案内に記載しない。チェックで記載するのは、どのプロジェクトでも修正が必要なため
   - item: 読む索引
     constraint: |-
       インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ。

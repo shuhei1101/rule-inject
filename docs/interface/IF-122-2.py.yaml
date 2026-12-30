@@ -719,8 +719,7 @@ request:
     location: argument
     description: 書き込むキーと値
     constraints: |-
-      キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・
-      `projects`・`on`・`read_by`・`read_tool`・`enabled`・`name`。
+      キーは、設定の設計書『プラグイン』の `rules[]` の直下のキー。
       `position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る）
   - name: position
     type: int
