@@ -53,7 +53,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T02:09:17.976973+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: skipped
+    reason: ツールの追加・削除・接続の変更が無く、MCP-122-1 のままで要件を満たす。ルールの一覧の説明文は、説明文の YAML への移行を含まないため、実装の工程で今の配置先を修正する
+    updated_by: planner
+    updated_at: '2026-12-30T02:21:07.495934+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: スキルの工程と LLM の呼び出しを変えない。スキーマに合わせる修正はドキュメント修正で扱う
@@ -75,7 +78,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T15:50:02.220019+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:21:07.495934+00:00'
   - process: ドキュメント修正
     status: todo
     note: 設計書のスキーマの移行（完了。レビューに合格済み）と、アーキテクチャ図の事前確認 3 件の書式の修正と、比較に使用する開発作業に伴う手順書の修正
@@ -83,6 +88,7 @@ tasks:
     status: todo
   - process: 実装
     status: todo
+    note: ルールの一覧の説明文（content/prompts/mcp/rule-inject/tools/list-rules.yaml）に、除外したエントリを返却することを追加する
   - process: 結合テスト作成
     status: todo
     note: test_sweep_read.py の 4 件を、保持日数の既定値を前提にしない構造に変更する（IF-122-17 の前提も合わせる）
