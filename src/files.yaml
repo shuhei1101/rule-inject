@@ -5,43 +5,28 @@ files:
     tags:
       - topic:既読の記録
       - topic:コマンドの解析
-    related:
-      - to: MOD-122-56
-        type: implements
   - path: rule_inject/features/document/service.py
     name: MCP の結果の文書の取り出し
     description: MCP のツールの結果から文書の場所と範囲を取り出し、MCP で読んだ文書を既読にする処理を修正するときに参照する。
     tags:
       - topic:既読の記録
       - tool:mcp
-    related:
-      - to: MOD-122-55
-        type: implements
   - path: rule_inject/features/document/types.py
     name: MCP の結果の文書の型
     description: MCP のツールの結果に載った文書の場所と範囲の型を持ち、MCP の結果から取り出す値の構造を調べるときに参照する。
     tags:
       - topic:既読の記録
       - tool:mcp
-    related:
-      - to: MOD-122-55
-        type: implements
   - path: rule_inject/features/guidance/service.py
     name: 案内文の組み立て
     description: フックが返却する案内文（止める案内・止めない案内・検索結果の案内・失敗の通知）を組み立て、案内の文面を変えるときに参照する。
     tags:
       - topic:ルールの案内
-    related:
-      - to: MOD-122-61
-        type: implements
   - path: rule_inject/features/guidance/types.py
     name: 案内文の型
     description: 案内に使用するルールの最小の型と、案内文と記載した場所の型を持ち、案内文の組み立てへ指定する値を調べるときに参照する。
     tags:
       - topic:ルールの案内
-    related:
-      - to: MOD-122-61
-        type: implements
   - path: rule_inject/features/server_start/service.py
     name: サーバーの応答の確認とユニットの起動の依頼
     description: 常駐の MCP サーバーのポートへ接続できるかを確認して systemd --user のユニットへ起動を依頼し、応答の確認と起動の依頼の待ちを修正するときに参照する。
@@ -49,9 +34,6 @@ files:
       - topic:フック
       - topic:MCPサーバー
       - topic:起動
-    related:
-      - to: MOD-122-57
-        type: implements
   - path: rule_inject/features/server_start/types.py
     name: 起動の依頼の結果の型
     description: ユニットへ起動を依頼したか、依頼しなかった理由を表す型を持ち、起動の依頼の結果を調べるときに参照する。
@@ -59,17 +41,11 @@ files:
       - topic:フック
       - topic:MCPサーバー
       - topic:起動
-    related:
-      - to: MOD-122-57
-        type: implements
   - path: rule_inject/features/index/_yaml.py
     name: 索引の YAML の読み取り
     description: 索引の YAML のうち設定の設計書に挙げたキーと形式だけを標準ライブラリで読み取り、索引の読み込みで扱うキーを変えるときに参照する。
     tags:
       - topic:ルール索引
-    related:
-      - to: MOD-122-62
-        type: implements
   - path: rule_inject/features/index/check/index.schema.yaml
     name: ルール索引のスキーマ
     description: rule-inject の索引のキーと値の範囲を JSON Schema で定め、索引のキーを追加・変更するときに参照する。
@@ -77,24 +53,18 @@ files:
       - topic:ルール索引
       - topic:索引のチェック
       - tool:jsonschema
-    related:
-      - to: MOD-122-54
-        type: implements
   - path: rule_inject/features/index/check/scan.py
     name: ヒットしないエントリの走査
     description: プロジェクトのファイルを辿って paths がどのファイルにもヒットしないエントリを返却し、索引のチェックで未使用のエントリを探す処理を修正するときに参照する。
     tags:
       - topic:索引のチェック
-    related:
-      - to: MOD-122-54
-        type: implements
   - path: rule_inject/features/index/check/cli.py
     name: 索引のエントリの検査のコマンド
     description: project-index の validators[] から呼ばれ、標準入力の索引のエントリを検査して違反を JSON の配列で出力し、検査のコマンドの引数や出力を変えるときに参照する。
     tags:
       - topic:索引のチェック
     related:
-      - to: MOD-122-54
+      - to: IF-122-24
         type: implements
   - path: rule_inject/features/index/check/service.py
     name: 索引のチェック
@@ -102,9 +72,6 @@ files:
     tags:
       - topic:索引のチェック
       - tool:jsonschema
-    related:
-      - to: MOD-122-54
-        type: implements
   - path: rule_inject/features/index/check/tags.py
     name: 使用されていないタグのパターンの検出
     description: 索引のタグのパターンを集めて使用中のタグのどれにもヒットしないものを返却し、タグの検査の処理を修正するときに参照する。
@@ -112,26 +79,17 @@ files:
       - topic:索引のチェック
       - topic:タグ
       - tool:project-index
-    related:
-      - to: MOD-122-54
-        type: implements
   - path: rule_inject/features/index/check/types.py
     name: 索引のチェックの型
     description: 索引の問題の種類・問題・チェックの結果の型を持ち、チェックの結果に記載される値を調べるときに参照する。
     tags:
       - topic:索引のチェック
-    related:
-      - to: MOD-122-54
-        type: implements
   - path: rule_inject/features/index/edit/_yaml.py
     name: 索引の書き込みの YAML の設定
     description: round-trip の設定と書き込む値の書式を持ち、索引へ書き込むときのコメントや並びの維持の仕方を変えるときに参照する。
     tags:
       - topic:索引の編集
       - tool:ruamel-yaml
-    related:
-      - to: MOD-122-52
-        type: implements
   - path: rule_inject/features/index/edit/service.py
     name: 索引のエントリの書き込みと削除
     description: 索引のエントリの書き込み・削除と、ファイルの置き換えを受け持ち、索引を MCP から編集する処理を修正するときに参照する。
@@ -139,8 +97,6 @@ files:
       - topic:索引の編集
       - tool:ruamel-yaml
     related:
-      - to: MOD-122-52
-        type: implements
       - to: IF-122-2
         type: see_also
       - to: IF-122-1
@@ -150,93 +106,60 @@ files:
     description: 編集の結果・索引ごとのロック・書き込みのチェックの型を持ち、索引の編集の結果に記載される値を調べるときに参照する。
     tags:
       - topic:索引の編集
-    related:
-      - to: MOD-122-52
-        type: implements
   - path: rule_inject/features/index/service.py
     name: 索引の読み込みと照合
     description: 索引を読み込んで操作の対象のパス・ツール名・コマンドにヒットするルールを照合し、ルールがヒットする条件を修正するときに参照する。
     tags:
       - topic:ルール索引
       - topic:ルールの案内
-    related:
-      - to: MOD-122-62
-        type: implements
   - path: rule_inject/features/index/types.py
     name: 索引の型
     description: 操作の種別・エントリ・照合の結果・読み込みの結果の型を持ち、索引の照合が返却する値を調べるときに参照する。
     tags:
       - topic:ルール索引
-    related:
-      - to: MOD-122-62
-        type: implements
   - path: rule_inject/features/migrate/migrations/v0_2_3.py
     name: global.server_port の移し替えの手順
     description: サーバーのポートの設定を環境変数へ移行する手順を持ち、この設定の移し替えを修正するときに参照する。
     tags:
       - topic:設定ファイル
-    related:
-      - to: MOD-300-1
-        type: implements
   - path: rule_inject/features/migrate/service.py
     name: 設定の移し替えの本体
     description: 端末の設定ファイルに適用する手順の算出と適用を受け持ち、設定の移し替えを修正するときに参照する。
     tags:
       - topic:設定ファイル
-    related:
-      - to: MOD-300-1
-        type: implements
   - path: rule_inject/features/migrate/types.py
     name: 設定の移し替えの型
     description: 移し替えの結果と、設定が新しすぎる誤りの型を持ち、設定の移し替えの結果を調べるときに参照する。
     tags:
       - topic:設定ファイル
-    related:
-      - to: MOD-300-1
-        type: implements
   - path: rule_inject/features/record/service.py
     name: 既読の記録ファイルの読み込み・書き込み
     description: セッションごとの既読の記録・案内済みの記録・破棄の記録・既読の履歴の読み・追記・削除・掃除を受け持ち、既読の保存の仕組みを修正するときに参照する。
     tags:
       - topic:既読の記録
-    related:
-      - to: MOD-122-60
-        type: implements
   - path: rule_inject/features/record/types.py
     name: 既読の記録の型
     description: 既読の行・読み方・既読の履歴の型を持ち、既読の記録ファイルの構造を調べるときに参照する。
     tags:
       - topic:既読の記録
-    related:
-      - to: MOD-122-60
-        type: implements
   - path: rule_inject/hooks/__init__.py
     name: フックの入口
     description: フックの起動スクリプトの引数の名前から処理と通知の仕方を取得し、フックを追加するときに参照する。
     tags:
       - topic:フック
       - tool:claude-code
-    related:
-      - to: MOD-122-58
-        type: implements
   - path: rule_inject/hooks/_runner.py
     name: フックの共通の実行処理
     description: フックの標準入出力・想定外の例外・ログを共通に扱い、フックの入出力の仕組みを修正するときに参照する。
     tags:
       - topic:フック
       - tool:claude-code
-    related:
-      - to: MOD-122-58
-        type: implements
   - path: rule_inject/hooks/_time_limit.py
     name: フックの処理時間の制限
     description: フックの処理を上限の時間で中断し、フックの処理時間の上限の仕組みを修正するときに参照する。
     tags:
       - topic:フック
       - topic:タイムアウト
-    related:
-      - to: MOD-122-58
-        type: implements
   - path: rule_inject/hooks/record_read.py
     name: 既読の記録
     description: Read・Bash・MCP のツールでルールの本文を全体に読んだとき（PostToolUse）にその場所を既読として記録し、既読の判定を修正するときに参照する。
@@ -245,8 +168,6 @@ files:
       - topic:既読の記録
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-16
         type: implements
   - path: rule_inject/hooks/rule_guide.py
@@ -257,8 +178,6 @@ files:
       - topic:ルールの案内
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-14
         type: implements
   - path: rule_inject/hooks/_tools.py
@@ -267,9 +186,6 @@ files:
     tags:
       - topic:フック
       - tool:claude-code
-    related:
-      - to: MOD-122-58
-        type: implements
   - path: rule_inject/hooks/search_guide.py
     name: 検索結果の案内
     description: 検索の結果に出たファイルにヒットする未読・未案内のルールを、結果の後（PostToolUse）に案内し、検索結果の案内を修正するときに参照する。
@@ -278,8 +194,6 @@ files:
       - topic:ルールの案内
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-19
         type: implements
   - path: rule_inject/hooks/start_server.py
@@ -291,8 +205,6 @@ files:
       - topic:起動
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-13
         type: implements
   - path: rule_inject/hooks/sweep_read.py
@@ -303,8 +215,6 @@ files:
       - topic:既読の記録
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-17
         type: implements
   - path: rule_inject/hooks/work_rules.py
@@ -314,8 +224,6 @@ files:
       - topic:フック
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-15
         type: implements
   - path: rule_inject/migrate/__main__.py
@@ -324,7 +232,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-300-1
+      - to: IF-122-22
         type: implements
   - path: rule_inject/server/__main__.py
     name: サーバーの起動の入口
@@ -334,8 +242,6 @@ files:
       - topic:起動
       - tool:mcp
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-6
         type: see_also
   - path: rule_inject/server/admin_tools.py
@@ -346,8 +252,6 @@ files:
       - topic:MCPサーバー
       - tool:mcp
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-5
         type: implements
       - to: IF-122-12
@@ -362,9 +266,6 @@ files:
     tags:
       - topic:MCPツール
       - tool:mcp
-    related:
-      - to: MOD-122-53
-        type: implements
   - path: rule_inject/server/app.py
     name: サーバーのコンポジションルート
     description: 依存を作ってツールへ指定し、MCP サーバーへ全てのツールと接続時の instructions を登録して、ツールや instructions を追加・修正するときに参照する。
@@ -373,8 +274,6 @@ files:
       - topic:MCPツール
       - tool:mcp
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-6
         type: see_also
   - path: rule_inject/server/prompts.py
@@ -384,9 +283,6 @@ files:
       - topic:MCPサーバー
       - topic:プロンプト
       - tool:jinja2
-    related:
-      - to: MOD-122-53
-        type: implements
   - path: rule_inject/server/check_tools.py
     name: 索引のチェックのツール
     description: 索引のチェックのツールの本体と、続きの位置の文字列の変換を受け持ち、索引のチェックのツールの入出力を修正するときに参照する。
@@ -395,8 +291,6 @@ files:
       - topic:索引のチェック
       - tool:mcp
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-11
         type: implements
   - path: rule_inject/server/clone.py
@@ -404,9 +298,6 @@ files:
     description: サーバーが動いているクローンのバージョン・commit・上流の取り込み・依存の再インストール・移し替えの要否の確認を受け持ち、更新の git・uv の呼び方を修正するときに参照する。
     tags:
       - topic:MCPサーバー
-    related:
-      - to: MOD-122-53
-        type: implements
   - path: rule_inject/server/control.py
     name: サーバーの稼働の状態
     description: 通知の購読を除いた処理中の要求の数と再起動・更新の状態を持って再起動の停止を進め、再起動の待ちと断り方を修正するときに参照する。
@@ -414,8 +305,6 @@ files:
       - topic:MCPサーバー
       - topic:起動
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-3
         type: implements
   - path: rule_inject/server/dev_docs.py
@@ -426,9 +315,6 @@ files:
       - topic:索引のチェック
       - tool:project-index
       - tool:mcp
-    related:
-      - to: MOD-122-53
-        type: implements
   - path: rule_inject/server/record_tools.py
     name: 既読の記録のツール
     description: 既読の記録の確認・削除のツールの本体を受け持ち、既読の記録を MCP から扱う処理を修正するときに参照する。
@@ -437,8 +323,6 @@ files:
       - topic:既読の記録
       - tool:mcp
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-10
         type: implements
       - to: IF-122-9
@@ -451,8 +335,6 @@ files:
       - topic:ルール索引
       - tool:mcp
     related:
-      - to: MOD-122-53
-        type: implements
       - to: IF-122-7
         type: implements
       - to: IF-122-8
@@ -468,103 +350,67 @@ files:
       - topic:MCPツール
       - tool:mcp
       - tool:pydantic
-    related:
-      - to: MOD-122-53
-        type: implements
   - path: rule_inject/shared/_settings_yaml.py
     name: 設定ファイルの YAML の読み取り
     description: 設定ファイルの YAML のうち設定の設計書に挙げたキーと形式だけを標準ライブラリで読み取り、設定ファイルで扱うキーを変えるときに参照する。
     tags:
       - topic:設定ファイル
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/errors.py
     name: 共通の例外
     description: 設定ファイル・索引・既読の記録・既読の履歴・ログの読み込み・書き込みで起きる例外を定め、例外の種類を調べるときに参照する。
     tags:
       - topic:例外
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/ruamel_yaml.py
     name: ruamel.yaml の型の付いた関数
     description: ruamel.yaml の読み込み・書き込みと行番号・書式の操作を型の付いた関数で受け持ち、MCP サーバーと設定の移し替えが YAML を扱う処理を修正するときに参照する。
     tags:
       - topic:YAML
       - tool:ruamel-yaml
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/json_types.py
     name: JSON の値の型
     description: JSON を解析した値（フックの入出力・MCP の引数・索引の引数）の型を定め、JSON の値を受け取る・返却する関数の型を修正するときに参照する。
     tags:
       - topic:型
       - topic:JSON
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/logger.py
     name: 失敗のログ
     description: 失敗した操作を日付ごとのログ（JSON Lines）へ記録し、古いログを削除し、ログの出力と保持を修正するときに参照する。
     tags:
       - topic:ログ
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/paths.py
     name: 記録フォルダとルールの場所の解決
     description: 既定の記録フォルダ・ログのフォルダと、ルールの場所を解決し、記録の配置場所を修正するときに参照する。
     tags:
       - topic:設定ファイル
       - topic:既読の記録
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/settings.py
     name: 設定ファイルの読み取り
     description: 設定ファイルを読み取って projects の適用の仕方を決め、設定ファイルの重ね方を修正するときに参照する。
     tags:
       - topic:設定ファイル
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/settings_keys.py
     name: 設定ファイルのキーの定義
     description: 設定ファイルの global と projects の要素に許可するキーと値の種類・既定値を定め、設定ファイルのキーを追加・修正するときに参照する。
     tags:
       - topic:設定ファイル
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/timeouts.py
     name: タイムアウトの型
     description: 設定ファイルで上書きできるタイムアウトの秒数と設定キーを組で持つ型を定め、タイムアウトを追加・修正するときに参照する。
     tags:
       - topic:設定ファイル
       - topic:タイムアウト
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/variables.py
     name: 索引の変数参照の展開
     description: 索引の変数参照 `!{名前}` を環境変数の値へ展開し、変数参照の動きを修正するときに参照する。
     tags:
       - topic:変数参照
       - topic:ルール索引
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/shared/yaml_lines.py
     name: YAML の行の読み取り
     description: 設定ファイルと索引の YAML に共通の、行・文字列・リストの読み取りを標準ライブラリだけで受け持ち、YAML の読み取りの共通処理を修正するときに参照する。
     tags:
       - topic:設定ファイル
       - topic:ルール索引
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/hooks/fill_config.py
     name: ツールの引数への設定の記入
     description: rule-inject の MCP のツールの呼び出し（PreToolUse）にセッションの設定を決める環境変数を入れ、ツールの引数への設定の記入を修正するときに参照する。
@@ -574,8 +420,6 @@ files:
       - topic:MCPサーバー
       - tool:claude-code
     related:
-      - to: MOD-122-58
-        type: implements
       - to: IF-122-23
         type: implements
   - path: rule_inject/shared/prompts.py
@@ -584,9 +428,6 @@ files:
     tags:
       - topic:フック
       - topic:プロンプト
-    related:
-      - to: MOD-122-59
-        type: implements
   - path: rule_inject/__init__.py
     name: rule_inject パッケージの起点
     description: プラグインと MCP サーバーのコードを持つ Python パッケージの起点で、パッケージ全体の役割を確認するときに参照する。
@@ -604,44 +445,29 @@ files:
     tags:
       - topic:コマンドの解析
       - topic:既読の記録
-    related:
-      - to: MOD-122-56
-        type: implements
   - path: rule_inject/features/document/__init__.py
     name: MCP 結果文書の公開インターフェース
     description: MCP の結果から文書を取り出すフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
     tags:
       - topic:既読の記録
       - tool:mcp
-    related:
-      - to: MOD-122-55
-        type: implements
   - path: rule_inject/features/guidance/__init__.py
     name: 案内文の公開インターフェース
     description: 案内文を組み立てるフィーチャーが外部へ公開する関数・定数・型を定め、他のモジュールから使用する範囲を変えるときに参照する。
     tags:
       - topic:ルールの案内
-    related:
-      - to: MOD-122-61
-        type: implements
   - path: rule_inject/features/index/__init__.py
     name: 索引の公開インターフェース
     description: 索引を読み込んで照合するフィーチャーが外部へ公開する関数を定め、他のモジュールから使用する範囲を変えるときに参照する。
     tags:
       - topic:ルール索引
       - topic:ルールの案内
-    related:
-      - to: MOD-122-62
-        type: implements
   - path: rule_inject/features/index/check/__init__.py
     name: 索引チェックの公開インターフェース
     description: 索引をチェックするサブフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
     tags:
       - topic:ルール索引
       - topic:索引のチェック
-    related:
-      - to: MOD-122-54
-        type: implements
   - path: rule_inject/features/index/edit/__init__.py
     name: エントリ編集の公開インターフェース
     description: 索引のエントリを編集するサブフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
@@ -649,9 +475,6 @@ files:
       - topic:ルール索引
       - topic:索引の編集
       - tool:ruamel-yaml
-    related:
-      - to: MOD-122-52
-        type: implements
   - path: rule_inject/features/migrate/__init__.py
     name: 設定移し替えフィーチャーの起点
     description: 端末の設定ファイルをバージョンに合わせて移し替えるフィーチャーの起点で、移し替え処理の配置場所を確認するときに参照する。
@@ -669,9 +492,6 @@ files:
     description: 既読・案内済み・破棄の記録と既読の履歴を扱うフィーチャーが外部へ公開する関数と型を定め、他のモジュールから使用する範囲を変えるときに参照する。
     tags:
       - topic:既読の記録
-    related:
-      - to: MOD-122-60
-        type: implements
   - path: rule_inject/features/server_start/__init__.py
     name: サーバー起動依頼の公開インターフェース
     description: MCP サーバーの起動を依頼するフィーチャーが外部へ公開する関数・定数・型を定め、他のモジュールから使用する範囲を変えるときに参照する。
@@ -679,9 +499,6 @@ files:
       - topic:フック
       - topic:MCPサーバー
       - topic:起動
-    related:
-      - to: MOD-122-57
-        type: implements
   - path: rule_inject/migrate/__init__.py
     name: 設定移し替えコマンドの起点
     description: 設定ファイルを移し替えるコマンドを持つパッケージの起点で、コマンドの配置場所を確認するときに参照する。
@@ -694,17 +511,11 @@ files:
     tags:
       - topic:MCPサーバー
       - tool:mcp
-    related:
-      - to: MOD-122-53
-        type: implements
   - path: rule_inject/shared/__init__.py
     name: 共通処理パッケージの起点
     description: フックが共有する設定・記録フォルダ・ログ・例外のモジュールをまとめるパッケージの起点で、共通処理の配置場所を確認するときに参照する。
     tags:
       - topic:フック
-    related:
-      - to: MOD-122-59
-        type: implements
 checkpoint:
   commit: 9fd43870ee0a697dab846494233c1ec3a652321a
   reviewed: []
