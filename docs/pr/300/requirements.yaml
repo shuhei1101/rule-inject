@@ -2,36 +2,36 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-122-16.yaml
     impact: changed
-    detail: 案 A の場合、除外したプロジェクトの操作ではルールを案内しない流れを追加する
+    detail: 除外するプロジェクトで起動したセッションの操作では、ルールを案内しない流れを追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-122-17.yaml
     impact: following
-    detail: 案 A の場合、検索結果の案内にも同じ除外を適用する
+    detail: 検索結果の案内にも同じ除外を適用する。シナリオは追加せず、結合テストで確認する
     depends_on:
       - docs/scenario/SC-122-16.yaml
   - kind: single
     scenario: docs/scenario/SC-122-12.yaml
     impact: following
-    detail: 案 A の場合、ルールの検索が案内と同じ除外の結果を返却する
+    detail: ルールの検索が、案内と同じ除外の結果を返却する
     depends_on:
       - docs/scenario/SC-122-16.yaml
   - kind: single
     scenario: docs/scenario/SC-122-9.yaml
     impact: following
-    detail: 案 A の場合、ルールの一覧で除外の条件を確認できる
+    detail: ルールの一覧で、除外するプロジェクトと、除外したエントリを確認できる
     depends_on:
       - docs/scenario/SC-122-16.yaml
   - kind: single
     scenario: docs/scenario/SC-122-19.yaml
     impact: following
-    detail: 案 A の場合、除外の条件を持つエントリを作成・編集できる
+    detail: 除外するプロジェクトを持つエントリを作成・編集できる
     depends_on:
       - docs/scenario/SC-122-16.yaml
   - kind: single
     scenario: docs/scenario/SC-122-20.yaml
     impact: following
-    detail: 案 A の場合、索引のチェックが除外の条件の書式の誤りを検出する
+    detail: 索引のチェックが、除外するプロジェクトの書式の誤りを検出する。既存のシナリオ（Schemaに違反する）で確認できるため、シナリオは変更しない
     depends_on:
       - docs/scenario/SC-122-16.yaml
 docs:
