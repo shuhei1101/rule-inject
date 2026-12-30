@@ -8,6 +8,34 @@ tags:
   - name: topic:例外
   - name: tool:claude-code
 lead: Claude Code が呼ぶフックの入口と標準入出力・想定外の例外の扱いの構成を定め、フックを追加・修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        entry["起動の入口とフックごとの処理"] -.-> runner["標準入出力と例外の共通処理"]
+        entry -.-> tools["ツールの表"]
+        entry -.-> ext_command["コマンドの解析"]
+        entry -.-> ext_document["MCP の結果の文書"]
+        entry -.-> ext_guidance["案内"]
+        entry -.-> ext_index["索引"]
+        entry -.-> ext_record["既読の記録"]
+        entry -.-> ext_server_start["サーバーの起動"]
+        entry -.-> ext_shared["共通"]
+        limit["処理時間の制限"] -.-> ext_shared
+        runner -.-> limit
+        runner -.-> ext_guidance
+        runner -.-> ext_record
+        runner -.-> ext_shared
+        tools -.-> runner
+        tools -.-> ext_index
+        tools -.-> ext_record
+        tools -.-> ext_shared
+      ```
+
+      <!-- /map -->
 notes:
   hooks.json: |-
     どのフックも `timeout: 30`（非機能要件「フックの外側の上限」の決定値）、コマンドは `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/run.py" {名前}`。
@@ -19,4 +47,9 @@ notes:
     | PostToolUse | 既読の記録 | `Read\|Bash\|mcp__.*` |
     | PostToolUse | 検索結果の案内 | `Grep\|Glob\|Bash` |
     | SessionStart | 圧縮の後の通知・既読の記録の掃除・サーバーの起動の補助（この順に並べる） | なし |
-  Python のバージョン: フックは利用者の `python3` で動くため、`rule_inject` のコードは Python 3.12 より新しい構文・標準ライブラリを使用しない。`pyproject.toml` の `requires-python` は `>=3.12`
+  Python のバージョン: |-
+    フックは利用者の `python3` で動くため、`rule_inject` のコードは Python 3.12 より新しい構文・標準ライブラリを使用しない。
+    `pyproject.toml` の `requires-python` は `>=3.12`
+  前のタイマーの再開: |-
+    処理時間の制限は、開始前に動いていた `SIGALRM` のタイマーを、終了時に残り時間で再開する。
+    単体テストの `pytest-timeout` も `SIGALRM` を使用しており、停止したままにすると、テストのハングを検知できないため。

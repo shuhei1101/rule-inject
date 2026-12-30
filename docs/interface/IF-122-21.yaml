@@ -65,11 +65,14 @@ exceptions:
   - name: なし（正常終了）
     condition: 索引のチェックの結果を示した
   - name: 端末の設定が無い
-    condition: 端末の設定のファイルが無い
-    notes: 何も記載せずに止まり、`global-setup` を案内する
+    condition: |-
+      端末の設定のファイルが無い。
+      何も記載せずに止まり、`global-setup` を案内する
   - name: 索引が無い
-    condition: '`rules.yaml` も指定した索引も無い'
-    notes: 何も記載せずに止まり、手順書『ルールを索引に登録する』を案内する
+    condition: |-
+      `rules.yaml` も指定した索引も無い。
+      何も記載せずに止まり、手順書『ルールを索引に登録する』を案内する
   - name: サーバーへ接続できない
-    condition: '`check_indexes` を呼べない'
-    notes: 何も記載せずに止まり、`global-setup` かサーバーの起動を案内する
+    condition: |-
+      `check_indexes` を呼べない。
+      何も記載せずに止まり、`global-setup` かサーバーの起動を案内する

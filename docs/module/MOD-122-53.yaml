@@ -14,3 +14,56 @@ tags:
   - name: tool:mcp
   - name: action:起動
 lead: 常駐の MCP サーバーの起動の入口・コンポジションルート・ツールの本体と応答の形式の構成を定め、ツールを追加・修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        main["起動の入口"] -.-> app["コンポジションルート"]
+        main -.-> clone["クローンの更新"]
+        main -.-> control["再起動と停止の制御"]
+        main -.-> ext_shared["共通"]
+        app -.-> clone
+        app -.-> control
+        app -.-> prompts["説明文の読み込み"]
+        app -.-> tools["ツールの本体"]
+        app -.-> types["応答の型と形式"]
+        app -.-> ext_check["索引のチェック"]
+        app -.-> ext_edit["エントリの編集"]
+        app -.-> ext_shared
+        clone -.-> ext_shared
+        control -.-> ext_shared
+        prompts -.-> ext_shared
+        tools -.-> clone
+        tools -.-> control
+        tools -.-> types
+        tools -.-> used["使用中のタグの取得"]
+        tools -.-> ext_check
+        tools -.-> ext_command["コマンドの解析"]
+        tools -.-> ext_edit
+        tools -.-> ext_index["索引"]
+        tools -.-> ext_record["既読の記録"]
+        tools -.-> ext_shared
+        types -.-> ext_index
+        types -.-> ext_record
+        types -.-> ext_shared
+        used -.-> ext_shared
+      ```
+
+      <!-- /map -->
+notes:
+  設定の読み取り: |-
+    管理のツール（`admin_tools.py`）は、`tools.py`・`record_tools.py` の関数を使用せず、`shared.settings` の公開関数で設定を読み込む。
+    `tools.configured_config_path` は、`RULE_INJECT_CONFIG` が無い場合に、既定のパスのファイルを読み込んでも `None` を返却するため。
+  停止の 2 工程: |-
+    処理中のツールの呼び出しと POST の要求の応答は、上限まで待つ。
+    通知の購読（`subscriptions/listen` の POST）は、クライアントが閉じるまで応答が終わらないため数えない。
+
+    | 待ち受けを閉じた後に残る接続 | 切断するもの |
+    | --- | --- |
+    | `GET /mcp` の SSE のストリーム・従来のバージョンの POST の応答 | sse-starlette が `should_exit` に気づいてキャンセルする |
+    | `2026-07-28` の POST の応答（通知の購読を含む）・SSE でない接続 | uvicorn が `timeout_graceful_shutdown` で切断する |
+
+    `should_exit` を設定すると送信中の応答も切断されるため、要求の応答を送信し終えるまでを数える。

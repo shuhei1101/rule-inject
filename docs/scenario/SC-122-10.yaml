@@ -14,7 +14,8 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、利用者の設定のフック・プラグインを読み込ませない
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: プラグインは `--plugin-dir` で指定し、利用者の設定を読み込ませない
       - name: ログのフォルダ
         description: '`RULE_INJECT_CONFIG` で指した設定ファイルの `global` のログのフォルダで、テスト用のフォルダを指す'
         notes: '設定ファイルにログの保持日数は記載せず、既定の 3 日で動かす'
@@ -49,5 +50,7 @@ lead: セッションの開始時にフックが保持日数を過ぎたログ�
 primary_actor: Claude Code のセッション
 trigger: セッションの開始（新規・再開・`/clear`・圧縮の後）
 notes:
-  日付で分ける理由: '削除するのは追記されなくなった過去の日付のファイルだけなので、削除している間に別のセッションが書き込んだ行を失わない。中身を読まずにファイル名だけで決まるため、フックの実行時間にも影響しない（[PR #12「プラグインのログ（rule-inject.log）を掃除する」](https://github.com/shuhei1101/rule-inject/pull/12) の確認事項で利用者が決めた方式）'
+  日付で分ける理由: |-
+    削除するのは追記されなくなった過去の日付のファイルだけなので、削除している間に別のセッションが書き込んだ行を失わない。中身を読まずにファイル名だけで決まるため、フックの実行時間にも影響しない。
+    [PR #12](https://github.com/shuhei1101/rule-inject/pull/12) の確認事項で利用者が決めた方式
 test_file: tests/e2e/単一ユースケース/test_old_log_cleaned.py

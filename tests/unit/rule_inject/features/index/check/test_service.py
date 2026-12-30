@@ -41,6 +41,7 @@ def test_load_validator() -> None:
                 "args": {"kind": ["rule"]},
                 "exclude_args": {"source": ["workspace-*"]},
                 "commands": ["gh issue create*"],
+                "projects": {"exclude": ["sandbox", "~/repo/app", "/srv/app"]},
                 "on": ["read", "write", "command"],
                 "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}],
                 "read_tool": {
@@ -376,7 +377,12 @@ def test_check_entry_when_hook_error(tmp_path: Path, validator: Validator) -> No
 
 def test_load_validator_when_entry_keys(validator: Validator) -> None:
     """同梱の Schema のエントリのキーがキーの定義と一致する（正常系）。"""
-    from rule_inject.features.index.types import ENTRY_KEYS, READ_BY_KEYS, READ_TOOL_KEYS
+    from rule_inject.features.index.types import (
+        ENTRY_KEYS,
+        PROJECTS_KEYS,
+        READ_BY_KEYS,
+        READ_TOOL_KEYS,
+    )
 
     # 準備
     entry = cast("JsonTree", validator.schema)["$defs"]["entry"]
@@ -385,6 +391,7 @@ def test_load_validator_when_entry_keys(validator: Validator) -> None:
     assert entry["required"] == ["rule"]
     assert set(entry["properties"]["read_by"]["items"]["properties"]) == set(READ_BY_KEYS)
     assert set(entry["properties"]["read_tool"]["properties"]) == set(READ_TOOL_KEYS)
+    assert set(entry["properties"]["projects"]["properties"]) == set(PROJECTS_KEYS)
 
 
 def test_check_index_text_when_tool_pattern_unmatchable(
@@ -470,3 +477,31 @@ def test_matches_no_mcp_tool_when_matchable(source: str) -> None:
 
     # 実行・検証
     assert service._matches_no_mcp_tool(source) is False  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
+
+
+@pytest.mark.parametrize(
+    ("values", "location"),
+    [
+        pytest.param("[app, repo/app]", "rules[0].projects.exclude[1]", id="relative_path"),
+        pytest.param("[]", "rules[0].projects.exclude", id="empty_list"),
+        pytest.param('[""]', "rules[0].projects.exclude[0]", id="empty_text"),
+    ],
+)
+def test_check_index_text_when_projects_violation(
+    tmp_path: Path,
+    rule_file: Callable[..., Path],
+    validator: Validator,
+    values: str,
+    location: str,
+) -> None:
+    """どのプロジェクトにも該当しない `projects.exclude` の値を違反にする（正常系）。"""
+    from rule_inject.features.index.check import check_index_text
+
+    # 準備
+    text = f"rules:\n  - rule: {rule_file()}\n    projects:\n      exclude: {values}\n"
+    # 実行
+    result = check_index_text(str(tmp_path / "index.yaml"), text, {}, validator=validator)
+    # 検証
+    assert [(problem.kind, problem.location) for problem in result.problems] == [
+        ("violation", location)
+    ]

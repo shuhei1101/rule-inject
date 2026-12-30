@@ -16,7 +16,8 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン} --output-format stream-json --verbose` で動かし、利用者の設定のフック・プラグインを読み込ませない
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: 出力は `stream-json`。プラグインは `--plugin-dir` で指定し、利用者の設定は読み込ませない
       - name: 環境変数
         description: '`RULE_INJECT_PORT` に空いているポート、`RULE_INJECT_CONFIG` にテストの端末の設定を指定する'
         notes: 利用者の常駐サーバー（既定のポート）に接続させない
@@ -88,4 +89,13 @@ primary_actor: Claude Code のセッション（サブエージェントを含�
 trigger: MCP サーバーへの接続（セッションの開始・`/mcp` での再接続）
 test_file: tests/e2e/単一ユースケース/test_receive_work_rules_on_mcp_connect.py
 notes:
-  接続の状態の確認先: '`--output-format stream-json --verbose` の最初の `system`（`subtype: init`）の行は、`mcp_servers` に接続先ごとの `name` と `status`（`connected` / `failed` ほか）を持つ（[Agent SDK reference: TypeScript](https://code.claude.com/docs/en/agent-sdk/typescript) の `SDKSystemMessage`）。接続先の名前と応答しないときの失敗は、Claude Code 2.1.322 で `RULE_INJECT_PORT=59999 claude --setting-sources project --plugin-dir {プラグイン} mcp list` が `plugin:rule-inject:rule-inject: http://127.0.0.1:59999/mcp (HTTP) - ✘ Failed to connect` を出力することで実測した'
+  接続の状態の確認先: |-
+    `--output-format stream-json --verbose` の最初の `system`（`subtype: init`）の行で確認する。
+    この行の `mcp_servers` は、接続先ごとの `name` と `status`（`connected` / `failed` ほか）を持つ。
+    書式は [Agent SDK reference: TypeScript](https://code.claude.com/docs/en/agent-sdk/typescript) の `SDKSystemMessage`。
+
+    サーバーが応答しない場合に、接続先の名前と失敗が出力されることは、Claude Code 2.1.322 の `mcp list` で実測した。
+
+    ```text
+    plugin:rule-inject:rule-inject: http://127.0.0.1:59999/mcp (HTTP) - ✘ Failed to connect
+    ```

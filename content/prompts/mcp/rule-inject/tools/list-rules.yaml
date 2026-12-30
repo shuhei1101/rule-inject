@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/prompt.schema.yaml
 id: mcp/rule-inject/tools/list-rules
 name: list_rules の description
 description: rule-inject の MCP の list_rules が何をして何を返却するかを伝える
@@ -13,4 +13,4 @@ parts:
     texts:
       - lang: ja
         text: |-
-          プロジェクトで有効なルール（読む索引とエントリ）と、読めなかった索引・読み飛ばしたエントリ・無効のエントリを返却する。
+          プロジェクトで有効なルール（読む索引とエントリ）と、読めなかった索引・読み飛ばしたエントリ・無効のエントリ・プロジェクトを除外するエントリを返却する。

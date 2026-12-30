@@ -23,7 +23,14 @@ catalogs:
       - name: YAML
         kind: クラス
         purpose: round-trip（既定の `typ="rt"`）で YAML を読み込み・書き込みする
-        description: フックの `parse_index` が読み込める書式で書き込むには、既定（`width` 80・字下げ 2/2/0・`preserve_quotes` 無効）を変更して、`width = 4096`・`indent(mapping=2, sequence=4, offset=2)`・`preserve_quotes = True` を設定する。`width` が 80 のままだと、長いフロー形式のリストが複数行に改行され、`parse_index` が読み込めない
+        description: |-
+          フックの `parse_index` が読み込める書式で書き込むには、次の 3 つを設定する。
+
+          - `width = 4096`（既定は 80）
+          - `indent(mapping=2, sequence=4, offset=2)`（既定は 2/2/0）
+          - `preserve_quotes = True`（既定は無効）
+
+          `width` が 80 のままだと、長いフロー形式のリストが複数行に改行され、`parse_index` が読み込めない
       - name: YAML.load
         kind: メソッド
         purpose: 文字列かストリームから読み込み、コメントと書式を持つ `CommentedMap` / `CommentedSeq` を返却する
@@ -40,7 +47,11 @@ verification:
   state: 済
   date: '2026-10-28'
   detail: |-
-    [PoC 検証](https://github.com/shuhei1101/rule-inject/pull/60) で 0.19.1 を使用し、コメント・引用符・`  - rule:` の字下げを持つ索引の 1 行のフロー形式の `paths` に 80 字を超える値を追加し、空白入りの長い `rule` を持つエントリを追加して書き込んだ。
+    0.19.1 で、コメント・引用符・`  - rule:` の字下げを持つ索引に、次の 2 つを追加して書き込んだ（[PoC 検証](https://github.com/shuhei1101/rule-inject/pull/60)）。
+
+    - 1 行のフロー形式の `paths` への、80 字を超える値
+    - 空白入りの長い `rule` を持つエントリ
+
     リストは 1 行のままで、差分は追加した行だけだった。
     書き込んだ索引をフックの `load_indexes` が読み込み（読み飛ばし 0 件・読み込めない索引 0 件）、追加した値が照合でヒットすることを確認した
 license: MIT（商用利用可）

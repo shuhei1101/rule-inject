@@ -16,8 +16,10 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
         description: 索引を記載した設定ファイル
         notes: '`RULE_INJECT_CONFIG` で指し、`RULE_INJECT_PORT` に空いているポートを指定する'

@@ -16,14 +16,17 @@ tags:
   - name: tool:claude-code
   - name: action:取得
   - name: action:確認
+  - name: action:除外
 scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
-        description: '`global.indexes` にユーザーの索引を 1 つ、`projects` にプロジェクトの直下を `match` とする要素とプロジェクトの索引を 1 つ持つ'
+        description: '`global.indexes` にユーザーの索引、`projects` にプロジェクトの索引を 1 つずつ持つ'
         notes: '`RULE_INJECT_CONFIG` で指す'
       - name: 索引
         description: ユーザーの索引とプロジェクトの索引に、それぞれ有効なエントリを 1 つずつ持つ YAML
@@ -53,7 +56,7 @@ scenarios:
       - name: 設定ファイル
         description: 正常シナリオの設定ファイルの `projects[].indexes` に、無い索引の場所を 1 つ追加する
       - name: 索引
-        description: 'プロジェクトの索引に、展開できない変数参照（`!{名前}`）を `rule` に持つエントリと、`enabled: false` のエントリを 1 つずつ追加する'
+        description: '展開できない変数参照を持つエントリと、`enabled: false` のエントリを 1 つずつ追加する'
         notes: 変数参照の名前は起動の側の環境変数に設定しない
     flow: |-
       sequenceDiagram
@@ -205,6 +208,48 @@ scenarios:
       - 記載したエントリの応答に、索引に記載したとおりのコマンドのパターンと、止める操作の種別としてコマンドの実行が載っている
       - 記載していないエントリの応答に、コマンドのパターンが載っていない
     test: test_normal_when_entry_has_command_pattern
+  - name: 正常シナリオ（除外するプロジェクトを記載したエントリがある）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: '`global.indexes` に、全てのプロジェクトで読む索引を持つ'
+        notes: '`RULE_INJECT_CONFIG` で指す'
+      - name: プロジェクト
+        description: 索引で除外するプロジェクトと、除外しないプロジェクトのフォルダを 1 つずつ配置する
+      - name: 索引
+        description: 除外するプロジェクトを記載したエントリと、記載していないエントリを 1 つずつ持つ YAML
+        notes: ルールの本文はローカルに配置した Markdown
+      - name: 引数
+        description: 2 回呼ぶ。1 回目は除外するプロジェクト、2 回目は除外しないプロジェクトの直下を指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 一覧（除外するプロジェクトの直下）
+        SV->>CF: プロジェクトに該当する索引を取得する
+        CF-->>SV: 索引の場所
+        SV->>IDX: 索引を読む
+        IDX-->>SV: エントリ
+        SV-->>CL: 有効なエントリ・プロジェクトを除外するエントリ
+        CL->>SV: 一覧（除外しないプロジェクトの直下）
+        SV->>IDX: 索引を読む
+        IDX-->>SV: エントリ
+        SV-->>CL: 有効なエントリ（除外するプロジェクトを含む）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の応答の有効なエントリに、除外するプロジェクトを記載していないエントリのみが載っている
+      - 1 回目の応答に、プロジェクトを除外するエントリが、有効なエントリと分けて、索引の場所とエントリの位置つきで載っている
+      - 2 回目の応答の有効なエントリに 2 つのエントリが載り、記載したエントリに、索引に記載したとおりの除外するプロジェクトが載っている
+    test: test_normal_when_entry_has_excluded_projects
 lead: Claude Code が MCP サーバーの一覧のツールでプロジェクトの有効な索引とエントリを受け取る流れを示し、ルールの一覧を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:

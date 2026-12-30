@@ -1,0 +1,185 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-122-16.yaml
+    impact: changed
+    detail: 除外するプロジェクトで起動したセッションの操作では、ルールを案内しない流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-122-17.yaml
+    impact: following
+    detail: 検索結果の案内にも同じ除外を適用する。シナリオは追加せず、結合テストで確認する
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-12.yaml
+    impact: following
+    detail: ルールの検索が、案内と同じ除外の結果を返却する
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-9.yaml
+    impact: following
+    detail: ルールの一覧で、除外するプロジェクトと、除外したエントリを確認できる
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-19.yaml
+    impact: following
+    detail: 除外するプロジェクトを持つエントリを作成・編集できる
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-20.yaml
+    impact: following
+    detail: 索引のチェックが、除外するプロジェクトの書式の誤りを検出する。既存のシナリオ（Schemaに違反する）で確認できるため、シナリオは変更しない
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: following
+    detail: 除外したエントリのみが指すルールを既読にしない。シナリオは追加せず、結合テストで確認する
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
+docs:
+  - page: docs/module
+    new: false
+    change: ファイル単位の設計書 61 件を削除し、分類の設計書 11 件と目次を v17.0.0 のスキーマに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/interface
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する。除外するプロジェクトの入出力とフローを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/scenario
+    new: false
+    change: 文字数の超過と長文を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/library
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/data
+    new: false
+    change: 文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/er
+    new: false
+    change: 長文を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/config/CFG-122-1.yaml
+    new: false
+    change: default と廃止された項目を削除し、長文と補足を修正する。索引のキー projects.exclude を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/nonfunctional/NFR-122-1.yaml
+    new: false
+    change: 長文と文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/external-api/API-122-1.yaml
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/architecture/ARCH-122-1.yaml
+    new: false
+    change: '廃止された項目・長文・文字数の超過を修正する（修正済み）。外部システム連携の事前確認 3 件を、書式 `事前確認: 不要（{理由}）` に合わせる'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:32:05.082175+00:00'
+  - page: docs/agent-flow/global-setup.yaml
+    new: false
+    change: 長文を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/layout/LAY-173-1.yaml
+    new: false
+    change: 文字数の超過を修正し、モジュール構成のフォルダの記載を合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/dev-command/CMD-183-1.yaml
+    new: false
+    change: 長文を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/mcp-server/MCP-122-1.yaml
+    new: false
+    change: 長文を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/guide
+    new: false
+    change: 手順書 10 件のスキーマの URL を更新する（更新済み）。索引への登録と案内の停止の手順書に、除外するプロジェクトの指定方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:32:05.082175+00:00'
+  - page: project-index.yaml
+    new: false
+    change: スキーマの ref を v17.0.0 に変更し、nav から削除したページを除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: src/files.yaml
+    new: false
+    change: implements の参照先を分類の設計書に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: hooks/files.yaml
+    new: false
+    change: implements の参照先を分類の設計書に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: files.yaml
+    new: false
+    change: implements の参照先を残る設計書に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T16:02:36.998386+00:00'
+  - page: docs/glossary
+    new: false
+    change: 除外するプロジェクトの用語を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:00:25.153364+00:00'
+scope_out:
+  - item: rule-inject 以外のリポジトリの設計書の削除と移行
+    reason: ai-monitor#4245 で各リポジトリに 1 件ずつ、計 15 件を起票済み。試行の結果の承認後に着手する
+    plan: none
+  - item: AI Monitor の観点の取得に指定したタグの固定の解除
+    reason: ai-monitor#4266 として起票済み。本件では起票しない
+    plan: none
+  - item: knowledge の project-index.yaml のタグの固定の解除
+    reason: ai-monitor#4245 で起票した knowledge#814 で扱う
+    plan: none
+  - item: 設計書のスキーマが v17.0.0 以降の場合の、外部システム連携の事前確認の記載先の決定
+    reason: フェーズ『設計』と観点 aspect-foundation-04 が求める記載先がスキーマに無い。AI Monitor の手順の問題で、要望に含まれない。ai-monitor#4270 として起票した
+    plan: none
+  - item: knowledge の rules.yaml の 40 エントリへの、除外するプロジェクト（projects.exclude）の追加
+    reason: 変更前のプラグインで動く使用中のセッションがあり、マージの直後に追加すると knowledge の全てのルールが案内されなくなるため。反映作業『後続の Issue の起票』で knowledge へ起票する
+    plan: none

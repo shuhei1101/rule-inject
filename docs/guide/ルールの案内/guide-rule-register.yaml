@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/guide.schema.yaml
 id: guide-rule-register
 kind: guide
 name: ルールを索引に登録する
@@ -19,7 +19,7 @@ tags:
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-28'
+last_reviewed: '2026-12-30'
 lead: |-
   ルールの場所と適用するファイルを索引に登録し、Claude Code が操作の前にルールを参照するようにします。
 mechanism:
@@ -141,6 +141,7 @@ tips:
       | MCP ツール | `tools` | `"mcp__*__create_*"` |
       | MCP ツールの引数 | `args`・`exclude_args` | `filter[kind]: [rule]` |
       | Bash のコマンド | `commands` | `"gh issue create*"` |
+      | 除外するプロジェクト | `projects.exclude` | `my-project` |
 
       <!-- /table -->
 
@@ -163,7 +164,7 @@ tips:
     body: |-
       長いルールは、`read_tool` に MCP ツールと引数を記載すると、Claude Code がそのツールで参照します。
       案内には、ツール名と引数が表示されます。
-      `read_by` との違いは [設定](id:CFG-122-1#notes[既読にする指定の使い分け]) を参照してください。
+      `read_by` との違いは [設定](id:CFG-122-1#settings[rules[].read_tool]) を参照してください。
   - title: 新しいファイルを作る場合の案内
     body: |-
       Claude Code は、新しいファイルを空で作ってから中身を記載します。

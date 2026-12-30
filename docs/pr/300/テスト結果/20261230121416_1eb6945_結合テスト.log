@@ -1,0 +1,399 @@
+ランナーで実行しない理由: GitHub Actions の利用制限（2027-01-01 まで）でジョブが開始されないため、手元で実行した。
+
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 uv run pytest tests/integration/plugin/test_fill_config.py tests/integration/plugin/test_record_read.py tests/integration/plugin/test_rule_guide.py tests/integration/plugin/test_search_guide.py tests/integration/plugin/test_sweep_read.py tests/integration/server/test_check_indexes.py tests/integration/server/test_delete_index_entry.py tests/integration/server/test_list_rules.py tests/integration/server/test_search_rules.py tests/integration/server/test_server_start.py tests/integration/server/test_validate_entry.py tests/integration/server/test_write_index_entry.py --timeout 120 -v
+
+Running as unit: run-u420656.service; invocation ID: c4a0b4c93b7848e0b79d830e901e06a2
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial
+configfile: pyproject.toml
+plugins: anyio-4.15.1, timeout-2.4.0
+timeout: 120.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 232 items
+
+tests/integration/plugin/test_fill_config.py::test_normal PASSED         [  0%]
+tests/integration/plugin/test_fill_config.py::test_normal_when_env_absent PASSED [  0%]
+tests/integration/plugin/test_fill_config.py::test_normal_when_tool_not_targeted PASSED [  1%]
+tests/integration/plugin/test_fill_config.py::test_normal_when_input_unparsable PASSED [  1%]
+tests/integration/plugin/test_fill_config.py::test_normal_when_index_has_variable PASSED [  2%]
+tests/integration/plugin/test_fill_config.py::test_error_when_prompt_unreadable PASSED [  2%]
+tests/integration/plugin/test_fill_config.py::test_error_when_hook_timed_out PASSED [  3%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_read_tool PASSED [  3%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_bash PASSED [  3%]
+tests/integration/plugin/test_record_read.py::test_normal_when_not_rule PASSED [  4%]
+tests/integration/plugin/test_record_read.py::test_error_when_record_unwritable PASSED [  4%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_tool PASSED [  5%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_not_matched PASSED [  5%]
+tests/integration/plugin/test_record_read.py::test_normal_when_rule_is_url PASSED [  6%]
+tests/integration/plugin/test_record_read.py::test_error_when_history_unwritable PASSED [  6%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_partially PASSED [  6%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_document PASSED [  7%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_mcp_json_item PASSED [  7%]
+tests/integration/plugin/test_record_read.py::test_normal_when_mcp_document_unclosed PASSED [  8%]
+tests/integration/plugin/test_record_read.py::test_error_when_settings_unreadable PASSED [  8%]
+tests/integration/plugin/test_record_read.py::test_normal_when_entry_disabled PASSED [  9%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_entry_disabled PASSED [  9%]
+tests/integration/plugin/test_record_read.py::test_normal_when_bash_entry_disabled PASSED [  9%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_read_tool_call PASSED [ 10%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_args_unmatched[sections_differ] PASSED [ 10%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_args_unmatched[sections_missing] PASSED [ 11%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_array_contained PASSED [ 11%]
+tests/integration/plugin/test_record_read.py::test_error_when_prompt_unreadable PASSED [ 12%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_tool_result_already_returned PASSED [ 12%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_result_already_returned PASSED [ 12%]
+tests/integration/plugin/test_record_read.py::test_normal_when_full_and_returned_documents_mixed PASSED [ 13%]
+tests/integration/plugin/test_record_read.py::test_error_when_hook_timed_out PASSED [ 13%]
+tests/integration/plugin/test_record_read.py::test_normal_when_project_excluded PASSED [ 14%]
+tests/integration/plugin/test_record_read.py::test_normal_when_read_by_project_excluded PASSED [ 14%]
+tests/integration/plugin/test_record_read.py::test_normal_when_bash_project_excluded PASSED [ 15%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_blocked PASSED [ 15%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_already_read PASSED [ 15%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_not_blocked PASSED [ 16%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_read_by_bash PASSED [ 16%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_tool PASSED [ 17%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_duplicate_entries PASSED [ 17%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_excluded PASSED [ 18%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_guidance_too_long PASSED [ 18%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_index_unreadable PASSED [ 18%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_record_unreadable PASSED [ 19%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_read_by_grep PASSED [ 19%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_already_guided PASSED [ 20%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_blocked_twice PASSED [ 20%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_default_index PASSED [ 21%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_indexes_empty PASSED [ 21%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_projects_matched PASSED [ 21%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_worktree_matched PASSED [ 22%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_settings_unreadable PASSED [ 22%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_rule_has_variable PASSED [ 23%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_rule_variable_unset PASSED [ 23%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_guided_record_unwritable PASSED [ 24%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_match PASSED [ 24%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_unmatched PASSED [ 25%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_filter_tree_match PASSED [ 25%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_filter_tree_negated PASSED [ 25%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_excluded PASSED [ 26%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_mcp_args_partly_excluded PASSED [ 26%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_key_absent PASSED [ 27%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_untraceable[element_without_key] PASSED [ 27%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_untraceable[object_value] PASSED [ 28%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_untraceable[no_values] PASSED [ 28%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_tree_or_other_field PASSED [ 28%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_exclude_args_regex PASSED [ 29%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_regex_path PASSED [ 29%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_regex_unreadable PASSED [ 30%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_rule_is_url PASSED [ 30%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_rule_changed_after_read PASSED [ 31%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_entry_disabled PASSED [ 31%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_disabled_and_enabled_entries PASSED [ 31%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_enabled_not_boolean PASSED [ 32%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_blocked_with_read_tool PASSED [ 32%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_not_blocked_with_read_tool PASSED [ 33%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_read_tool_mixed PASSED [ 33%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_read_tools_merged PASSED [ 34%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_read_tool_invalid PASSED [ 34%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_reading_rule_itself PASSED [ 34%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_reading_rules_matching_each_other PASSED [ 35%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_reading_rule_itself_by_bash PASSED [ 35%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_prompt_unreadable PASSED [ 36%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_prompt_unreadable_non_blocking PASSED [ 36%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_discarded_once PASSED [ 37%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_discarded_twice PASSED [ 37%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_rule_changed_after_discarded_twice PASSED [ 37%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_discarded_twice_with_blocking_rule PASSED [ 38%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_discard_record_unreadable PASSED [ 38%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_discard_record_large PASSED [ 39%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_matched PASSED [ 39%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_not_blocked PASSED [ 40%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_already_read PASSED [ 40%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_prefixed[assignment] PASSED [ 40%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_prefixed[reserved_word] PASSED [ 41%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[other_command] PASSED [ 41%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[quoted] PASSED [ 42%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[heredoc] PASSED [ 42%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[heredoc_in_quotes] PASSED [ 43%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unmatched[kept_prefix] PASSED [ 43%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_regex PASSED [ 43%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_unsplittable PASSED [ 44%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_and_path_matched PASSED [ 44%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_reads_rule PASSED [ 45%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_has_redirect_or_quoted_symbol[redirect] PASSED [ 45%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_command_has_redirect_or_quoted_symbol[quoted_symbol] PASSED [ 46%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_hook_timed_out PASSED [ 46%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_project_excluded PASSED [ 46%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_excluded_project_worktree PASSED [ 47%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_excluded_project_subfolder PASSED [ 47%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_project_not_excluded PASSED [ 48%]
+tests/integration/plugin/test_rule_guide.py::test_normal_when_excluded_and_other_entries PASSED [ 48%]
+tests/integration/plugin/test_rule_guide.py::test_error_when_projects_invalid PASSED [ 49%]
+tests/integration/plugin/test_search_guide.py::test_normal PASSED        [ 49%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_grep_content PASSED [ 50%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_glob PASSED [ 50%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_bash_search PASSED [ 50%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_ls PASSED [ 51%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_not_search PASSED [ 51%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_read_or_guided PASSED [ 52%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_too_many_paths PASSED [ 52%]
+tests/integration/plugin/test_search_guide.py::test_error_when_index_unreadable PASSED [ 53%]
+tests/integration/plugin/test_search_guide.py::test_error_when_guided_record_unwritable PASSED [ 53%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_rule_changed_after_read PASSED [ 53%]
+tests/integration/plugin/test_search_guide.py::test_error_when_settings_unreadable PASSED [ 54%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_entry_disabled PASSED [ 54%]
+tests/integration/plugin/test_search_guide.py::test_normal_with_read_tool PASSED [ 55%]
+tests/integration/plugin/test_search_guide.py::test_error_when_prompt_unreadable PASSED [ 55%]
+tests/integration/plugin/test_search_guide.py::test_error_when_hook_timed_out PASSED [ 56%]
+tests/integration/plugin/test_search_guide.py::test_normal_when_project_excluded PASSED [ 56%]
+tests/integration/plugin/test_sweep_read.py::test_normal PASSED          [ 56%]
+tests/integration/plugin/test_sweep_read.py::test_normal_when_own_record_old PASSED [ 57%]
+tests/integration/plugin/test_sweep_read.py::test_normal_when_no_state_dir PASSED [ 57%]
+tests/integration/plugin/test_sweep_read.py::test_error_when_record_undeletable PASSED [ 58%]
+tests/integration/plugin/test_sweep_read.py::test_normal_when_old_logs PASSED [ 58%]
+tests/integration/plugin/test_sweep_read.py::test_normal_when_retention_configured PASSED [ 59%]
+tests/integration/plugin/test_sweep_read.py::test_error_when_log_undeletable PASSED [ 59%]
+tests/integration/plugin/test_sweep_read.py::test_normal_when_legacy_log PASSED [ 59%]
+tests/integration/plugin/test_sweep_read.py::test_error_when_settings_unreadable PASSED [ 60%]
+tests/integration/plugin/test_sweep_read.py::test_error_when_hook_timed_out PASSED [ 60%]
+tests/integration/server/test_check_indexes.py::test_normal_when_no_violation PASSED [ 61%]
+tests/integration/server/test_check_indexes.py::test_normal_when_schema_violated PASSED [ 61%]
+tests/integration/server/test_check_indexes.py::test_normal_when_unreadable_by_hook PASSED [ 62%]
+tests/integration/server/test_check_indexes.py::test_normal_when_rule_file_missing PASSED [ 62%]
+tests/integration/server/test_check_indexes.py::test_error_when_project_dir_not_absolute PASSED [ 62%]
+tests/integration/server/test_check_indexes.py::test_error_when_settings_unreadable PASSED [ 63%]
+tests/integration/server/test_check_indexes.py::test_normal_when_paths_unmatched PASSED [ 63%]
+tests/integration/server/test_check_indexes.py::test_normal_when_global_included PASSED [ 64%]
+tests/integration/server/test_check_indexes.py::test_normal_when_scan_timed_out PASSED [ 64%]
+tests/integration/server/test_check_indexes.py::test_normal_when_cursor_passed PASSED [ 65%]
+tests/integration/server/test_check_indexes.py::test_normal_when_index_changed_since_cursor PASSED [ 65%]
+tests/integration/server/test_check_indexes.py::test_error_when_cursor_invalid PASSED [ 65%]
+tests/integration/server/test_check_indexes.py::test_normal_when_tag_pattern_unused PASSED [ 66%]
+tests/integration/server/test_check_indexes.py::test_normal_when_exclude_args_tag_unused PASSED [ 66%]
+tests/integration/server/test_check_indexes.py::test_normal_when_dev_docs_unreachable PASSED [ 67%]
+tests/integration/server/test_check_indexes.py::test_normal_when_dev_docs_timed_out PASSED [ 67%]
+tests/integration/server/test_check_indexes.py::test_normal_when_dev_docs_returns_nothing PASSED [ 68%]
+tests/integration/server/test_check_indexes.py::test_normal_when_read_tool_name_missing PASSED [ 68%]
+tests/integration/server/test_check_indexes.py::test_normal_when_read_tool_violates_schema PASSED [ 68%]
+tests/integration/server/test_check_indexes.py::test_normal_when_tool_pattern_never_matches PASSED [ 69%]
+tests/integration/server/test_check_indexes.py::test_normal_when_project_excluded PASSED [ 69%]
+tests/integration/server/test_check_indexes.py::test_normal_when_excluded_project_relative PASSED [ 70%]
+tests/integration/server/test_delete_index_entry.py::test_normal PASSED  [ 70%]
+tests/integration/server/test_delete_index_entry.py::test_normal_when_dry_run PASSED [ 71%]
+tests/integration/server/test_delete_index_entry.py::test_normal_when_existing_problems_remain PASSED [ 71%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_project_dir_not_absolute PASSED [ 71%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_settings_unreadable PASSED [ 72%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_not_configured_index PASSED [ 72%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_index_unparsable PASSED [ 73%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_entry_not_found PASSED [ 73%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_rev_mismatch PASSED [ 74%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_hook_unreadable[invalid_on] PASSED [ 74%]
+tests/integration/server/test_delete_index_entry.py::test_error_when_hook_unreadable[flow_rules] PASSED [ 75%]
+tests/integration/server/test_list_rules.py::test_normal PASSED          [ 75%]
+tests/integration/server/test_list_rules.py::test_normal_when_some_entries_excluded PASSED [ 75%]
+tests/integration/server/test_list_rules.py::test_normal_when_paged PASSED [ 76%]
+tests/integration/server/test_list_rules.py::test_error_when_project_dir_not_absolute PASSED [ 76%]
+tests/integration/server/test_list_rules.py::test_error_when_settings_unreadable PASSED [ 77%]
+tests/integration/server/test_list_rules.py::test_normal_when_entry_has_read_tool PASSED [ 77%]
+tests/integration/server/test_list_rules.py::test_normal_when_entry_has_name PASSED [ 78%]
+tests/integration/server/test_list_rules.py::test_normal_when_entry_has_exclude_args PASSED [ 78%]
+tests/integration/server/test_list_rules.py::test_normal_when_entry_has_commands PASSED [ 78%]
+tests/integration/server/test_list_rules.py::test_normal_when_entry_has_excluded_projects PASSED [ 79%]
+tests/integration/server/test_search_rules.py::test_normal_when_searched_by_path PASSED [ 79%]
+tests/integration/server/test_search_rules.py::test_normal_when_searched_by_tool PASSED [ 80%]
+tests/integration/server/test_search_rules.py::test_normal_when_tool_args_excluded PASSED [ 80%]
+tests/integration/server/test_search_rules.py::test_normal_when_no_rule_matched PASSED [ 81%]
+tests/integration/server/test_search_rules.py::test_error_when_both_path_and_tool PASSED [ 81%]
+tests/integration/server/test_search_rules.py::test_error_when_settings_unreadable PASSED [ 81%]
+tests/integration/server/test_search_rules.py::test_normal_when_session_config_specified PASSED [ 82%]
+tests/integration/server/test_search_rules.py::test_normal_when_searched_by_command PASSED [ 82%]
+tests/integration/server/test_search_rules.py::test_error_when_command_missing PASSED [ 83%]
+tests/integration/server/test_search_rules.py::test_normal_when_project_excluded PASSED [ 83%]
+tests/integration/server/test_server_start.py::test_normal PASSED        [ 84%]
+tests/integration/server/test_server_start.py::test_normal_when_stopped PASSED [ 84%]
+tests/integration/server/test_server_start.py::test_error_when_port_in_use PASSED [ 84%]
+tests/integration/server/test_server_start.py::test_error_when_settings_unreadable PASSED [ 85%]
+tests/integration/server/test_server_start.py::test_error_when_removed_key PASSED [ 85%]
+tests/integration/server/test_server_start.py::test_error_when_prompt_unreadable PASSED [ 86%]
+tests/integration/server/test_validate_entry.py::test_normal PASSED      [ 86%]
+tests/integration/server/test_validate_entry.py::test_normal_when_schema_violated PASSED [ 87%]
+tests/integration/server/test_validate_entry.py::test_normal_when_entry_has_name PASSED [ 87%]
+tests/integration/server/test_validate_entry.py::test_normal_when_name_empty PASSED [ 87%]
+tests/integration/server/test_validate_entry.py::test_normal_when_rule_file_missing PASSED [ 88%]
+tests/integration/server/test_validate_entry.py::test_normal_when_entry_skipped_by_hook[rule: rules/python.md\npaths: ['re:[']\n-rules:\n  - rule: rules/python.md\n    paths:\n      - 're:['\n] PASSED [ 88%]
+tests/integration/server/test_validate_entry.py::test_normal_when_entry_skipped_by_hook[rule: https://example.com/a.md\n-rules:\n  - rule: https://example.com/a.md\n] PASSED [ 89%]
+tests/integration/server/test_validate_entry.py::test_normal_when_variable_unresolved PASSED [ 89%]
+tests/integration/server/test_validate_entry.py::test_error_when_input_unparsable PASSED [ 90%]
+tests/integration/server/test_validate_entry.py::test_error_when_index_missing PASSED [ 90%]
+tests/integration/server/test_validate_entry.py::test_normal_when_tool_pattern_never_matches PASSED [ 90%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_entry_created PASSED [ 91%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_entry_updated PASSED [ 91%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_entry_disabled PASSED [ 92%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_dry_run PASSED [ 92%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_existing_problems_remain PASSED [ 93%]
+tests/integration/server/test_write_index_entry.py::test_error_when_arguments_invalid PASSED [ 93%]
+tests/integration/server/test_write_index_entry.py::test_error_when_settings_unreadable PASSED [ 93%]
+tests/integration/server/test_write_index_entry.py::test_error_when_not_configured_index PASSED [ 94%]
+tests/integration/server/test_write_index_entry.py::test_error_when_index_unparsable PASSED [ 94%]
+tests/integration/server/test_write_index_entry.py::test_error_when_entry_not_found PASSED [ 95%]
+tests/integration/server/test_write_index_entry.py::test_error_when_rev_mismatch PASSED [ 95%]
+tests/integration/server/test_write_index_entry.py::test_error_when_check_failed PASSED [ 96%]
+tests/integration/server/test_write_index_entry.py::test_error_when_hook_unreadable PASSED [ 96%]
+tests/integration/server/test_write_index_entry.py::test_error_when_layout_not_kept PASSED [ 96%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_read_tool_written PASSED [ 97%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_entry_name_written PASSED [ 97%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_exclude_args_written PASSED [ 98%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_commands_written PASSED [ 98%]
+tests/integration/server/test_write_index_entry.py::test_error_when_tool_pattern_never_matches[False] PASSED [ 99%]
+tests/integration/server/test_write_index_entry.py::test_error_when_tool_pattern_never_matches[True] PASSED [ 99%]
+tests/integration/server/test_write_index_entry.py::test_normal_when_excluded_projects_written PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd/popen-gw2'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-fc4d7f1a-4818-4628-840b-30de4216f4cd'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363/popen-gw3'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-284f6a5f-3861-4998-b9b9-840b97cd4363'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f/popen-gw0'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-88133726-f8ec-4d52-b56e-27fb59a93f1f'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c/popen-gw0'
+    warnings.warn(
+
+.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/.venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87bfe148-3c46-4c63-a188-7603cbed3a6c'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 232 passed, 28 warnings in 51.57s =======================
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 53.595s
+CPU time consumed: 26.900s
+Memory peak: 5.2M
+Memory swap peak: 0B
+終了コード: 0

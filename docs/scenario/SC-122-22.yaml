@@ -18,15 +18,18 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、利用者の設定のフック・プラグインを読み込ませない
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: プラグインは `--plugin-dir` で指定し、利用者の設定を読み込ませない
       - name: 環境変数
         description: '`RULE_INJECT_PORT` に空いているポート、`RULE_INJECT_CONFIG` にテストの端末の設定を指定する'
       - name: 端末の設定
         description: サービス名にテストごとに一意の `rule-inject-e2e-{乱数}` を記載する
         notes: 利用者の `rule-inject` のユニットに触れない
       - name: サーバーのユニット
-        description: テストが `~/.config/systemd/user/{サービス名}.service` にクローンから `RULE_INJECT_PORT` で起動するユニットを配置し、`systemctl --user enable` で有効にする。起動はしない
+        description: テストがクローンから起動するユニットを配置し、`enable` で有効にする。起動はしない
         notes: テストの後始末で `disable` してユニットを削除する
+      - name: サーバーのユニットの内容
+        description: 配置先は `~/.config/systemd/user/{サービス名}.service`
       - name: 操作
         description: プロンプトで、ツールを呼ばずに 1 単語で回答するよう指示する
         notes: '`--max-turns 1`'
@@ -54,7 +57,9 @@ scenarios:
       <!-- /map -->
     expected:
       - セッションの記録（transcript）に、`/mcp` で再接続する案内の文面が載っている
-      - 'セッションの開始から 120 秒以内（[PR #112「常駐の MCP サーバーが落ちていたとき、SessionStart のフックで起動を補助する」](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証の最大 26.0 秒に余裕を見込んだ値）に、サーバーが `RULE_INJECT_PORT` で待ち受けている'
+      - |-
+        セッションの開始から 120 秒以内に、サーバーが `RULE_INJECT_PORT` で待ち受けている。
+        120 秒は、[PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証の最大 26.0 秒に余裕を見込んだ値。
       - ユニットが `active` になっている
     test: test_normal
   - name: 正常シナリオ（サーバーが応答する）
@@ -172,5 +177,9 @@ preconditions:
 success_guarantee: サーバーが応答しないときだけユニットへ起動を依頼し、起動を依頼したセッションに `/mcp` で再接続する旨を記載する。サーバーの待ち受けの開始は待たない。
 minimal_guarantee: どの経路でも、フックの待ちの上限を超えてセッションの開始を遅らせない。応答するサーバー・有効でないユニット・無いユニットは起動しない。
 notes:
-  同じセッションで再接続する理由: 'Claude Code は接続を拒まれると 1 秒・2 秒・4 秒の間隔で 3 回だけ再接続し、セッションの開始から 8〜11 秒で諦める。サーバーの待ち受けの開始はそれより遅く（9.3〜26.0 秒）、起動を依頼したセッションの最初の接続には間に合わない（[PR #112「常駐の MCP サーバーが落ちていたとき、SessionStart のフックで起動を補助する」](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証）。そのため `/mcp` で再接続する旨を案内する'
+  同じセッションで再接続する理由: |-
+    Claude Code は接続を拒まれると 1 秒・2 秒・4 秒の間隔で 3 回だけ再接続し、セッションの開始から 8〜11 秒で諦める。
+    サーバーの待ち受けの開始はそれより遅く（9.3〜26.0 秒）、起動を依頼したセッションの最初の接続には間に合わない。
+    値は [PR #112](https://github.com/shuhei1101/rule-inject/pull/112) の PoC 検証による。
+    そのため `/mcp` で再接続する旨を案内する
 test_file: tests/e2e/単一ユースケース/test_stopped_server_started_at_session_start.py

@@ -46,4 +46,6 @@ catalogs:
 verification:
   state: 済
   date: '2026-12-28'
-  detail: '2.4.0 で、20 秒待つテストを `--timeout 2` で実行し、`Failed: Timeout (>2.0s) from pytest-timeout.` で fail になることを確認した。4 秒待つテストに `@pytest.mark.timeout(0)` を付けて `--timeout 2` で実行し、上限が無効になって pass することを確認した'
+  detail: |-
+    2.4.0 で、20 秒待つテストを `--timeout 2` で実行し、`Failed: Timeout (>2.0s) from pytest-timeout.` で fail になることを確認した。
+    4 秒待つテストに `@pytest.mark.timeout(0)` を付けて `--timeout 2` で実行し、上限が無効になって pass することを確認した

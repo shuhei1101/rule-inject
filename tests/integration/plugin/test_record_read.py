@@ -885,3 +885,100 @@ def test_error_when_hook_timed_out(
     assert "1 秒" in logged[0]["reason"]
     assert "global.timeouts.hook_seconds" in logged[0]["reason"]
     assert completed.returncode == 0
+
+
+def test_normal_when_project_excluded(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """起動したプロジェクトを除外するエントリのみが指すルールを、Read で全体を読んでも記録しない（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = make_index(
+        index_text({"rule": str(rule), "paths": ["**/*.py"], "projects": {"exclude": ["app"]}})
+    )
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="Read",
+        tool_input={"file_path": str(rule)},
+        tool_response=WHOLE_READ,
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index, project_dir=tmp_path / "app")
+    # 検証
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+    assert completed.returncode == 0
+
+
+def test_normal_when_read_by_project_excluded(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """起動したプロジェクトを除外するエントリの `read_by` に該当する MCP のツールの呼び出しでは記録しない（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = make_index(
+        index_text(
+            {
+                "rule": str(rule),
+                "projects": {"exclude": ["app"]},
+                "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"id": ["python"]}}],
+            }
+        )
+    )
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="mcp__docs__get_doc",
+        tool_input={"id": "python"},
+        tool_response=json.dumps({"result": "# 規約\n"}),
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index, project_dir=tmp_path / "app")
+    # 検証
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+    assert completed.stdout == ""
+    assert completed.returncode == 0
+
+
+def test_normal_when_bash_project_excluded(
+    tmp_path: Path,
+    run_hook: Callable[..., subprocess.CompletedProcess[str]],
+    hook_payload: Callable[..., dict[str, object]],
+    rule_file: Callable[..., Path],
+    make_index: Callable[..., Path],
+    index_text: Callable[..., str],
+    state_dir: Path,
+    session_id: str,
+) -> None:
+    """起動したプロジェクトを除外するエントリのみが指すルールを、Bash の読むコマンドで読んでも記録しない（正常系）。"""
+    # 準備
+    rule = rule_file("python.md")
+    index = make_index(
+        index_text({"rule": str(rule), "paths": ["**/*.py"], "projects": {"exclude": ["app"]}})
+    )
+    payload = hook_payload(
+        "PostToolUse",
+        tool_name="Bash",
+        tool_input={"command": "cat rules/python.md"},
+        cwd=tmp_path,
+    )
+    # 実行
+    completed = run_hook("record_read", payload, index=index, project_dir=tmp_path / "app")
+    # 検証
+    assert not (state_dir / f"{session_id}.txt").exists()
+    assert not (state_dir / f"{session_id}.history.jsonl").exists()
+    assert completed.returncode == 0

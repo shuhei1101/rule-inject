@@ -23,7 +23,7 @@ scenarios:
         description: 索引を記載した設定ファイル
         notes: '`RULE_INJECT_CONFIG` で指す'
       - name: Claude Code の設定
-        description: 一時フォルダを `CLAUDE_CONFIG_DIR` にし、`claude --plugin-dir {プラグイン} mcp list` の環境に、サーバーと同じ空いているポートの `RULE_INJECT_PORT` を指定する
+        description: 一時フォルダを `CLAUDE_CONFIG_DIR` にし、サーバーと同じポートを `RULE_INJECT_PORT` に指定する
         notes: 利用者の設定（`~/.claude`）を読まない。`claude mcp list` は API を呼ばない
     flow: |-
       sequenceDiagram

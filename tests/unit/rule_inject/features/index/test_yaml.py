@@ -327,6 +327,8 @@ rules:
     exclude_args:
       source: ["workspace-*"]
     commands: ["gh issue create*"]
+    projects:
+      exclude: [sandbox]
     on: [read, write, command]
     read_by:
       - tools: [mcp__docs__get_doc]
@@ -345,9 +347,11 @@ def test_parse_index_when_every_entry_key() -> None:
     """キーの定義の全てのキーを読み込み、型と一致する（正常系）。"""
     from rule_inject.features.index.types import (
         ENTRY_KEYS,
+        PROJECTS_KEYS,
         READ_BY_KEYS,
         READ_TOOL_KEYS,
         RawEntry,
+        RawProjects,
         RawReadBy,
         RawReadTool,
     )
@@ -363,6 +367,8 @@ def test_parse_index_when_every_entry_key() -> None:
     assert set(RawReadBy.__annotations__) == set(READ_BY_KEYS)
     assert tuple(entry.get("read_tool", {})) == READ_TOOL_KEYS
     assert set(RawReadTool.__annotations__) == set(READ_TOOL_KEYS)
+    assert tuple(entry.get("projects", {})) == PROJECTS_KEYS
+    assert set(RawProjects.__annotations__) == set(PROJECTS_KEYS)
 
 
 def test_parse_index_when_commands() -> None:
@@ -388,3 +394,57 @@ def test_parse_index_when_commands() -> None:
         {"rule": "./a.md", "commands": commands, "on": ["command"]},
         {"rule": "./b.md", "commands": commands, "on": ["command"]},
     ]
+
+
+def test_parse_index_when_projects() -> None:
+    """`projects` のブロックのマップを読み込み、続くキーも読み込む（正常系）。"""
+    # 準備
+    text = (
+        "rules:\n"
+        "  - rule: ./a.md\n"
+        "    projects:\n"
+        "      exclude: [sandbox, ~/repo/app]\n"
+        "    on: [write]\n"
+        "  - rule: ./b.md\n"
+        "    projects:\n"
+        "      exclude:\n"
+        "        - /srv/app\n"
+    )
+    # 実行
+    _, entries = parse_index(text)
+    # 検証
+    assert entries == [
+        {"rule": "./a.md", "projects": {"exclude": ["sandbox", "~/repo/app"]}, "on": ["write"]},
+        {"rule": "./b.md", "projects": {"exclude": ["/srv/app"]}},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("projects", "message"),
+    [
+        pytest.param("    projects: {exclude: [a]}\n", "3行目: projects は続く行に", id="flow_map"),
+        pytest.param("    projects:\n", "3行目: projects の値がありません", id="empty"),
+        pytest.param(
+            "    projects:\n      exclude: [a]\n      include: [b]\n",
+            "projects に許さないキーです: include",
+            id="unknown_key",
+        ),
+        pytest.param(
+            "    projects:\n      exclude: [a]\n      exclude: [b]\n",
+            "5行目: projects のキーが重複しています",
+            id="duplicated_key",
+        ),
+        pytest.param(
+            "    projects:\n      exclude: a\n",
+            "4行目: projects の exclude はリストで",
+            id="not_list",
+        ),
+    ],
+)
+def test_parse_index_when_projects_invalid(projects: str, message: str) -> None:
+    """`projects` の書式の誤りを拒む（異常系）。"""
+    # 準備
+    text = "rules:\n  - rule: ./a.md\n" + projects
+    # 実行・検証
+    with pytest.raises(ValueError, match=message):
+        parse_index(text)

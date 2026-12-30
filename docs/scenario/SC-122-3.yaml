@@ -15,7 +15,8 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
+        notes: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
         description: 索引を記載した設定ファイル
         notes: '`RULE_INJECT_PORT` に空いているポートを指定する'
@@ -67,7 +68,7 @@ scenarios:
         description: 正常シナリオと同じ
       - name: 開いたままのストリーム
         description: 別の接続でサーバーの通知を購読し、ストリームを閉じずに待つ
-        notes: SDK のクライアントの購読（`subscriptions/listen`）で開く。購読はハンドシェイクを使用しないプロトコルのバージョン（`2026-07-28`）の接続だけで使用できるため、そのバージョンで接続する。処理中のツールの呼び出しは無い状態にする
+        notes: 購読（`subscriptions/listen`）を `2026-07-28` の接続で開く。処理中のツールの呼び出しは無い
       - name: 再起動の前の状態
         description: 再起動を呼ぶ前に状態の確認を呼び、起動した時刻を記録する
     flow: |-

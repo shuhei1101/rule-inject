@@ -1,0 +1,34 @@
+id: MOD-300-1
+visibility: internal
+title: "設定の移し替え"
+tags:
+  - name: topic:設定ファイル
+    main: true
+  - name: topic:設定
+  - name: topic:バージョン
+  - name: tool:ruamel-yaml
+  - name: action:移行
+lead: 端末の設定ファイルを今のバージョンへ移し替えるコマンドと手順の構成を定め、移し替えの手順を追加・修正するときに参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        cli["移し替えのコマンド"] -.-> service["手順の算出と適用"]
+        cli -.-> types["移し替えの結果の型"]
+        cli -.-> ext_shared["共通"]
+        service -.-> steps["バージョンごとの手順"]
+        service -.-> types
+        service -.-> ext_shared
+        steps -.-> ext_shared
+        types -.-> ext_shared
+      ```
+
+      <!-- /map -->
+notes:
+  手順とバージョンの関係: |-
+    設定ファイルの `version` は、最後に移し替えたツールのバージョンにする。
+    手順を適用するかは、`version` と比べず、手順の `applies` が設定の中身から判定する。
+    手順を出すリリースのバージョンを、手順を記載する時点で決めなくてよい。

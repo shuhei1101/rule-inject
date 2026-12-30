@@ -14,12 +14,16 @@ tags:
   - name: tool:claude-code
   - name: action:検索
   - name: action:操作
+  - name: topic:プロジェクト
+  - name: action:除外
 scenarios:
   - name: 正常シナリオ（ファイルのパスで検索する）
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とする要素とプロジェクトの索引を持つ'
         notes: '`RULE_INJECT_CONFIG` で指す'
@@ -150,7 +154,8 @@ scenarios:
   - name: 正常シナリオ（引数を指定せずにセッションの設定で検索する）
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、テストが起動した常駐の MCP サーバーへ接続させる
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: プラグインは `--plugin-dir` で指定し、テストが起動した MCP サーバーへ接続させる
       - name: サーバーの設定ファイル
         description: '`projects` にプロジェクトの要素を持たない設定ファイル'
         notes: サーバーを起動する側の `RULE_INJECT_CONFIG` で指す
@@ -221,7 +226,7 @@ scenarios:
         description: 同じコマンドのパターンを持ち、コマンドの実行を止めるエントリと、書く操作だけを止めるエントリを 1 つずつ持つ YAML
         notes: 'ルールの場所は別々にする。例: パターン `gh issue create*`'
       - name: 引数
-        description: プロジェクトの直下・ツール名 `Bash`・`command` を持つ引数を指定して 2 回呼ぶ。1 回目はパターンにヒットするコマンド、2 回目はヒットしないコマンドを指定する
+        description: ツール名 `Bash` と `command` の引数で 2 回呼ぶ。1 回目はヒットし、2 回目はヒットしない
         notes: '例: `gh issue create --title a` と `gh issue list`。検索はコマンドを実行しない'
     flow: |-
       <!-- map -->
@@ -251,6 +256,47 @@ scenarios:
       - 2 回目の応答のヒットするルールが空
       - 1 回目と同じ設定ファイル・同じコマンドでルール案内のフックを起動した結果と、止めるルールが一致する
     test: test_normal_when_searched_by_command
+  - name: 正常シナリオ（除外するプロジェクトで検索する）
+    setup:
+      - name: Mock
+        description: ファイルのパスで検索するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: '`global.indexes` に、全てのプロジェクトで読む索引を持つ'
+        notes: '`RULE_INJECT_CONFIG` で指す'
+      - name: プロジェクト
+        description: 索引で除外するプロジェクトと、除外しないプロジェクトのフォルダを 1 つずつ配置する
+      - name: 索引
+        description: 対象のパスにヒットし書く操作を止めるエントリに、除外するプロジェクトを記載した YAML
+      - name: 引数
+        description: 対象のパスと書く操作で 2 回呼ぶ。1 回目は除外するプロジェクト、2 回目は除外しないプロジェクトの直下を指定する
+        notes: 対象のパスは、それぞれのプロジェクトの中の同じ相対パスにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 検索（除外するプロジェクトの直下・対象のパス・書く操作）
+        SV->>CF: プロジェクトに該当する索引を取得する
+        CF-->>SV: 索引の場所
+        SV->>IDX: 索引を読み、対象のパスに該当するエントリを検索する
+        IDX-->>SV: 該当するエントリが無い（プロジェクトを除外するエントリは照合に使用しない）
+        SV-->>CL: 空の結果
+        CL->>SV: 検索（除外しないプロジェクトの直下・対象のパス・書く操作）
+        SV->>IDX: 索引を読み、対象のパスに該当するエントリを検索する
+        IDX-->>SV: エントリ
+        SV-->>CL: ルールの場所と止めるか
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の応答のヒットするルールが空
+      - 2 回目の応答に、エントリのルールの場所が載り、止めると載っている
+    test: test_normal_when_project_excluded
 lead: Claude Code が MCP サーバーの検索のツールで操作にヒットするルールと止めるかを受け取る流れを示し、ルールの検索を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:

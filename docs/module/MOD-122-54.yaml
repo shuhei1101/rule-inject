@@ -15,18 +15,29 @@ tags:
   - name: action:確認
   - name: action:読み取り
 lead: 索引の読み取り・スキーマ・ルールの場所の実在・ヒットしないエントリとタグを確認するサブフィーチャーの構成を定め、索引のチェックを修正するときに参照する。
-notes:
-  索引の JSON Schema: |-
-    `index.schema.yaml` は JSON Schema 2020-12 を YAML で記載し、フックの読み取り（`parse_index`）が受け付ける範囲の内側だけを許可する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
 
-    | 場所 | 許可する値 |
-    | --- | --- |
-    | 最上位 | マップ。キーは `default_on`・`rules` だけ |
-    | `default_on`・`rules[].on` | `read`・`write`・`mcp`・`command` のどれかを 1 つ以上、重なりなく並べたリスト |
-    | `rules` | エントリのリストか `null`（`rules:` だけで値が無い） |
-    | `rules[]` | マップ。`rule` が必須で、キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name` だけ |
-    | `rules[].rule` | 1 字以上の文字列 |
-    | `rules[].paths`・`exclude`・`tools`・`commands` | 1 字以上の文字列を 1 つ以上並べたリスト |
-    | `rules[].args`・`exclude_args`・`read_by[].args` | 引数のキー → 1 字以上の文字列を 1 つ以上並べたリストのマップ（キーを 1 つ以上持つ） |
-    | `rules[].read_by` | `tools` が必須で、キーは `tools`・`args` だけのマップを 1 つ以上並べたリスト |
-    | `rules[].enabled` | 真偽値 |
+      ```mermaid
+      flowchart LR
+        cli["検査のコマンド"] -.-> service["索引の検査"]
+        cli -.-> ext_shared["共通"]
+        ext_server["サーバー"] -.-> scan["該当しない paths の検出"]
+        ext_server -.-> service
+        ext_server -.-> tags["使用されていないタグの検出"]
+        ext_server -.-> types["チェックの型"]
+        service -.-> types
+        service -.-> ext_index["索引"]
+        service -.-> ext_shared
+        scan -.-> types
+        scan -.-> ext_index
+        tags -.-> types
+        tags -.-> ext_index
+        types -.-> ext_index
+      ```
+
+      <!-- /map -->
+notes:
+  索引の JSON Schema: '`index.schema.yaml` は、フックの読み取り（`parse_index`）が受け付ける範囲の内側だけを許可する。'

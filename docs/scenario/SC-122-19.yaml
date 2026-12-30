@@ -17,12 +17,16 @@ tags:
   - name: action:編集
   - name: action:作成
   - name: action:削除
+  - name: topic:プロジェクト
+  - name: action:除外
 scenarios:
   - name: 正常シナリオ（エントリを新規作成する）
     setup:
       - name: Mock
-        description: なし。テストがローカルのクローンから常駐の MCP サーバーを起動し、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。テストがローカルのクローンから、常駐の MCP サーバーを起動する
         notes: クライアントが Claude Code の代わりにツールを呼ぶ
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とする要素とプロジェクトの索引を持つ'
         notes: '`RULE_INJECT_CONFIG` で指す'
@@ -393,6 +397,43 @@ scenarios:
       - エラーに、Bash のコマンドはコマンドのパターンのキーに記載する旨が載っている
       - 索引のファイルが編集の前のバイト列のまま
     test: test_error_when_tool_pattern_never_matches
+  - name: 正常シナリオ（除外するプロジェクトを記載する）
+    setup:
+      - name: Mock
+        description: エントリを新規作成するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: '`global.indexes` に、全てのプロジェクトで読む索引を持つ'
+        notes: '`RULE_INJECT_CONFIG` で指す'
+      - name: 索引
+        description: 除外するプロジェクトを記載しないエントリを 1 つ持つ YAML
+        notes: 編集の前の内容を記録し、差分を比べる
+      - name: 引数
+        description: 索引の場所、エントリの位置と、除外するプロジェクトを指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 編集（索引の場所・エントリの位置・除外するプロジェクト）
+        SV->>CF: 索引の場所が設定ファイルで読む索引かを確認する
+        CF-->>SV: 読む索引
+        SV->>IDX: 索引を読む
+        IDX-->>SV: 書式つきの内容
+        SV->>SV: 対象のエントリに除外するプロジェクトを書き、書き込んだ後の索引をチェックする
+        SV->>IDX: 書き込む
+        SV-->>CL: 書き込んだエントリの位置
+      ```
+
+      <!-- /map -->
+    expected:
+      - 編集の前との差分が、対象のエントリの除外するプロジェクトの行のみ
+      - 索引をフックと同じ読み取りで読むと、対象のエントリが、除外するプロジェクトでは照合に使用されず、ほかのプロジェクトでは使用される
+    test: test_normal_when_excluded_projects_written
 lead: Claude Code が MCP サーバーの編集のツールで索引のエントリを作成・編集・削除する流れを示し、索引のエントリの編集を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:
@@ -402,6 +443,15 @@ trigger: Claude Code が編集のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code に HTTP の MCP サーバーとして登録されている
   - サーバーは、ツールを呼んだセッションのフックと同じ設定ファイルを読む
-success_guarantee: 書き込みで索引に新しい問題（フックが読めない・Schema の違反・どの MCP のツールにもヒットしないツール名のパターン・ルールの場所にファイルが無い）を生まず、対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び）は書き換えない。書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しに反映される。
+success_guarantee: |-
+  書き込みで、索引に次の新しい問題を生まない。
+
+  - フックが読めない
+  - Schema の違反
+  - どの MCP のツールにもヒットしないツール名のパターン
+  - ルールの場所にファイルが無い
+
+  対象のエントリ以外の行（コメント・引用符・字下げ・キーの並び）は書き換えない。
+  書き込んだ内容は、サーバーを再起動せずに次のツールの呼び出しと次のフックの呼び出しに反映される。
 minimal_guarantee: 書き込まなかったときは、索引のファイルを 1 バイトも変えない。設定ファイルで読まないファイルには書き込まない。
 test_file: tests/e2e/単一ユースケース/test_edit_index_entries.py

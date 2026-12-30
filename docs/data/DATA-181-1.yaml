@@ -21,7 +21,7 @@ fields:
     title: 出した元
     type: string
     required: true
-    description: インターフェース定義の識別子（`rule_guide` / `record_read` / `work_rules` / `sweep_read` / `search_guide` / `start_server` / `fill_config`）
+    description: 失敗したフックの識別子。値は補足「component の値」
   - key: session_id
     title: セッション
     type: string
@@ -31,7 +31,7 @@ fields:
     title: 失敗の操作
     type: string
     required: true
-    description: '`read_settings` / `read_index` / `read_record` / `write_record` / `write_history` / `delete_record` / `delete_log` / `check_unit` / `start_unit` / `read_prompt` / `hook_timeout` / `unexpected` のいずれか。`hook_timeout` は、フックの処理時間が上限に達して打ち切られたことを表す'
+    description: '失敗した操作。値は補足「operation の値」'
   - key: path
     title: 対象のパス
     type: string
@@ -53,3 +53,29 @@ inject_when:
     - 'operation: read'
     - 'component: start_server'
     - 失敗の操作
+notes:
+  component の値: |-
+    | 値 | フック |
+    | --- | --- |
+    | `rule_guide` | ルール案内 |
+    | `record_read` | 既読の記録 |
+    | `search_guide` | 検索結果の案内 |
+    | `work_rules` | 圧縮の後の通知 |
+    | `sweep_read` | 既読の記録の掃除 |
+    | `start_server` | サーバーの起動の補助 |
+    | `fill_config` | ツールの引数への設定の記入 |
+  operation の値: |-
+    | 値 | 失敗した操作 |
+    | --- | --- |
+    | `read_settings` | 設定ファイルの読み込み |
+    | `read_index` | 索引かエントリの読み込み |
+    | `read_record` | 既読・案内済み・破棄の記録の読み込み |
+    | `write_record` | 既読・案内済み・破棄の記録への書き込み |
+    | `write_history` | 既読の履歴への書き込み |
+    | `delete_record` | 記録ファイルの削除 |
+    | `delete_log` | ログのファイルの削除 |
+    | `check_unit` | ユニットの有効の確認（`systemctl --user is-enabled`） |
+    | `start_unit` | ユニットの起動の依頼（`systemctl --user start`） |
+    | `read_prompt` | プロンプトファイルの読み込みか描画 |
+    | `hook_timeout` | フックの処理（処理時間の上限で打ち切られた） |
+    | `unexpected` | 上のどれにも該当しない例外 |

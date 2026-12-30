@@ -15,7 +15,8 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、利用者の設定のフック・プラグインを読み込ませない
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
+        notes: プラグインは `--plugin-dir` で指定し、利用者の設定を読み込ませない
       - name: ルールの本文
         description: ローカルに配置したルールの Markdown
       - name: 検索されるファイル
@@ -209,4 +210,5 @@ notes:
     - 案内が非機能要件「フックの案内文の長さ」を超えるときの扱い
     - 索引・既読の記録・案内済みの記録が読めない、案内済みの記録が書き込めないときの扱い
     - 無効のエントリだけがヒットするファイルを案内しないこと
+    - 起動したプロジェクトを除外するエントリのみがヒットするファイルを案内しないこと
 test_file: tests/e2e/単一ユースケース/test_receive_guidance_for_search_results.py

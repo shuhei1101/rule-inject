@@ -1,0 +1,88 @@
+$ 規約『テスト実行方法』の lint の全件実行（TL-4 の run_all）
+
+判定: src の型検査の違反は、実装が無いことによる（RuleEntry・ListRulesResult の必須の項目と、未使用の _read_projects）。
+tests/unit/rule_inject/server/test_check_tools.py:569 の比較の型の違反は、次の commit で修正する。
+
+All checks passed!
+161 files already formatted
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/src/rule_inject/features/index/_yaml.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/src/rule_inject/features/index/_yaml.py:183:5 - error: Function "_read_projects" is not accessed (reportUnusedFunction)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/src/rule_inject/server/tools.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/src/rule_inject/server/tools.py:119:12 - error: Argument missing for parameter "projects" (reportCallIssue)
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/src/rule_inject/server/tools.py:174:16 - error: Argument missing for parameter "excluded_entries" (reportCallIssue)
+/home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/tests/unit/rule_inject/server/test_check_tools.py
+  /home/shuhei2441/repo/rule-inject/.claude/worktrees/chore-docs-module-design-trial/tests/unit/rule_inject/server/test_check_tools.py:569:12 - error: Condition will always evaluate to False since the types "JsonTree" and "str" have no overlap (reportUnnecessaryComparison)
+4 errors, 0 warnings, 0 notes
+error[missing-argument]: No argument provided for required parameter `projects`
+   --> src/rule_inject/server/tools.py:119:12
+    |
+119 |       return RuleEntry(
+    |  ____________^
+120 | |         index=content.path,
+121 | |         position=outcome.position,
+122 | |         rev=outcome.rev,
+123 | |         rule=entry.location,
+124 | |         paths=list(raw.get("paths", [])),
+125 | |         exclude=list(raw.get("exclude", [])),
+126 | |         tools=list(raw.get("tools", [])),
+127 | |         args=dict(raw.get("args", {})),
+128 | |         exclude_args=dict(raw.get("exclude_args", {})),
+129 | |         commands=list(raw.get("commands", [])),
+130 | |         on=[operation for operation in OPERATIONS if operation in entry.on],
+131 | |         read_by=list(raw.get("read_by", [])),
+132 | |         read_tool=raw.get("read_tool"),
+133 | |         name=raw.get("name"),
+134 | |     )
+    | |_____^
+
+error[missing-argument]: No argument provided for required parameter `excluded_entries`
+   --> src/rule_inject/server/tools.py:174:16
+    |
+174 |           return ListRulesResult(
+    |  ________________^
+175 | |             success=True,
+176 | |             output=(
+177 | |                 f"索引 {len(settings.indexes)} 件・有効なエントリ {len(effective)} 件・"
+178 | |                 f"読めない索引 {len(unreadable)} 件・読み飛ばしたエントリ {len(skipped)} 件・"
+179 | |                 f"無効のエントリ {len(disabled)} 件"
+180 | |             ),
+181 | |             config_path=configured_config_path(env),
+182 | |             indexes=list(settings.indexes),
+183 | |             entries=page[:count],
+184 | |             unreadable_indexes=unreadable if first_page else [],
+185 | |             skipped_entries=skipped if first_page else [],
+186 | |             disabled_entries=disabled if first_page else [],
+187 | |             total=len(effective),
+188 | |             next_cursor=str(end) if end < len(effective) else None,
+189 | |         )
+    | |_________^
+
+Found 2 diagnostics
+All checks passed!
+5 files already formatted
+0 errors, 0 warnings, 0 notes
+All checks passed!
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 74 files, 244 dependencies.
+------------------------------------
+
+hooks と server は features を使用し、features は shared を使用する KEPT
+features の機能どうしは import しない KEPT
+
+Contracts: 2 kept, 0 broken.
+ずれ 0 件
+終了コード: 1

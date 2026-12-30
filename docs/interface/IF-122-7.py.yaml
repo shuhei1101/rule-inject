@@ -13,6 +13,7 @@ tags:
   - name: tool:mcp
   - name: action:取得
   - name: action:確認
+  - name: action:除外
 entry:
   kind: mcp_tool
   value: '`list_rules`'
@@ -21,7 +22,8 @@ flows:
     summary: ユーザーの索引とプロジェクトの索引のエントリを、フックが読む順に返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`global.indexes` にユーザーの索引、`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
         notes: '`RULE_INJECT_CONFIG` で指す'
@@ -56,7 +58,8 @@ flows:
     summary: 読めない索引・読み飛ばしたエントリ・無効のエントリを分けて返却する
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系の `projects[].indexes` に無い索引の場所を 1 つ追加する
       - name: 索引
@@ -90,7 +93,8 @@ flows:
     summary: '`limit` を超えた分を `next_cursor` で続けて取る'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: 正常系と同じ
       - name: 引数
@@ -122,7 +126,8 @@ flows:
     summary: 相対パスの `project_dir` をエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 引数
         description: '`project_dir` に相対パスを指定する'
     flow: |-
@@ -145,7 +150,8 @@ flows:
     summary: 呼び出しの時点で読めない設定ファイルをエラーにする
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`global` に知らないキーを持つ設定ファイル'
     flow: |-
@@ -171,11 +177,13 @@ flows:
     summary: '`read_tool` を記載したエントリは索引に記載したままの値を、記載しないエントリは `None` を返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
-        description: '`read_tool` に `tool: mcp__docs__search_docs` と `args` の JSON の文字列 `{"filter": {"field": "id", "op": "eq", "values": ["python"]}, "sections": ["命名"]}` を記載したエントリと、記載しないエントリを 1 つずつ'
+        description: '`read_tool` を記載したエントリと、記載しないエントリを 1 つずつ持つ'
+        notes: '`read_tool` の `args` は、ID `python` の `filter` と `sections: ["命名"]`'
     flow: |-
       <!-- map -->
 
@@ -200,7 +208,8 @@ flows:
     summary: '`name` を記載したエントリは索引に記載したままの値を、記載しないエントリは `None` を返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
@@ -229,7 +238,8 @@ flows:
     summary: '`exclude_args` を記載したエントリは索引に記載したままの値を、記載しないエントリは空のマップを返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
@@ -258,11 +268,12 @@ flows:
     summary: '`commands` を記載したエントリは索引に記載したままの値を、記載しないエントリは空のリストを返却する'
     setup:
       - name: Mock
-        description: なし（`127.0.0.1` の空いているポートで子プロセスとして起動したサーバーへ、MCP の Python SDK の Streamable HTTP のクライアントで接続し、ツールを呼ぶ）
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
       - name: 設定ファイル
         description: '`projects` にプロジェクトの直下を `match` とし索引を 1 つ持つ要素'
       - name: 索引
-        description: '`default_on: [write]` と、`commands: ["gh issue create*"]`・`on: [command]` を記載したエントリと、どちらも記載しないエントリを 1 つずつ'
+        description: '`default_on: [write]` と、`commands`・`on` を記載したエントリと、記載しないエントリ'
     flow: |-
       <!-- map -->
 
@@ -283,6 +294,46 @@ flows:
       - 1 つ目のエントリの `commands` が `["gh issue create*"]`、`on` が `["command"]`
       - 2 つ目のエントリの `commands` が空のリスト、`on` が `["write"]`
     test: test_normal_when_entry_has_commands
+  - name: 正常系（除外するプロジェクトを記載したエントリがある）
+    summary: '`project_dir` を除外するエントリを `excluded_entries` に分け、ほかのプロジェクトでは `entries` に返却する'
+    setup:
+      - name: Mock
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
+      - name: 設定ファイル
+        description: '`global.indexes` に索引を 1 つ持つ'
+      - name: 索引
+        description: '`projects: {exclude: ["app"]}` を記載したエントリと、記載しないエントリを 1 つずつ持つ'
+        notes: 索引にはブロックのマップで記載する
+      - name: 引数
+        description: '`project_dir` を、フォルダ名が `app` のプロジェクト・`other` のプロジェクトの順に 2 回呼ぶ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as list_rules
+        participant IDX as 索引
+
+        C->>IF: project_dir（app）
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: エントリ
+        IF-->>C: entries 1 件・excluded_entries 1 件
+        C->>IF: project_dir（other）
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: エントリ
+        IF-->>C: entries 2 件・excluded_entries 0 件
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `entries` に記載しないエントリのみが載り、`projects` が空のマップで、`total` が 1
+      - 1 回目の `excluded_entries` に、記載したエントリの索引の場所・位置・`rev`・`rule` が載っている
+      - 1 回目の `output` に、除外したエントリの件数 1 件が載っている
+      - '2 回目の `entries` に 2 件が載り、記載したエントリの `projects` が `{"exclude": ["app"]}`'
+      - 2 回目の `excluded_entries` が空
+    test: test_normal_when_entry_has_excluded_projects
 lead: プロジェクトで読み込む索引と有効なエントリを、読めない索引や無効のエントリの理由と一緒に返却するツールを定め、ルールの一覧を修正するときに参照する。
 identifier: list_rules
 idempotent: true
@@ -293,8 +344,9 @@ request:
     required: true
     location: argument
     description: プロジェクトの直下
-    constraints: 絶対パス
-    notes: フックの `CLAUDE_PROJECT_DIR` に該当する値。この値で `projects[].match` を当て、`projects[].indexes` の相対パスを解く
+    constraints: |-
+      絶対パス。
+      フックの `CLAUDE_PROJECT_DIR` に該当する値。この値で `projects[].match` を当て、`projects[].indexes` の相対パスを解く
   - name: limit
     type: int
     required: false
@@ -314,14 +366,14 @@ request:
     default: markdown
     location: argument
     description: 応答の形式
-    notes: '`json` のときは structuredContent と text に同じ JSON を入れる。`markdown` のときは同じ項目を Markdown の表で text に入れ、structuredContent を返却しない'
+    constraints: '`json` のときは structuredContent と text に同じ JSON を入れる。`markdown` のときは同じ項目を Markdown の表で text に入れ、structuredContent を返却しない'
   - name: session_env
     type: dict[str, str]
     required: false
     default: なし（サーバーを起動した環境の環境変数で決める）
     location: argument
     description: 呼んだセッションの環境変数のうち、設定ファイルと既定の配置場所を決めるもの
-    notes: インターフェース定義「ツールの引数への設定の記入」のフックが入れる。キーは `RULE_INJECT_CONFIG`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME` のうちセッションにあるもの
+    constraints: インターフェース定義「ツールの引数への設定の記入」のフックが入れる。キーは `RULE_INJECT_CONFIG`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME` のうちセッションにあるもの
 request_example: |-
   ```json
   {"project_dir": "/home/user/project", "format": "json"}
@@ -330,30 +382,31 @@ response:
   - name: success
     type: bool
     description: 一覧を作れたか
-    notes: 読めない索引があっても `true`
+    constraints: 読めない索引があっても `true`
   - name: output
     type: str
     description: 索引の数と各一覧の件数の 1 行
   - name: config_path
     type: str | None
     description: サーバーが読んだ設定ファイルの場所
-    notes: 設定ファイルを読まなかったとき（`RULE_INJECT_CONFIG` が無く、既定のパスにファイルも無いとき）は `None`
+    constraints: 設定ファイルを読まなかったとき（`RULE_INJECT_CONFIG` が無く、既定のパスにファイルも無いとき）は `None`
   - name: indexes
     type: list[str]
     description: 読む索引の場所
-    notes: フックが読む順
+    constraints: フックが読む順
   - name: entries[].index
     type: str
     description: エントリを持つ索引の場所
   - name: entries[].position
     type: int
     description: 索引の `rules` の中の位置
-    constraints: 0 始まり
-    notes: 書き込み・削除のツールの `position` に指定する
+    constraints: |-
+      0 始まり。
+      書き込み・削除のツールの `position` に指定する
   - name: entries[].rev
     type: str
     description: エントリのバージョン
-    notes: 書き込み・削除のツールの `expected_rev` に指定する。求め方は制約「エントリのバージョン」
+    constraints: 書き込み・削除のツールの `expected_rev` に指定する。求め方は制約「エントリのバージョン」
   - name: entries[].rule
     type: str
     description: 変数参照を展開し、索引のフォルダから解いたルールの場所
@@ -372,21 +425,21 @@ response:
   - name: entries[].on
     type: list[Literal['read', 'write', 'mcp', 'command']]
     description: 止める操作の種別
-    notes: エントリが `on` を記載しないときは、索引の `default_on`（それも無ければ全ての種別）を埋めた値
+    constraints: エントリが `on` を記載しないときは、索引の `default_on`（それも無ければ全ての種別）を埋めた値
   - name: entries[].read_by
     type: list[dict]
     description: 既読にする呼び出し（`tools`・`args`）
   - name: entries[].read_tool
     type: dict[str, Any] | None
     description: ルールを参照する MCP のツール（`tool`・`args`・`optional_args`。索引に記載したまま）
-    notes: エントリが `read_tool` を記載しないときは `None`
+    constraints: エントリが `read_tool` を記載しないときは `None`
   - name: unreadable_indexes[].index
     type: str
     description: 読めない索引の場所
   - name: unreadable_indexes[].reason
     type: str
     description: 読めない理由
-    notes: フックが案内に記載する理由と同じ文言
+    constraints: フックが案内に記載する理由と同じ文言
   - name: skipped_entries[].index
     type: str
     description: 読み飛ばしたエントリを持つ索引の場所
@@ -402,7 +455,7 @@ response:
   - name: skipped_entries[].reason
     type: str
     description: 読み飛ばした理由
-    notes: 展開できない変数参照の名前・URL の `rule`・コンパイルできない正規表現。フックが案内に記載する理由と同じ文言
+    constraints: 展開できない変数参照の名前・URL の `rule`・コンパイルできない正規表現。フックが案内に記載する理由と同じ文言
   - name: disabled_entries[].index
     type: str
     description: '`enabled: false` のエントリを持つ索引の場所'
@@ -421,24 +474,41 @@ response:
   - name: next_cursor
     type: str | None
     description: 続きを取るときに `cursor` へ指定する値
-    notes: 続きが無いときは `None`
+    constraints: 続きが無いときは `None`
   - name: entries[].name
     type: str | None
     description: エントリの名前（索引に記載したまま）
-    notes: エントリが `name` を記載しないときは `None`
+    constraints: エントリが `name` を記載しないときは `None`
   - name: entries[].exclude_args
     type: dict[str, list[str]]
     description: 除外する引数のパターン（索引に記載したまま）
-    notes: エントリが `exclude_args` を記載しないときは空のマップ
+    constraints: エントリが `exclude_args` を記載しないときは空のマップ
   - name: entries[].commands
     type: list[str]
     description: 照合するコマンドのパターン（索引に記載したまま）
-    notes: エントリが `commands` を記載しないときは空のリスト
+    constraints: エントリが `commands` を記載しないときは空のリスト
+  - name: entries[].projects
+    type: dict[str, list[str]]
+    description: プロジェクトの条件（索引に記載したまま）
+    constraints: キーは `exclude` のみ。エントリが `projects` を記載しない場合は空のマップ
+  - name: excluded_entries[].index
+    type: str
+    description: '`project_dir` を除外するエントリを持つ索引の場所'
+    constraints: '`enabled: false` のエントリは、`project_dir` を除外する場合も `disabled_entries` のみに記載する'
+  - name: excluded_entries[].position
+    type: int
+    description: 索引の `rules` の中の位置
+  - name: excluded_entries[].rev
+    type: str
+    description: エントリのバージョン
+  - name: excluded_entries[].rule
+    type: str
+    description: 索引に記載したままの `rule`
 response_example: |-
   ```json
   {
     "success": true,
-    "output": "索引 2 件・有効なエントリ 2 件・読めない索引 0 件・読み飛ばしたエントリ 0 件・無効のエントリ 0 件",
+    "output": "索引 2 件・有効なエントリ 2 件・読めない索引 0 件・読み飛ばしたエントリ 0 件・無効のエントリ 0 件・除外したエントリ 0 件",
     "config_path": "/home/user/.config/rule-inject/settings.yaml",
     "indexes": ["/home/user/.config/rule-inject/rules.yaml", "/home/user/project/rules.yaml"],
     "entries": [
@@ -453,6 +523,7 @@ response_example: |-
         "args": {},
         "exclude_args": {},
         "commands": [],
+        "projects": {},
         "on": ["write"],
         "read_by": []
       }
@@ -460,40 +531,54 @@ response_example: |-
     "unreadable_indexes": [],
     "skipped_entries": [],
     "disabled_entries": [],
+    "excluded_entries": [],
     "total": 2,
     "next_cursor": null
   }
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: 一覧を作れた
-    notes: 読めない索引・読み飛ばしたエントリはエラーにせず応答に記載する
+    condition: |-
+      一覧を作れた。
+      読めない索引・読み飛ばしたエントリはエラーにせず応答に記載する
   - name: ToolError（絶対パスでない）
-    condition: '`project_dir` が絶対パスでない'
-    notes: 'ツールの結果を `isError: true` にし、絶対パスで指定する旨を返却する'
+    condition: |-
+      `project_dir` が絶対パスでない。
+      ツールの結果を `isError: true` にし、絶対パスで指定する旨を返却する
   - name: ToolError（設定ファイルが読めない）
-    condition: 呼び出しの時点で設定ファイルが無い・読めない・書式に合わない・知らないキーか許す値の外の値を持つ
-    notes: 'ツールの結果を `isError: true` にし、設定ファイルの場所と理由を返却する（既定値では動かさない）'
+    condition: |-
+      呼び出しの時点で設定ファイルが無い・読めない・書式に合わない・知らないキーか許す値の外の値を持つ。
+      ツールの結果を `isError: true` にし、設定ファイルの場所と理由を返却する（既定値では動かさない）
 error_format: 'MCP のツールの結果を `isError: true` にし、text に理由を 1 行で入れる。structuredContent は返却しない'
 constraints:
   - item: 読む索引
-    constraint: フックと同じ規則（設定ファイルの `global.indexes`・該当した `projects[].indexes`・既定の配置場所）を、`project_dir` を `CLAUDE_PROJECT_DIR` として適用する
-    notes: 規則はインターフェース定義「ルール案内」の制約「索引」。フックと同じコードで読む
+    constraint: |-
+      フックと同じ規則（設定ファイルの `global.indexes`・該当した `projects[].indexes`・既定の配置場所）を、`project_dir` を `CLAUDE_PROJECT_DIR` として適用する。
+      規則はインターフェース定義「ルール案内」の制約「索引」「除外するプロジェクト」。フックと同じコードで読む
   - item: 変数参照
-    constraint: '`rule` の `!{名前}` は、制約「設定ファイルの決め方」と同じく `session_env` を重ねた環境変数で展開する。`session_env` が無いときは、サーバーを起動した環境の環境変数で展開する'
-    notes: '`session_env` にはフックが索引に出る名前の値を入れる（インターフェース定義「ツールの引数への設定の記入」の制約「入れる環境変数」）'
+    constraint: |-
+      `rule` の `!{名前}` は、制約「設定ファイルの決め方」と同じく `session_env` を重ねた環境変数で展開する。`session_env` が無いときは、サーバーを起動した環境の環境変数で展開する。
+      `session_env` にはフックが索引に出る名前の値を入れる（インターフェース定義「ツールの引数への設定の記入」の制約「入れる環境変数」）
   - item: エントリのバージョン
-    constraint: エントリのキーと値（索引に記載したまま）をキーの順に並べた JSON の SHA-256 の先頭 12 文字
-    notes: コメント・引用符・字下げだけの違いでは変わらない
+    constraint: |-
+      エントリのキーと値（索引に記載したまま）をキーの順に並べた JSON の SHA-256 の先頭 12 文字。
+      コメント・引用符・字下げだけの違いでは変わらない
   - item: 応答の長さ
-    constraint: 有効なエントリを `limit` 件まで返却し、応答が上限を超えるときはその手前で切って `next_cursor` を返却する
+    constraint: |-
+      有効なエントリを `limit` 件まで返却し、応答が上限を超えるときはその手前で切って `next_cursor` を返却する。
+      読めない索引・読み飛ばしたエントリ・無効のエントリ・除外したエントリは先頭のページだけに記載する
     decided_by: NFR-122-1#requirements[MCPのツールの応答の長さ]
-    notes: 読めない索引・読み飛ばしたエントリ・無効のエントリは先頭のページだけに記載する
   - item: 認可
     constraint: 制限なし
   - item: 設定ファイルの決め方
-    constraint: '`session_env` があるときは、サーバーの環境変数から `RULE_INJECT_CONFIG`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME` を除いて `session_env` を重ねた環境変数で、ルール案内の制約「設定ファイル」「索引」と同じ規則で設定ファイルと既定の配置場所を決める。`session_env` のその他のキー（索引に出る変数参照の名前）も重ねる。`session_env` が無いときは、サーバーを起動した環境の環境変数で決める'
-    notes: フックとツールを呼んだセッションの判定を、同じ設定ファイル・同じ既定の配置場所にそろえる。応答の `config_path` は読んだ設定ファイルの場所
+    constraint: |-
+      - `session_env` があるときは、それを重ねた環境変数で、設定ファイルと既定の配置場所を決める。
+        重ねる前に、サーバーの環境変数から `RULE_INJECT_CONFIG`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME` を除く。
+        規則は、ルール案内の制約「設定ファイル」「索引」と同じ。
+      - `session_env` のその他のキー（索引に出る変数参照の名前）も重ねる
+      - `session_env` が無いときは、サーバーを起動した環境の環境変数で決める
+      - フックとツールを呼んだセッションの判定を、同じ設定ファイル・同じ既定の配置場所にそろえる
+      - 応答の `config_path` は読んだ設定ファイルの場所
 refs:
   - to: SC-122-9
     type: references

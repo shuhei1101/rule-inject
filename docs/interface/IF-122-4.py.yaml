@@ -24,7 +24,8 @@ flows:
     summary: 上流の commit を fast-forward で取り込み、依存を再インストールし、移し替えが要らなければ再起動する
     setup:
       - name: Mock
-        description: なし（一時フォルダに上流の bare リポジトリと、そこから取ったクローンを作り、そのクローンから `127.0.0.1` の空いているポートで子プロセスとしてサーバーを起動し、MCP の Python SDK の Streamable HTTP のクライアントでツールを呼ぶ）
+        description: なし。上流の bare リポジトリから取ったクローンで、サーバーを子プロセスとして起動する
+        notes: MCP の Python SDK の Streamable HTTP のクライアントでツールを呼ぶ
       - name: 上流の commit
         description: サーバーを起動した後に、上流へ移し替えの手順を持たない commit を 1 つ追加する
     flow: |-
@@ -177,7 +178,11 @@ response:
     description: 結果の 1 行。`migration_required` のときは `global-setup` の実行の案内を含む
   - name: state
     type: Literal["up_to_date", "restarting", "migration_required"]
-    description: '`up_to_date` は何も変えなかった、`restarting` は取り込んで再起動を始めた、`migration_required` は取り込んだが再起動しなかった'
+    description: '更新の結果'
+    constraints: |-
+      - `up_to_date`: 何も変えなかった
+      - `restarting`: 取り込んで再起動を始めた
+      - `migration_required`: 取り込んだが再起動しなかった
   - name: before
     type: str
     description: 更新の前の `HEAD`
@@ -187,7 +192,7 @@ response:
   - name: steps
     type: list[str]
     description: '`migrate --plan` が返却した移し替えの手順（`migrations`）'
-    notes: '`migration_required` 以外は空。`version` の更新だけの手順は含めない'
+    constraints: '`migration_required` 以外は空。`version` の更新だけの手順は含めない'
 response_example: |-
   ```json
   {
@@ -204,35 +209,66 @@ exceptions:
   - name: なし（正常終了）
     condition: 何も変えなかった・再起動を始めた・移し替えが要るため再起動しなかった
   - name: UpdateFailedError（commit していない変更がある）
-    condition: '`git status --porcelain --untracked-files=no` が空でない'
-    notes: '`isError: true`。変更のあるファイルを返却し、取得もしない'
+    condition: |-
+      `git status --porcelain --untracked-files=no` が空でない。
+      `isError: true`。変更のあるファイルを返却し、取得もしない
   - name: UpdateFailedError（fast-forward できない）
-    condition: '`HEAD` と上流のブランチ（`@{u}`）が分かれている（どちらも相手の祖先でない）'
-    notes: '`isError: true`。両方の commit を返却し、クローンに触らない'
+    condition: |-
+      `HEAD` と上流のブランチ（`@{u}`）が分かれている（どちらも相手の祖先でない）。
+      `isError: true`。両方の commit を返却し、クローンに触らない
   - name: UpdateFailedError（上流のブランチが無い）
-    condition: クローンのブランチに上流が設定されていない、またはクローンが git のリポジトリでない
-    notes: '`isError: true`'
+    condition: |-
+      クローンのブランチに上流が設定されていない、またはクローンが git のリポジトリでない。
+      `isError: true`
   - name: UpdateFailedError（コマンドが失敗する）
-    condition: '`git fetch`・`git merge --ff-only`・`uv sync`・`migrate --plan` が 0 以外の終了コードで終わるか、打ち切りの上限を超えた'
-    notes: '`isError: true`。コマンド・終了コード・標準エラーの末尾と、その時点の `HEAD` を返却し、再起動しない。打ち切りの上限を超えた場合は、終了コードの代わりに上限の秒数と設定のキーを返却する。`migrate --plan` の終了コード 6（設定がツールより新しい）もここに入る'
+    condition: |-
+      `git fetch`・`git merge --ff-only`・`uv sync`・`migrate --plan` が 0 以外の終了コードで終わるか、打ち切りの上限を超えた。
+      `isError: true`。コマンド・終了コード・標準エラーの末尾と、その時点の `HEAD` を返却し、再起動しない。打ち切りの上限を超えた場合は、終了コードの代わりに上限の秒数と設定のキーを返却する。
+      `migrate --plan` の終了コード 6（設定がツールより新しい）もここに入る
   - name: RestartInProgressError
-    condition: 前の再起動・更新の再起動がまだ待ち受けを閉じていないか、別の更新が動いている
-    notes: '`isError: true`'
+    condition: |-
+      前の再起動・更新の再起動がまだ待ち受けを閉じていないか、別の更新が動いている。
+      `isError: true`
 error_format: インターフェース定義「ルールの一覧」と同じ
 constraints:
   - item: クローン
     constraint: インターフェース定義「サーバーの状態の確認」の `clone`
   - item: コマンドの順
-    constraint: '`git status` → `git fetch` → 前後の確認し → `git merge --ff-only @{u}` → `uv sync --extra server` → `{clone}/.venv/bin/python -m rule_inject.migrate --plan`'
-    notes: '`uv` は環境変数 `UV`（`uv run` が配置する）、無ければ `PATH` から検索する'
+    constraint: |-
+      次の順に実行する。
+
+      1. `git status`
+      2. `git fetch`
+      3. 前後の確認
+      4. `git merge --ff-only @{u}`
+      5. `uv sync --extra server`
+      6. `{clone}/.venv/bin/python -m rule_inject.migrate --plan`
+
+      `uv` は環境変数 `UV`（`uv run` が配置する）、無ければ `PATH` から検索する。
   - item: 前後の確認
-    constraint: '`HEAD` と `@{u}` が同じか、`@{u}` が `HEAD` の祖先（`git merge-base --is-ancestor @{u} HEAD`。クローンが上流より先に進んでいるだけ）なら `up_to_date` を返却し、クローンに触らない。`HEAD` が `@{u}` の祖先なら取り込む。どちらでもなければ `UpdateFailedError`（fast-forward できない）'
+    constraint: |-
+      - `HEAD` と `@{u}` が同じか、`@{u}` が `HEAD` の祖先なら、`up_to_date` を返却してクローンに触らない。
+        祖先かは `git merge-base --is-ancestor @{u} HEAD` で判定する（クローンが上流より先に進んでいるだけの状態）。
+      - `HEAD` が `@{u}` の祖先なら取り込む
+      - どちらでもなければ `UpdateFailedError`（fast-forward できない）
   - item: 打ち切りの上限
-    constraint: git の各コマンドは `global.timeouts.git_seconds`、`uv sync` は `global.timeouts.dependency_sync_seconds`、`migrate --plan` は `global.timeouts.migration_plan_seconds` を上限にする。更新を始めた時点の設定ファイルから読み込む。既定値は非機能要件の決定値で、設定ファイルを読み込めない場合も既定値にし、設定ファイルの場所と理由をログの警告に出力する
+    constraint: |-
+      - コマンドごとに、次のキーの値を上限にする
+        - git の各コマンド: `global.timeouts.git_seconds`
+        - `uv sync`: `global.timeouts.dependency_sync_seconds`
+        - `migrate --plan`: `global.timeouts.migration_plan_seconds`
+      - 更新を始めた時点の設定ファイルから読み込む
+      - 既定値は非機能要件の決定値で、設定ファイルを読み込めない場合も既定値にし、設定ファイルの場所と理由をログの警告に出力する
     decided_by: NFR-122-1#requirements[更新のコマンドの打ち切り]
   - item: 移し替えの確認
-    constraint: '`migrate --plan` はサーバーと同じ環境（`RULE_INJECT_CONFIG`）で実行し、標準出力の JSON の `migrations`（`version` の更新を除いた、該当した移し替えの手順）が空でなければ要るとする'
-    notes: '`steps` は設定の `version` がツールと違えば `version を … にする` を必ず含むため、判定に使用しない。`version` だけが古い設定はサーバーが読めるため、再起動する。設定ファイルは書き換えない。移し替えは利用者が `global-setup` で確認してから適用する'
+    constraint: |-
+      - `migrate --plan` は、サーバーと同じ環境（`RULE_INJECT_CONFIG`）で実行する。
+        標準出力の JSON の `migrations` が空でなければ要るとする。
+        `migrations` は、`version` の更新を除いた、該当した移し替えの手順。
+      - `steps` は設定の `version` がツールと違えば `version を … にする` を必ず含むため、判定に使用しない
+      - `version` だけが古い設定はサーバーが読めるため、再起動する
+      - 設定ファイルは書き換えない
+      - 移し替えは利用者が `global-setup` で確認してから適用する
   - item: 再起動
     constraint: インターフェース定義「サーバーの再起動」の制約と同じ
   - item: 認可

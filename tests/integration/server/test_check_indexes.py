@@ -611,3 +611,59 @@ def test_normal_when_tool_pattern_never_matches(
         assert "どの呼び出しにも照合されない" in violation["reason"]
         assert "Bash のコマンドは commands に記載する" in violation["reason"]
     assert content["problem_count"] == 3
+
+
+def test_normal_when_project_excluded(
+    tmp_path: Path,
+    project_dir: Path,
+    make_project_files: Callable[..., None],
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """`project_dir` を除外するエントリは `paths` のヒットを確認せず、ルールの場所の実在と変数参照は確認する（正常系）。"""
+    # 準備
+    make_project_files("src/app.py")
+    rule = make_index("# a\n", "rules/a.md")
+    condition = f'    paths: ["**/*.rs"]\n    projects:\n      exclude: [{project_dir.name}]\n'
+    index = make_index(
+        f"rules:\n"
+        f"  - rule: {rule}\n{condition}"
+        f"  - rule: {tmp_path}/rules/missing.md\n{condition}"
+        f'  - rule: "!{{UNSET_RULES}}/c.md"\n{condition}'
+    )
+    server = running_server(index)
+    # 実行
+    result = server.call("check_indexes", project_dir=str(project_dir), format="json")
+    # 検証
+    content = cast("JsonTree", result.structured_content)
+    report = content["indexes"][0]
+    assert report["missing_rules"] == [{"position": 1, "rule": f"{tmp_path}/rules/missing.md"}]
+    assert [entry["position"] for entry in report["skipped_entries"]] == [2]
+    assert "UNSET_RULES" in report["skipped_entries"][0]["reason"]
+    assert report["unmatched_paths"] == []
+    assert content["problem_count"] == 2
+
+
+def test_normal_when_excluded_project_relative(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    running_server: Callable[..., RunningServer],
+) -> None:
+    """どのプロジェクトにも該当しない相対パスを、`violations` に記載する（正常系）。"""
+    # 準備
+    rule = make_index("# a\n", "rules/a.md")
+    index = make_index(
+        f"rules:\n"
+        f"  - rule: {rule}\n"
+        f"    projects:\n"
+        f"      exclude: [app, ~/repo/app, /srv/app, repo/app]\n"
+    )
+    server = running_server(index)
+    # 実行
+    result = server.call("check_indexes", project_dir=str(project_dir), format="json")
+    # 検証
+    report = cast("JsonTree", result.structured_content)["indexes"][0]
+    assert [violation["location"] for violation in report["violations"]] == [
+        "rules[0].projects.exclude[3]"
+    ]
+    assert report["hook_error"] is None

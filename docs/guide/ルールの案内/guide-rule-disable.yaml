@@ -1,8 +1,8 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/guide.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/guide.schema.yaml
 id: guide-rule-disable
 kind: guide
 name: ルールの案内を停止する
-description: 索引のエントリを無効にして案内を停止する手順と、一部のファイルの除外・全案内の停止の方法を示し、不要な案内を減らす際に参照する。
+description: 索引のエントリを無効にして案内を停止する手順と、一部のファイル・プロジェクトの除外・全案内の停止の方法を示し、不要な案内を減らす際に参照する。
 tags:
   - name: scope:使い方
   - name: topic:ルールの案内
@@ -11,10 +11,12 @@ tags:
   - name: topic:ルール索引
   - name: topic:設定ファイル
   - name: action:停止
+  - name: topic:プロジェクト
+  - name: action:除外
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-22'
+last_reviewed: '2026-12-30'
 lead: |-
   索引のエントリを無効にし、1 つのルールの案内を停止します。
 mechanism:
@@ -79,6 +81,22 @@ tips:
             - "**/*.py"
           exclude:
             - "**/tests/**"
+      ```
+  - title: 一部のプロジェクトのみで停止する
+    body: |-
+      エントリの `projects.exclude` に、適用しないプロジェクトの名前かパスを記載してください。
+      Claude Code を起動したプロジェクトが一致すると、案内を停止します。
+      プロジェクトの下のフォルダで起動する場合は、名前では一致しないため、パスを記載してください。
+
+      ```yaml
+      rules:
+        - rule: ./python.md
+          paths:
+            - "**/*.py"
+          projects:
+            exclude:
+              - my-project
+              - ~/repo/sample
       ```
   - title: 操作を停止せずに案内のみを表示する
     body: |-

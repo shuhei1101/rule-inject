@@ -18,8 +18,10 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。テストが一時フォルダに上流の bare リポジトリと、そこから取ったサーバーのクローンを作り、そのクローンからサーバーを起動して、MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
+        description: なし。上流の bare リポジトリから取ったクローンで、サーバーを起動する
         notes: 利用者のクローンと上流（GitHub）に触らない
+      - name: Mockの内容
+        description: MCP の Python SDK のクライアント（Streamable HTTP）でツールを呼ぶ
       - name: 上流の commit
         description: サーバーを起動した後に、上流へ移し替えの手順を持たない commit を 1 つ追加する
     flow: |-
@@ -143,6 +145,8 @@ trigger: Claude Code が更新のツールを呼ぶ
 preconditions:
   - MCP サーバーが常駐し、Claude Code からプラグインの `.mcp.json` の接続先で接続できる
   - サーバーはローカルのクローンから起動しており、クローンのブランチに上流のブランチが設定されている
-success_guarantee: 上流に新しい commit があり fast-forward できるときは、クローンを上流の commit へ進めて依存を再インストールし、設定の移し替えが要らなければ再起動する。移し替えが要るときは再起動せず、適用する手順と `global-setup` を返却する。
+success_guarantee: |-
+  上流に新しい commit があり fast-forward できるときは、クローンを上流の commit へ進めて依存を再インストールし、設定の移し替えが要らなければ再起動する。
+  移し替えが要るときは再起動せず、適用する手順と `global-setup` を返却する。
 minimal_guarantee: fast-forward できないとき・commit していない変更があるときは、クローンに触らず再起動しない。上流に新しい commit が無いときは何も変えない。設定ファイルを書き換えない。
 test_file: tests/e2e/単一ユースケース/test_update_rule_inject.py

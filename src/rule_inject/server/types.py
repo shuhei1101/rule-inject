@@ -32,6 +32,8 @@ class RuleEntry(BaseModel):
     exclude_args: dict[str, list[str]]
     # 索引に書き込んだままの `commands`。記載しないエントリは空のリスト
     commands: list[str]
+    # 索引に書き込んだままの `projects`。記載しないエントリは空の辞書
+    projects: dict[str, list[str]]
     on: list[Operation]
     read_by: list[RawReadBy]
     # 索引に書き込んだままの `read_tool`。記載しないエントリは None
@@ -48,18 +50,18 @@ class IndexIssue(BaseModel):
 
 
 class EntryIssue(BaseModel):
-    """照合に使用しないエントリ（読み飛ばした・無効）。"""
+    """照合に使用しないエントリ（読み飛ばした・無効・プロジェクトを除外する）。"""
 
     index: str
     position: int
     rev: str
     rule: str
-    # 読み飛ばした理由。無効のエントリでは応答に含めない
+    # 読み飛ばした理由。無効のエントリと除外したエントリでは応答に含めない
     reason: str | None = None
 
     @model_serializer(mode="wrap")
     def _drop_empty_reason(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        """`reason` が無いとき（無効のエントリ）は応答から除外する。"""
+        """`reason` が無いとき（無効のエントリ・除外したエントリ）は応答から除外する。"""
         # 既定の直列化はモデルをオブジェクトにする
         data = cast("dict[str, object]", handler(self))
         if data.get("reason") is None:
@@ -78,6 +80,8 @@ class ListRulesResult(BaseModel):
     unreadable_indexes: list[IndexIssue]
     skipped_entries: list[EntryIssue]
     disabled_entries: list[EntryIssue]
+    # `project_dir` を除外するエントリ
+    excluded_entries: list[EntryIssue]
     total: int
     next_cursor: str | None
 

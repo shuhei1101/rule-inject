@@ -36,7 +36,9 @@ catalogs:
             required: false
             default: '`None`'
             description: '`initialize` の応答の `instructions` に入る文面'
-            notes: Claude Code は接続時に server instructions を参照する（[Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)。上限 4,096 字）
+            constraints: |-
+              Claude Code は、接続時に server instructions を参照する。上限は 4,096 字。
+              出典は [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp)。
       - name: MCPServer.tool
         kind: デコレータ
         purpose: 関数をツールとして登録し、引数の型と docstring から入力の Schema と説明を作る
@@ -53,14 +55,12 @@ catalogs:
             type: '`str`'
             required: false
             default: '`"127.0.0.1"`'
-            description: HTTP で待ち受けるアドレス
-            notes: '`streamable-http` のときだけ使用する'
+            description: HTTP で待ち受けるアドレス。`streamable-http` のときだけ使用する
           - name: port
             type: '`int`'
             required: false
             default: '`8000`'
-            description: HTTP で待ち受けるポート
-            notes: '`streamable-http` のときだけ使用する'
+            description: HTTP で待ち受けるポート。`streamable-http` のときだけ使用する
           - name: streamable_http_path
             type: '`str`'
             required: false
@@ -76,12 +76,15 @@ catalogs:
       - name: streamable_http_client
         kind: 関数
         purpose: Streamable HTTP の MCP サーバーへ接続し、`ClientSession` でツールを呼び出す
-        description: 接続できないときは、`ClientSession.initialize()` で `httpx2.ConnectError`（`httpx2.HTTPError` の子）を包んだ `ExceptionGroup` が送出される。HTTP のクライアントは依存の `httpx2` で、`httpx` は依存に含まれない。MCP のエラーの例外は `mcp.shared.exceptions.MCPError`
+        description: |-
+          接続できないときは、`ClientSession.initialize()` で `httpx2.ConnectError`（`httpx2.HTTPError` の子）を包んだ `ExceptionGroup` が送出される。
+          HTTP のクライアントは依存の `httpx2` で、`httpx` は依存に含まれない。MCP のエラーの例外は `mcp.shared.exceptions.MCPError`
       - name: Client.listen
         kind: メソッド
         purpose: サーバーの通知を購読する（`mcp.client.Client`）
         description: |-
-          `subscriptions/listen` の POST を送信し、応答のストリームをクライアントが閉じるまで開いたままにする。使用できるのは、プロトコルのバージョンが `2026-07-28` の接続だけ（それより前の接続では `ListenNotSupportedError`）。サーバーの終了などで切れると `SubscriptionLost` を送出する。
+          `subscriptions/listen` の POST を送信し、応答のストリームをクライアントが閉じるまで開いたままにする。
+          使用できるのは、プロトコルのバージョンが `2026-07-28` の接続だけ（それより前の接続では `ListenNotSupportedError`）。サーバーの終了などで切れると `SubscriptionLost` を送出する。
           このバージョンの接続の POST は `Mcp-Method` ヘッダーに要求のメソッド名を持つ。`ClientSession.initialize()` のハンドシェイクで接続する従来のバージョンの POST は、このヘッダーを持たない
         params:
           - name: tools_list_changed
@@ -115,7 +118,12 @@ verification:
   state: 済
   date: '2026-10-28'
   detail: |-
-    本実装で 2.2.0（uv.lock）の `MCPServer.tool`（`name`・`meta`・`Annotated` の `Field` による引数の説明）を、単体テストのインメモリのクライアントと stdio の子プロセスで動かし、ツールの一覧の `_meta`・引数の説明・`ToolError` のエラー応答が想定どおりに返却されることを確認した。
+    2.2.0（uv.lock）の `MCPServer.tool` を、単体テストのインメモリのクライアントと stdio の子プロセスで動かした。
+    次の 3 つが想定どおりに返却されることを確認した。
+
+    - ツールの一覧の `_meta`
+    - `Annotated` の `Field` による引数の説明
+    - `ToolError` のエラー応答
 
     | 確認した対象 | 確認した場所 | 結果 |
     | --- | --- | --- |

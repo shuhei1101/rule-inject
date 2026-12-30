@@ -208,7 +208,7 @@ response:
   - name: migrations
     type: list[str]
     description: '`steps` のうち、`version` の更新を除いた移し替えの手順の説明'
-    notes: '`version` だけが古いときは空。インターフェース定義「サーバーの更新」が、移し替えが要るかの判定に使用する'
+    constraints: '`version` だけが古いときは空。インターフェース定義「サーバーの更新」が、移し替えが要るかの判定に使用する'
   - name: backup
     type: str | None
     description: バックアップのパス。書き換えなかったときは `None`
@@ -224,11 +224,13 @@ exceptions:
     condition: 設定ファイルが読み取れない・YAML として読み取れない。標準エラーへ場所と理由を出力し、終了コード 1 で終わる
 constraints:
   - item: コメントの維持
-    constraint: 書き換えないキーとコメントを残す
-    notes: サーバーの依存の `ruamel.yaml` を使用する
+    constraint: |-
+      書き換えないキーとコメントを残す。
+      サーバーの依存の `ruamel.yaml` を使用する
   - item: 手順の適用条件
-    constraint: 手順が持つ判定で、設定の中身に必要な手順だけをバージョンの古い順に適用する。`version` がツールのバージョンと違うときは、最後に `version` を更新する
-    notes: '`version` は最後に移し替えたツールのバージョンで、手順の選択には使用しない'
+    constraint: |-
+      手順が持つ判定で、設定の中身に必要な手順だけをバージョンの古い順に適用する。`version` がツールのバージョンと違うときは、最後に `version` を更新する。
+      `version` は最後に移し替えたツールのバージョンで、手順の選択には使用しない
   - item: 最初の手順
     constraint: '`global.server_port` を削除し、値を `env` の `RULE_INJECT_PORT` として返却する。`.mcp.json` の既定と同じ `8783` のときは返却しない'
 refs:

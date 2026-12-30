@@ -20,8 +20,10 @@ scenarios:
   - name: 正常シナリオ（エントリを新規作成する）
     setup:
       - name: Mock
-        description: なし。実の Claude Code を `claude -p --setting-sources project --plugin-dir {プラグイン}` で動かし、利用者の設定（`~/.claude`）のフック・プラグイン・MCP サーバーを読み込ませない
+        description: なし。実の Claude Code を `claude -p --setting-sources project` で動かす
         notes: サーバーは `--mcp-config` で HTTP の接続先（`http://127.0.0.1:{ポート}/mcp`）として指定する
+      - name: Mockの内容
+        description: プラグインは `--plugin-dir` で指定し、利用者の設定（`~/.claude`）を読み込ませない
       - name: MCP サーバー
         description: テストがローカルのクローンから起動した常駐の MCP サーバー
         notes: 起動の方法は単一ユースケース『MCPサーバーを常駐させる』に従う。ポートは空いているポートを設定ファイルに記載して指定する
@@ -32,7 +34,7 @@ scenarios:
         notes: '`RULE_INJECT_CONFIG` で指した設定ファイルの `projects` の、起動したプロジェクトに該当する要素で指す'
       - name: ツールの許可
         description: '`--allowedTools` でサーバーの編集・検索のツールと、Write・Edit を許可する'
-        notes: 編集・検索・書く操作を別々の `claude -p` で指示し、2 回目からは `--resume {session_id}` で続ける。対象のファイルはまだ無いパスにし、書き込まれたかで結末を見分ける
+        notes: 操作ごとに `claude -p` を分けて `--resume` で続け、まだ無いパスに書き込まれたかで見分ける
     flow: |-
       <!-- map -->
 
@@ -62,7 +64,7 @@ scenarios:
   - name: 正常シナリオ（エントリを無効にする）
     setup:
       - name: Mock
-        description: エントリを新規作成するシナリオと同じ（`claude -p --setting-sources project --plugin-dir {プラグイン}`、サーバーは `--mcp-config` で指定する）
+        description: エントリを新規作成するシナリオと同じ（サーバーは `--mcp-config` で指定する）
       - name: MCP サーバー
         description: エントリを新規作成するシナリオと同じ常駐の MCP サーバー
       - name: ルールの本文

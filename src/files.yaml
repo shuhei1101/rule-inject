@@ -6,7 +6,7 @@ files:
       - topic:既読の記録
       - topic:コマンドの解析
     related:
-      - to: MOD-122-1
+      - to: MOD-122-56
         type: implements
   - path: rule_inject/features/document/service.py
     name: MCP の結果の文書の取り出し
@@ -15,7 +15,7 @@ files:
       - topic:既読の記録
       - tool:mcp
     related:
-      - to: MOD-122-2
+      - to: MOD-122-55
         type: implements
   - path: rule_inject/features/document/types.py
     name: MCP の結果の文書の型
@@ -24,7 +24,7 @@ files:
       - topic:既読の記録
       - tool:mcp
     related:
-      - to: MOD-122-3
+      - to: MOD-122-55
         type: implements
   - path: rule_inject/features/guidance/service.py
     name: 案内文の組み立て
@@ -32,7 +32,7 @@ files:
     tags:
       - topic:ルールの案内
     related:
-      - to: MOD-122-4
+      - to: MOD-122-61
         type: implements
   - path: rule_inject/features/guidance/types.py
     name: 案内文の型
@@ -40,7 +40,7 @@ files:
     tags:
       - topic:ルールの案内
     related:
-      - to: MOD-122-5
+      - to: MOD-122-61
         type: implements
   - path: rule_inject/features/server_start/service.py
     name: サーバーの応答の確認とユニットの起動の依頼
@@ -50,7 +50,7 @@ files:
       - topic:MCPサーバー
       - topic:起動
     related:
-      - to: MOD-122-21
+      - to: MOD-122-57
         type: implements
   - path: rule_inject/features/server_start/types.py
     name: 起動の依頼の結果の型
@@ -60,7 +60,7 @@ files:
       - topic:MCPサーバー
       - topic:起動
     related:
-      - to: MOD-122-22
+      - to: MOD-122-57
         type: implements
   - path: rule_inject/features/index/_yaml.py
     name: 索引の YAML の読み取り
@@ -68,7 +68,7 @@ files:
     tags:
       - topic:ルール索引
     related:
-      - to: MOD-122-6
+      - to: MOD-122-62
         type: implements
   - path: rule_inject/features/index/check/index.schema.yaml
     name: ルール索引のスキーマ
@@ -86,7 +86,7 @@ files:
     tags:
       - topic:索引のチェック
     related:
-      - to: MOD-122-7
+      - to: MOD-122-54
         type: implements
   - path: rule_inject/features/index/check/cli.py
     name: 索引のエントリの検査のコマンド
@@ -94,7 +94,7 @@ files:
     tags:
       - topic:索引のチェック
     related:
-      - to: MOD-122-64
+      - to: MOD-122-54
         type: implements
   - path: rule_inject/features/index/check/service.py
     name: 索引のチェック
@@ -103,7 +103,7 @@ files:
       - topic:索引のチェック
       - tool:jsonschema
     related:
-      - to: MOD-122-8
+      - to: MOD-122-54
         type: implements
   - path: rule_inject/features/index/check/tags.py
     name: 使用されていないタグのパターンの検出
@@ -113,7 +113,7 @@ files:
       - topic:タグ
       - tool:project-index
     related:
-      - to: MOD-122-9
+      - to: MOD-122-54
         type: implements
   - path: rule_inject/features/index/check/types.py
     name: 索引のチェックの型
@@ -121,7 +121,7 @@ files:
     tags:
       - topic:索引のチェック
     related:
-      - to: MOD-122-10
+      - to: MOD-122-54
         type: implements
   - path: rule_inject/features/index/edit/_yaml.py
     name: 索引の書き込みの YAML の設定
@@ -130,7 +130,7 @@ files:
       - topic:索引の編集
       - tool:ruamel-yaml
     related:
-      - to: MOD-122-11
+      - to: MOD-122-52
         type: implements
   - path: rule_inject/features/index/edit/service.py
     name: 索引のエントリの書き込みと削除
@@ -139,7 +139,7 @@ files:
       - topic:索引の編集
       - tool:ruamel-yaml
     related:
-      - to: MOD-122-12
+      - to: MOD-122-52
         type: implements
       - to: IF-122-2
         type: see_also
@@ -151,7 +151,7 @@ files:
     tags:
       - topic:索引の編集
     related:
-      - to: MOD-122-13
+      - to: MOD-122-52
         type: implements
   - path: rule_inject/features/index/service.py
     name: 索引の読み込みと照合
@@ -160,7 +160,7 @@ files:
       - topic:ルール索引
       - topic:ルールの案内
     related:
-      - to: MOD-122-14
+      - to: MOD-122-62
         type: implements
   - path: rule_inject/features/index/types.py
     name: 索引の型
@@ -168,7 +168,7 @@ files:
     tags:
       - topic:ルール索引
     related:
-      - to: MOD-122-15
+      - to: MOD-122-62
         type: implements
   - path: rule_inject/features/migrate/migrations/v0_2_3.py
     name: global.server_port の移し替えの手順
@@ -176,7 +176,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-122-16
+      - to: MOD-300-1
         type: implements
   - path: rule_inject/features/migrate/service.py
     name: 設定の移し替えの本体
@@ -184,7 +184,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-122-17
+      - to: MOD-300-1
         type: implements
   - path: rule_inject/features/migrate/types.py
     name: 設定の移し替えの型
@@ -192,7 +192,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-122-18
+      - to: MOD-300-1
         type: implements
   - path: rule_inject/features/record/service.py
     name: 既読の記録ファイルの読み込み・書き込み
@@ -200,7 +200,7 @@ files:
     tags:
       - topic:既読の記録
     related:
-      - to: MOD-122-19
+      - to: MOD-122-60
         type: implements
   - path: rule_inject/features/record/types.py
     name: 既読の記録の型
@@ -208,7 +208,7 @@ files:
     tags:
       - topic:既読の記録
     related:
-      - to: MOD-122-20
+      - to: MOD-122-60
         type: implements
   - path: rule_inject/hooks/__init__.py
     name: フックの入口
@@ -217,7 +217,7 @@ files:
       - topic:フック
       - tool:claude-code
     related:
-      - to: MOD-122-23
+      - to: MOD-122-58
         type: implements
   - path: rule_inject/hooks/_runner.py
     name: フックの共通の実行処理
@@ -226,7 +226,7 @@ files:
       - topic:フック
       - tool:claude-code
     related:
-      - to: MOD-122-24
+      - to: MOD-122-58
         type: implements
   - path: rule_inject/hooks/_time_limit.py
     name: フックの処理時間の制限
@@ -235,7 +235,7 @@ files:
       - topic:フック
       - topic:タイムアウト
     related:
-      - to: MOD-295-2
+      - to: MOD-122-58
         type: implements
   - path: rule_inject/hooks/record_read.py
     name: 既読の記録
@@ -245,7 +245,7 @@ files:
       - topic:既読の記録
       - tool:claude-code
     related:
-      - to: MOD-122-26
+      - to: MOD-122-58
         type: implements
       - to: IF-122-16
         type: implements
@@ -257,7 +257,7 @@ files:
       - topic:ルールの案内
       - tool:claude-code
     related:
-      - to: MOD-122-27
+      - to: MOD-122-58
         type: implements
       - to: IF-122-14
         type: implements
@@ -268,7 +268,7 @@ files:
       - topic:フック
       - tool:claude-code
     related:
-      - to: MOD-243-2
+      - to: MOD-122-58
         type: implements
   - path: rule_inject/hooks/search_guide.py
     name: 検索結果の案内
@@ -278,7 +278,7 @@ files:
       - topic:ルールの案内
       - tool:claude-code
     related:
-      - to: MOD-122-29
+      - to: MOD-122-58
         type: implements
       - to: IF-122-19
         type: implements
@@ -291,7 +291,7 @@ files:
       - topic:起動
       - tool:claude-code
     related:
-      - to: MOD-122-30
+      - to: MOD-122-58
         type: implements
       - to: IF-122-13
         type: implements
@@ -303,7 +303,7 @@ files:
       - topic:既読の記録
       - tool:claude-code
     related:
-      - to: MOD-122-31
+      - to: MOD-122-58
         type: implements
       - to: IF-122-17
         type: implements
@@ -314,7 +314,7 @@ files:
       - topic:フック
       - tool:claude-code
     related:
-      - to: MOD-122-32
+      - to: MOD-122-58
         type: implements
       - to: IF-122-15
         type: implements
@@ -324,7 +324,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-122-33
+      - to: MOD-300-1
         type: implements
   - path: rule_inject/server/__main__.py
     name: サーバーの起動の入口
@@ -334,7 +334,7 @@ files:
       - topic:起動
       - tool:mcp
     related:
-      - to: MOD-122-34
+      - to: MOD-122-53
         type: implements
       - to: IF-122-6
         type: see_also
@@ -346,7 +346,7 @@ files:
       - topic:MCPサーバー
       - tool:mcp
     related:
-      - to: MOD-122-36
+      - to: MOD-122-53
         type: implements
       - to: IF-122-5
         type: implements
@@ -363,7 +363,7 @@ files:
       - topic:MCPツール
       - tool:mcp
     related:
-      - to: MOD-122-35
+      - to: MOD-122-53
         type: implements
   - path: rule_inject/server/app.py
     name: サーバーのコンポジションルート
@@ -373,7 +373,7 @@ files:
       - topic:MCPツール
       - tool:mcp
     related:
-      - to: MOD-122-37
+      - to: MOD-122-53
         type: implements
       - to: IF-122-6
         type: see_also
@@ -385,7 +385,7 @@ files:
       - topic:プロンプト
       - tool:jinja2
     related:
-      - to: MOD-203-1
+      - to: MOD-122-53
         type: implements
   - path: rule_inject/server/check_tools.py
     name: 索引のチェックのツール
@@ -395,7 +395,7 @@ files:
       - topic:索引のチェック
       - tool:mcp
     related:
-      - to: MOD-122-38
+      - to: MOD-122-53
         type: implements
       - to: IF-122-11
         type: implements
@@ -405,7 +405,7 @@ files:
     tags:
       - topic:MCPサーバー
     related:
-      - to: MOD-122-39
+      - to: MOD-122-53
         type: implements
   - path: rule_inject/server/control.py
     name: サーバーの稼働の状態
@@ -414,7 +414,7 @@ files:
       - topic:MCPサーバー
       - topic:起動
     related:
-      - to: MOD-122-40
+      - to: MOD-122-53
         type: implements
       - to: IF-122-3
         type: implements
@@ -427,7 +427,7 @@ files:
       - tool:project-index
       - tool:mcp
     related:
-      - to: MOD-122-41
+      - to: MOD-122-53
         type: implements
   - path: rule_inject/server/record_tools.py
     name: 既読の記録のツール
@@ -437,7 +437,7 @@ files:
       - topic:既読の記録
       - tool:mcp
     related:
-      - to: MOD-122-42
+      - to: MOD-122-53
         type: implements
       - to: IF-122-10
         type: implements
@@ -451,7 +451,7 @@ files:
       - topic:ルール索引
       - tool:mcp
     related:
-      - to: MOD-122-43
+      - to: MOD-122-53
         type: implements
       - to: IF-122-7
         type: implements
@@ -469,7 +469,7 @@ files:
       - tool:mcp
       - tool:pydantic
     related:
-      - to: MOD-122-44
+      - to: MOD-122-53
         type: implements
   - path: rule_inject/shared/_settings_yaml.py
     name: 設定ファイルの YAML の読み取り
@@ -477,7 +477,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-122-45
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/errors.py
     name: 共通の例外
@@ -485,7 +485,7 @@ files:
     tags:
       - topic:例外
     related:
-      - to: MOD-122-46
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/ruamel_yaml.py
     name: ruamel.yaml の型の付いた関数
@@ -494,7 +494,7 @@ files:
       - topic:YAML
       - tool:ruamel-yaml
     related:
-      - to: MOD-255-1
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/json_types.py
     name: JSON の値の型
@@ -503,7 +503,7 @@ files:
       - topic:型
       - topic:JSON
     related:
-      - to: MOD-245-1
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/logger.py
     name: 失敗のログ
@@ -511,7 +511,7 @@ files:
     tags:
       - topic:ログ
     related:
-      - to: MOD-122-47
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/paths.py
     name: 記録フォルダとルールの場所の解決
@@ -520,7 +520,7 @@ files:
       - topic:設定ファイル
       - topic:既読の記録
     related:
-      - to: MOD-122-48
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/settings.py
     name: 設定ファイルの読み取り
@@ -528,7 +528,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-122-49
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/settings_keys.py
     name: 設定ファイルのキーの定義
@@ -536,7 +536,7 @@ files:
     tags:
       - topic:設定ファイル
     related:
-      - to: MOD-243-1
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/timeouts.py
     name: タイムアウトの型
@@ -545,7 +545,7 @@ files:
       - topic:設定ファイル
       - topic:タイムアウト
     related:
-      - to: MOD-295-1
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/variables.py
     name: 索引の変数参照の展開
@@ -554,7 +554,7 @@ files:
       - topic:変数参照
       - topic:ルール索引
     related:
-      - to: MOD-122-50
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/shared/yaml_lines.py
     name: YAML の行の読み取り
@@ -563,7 +563,7 @@ files:
       - topic:設定ファイル
       - topic:ルール索引
     related:
-      - to: MOD-122-51
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/hooks/fill_config.py
     name: ツールの引数への設定の記入
@@ -574,7 +574,7 @@ files:
       - topic:MCPサーバー
       - tool:claude-code
     related:
-      - to: MOD-122-63
+      - to: MOD-122-58
         type: implements
       - to: IF-122-23
         type: implements
@@ -585,7 +585,7 @@ files:
       - topic:フック
       - topic:プロンプト
     related:
-      - to: MOD-207-1
+      - to: MOD-122-59
         type: implements
   - path: rule_inject/__init__.py
     name: rule_inject パッケージの起点

@@ -43,8 +43,11 @@ GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
     SettingKeySpec(name="indexes", kind="list", reported=True),
     SettingKeySpec(name="state_dir", kind="text", reported=True),
     SettingKeySpec(name="log_dir", kind="text"),
+    # 会話の既定の保持期間と同じ長さにし、再開できる間は記録を保持する
     SettingKeySpec(name="record_retention_days", kind="text", default=30, reported=True),
+    # 原因の調査に必要な直近の失敗のみを保持する
     SettingKeySpec(name="log_retention_days", kind="text", default=3, reported=True),
+    # project-index の既定の待ち受けに合わせる
     SettingKeySpec(
         name="dev_docs_url", kind="text", default="http://127.0.0.1:8786/mcp", reported=True
     ),
@@ -54,25 +57,36 @@ GLOBAL_KEY_SPECS: tuple[SettingKeySpec, ...] = (
 )
 # `global.timeouts` に許可するキーと既定値
 TIMEOUT_KEY_SPECS: tuple[TimeoutKeySpec, ...] = (
+    # 実測の p99.9（409 ms）に、実環境との差を見込んだ余裕を加える
     TimeoutKeySpec(name="hook_seconds", default=5, maximum=20),
+    # `systemctl` の遅延を見込み、ほかのフックの 2 倍にする
     TimeoutKeySpec(
         name="server_start_hook_seconds",
         default=10,
         maximum=20,
         inner=("server_probe_seconds", "systemctl_seconds"),
     ),
+    # セッションの開始を待たせるため、実測の最大（187 ms）に余裕を加えた短い値にする
     TimeoutKeySpec(name="server_probe_seconds", default=2),
+    # セッションの開始を待たせるため、実測の p99.9（369 ms）に余裕を加えた短い値にする
     TimeoutKeySpec(name="systemctl_seconds", default=5),
+    # 実測の最大（18.0 秒）に余裕を加える
     TimeoutKeySpec(name="project_index_query_seconds", default=30),
+    # 約 2 万ファイルのリポジトリ（実測 14.2 秒）を辿り終えられる長さにする
     TimeoutKeySpec(name="file_scan_seconds", default=30),
+    # 最も長い `check_indexes` の上限（35 秒）の約 1.7 倍にする
     TimeoutKeySpec(
         name="restart_drain_seconds",
         default=60,
         inner=("file_scan_seconds", "project_index_query_seconds"),
     ),
+    # 通知の購読があると必ず上限まで待つため、短い値にする
     TimeoutKeySpec(name="connection_close_seconds", default=3, reported=False),
+    # 実測が 3 回のみのため、規約の下限値にする
     TimeoutKeySpec(name="git_seconds", default=60),
+    # 取得元の遅延を見込み、実測（86 秒）の約 3.5 倍にする
     TimeoutKeySpec(name="dependency_sync_seconds", default=300),
+    # 実測が 3 回のみのため、最大（5.66 秒）の約 10 倍にする
     TimeoutKeySpec(name="migration_plan_seconds", default=60),
 )
 # `projects` の要素に許可するキー

@@ -15,6 +15,8 @@ tags:
   - name: action:記録
   - name: action:判定
   - name: action:操作
+  - name: topic:プロジェクト
+  - name: action:除外
 entry:
   kind: trigger
   value: '`PreToolUse` フック（matcher `Read|Grep|Edit|Write|NotebookEdit|Bash|mcp__.*`）'
@@ -166,7 +168,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__create_*"]` のエントリを 1 つ持ち、`on` を記載しない（`default_on` の既定で `mcp` を含む）'
+        description: '`tools: ["mcp__*__create_*"]` のエントリを 1 つ持ち、`on` を記載しない'
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -493,7 +495,7 @@ flows:
         notes: '-'
       - name: 索引
         description: 既定の配置場所のフローと同じ `rules.yaml` を配置する
-        notes: '設定ファイルの `projects` に、`CLAUDE_PROJECT_DIR` のフォルダ名を `match` に持ち `indexes: []` の要素を配置する'
+        notes: '`match` が `CLAUDE_PROJECT_DIR` のフォルダ名で、`indexes: []` の `projects` の要素を配置する'
       - name: 入力
         description: 止めて案内するフローと同じ
         notes: '-'
@@ -553,8 +555,10 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`rule: "!{UNSET_DIR}/python.md"`・`on: [write]` のエントリと、`paths: ["**/*.py"]`・`on: [read]` の通常のエントリを 1 つずつ持つ'
+        description: '`rule` に `!{UNSET_DIR}` を含むエントリと、通常のエントリを 1 つずつ持つ'
         notes: '`UNSET_DIR` を指定しない。通常のエントリは入力のパスに当て、読み飛ばしの後もその案内が出ることを確認する'
+      - name: 索引の内容
+        description: '通常のエントリは `paths: ["**/*.py"]`・`on: [read]`'
       - name: 入力
         description: '`tool_name: Write`、`.py` のパス'
     flow: |-
@@ -622,13 +626,17 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__search_*"]` と、`args` に `tags: ["re:^python$"]` と `filter.kind: ["rule"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        description: '`tools: ["mcp__*__search_*"]` と `args` を持つエントリを 1 つ持つ'
         notes: '`on` を記載しない（`default_on` の既定で `mcp` を含む）'
+      - name: 索引の内容
+        description: '`args` は `tags: ["re:^python$"]` と `filter.kind: ["rule"]`'
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__docs__search_docs`、`tool_input` は `{query: "x", tags: ["go", "python"], filter: {kind: "rule"}}`'
+        description: '`tool_name: mcp__docs__search_docs`。`tool_input` に `tags` の配列と `filter.kind` を持つ'
         notes: 配列の 2 つ目の要素とオブジェクトの子で該当する
+      - name: 入力の内容
+        description: '`tags: ["go", "python"]`・`filter: {kind: "rule"}`'
     flow: |-
       <!-- map -->
 
@@ -723,8 +731,10 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`paths: ["re:["]`・`on: [write]` のエントリと、`paths: ["**/*.py"]`・`on: [read]` の通常のエントリを 1 つずつ持つ'
+        description: '`paths: ["re:["]` のエントリと、通常のエントリを 1 つずつ持つ'
         notes: 通常のエントリは入力のパスに当て、読み飛ばしの後もその案内が出ることを確認する
+      - name: 索引の内容
+        description: '通常のエントリは `paths: ["**/*.py"]`・`on: [read]`'
       - name: 入力
         description: '`tool_name: Write`、`.py` のパス'
     flow: |-
@@ -758,8 +768,10 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`rule: https://example.com/python.md`・`paths: ["**/*.py"]`・`on: [write]` のエントリと、`paths: ["**/*.py"]`・`on: [read]` の通常のエントリを 1 つずつ持つ'
+        description: '`rule` が `https://` で始まるエントリと、通常のエントリを 1 つずつ持つ'
         notes: 通常のエントリは入力のパスに当て、読み飛ばしの後もその案内が出ることを確認する
+      - name: 索引の内容
+        description: '通常のエントリは `paths: ["**/*.py"]`・`on: [read]`'
       - name: 入力
         description: '`tool_name: Write`、`.py` のパス'
     flow: |-
@@ -830,9 +842,9 @@ flows:
         notes: '-'
       - name: 設定ファイル
         description: '`global.indexes: []` と、`projects` に 3 つの要素を持つ'
-        notes: '1 つ目は `match` が `CLAUDE_PROJECT_DIR` のフォルダ名で `indexes: [rules/a.yaml]`、2 つ目は `match` が `CLAUDE_PROJECT_DIR` の絶対パスで `indexes: [{索引 b の絶対パス}]`、3 つ目は `match: other-project` で `indexes: [{索引 c の絶対パス}]`'
+        notes: '`match` は順に、フォルダ名（索引 `rules/a.yaml`）・絶対パス（索引 b）・`other-project`（索引 c）'
       - name: 索引
-        description: '`{CLAUDE_PROJECT_DIR}/rules/a.yaml`・索引 b・索引 c が、それぞれ別のルールを指す `paths: ["**/*.py"]`・`on: [write]` のエントリを 1 つずつ持つ'
+        description: '`rules/a.yaml`・索引 b・索引 c が、別のルールを指すエントリを 1 つずつ持つ'
         notes: '-'
       - name: 既読の記録
         description: 空
@@ -871,7 +883,7 @@ flows:
         description: なし
         notes: '-'
       - name: 設定ファイル
-        description: '`global.indexes: []` と、`match` が本体のフォルダ名で `indexes: [{索引の絶対パス}]` の `projects` の要素を 1 つ持つ'
+        description: '`global.indexes: []` と、`match` が本体のフォルダ名の `projects` の要素を 1 つ持つ'
         notes: '-'
       - name: 索引
         description: 止めて案内するフローと同じ
@@ -979,8 +991,10 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '同じルールを指す 2 つのエントリ（`paths: ["**/*.py"]`・`on: [write]`・`enabled: false` と、`paths: ["**/*.py"]`・`on: [read]`）'
+        description: '同じルールを指す 2 つのエントリ。`paths` はどちらも `**/*.py`'
         notes: 無効のエントリを照合に使用すると Write を止める組み合わせ
+      - name: 索引の内容
+        description: '1 つ目は `on: [write]`・`enabled: false`、2 つ目は `on: [read]`'
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -1037,13 +1051,17 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__search_docs"]` と、`args` に `filter[tags]: ["re:^python$"]` と `filter[kind]: ["rule"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        description: '`tools: ["mcp__*__search_docs"]` と `args` を持つエントリを 1 つ持つ'
         notes: '`on` を記載しない（`default_on` の既定で `mcp` を含む）'
+      - name: 索引の内容
+        description: '`args` は `filter[tags]: ["re:^python$"]` と `filter[kind]: ["rule"]`'
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__dev-docs__search_docs`、`tool_input` は `{filter: {and: [{field: "kind", op: "eq", values: ["rule"]}, {or: [{field: "tags", op: "eq", values: ["go"]}, {field: "tags", op: "eq", values: ["python"]}]}]}}`'
+        description: '`tool_name: mcp__dev-docs__search_docs`。`filter` が `and`・`or` の入れ子の条件の木'
         notes: '`tags` は `and` の中の `or` の 2 つ目の条件で該当する'
+      - name: 入力の内容
+        description: '`kind` が `rule`、かつ `tags` が `go` か `python`'
     flow: |-
       sequenceDiagram
         participant CC as Claude Code
@@ -1070,8 +1088,10 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__dev-docs__search_docs`、`tool_input` は `{filter: {and: [{field: "kind", op: "eq", values: ["rule"]}, {not: {field: "tags", op: "eq", values: ["python"]}}, {field: "tags", op: "ne", values: ["python"]}]}}`'
+        description: '`tool_name: mcp__dev-docs__search_docs`。`python` が否定の条件にのみ出る条件の木'
         notes: '`filter[kind]` は該当するが、`filter[tags]` の照合する値が無い'
+      - name: 入力の内容
+        description: '`kind` が `rule`、`tags` は `not` と `op: ne` で `python` を否定する'
     flow: |-
       sequenceDiagram
         participant CC as Claude Code
@@ -1092,7 +1112,8 @@ flows:
       - name: Mock
         description: なし（フックを子プロセスとして起動し、標準入力へ JSON を指定する）
       - name: 索引
-        description: '`paths: ["**/*.py"]`・`on: [write]`・`read_tool` に `tool: mcp__docs__search_docs` と、`args` に JSON の文字列 `{"filter": {"field": "id", "op": "eq", "values": ["python"]}}`、`optional_args` に `{"sections": ["命名"]}` を持つエントリを 1 つ持つ'
+        description: '`paths: ["**/*.py"]`・`on: [write]` のエントリを 1 つ持つ'
+        notes: '`read_tool` に、ID `python` の `filter` の `args` と、`sections` の `optional_args` を持つ'
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -1117,7 +1138,12 @@ flows:
       <!-- /map -->
     expected:
       - '`permissionDecision` が `deny`'
-      - '`permissionDecisionReason` のパスの行の次の行が `  ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}}（省略可: {"sections": ["命名"]}）`'
+      - |-
+        `permissionDecisionReason` のパスの行の次の行が、次の文字列
+
+        ```text
+          ツール: mcp__docs__search_docs {"filter": {"field": "id", "op": "eq", "values": ["python"]}}（省略可: {"sections": ["命名"]}）
+        ```
       - '`permissionDecisionReason` の 2 行目に、`ツール:` の行のツールで参照し、記載の引数は全て指定し、使用できないときはパスを Read で参照する旨が載っている'
       - 終了コードが `0`
     test: test_normal_when_blocked_with_read_tool
@@ -1127,7 +1153,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`paths: ["**/*.py"]`・`on: [write]`・`read_tool: {tool: mcp__docs__search_docs}` のエントリを 1 つ持つ'
+        description: '`on: [write]` と、`args` の無い `read_tool` を持つエントリを 1 つ持つ'
         notes: '`args` を持たない'
       - name: 既読の記録
         description: 空
@@ -1165,7 +1191,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`paths: ["**/*.py"]`・`on: [write]` のエントリを 2 つ持ち、1 つ目だけが `read_tool` を持つ（ルールの場所は別）'
+        description: '`on: [write]` のエントリを 2 つ持ち、1 つ目だけが `read_tool` を持つ（ルールは別）'
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -1195,7 +1221,8 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '同じルールの場所を指し `on: [write]` のエントリを 3 つ持つ。1 つ目と 2 つ目は同じ `read_tool`（`tool` と `args` の組）、3 つ目は `args` の違う `read_tool`'
+        description: '同じルールの場所を指し、`read_tool` を持つエントリを 3 つ持つ'
+        notes: 1 つ目と 2 つ目は同じ `read_tool`、3 つ目は `args` が違う
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -1226,7 +1253,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`paths: ["**/*.py"]`・`on: [write]`・`read_tool` に `args` だけ（`tool` が無い）のエントリを 1 つ持つ'
+        description: '`on: [write]` と、`tool` の無い `read_tool` を持つエントリを 1 つ持つ'
       - name: 入力
         description: '`tool_name: Write`、`tool_input.file_path` は `.py` のパス'
     flow: |-
@@ -1255,7 +1282,7 @@ flows:
       - name: Mock
         description: なし（フックを子プロセスとして起動し、標準入力へ JSON を指定する）
       - name: 索引
-        description: '`paths: ["**/rules/*.md"]`・`on: [read]` のエントリを 1 つ持ち、`rule` が `rules/` の下のファイルを指す'
+        description: '`paths: ["**/rules/*.md"]`・`on: [read]` のエントリを 1 つ持ち、`rule` が `rules/` の下を指す'
         notes: '`RULE_INJECT_CONFIG` で指した設定ファイルの `global.indexes` で指す'
       - name: 既読の記録
         description: 空
@@ -1290,7 +1317,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`paths: ["**/rules/*.md"]`・`on: [read]` のエントリを 2 つ持ち、`rule` がそれぞれ `rules/a.md`・`rules/b.md` を指す'
+        description: '`paths: ["**/rules/*.md"]`・`on: [read]` のエントリを 2 つ持ち、`rule` が別の本文を指す'
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -1433,7 +1460,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__write_docs"]` と、`exclude_args` に `source: ["workspace-*"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        description: '`exclude_args` に `source: ["workspace-*"]` を持つ `mcp__*__write_docs` のエントリ 1 つ'
         notes: '`on` を記載しない（`default_on` の既定で `mcp` を含む）'
       - name: 既読の記録
         description: 空
@@ -1469,7 +1496,7 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__docs__write_docs`、`tool_input` は `{source: ["knowledge", "workspace-1"]}`'
+        description: '`tool_name: mcp__docs__write_docs`、`source: ["knowledge", "workspace-1"]`'
         notes: 2 つ目の要素だけが除外のパターンに該当する
     flow: |-
       <!-- map -->
@@ -1533,12 +1560,15 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__write_docs"]` と、`exclude_args` に `docs.source: ["workspace-*"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        description: '`exclude_args` に `docs.source` を持つ `mcp__*__write_docs` のエントリを 1 つ持つ'
+        notes: '`docs.source` のパターンは `workspace-*`'
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__docs__write_docs`。`tool_input` は次の 3 つのパラメータ: `{docs: [{source: "workspace-1"}, {id: "x"}]}`・`{docs: [{source: {name: "workspace-1"}}]}`・`{docs: []}`'
+        description: '`tool_name: mcp__docs__write_docs`。`docs` の値を 3 通りで呼ぶ'
         notes: 1 つ目は 2 つ目の要素に `source` のキーが無い。2 つ目はたどり着いた値がオブジェクト。3 つ目はたどった値が 0 件
+      - name: 入力の内容
+        description: '`source` の無い要素を含む配列・`source` がオブジェクトの配列・空の配列'
     flow: |-
       <!-- map -->
 
@@ -1567,12 +1597,15 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__search_docs"]` と、`exclude_args` に `filter[tags]: ["workspace"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        description: '`exclude_args` に `filter[tags]` を持つ `mcp__*__search_docs` のエントリを 1 つ持つ'
+        notes: '`filter[tags]` のパターンは `workspace`'
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__docs__search_docs`、`tool_input` は `{filter: {or: [{field: "tags", op: "eq", values: ["workspace"]}, {field: "kind", op: "eq", values: ["rule"]}]}}`'
+        description: '`tool_name: mcp__docs__search_docs`。`filter` は `or` の条件の木'
         notes: '`tags` の枝の値は除外のパターンに該当するが、`kind` の枝が `tags` を絞らない'
+      - name: 入力の内容
+        description: '`tags` が `workspace`、または `kind` が `rule`'
     flow: |-
       <!-- map -->
 
@@ -1601,11 +1634,11 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`tools: ["mcp__*__write_docs"]` と、`exclude_args` に `source: ["re:^workspace-"]` をブロックのマップで記載したエントリを 1 つ持つ'
+        description: '`exclude_args` に `source: ["re:^workspace-"]` を持つ `mcp__*__write_docs` のエントリ 1 つ'
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: mcp__docs__write_docs` で 2 回呼ぶ。1 回目の `tool_input` は `{source: "workspace-1"}`、2 回目は `{source: "my-workspace-1"}`'
+        description: '`mcp__docs__write_docs` を、`source` が `workspace-1`・`my-workspace-1` の順に 2 回呼ぶ'
     flow: |-
       <!-- map -->
 
@@ -1836,7 +1869,7 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 破棄の記録
-        description: そのセッションの `{session_id}.discarded.txt` に、ルールの場所と今の本文のハッシュの組を 1 行と、別のルールの組を 9,999 行配置する
+        description: '`{session_id}.discarded.txt` に、対象のルールの組 1 行と、別のルールの組 9,999 行を配置する'
         notes: ER 図「既読の記録」の規模の最大の行数。止める経路で全行を数えさせるため、案内するルールの組は 1 行にする
       - name: 入力
         description: 止めて案内するフローと同じ
@@ -1873,7 +1906,7 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_name: Bash`、`tool_input.command` は `cd sub && gh issue create --body-file /tmp/a.md`'
+        description: '`tool_name: Bash`。`cd sub && gh issue create --body-file /tmp/a.md`'
     flow: |-
       <!-- map -->
 
@@ -1902,7 +1935,7 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '`default_on: [write]` と、`commands: ["gh issue create*"]` を持ち `on` を記載しないエントリを 1 つ持つ'
+        description: '`default_on: [write]` と、`commands` を持ち `on` を記載しないエントリを 1 つ持つ'
       - name: 既読の記録・案内済みの記録
         description: 空
       - name: 入力
@@ -1970,7 +2003,8 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_input.command` を `GH_TOKEN=x gh issue create`・`if true; then gh issue create; fi` の 2 通りで 1 回ずつ呼ぶ'
+        description: '`tool_input.command` を 2 通りで 1 回ずつ呼ぶ'
+        notes: '`GH_TOKEN=x gh issue create`・`if true; then gh issue create; fi`'
     flow: |-
       <!-- map -->
 
@@ -2000,7 +2034,8 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: "`tool_input.command` を次の 5 通りで 1 回ずつ呼ぶ。`gh issue list`、`git commit -m \"gh issue create を止める\"`、本文の行が `gh issue create` の `cat <<'EOF' > a.md`、本文の行が `gh issue create` の `git commit -m \"$(cat <<'EOF' … EOF)\"`、`env A=1 gh issue create`"
+        description: "`gh issue create` が先頭のコマンドに無い入力を、5 通りで 1 回ずつ呼ぶ"
+        notes: '`gh issue list`・コミットメッセージ・ヒアドキュメントの本文 2 種・`env` の後ろ'
     flow: |-
       <!-- map -->
 
@@ -2086,7 +2121,8 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: '同じルールを指す、`paths: ["**/*.py"]`・`on: [write]` のエントリと、`commands: ["gh issue create*"]`・`on: [command]` のエントリを 1 つずつ持つ'
+        description: '同じルールを指すエントリを 2 つ持つ'
+        notes: '`paths` と `on: [write]` のものと、`commands` と `on: [command]` のもの'
       - name: 既読の記録
         description: 空
       - name: 入力
@@ -2118,11 +2154,12 @@ flows:
       - name: Mock
         description: なし
       - name: 索引
-        description: 'ルール A を指すエントリ（`paths` は入力にヒットしない）と、ルール B を指す `commands: ["cat *", "gh issue create*"]`・`on: [command]` のエントリを 1 つずつ持つ'
+        description: 'ルール A とルール B を指すエントリを 1 つずつ持つ。A の `paths` は入力にヒットしない'
+        notes: 'B は `commands: ["cat *", "gh issue create*"]`・`on: [command]`'
       - name: 既読の記録・案内済みの記録
         description: 空
       - name: 入力
-        description: '`tool_input.command` を `cat {ルール A}`、`cat {ルール A} && gh issue create` の順に 1 回ずつ呼ぶ'
+        description: '`cat {ルール A}`、`cat {ルール A} && gh issue create` の順に 1 回ずつ呼ぶ'
     flow: |-
       <!-- map -->
 
@@ -2155,7 +2192,7 @@ flows:
       - name: 既読の記録
         description: 空
       - name: 入力
-        description: '`tool_input.command` を `gh pr merge 2>&1`・`gh issue create --title "a* b?"` の 2 通りで 1 回ずつ呼ぶ'
+        description: '`gh pr merge 2>&1`・`gh issue create --title "a* b?"` の 2 通りで 1 回ずつ呼ぶ'
     flow: |-
       <!-- map -->
 
@@ -2205,9 +2242,225 @@ flows:
     expected:
       - '`permissionDecision` が無い'
       - '`additionalContext` に、ルールの案内が動かなかった旨・`1 秒`・`global.timeouts.hook_seconds`・ログの場所が載っている'
-      - '今日のログのファイルに `component: rule_guide`・`operation: hook_timeout` の行が 1 行あり、`reason` に `1 秒` と `global.timeouts.hook_seconds` が載っている'
+      - |-
+        今日のログのファイルに、次の値を持つ行が 1 行ある
+
+        - `component`: `rule_guide`
+        - `operation`: `hook_timeout`
+        - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
+  - name: 正常系（除外するプロジェクトで起動する）
+    summary: 起動したプロジェクトを除外するエントリにのみ該当する MCP のツールの呼び出しでは、止めずに何も出さない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`tools: ["mcp__*__write_docs"]`・`on: [mcp]` のエントリを 1 つ持つ'
+        notes: '`projects.exclude` に、ほかのプロジェクト名と、起動するプロジェクト名を並べる'
+      - name: CLAUDE_PROJECT_DIR
+        description: フォルダ名が `projects.exclude` の 2 つ目の値と一致するフォルダ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: mcp__docs__write_docs`。`source` の引数を省略する'
+        notes: 引数では除外を判別できない呼び出し
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（MCP のツール名・引数）
+        H->>IDX: 読む（起動したプロジェクトを除外するエントリを除く）
+        H->>H: ツール名に該当するエントリが無い
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 案内済みの記録にルールの場所の行が無い
+      - 終了コードが `0`
+    test: test_normal_when_project_excluded
+  - name: 正常系（除外するプロジェクトのworktreeで起動する）
+    summary: '`.claude/worktrees/` の下で起動した場合も、本体のフォルダ名で除外する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローのエントリに、`projects.exclude` として本体のフォルダ名を記載する
+      - name: CLAUDE_PROJECT_DIR
+        description: '`{本体のフォルダ}/.claude/worktrees/feature`'
+        notes: フォルダ名 `feature` は `projects.exclude` の値と一致しない
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む
+        H->>H: 本体のフォルダ名が projects.exclude に該当するため、エントリを除く
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_normal_when_excluded_project_worktree
+  - name: 正常系（除外するパスの配下でコマンドを実行する）
+    summary: '`projects.exclude` の絶対パスの配下で起動した場合は、コマンドに該当するエントリも除外する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`commands: ["gh issue create*"]`・`on: [command]` のエントリを 1 つ持つ'
+        notes: '`projects.exclude` に、起動するフォルダの親の絶対パスを記載する'
+      - name: CLAUDE_PROJECT_DIR
+        description: '`projects.exclude` のパスの下のフォルダ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: Bash`、`command: gh issue create --title a`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む（起動したプロジェクトを除外するエントリを除く）
+        H->>H: コマンドに該当するエントリが無い
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_normal_when_excluded_project_subfolder
+  - name: 正常系（除外しないプロジェクトで起動する）
+    summary: 起動したプロジェクトが `projects.exclude` のどれにも該当しない場合は、エントリを適用する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローのエントリに、`projects.exclude` としてパスと名前を 1 つずつ記載する
+        notes: パスは、起動するフォルダと先頭が一致する別のフォルダ（`app` と `app-next`）にする
+      - name: CLAUDE_PROJECT_DIR
+        description: '`projects.exclude` のどちらの値にも該当しないフォルダ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む（projects.exclude に該当しない）
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` にルールの場所が載っている'
+      - 終了コードが `0`
+    test: test_normal_when_project_not_excluded
+  - name: 正常系（除外したエントリと同じルールのほかのエントリで案内する）
+    summary: 同じルールの場所を指すほかのエントリがある場合は、そのエントリの条件と参照するツールのみで案内する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '同じルールを指す 2 つのエントリ。`paths: ["**/*.py"]`・`on: [write]` は共通にする'
+        notes: '`read_tool.args` の値を、エントリごとに変える'
+      - name: 除外するプロジェクト
+        description: 1 つ目のエントリのみ、`projects.exclude` に起動するプロジェクト名を記載する
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: Write`、`.py` のパス'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む（1 つ目のエントリを除く）
+        H->>H: 2 つ目のエントリが該当する
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内（2 つ目の参照するツール）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` に、ルールの場所と 2 つ目のエントリの引数が載り、1 つ目のエントリの引数が載っていない'
+      - 終了コードが `0`
+    test: test_normal_when_excluded_and_other_entries
+  - name: 異常系（除外するプロジェクトの書式が誤り・止めずに理由を記載する）
+    summary: '`projects` の書式が誤っている索引は読めない索引として扱い、操作を止めずに場所と理由を記載する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローのエントリに、知らないキー `include` を持つ `projects` を記載する
+        notes: フローのマップ・空の `projects`・キーの重複も同じ扱い（単体テストで確認する）
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant LOG as ログ
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む（書式の誤り）
+        H->>LOG: read_index を追記する
+        H-->>CC: additionalContext（索引の場所と理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が無い'
+      - '`additionalContext` に、索引の場所・行の番号・知らないキー `include` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_projects_invalid
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録と破棄の記録は読むだけ）
@@ -2216,49 +2469,52 @@ request:
     type: str
     required: true
     description: 呼び出し元のセッションの識別子
-    constraints: 1〜128 文字の英数字 / `_` / `-`
-    notes: 既読の記録のファイル名に使用する。形式に合わない値は既読なしとして扱う
+    constraints: |-
+      1〜128 文字の英数字 / `_` / `-`。
+      既読の記録のファイル名に使用する。形式に合わない値は既読なしとして扱う
   - name: '`cwd`'
     type: str
     required: true
     description: セッションの作業フォルダ
-    notes: Bash のコマンドの相対パスを解く基準。設定ファイルの `projects` の索引の相対パスは `cwd` ではなく環境変数 `CLAUDE_PROJECT_DIR` から解く
+    constraints: Bash のコマンドの相対パスを解く基準。設定ファイルの `projects` の索引の相対パスは `cwd` ではなく環境変数 `CLAUDE_PROJECT_DIR` から解く
   - name: '`tool_name`'
     type: str
     required: true
     description: 呼ばれるツールの名前
-    constraints: '`Read` / `Grep` / `Edit` / `Write` / `NotebookEdit` / `Bash` / `mcp__` で始まる完全名'
-    notes: 操作の種別へ読み替える（`Read`・`Grep`・`Bash` の読み取り → `read`、`Edit`・`Write`・`NotebookEdit` → `write`、`mcp__*` → `mcp`）。`Bash` は、`commands` を持つエントリとの照合では `command` として扱う
+    constraints: |-
+      `Read` / `Grep` / `Edit` / `Write` / `NotebookEdit` / `Bash` / `mcp__` で始まる完全名。
+      操作の種別へ読み替える（`Read`・`Grep`・`Bash` の読み取り → `read`、`Edit`・`Write`・`NotebookEdit` → `write`、`mcp__*` → `mcp`）。
+      `Bash` は、`commands` を持つエントリとの照合では `command` として扱う
   - name: '`tool_input.file_path`'
     type: str
     required: false
     default: なし（パスでは照合しない）
     description: 操作の対象のファイルのパス
-    notes: Read / Edit / Write のとき届く。まだ無いパスも受ける
+    constraints: Read / Edit / Write のとき届く。まだ無いパスも受ける
   - name: '`tool_input.notebook_path`'
     type: str
     required: false
     default: なし（パスでは照合しない）
     description: 操作の対象のノートブックのパス
-    notes: NotebookEdit のとき届く
+    constraints: NotebookEdit のとき届く
   - name: '`tool_input.command`'
     type: str
     required: false
     default: なし（パスでもコマンドでも照合しない）
     description: Bash で実行しようとしているコマンド
-    notes: 読むコマンド（制約の「読むコマンド」）の引数から、読む対象のパスを取り出す。コマンドの文字列は、制約「コマンドの照合」のとおりエントリの `commands` と照合する
+    constraints: 読むコマンド（制約の「読むコマンド」）の引数から、読む対象のパスを取り出す。コマンドの文字列は、制約「コマンドの照合」のとおりエントリの `commands` と照合する
   - name: '`tool_input.path`'
     type: str
     required: false
     default: なし（パスでは照合しない）
     description: Grep で検索するファイルかフォルダのパス
-    notes: Grep のとき届く。ファイルを指すときだけ照合する（フォルダは中のどのファイルを読むかが実行前に決まらないため照合しない）
+    constraints: Grep のとき届く。ファイルを指すときだけ照合する（フォルダは中のどのファイルを読むかが実行前に決まらないため照合しない）
   - name: tool_input.*
     type: Any
     required: false
     default: なし（引数では照合しない）
     description: MCP のツールの引数
-    notes: '`mcp__*` のとき、エントリの `args`・`exclude_args` と照合する。オブジェクトの子はドットで結んだキーで指す。`{道筋}[{field}]` のキーは、道筋の値を条件の木として、その中の条件を指す'
+    constraints: '`mcp__*` のとき、エントリの `args`・`exclude_args` と照合する。オブジェクトの子はドットで結んだキーで指す。`{道筋}[{field}]` のキーは、道筋の値を条件の木として、その中の条件を指す'
 request_example: |-
   ```json
   {
@@ -2273,21 +2529,30 @@ response:
   - name: '`hookSpecificOutput.hookEventName`'
     type: Literal['PreToolUse']
     description: フックの種類
-    notes: 案内があるときだけ出力する。案内が無いときは標準出力に何も出さない
+    constraints: 案内があるときだけ出力する。案内が無いときは標準出力に何も出さない
   - name: '`hookSpecificOutput.permissionDecision`'
     type: Literal['deny']
     description: 操作を止める
-    notes: 操作の種別が `on` に該当する未読のルール（制約「止めない案内への切り替え」で止めないルールを除く）が 1 件でもあるときだけ記載する
+    constraints: 操作の種別が `on` に該当する未読のルール（制約「止めない案内への切り替え」で止めないルールを除く）が 1 件でもあるときだけ記載する
   - name: '`hookSpecificOutput.permissionDecisionReason`'
     type: str
-    description: 止める案内。参照してから同じ操作を再試行することと、参照の方法（制約「案内文の構成」）と、未読のルールのパス。`read_tool` を持つエントリのルールは、パスの行の下にツールの名前と引数の行
-    constraints: 10,000 字以内
-    notes: '`permissionDecision` を記載したときだけ記載する。止めないルールも同じ案内に並べる'
+    description: 止める案内。参照と再試行の依頼・参照の方法・未読のルールのパス
+    constraints: |-
+      10,000 字以内。
+      文面の構成は、制約「案内文の構成」に従う。
+      `read_tool` を持つエントリのルールは、パスの行の下にツールの名前と引数の行を記載する。
+
+      `permissionDecision` を記載したときだけ記載する。止めないルールも同じ案内に並べる
   - name: '`hookSpecificOutput.additionalContext`'
     type: str
-    description: 止めない案内。参照の方法（制約「案内文の構成」）と、未読で未案内のルールのパス（`read_tool` を持つエントリのルールは、ツールの名前と引数の行も）。設定ファイルか索引が読めないとき・索引のエントリを読み飛ばしたとき・記録が読めないか書き込めないときはその場所と理由
-    constraints: 10,000 字以内
-    notes: 操作を止めないときだけ記載する。「再試行してください」は含めない
+    description: 止めない案内。参照の方法と、未読で未案内のルールのパス
+    constraints: |-
+      10,000 字以内。
+      文面の構成は、制約「案内文の構成」に従う。
+      `read_tool` を持つエントリのルールは、ツールの名前と引数の行も記載する。
+      設定ファイル・索引・記録を読み書きできない場合と、エントリを読み飛ばした場合は、その場所と理由を記載する。
+
+      操作を止めないときだけ記載する。「再試行してください」は含めない
 response_example: |-
   ```json
   {
@@ -2300,110 +2565,246 @@ response_example: |-
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: 案内の有無に関わらず終了コード 0 で終える
-    notes: 終了コード 2 は Claude Code が操作を止める合図になるため使用しない
+    condition: |-
+      案内の有無に関わらず終了コード 0 で終える。
+      終了コード 2 は Claude Code が操作を止める合図になるため使用しない
   - name: OSError / 書式の誤り（索引が読めない）
-    condition: 索引が無い・読めない・書式に合わない
-    notes: フックの中で捕まえ、操作を止めずに `additionalContext` へ索引の場所と理由を記載し、ログへ `read_index` を書き込んで終了コード 0 で終える。読めた索引のエントリでの案内は続ける
+    condition: |-
+      索引が無い・読めない・書式に合わない。
+      フックの中で捕まえ、操作を止めずに `additionalContext` へ索引の場所と理由を記載し、ログへ `read_index` を書き込んで終了コード 0 で終える。読めた索引のエントリでの案内は続ける
   - name: OSError（既読の記録が読めない）
-    condition: 記録ファイルはあるが読めない（権限など）
-    notes: 索引が読めないときと同じく、操作を止めずに `additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` を書き込む。ファイルが無いときは失敗ではなく既読なしとして扱う
+    condition: |-
+      記録ファイルはあるが読めない（権限など）。
+      索引が読めないときと同じく、操作を止めずに `additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` を書き込む。ファイルが無いときは失敗ではなく既読なしとして扱う
   - name: Exception（想定外の例外）
-    condition: 上のどれにも該当しない例外
-    notes: 最上位で捕まえ、操作を止めずに `additionalContext` へ「ルールの案内が動かなかったこと」とログの場所を記載し、ログへ `unexpected` を書き込んで終了コード 0 で終える
+    condition: |-
+      上のどれにも該当しない例外。
+      最上位で捕まえ、操作を止めずに `additionalContext` へ「ルールの案内が動かなかったこと」とログの場所を記載し、ログへ `unexpected` を書き込んで終了コード 0 で終える
   - name: OSError（案内済みの記録が読めない・書き込めない）
-    condition: 案内済みの記録ファイルはあるが読めない、または記録フォルダか記録ファイルに書き込めない（権限・容量）
-    notes: 既読の記録が読めないときと同じく、操作を止めずに案内を出し、`additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` か `write_record` を書き込む。読めないときは未案内として扱う。ファイルが無いときは失敗ではなく未案内として扱う
+    condition: |-
+      案内済みの記録ファイルはあるが読めない、または記録フォルダか記録ファイルに書き込めない（権限・容量）。
+      既読の記録が読めないときと同じく、操作を止めずに案内を出し、`additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` か `write_record` を書き込む。
+      読めないときは未案内として扱う。ファイルが無いときは失敗ではなく未案内として扱う
   - name: OSError / 書式の誤り（設定ファイルが読めない）
-    condition: '`RULE_INJECT_CONFIG` が指すファイルが無い、または設定ファイル（指していなければ既定のパス）が読めない・書式に合わない・知らないキーか許す値の外の値を持つ'
-    notes: フックの中で捕まえ、設定ファイルを使用せず（既定値でも動かさず）索引を読まない。操作を止めずに `additionalContext` へ設定ファイルの場所と理由を記載し、既定のログのフォルダへ `read_settings` を書き込んで終了コード 0 で終える。廃止したキー（`global.server_port`）のときは、理由に `global-setup` での移し替えを含める
+    condition: |-
+      `RULE_INJECT_CONFIG` が指すファイルが無い、または設定ファイル（指していなければ既定のパス）が読めない・書式に合わない・知らないキーか許す値の外の値を持つ。
+      フックの中で捕まえ、設定ファイルを使用せず（既定値でも動かさず）索引を読まない。
+      操作を止めずに `additionalContext` へ設定ファイルの場所と理由を記載し、既定のログのフォルダへ `read_settings` を書き込んで終了コード 0 で終える。
+      廃止したキー（`global.server_port`）のときは、理由に `global-setup` での移し替えを含める
   - name: PromptLoadError（プロンプトファイルが読めない）
-    condition: 出力する文面のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い・本文の変数を描画できない
-    notes: フックの中で捕まえ、操作を止めずに何も出力せず案内済みの記録にも追記せず、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
+    condition: |-
+      出力する文面のプロンプトファイルが無い・読めない・構造が違う・`lang` の本文が無い・本文の変数を描画できない。
+      フックの中で捕まえ、操作を止めずに何も出力せず案内済みの記録にも追記せず、ログへ `read_prompt`（`path` はプロンプトファイル）を書き込んで終了コード 0 で終える
   - name: OSError（破棄の記録が読めない）
-    condition: 操作の種別が `on` に該当する未読のルールがあり、破棄の記録ファイルはあるが読めない（権限など）
-    notes: 既読の記録が読めないときと同じく、操作を止めずに案内を出し、`additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` を書き込む。ファイルが無いときは失敗ではなく 0 回として扱う
+    condition: |-
+      操作の種別が `on` に該当する未読のルールがあり、破棄の記録ファイルはあるが読めない（権限など）。
+      既読の記録が読めないときと同じく、操作を止めずに案内を出し、`additionalContext` へ記録ファイルの場所と理由を記載し、ログへ `read_record` を書き込む。ファイルが無いときは失敗ではなく 0 回として扱う
   - name: HookTimeoutError（処理時間の上限を過ぎる）
-    condition: 制約「処理時間の上限」を過ぎた
-    notes: 最上位で捕まえ、想定外の例外と同じ通知で、操作を止めずに `additionalContext` へ「ルールの案内が動かなかったこと」とログの場所を記載し、通知の理由に上限の秒数と設定のキーを含める。ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える
+    condition: |-
+      制約「処理時間の上限」を過ぎた。
+      最上位で捕まえ、想定外の例外と同じ通知で、操作を止めずに `additionalContext` へ「ルールの案内が動かなかったこと」とログの場所を記載し、通知の理由に上限の秒数と設定のキーを含める。
+      ログへ `hook_timeout`（`reason` に上限の秒数と設定のキー）を書き込んで終了コード 0 で終える
 constraints:
   - item: 処理時間の上限
-    constraint: フックの中で、標準入力を読み込む前から、結果を標準出力へ書き込む前までの時間を数える。設定ファイルを先に読み込んで上限（設定『プラグイン』の `global.timeouts.hook_seconds`）を決め、設定ファイルを読み込めないときは既定値にする。過ぎたら処理をやめ、例外「HookTimeoutError」のとおり終える
+    constraint: |-
+      - フックの中で、標準入力を読み込む前から、結果を標準出力へ書き込む前までの時間を数える
+      - 設定ファイルを先に読み込んで上限（設定『プラグイン』の `global.timeouts.hook_seconds`）を決め、設定ファイルを読み込めないときは既定値にする
+      - 過ぎたら処理をやめ、例外「HookTimeoutError」のとおり終える
+      - `SIGALRM` の割り込みで中断する
+      - 標準入力・ファイルの読み取り・子プロセスの終了の待ちを中断できることを、Python 3.12.3 で確認した（2026-12-28）
+      - 過ぎる前に書き込んだ記録は取り消さない
     decided_by: NFR-122-1#requirements[フックの実行時間]
-    notes: '`SIGALRM` の割り込みで中断する。標準入力・ファイルの読み取り・子プロセスの終了の待ちを中断できることを、Python 3.12.3 で確認した（2026-12-28）。過ぎる前に書き込んだ記録は取り消さない'
   - item: 案内文の長さ
     constraint: 10,000 字。超えるときは止めるルールを先に並べ、収まるところまで場所を記載して残りの件数を添える
     decided_by: NFR-122-1#requirements[フックの案内文の長さ]
   - item: 索引
-    constraint: '読む索引は、設定ファイルの `global.indexes`（キーが無いときはユーザーの既定の配置場所 `${XDG_CONFIG_HOME:-~/.config}/rule-inject/rules.yaml`）の後ろに、該当した `projects` の要素の `indexes` を並びの順に追加したもの（該当した要素のどれも `indexes` を持たないときはプロジェクトの既定の配置場所 `${CLAUDE_PROJECT_DIR}/rules.yaml`）。全てのエントリを合わせて照合する。`enabled: false` のエントリは照合に使用しない。既定の配置場所のファイルが無いとき・`CLAUDE_PROJECT_DIR` が無いときは理由を記載せずに読まない。`indexes` が空の並び `[]` のときは、その既定の配置場所も読まない'
-    notes: 書式は設定の設計書。標準ライブラリだけで読む。`projects` の中の索引の相対パスは環境変数 `CLAUDE_PROJECT_DIR` から解く。空の並びを既定の配置場所と別に扱うのは、既定の配置場所に別の用途の `rules.yaml` があるときに読ませない手段を残すため
+    constraint: |-
+      - 読む索引は、`global.indexes` の後ろに、該当した `projects` の要素の `indexes` を並びの順に追加したもの
+        - `global.indexes` のキーが無いときは、ユーザーの既定の配置場所 `${XDG_CONFIG_HOME:-~/.config}/rule-inject/rules.yaml` を読む
+        - 該当した要素のどれも `indexes` を持たないときは、プロジェクトの既定の配置場所 `${CLAUDE_PROJECT_DIR}/rules.yaml` を読む
+      - 全てのエントリを合わせて照合する
+      - `enabled: false` のエントリは照合に使用しない
+      - 既定の配置場所のファイルが無いとき・`CLAUDE_PROJECT_DIR` が無いときは理由を記載せずに読まない
+      - `indexes` が空の並び `[]` のときは、その既定の配置場所も読まない
+      - 書式は設定の設計書
+      - 標準ライブラリだけで読む
+      - `projects` の中の索引の相対パスは環境変数 `CLAUDE_PROJECT_DIR` から解く。
+        空の並びを既定の配置場所と別に扱うのは、既定の配置場所に別の用途の `rules.yaml` があるときに読ませない手段を残すため
   - item: ルールのまとめ方
     constraint: 同じルールの場所（解決後の絶対パス）に該当したエントリは 1 件にまとめ、どれか 1 つでも止めるなら止める
   - item: 読むコマンド
-    constraint: '`cat` / `head` / `tail` / `less` / `more` / `grep` / `rg` / `sed` / `awk` / `wc` / `bat`。`&&` / `||` / `;` / `|` と引用符の外の改行（直前に `\` がある行継続は除く）で区切った各コマンドの、`-` で始まらない引数をパスとして扱う。引用符の外に `*` / `?` / `[` を含む引数は、その時点の基準のフォルダから glob として展開し、該当したファイルを名前の順に扱う。`for {変数} in {単語の並び}; do … done` の `do` から `done` までの読むコマンドが `$変数` / `${変数}` を引数に取るときは、単語の並び（glob は同じく展開する）をパスとして扱う'
-    notes: 引数がパターンのコマンド（`grep` の最初の引数など）もパスとして照合する。実在しないパスは捨てる。引用符の中の glob は展開しない
+    constraint: |-
+      - `cat` / `head` / `tail` / `less` / `more` / `grep` / `rg` / `sed` / `awk` / `wc` / `bat`
+      - `&&` / `||` / `;` / `|` と引用符の外の改行（直前に `\` がある行継続は除く）で区切った各コマンドの、`-` で始まらない引数をパスとして扱う
+      - 引用符の外に `*` / `?` / `[` を含む引数は、その時点の基準のフォルダから glob として展開し、該当したファイルを名前の順に扱う
+      - `for {変数} in {単語の並び}; do … done` の `do` から `done` までの読むコマンドが `$変数` / `${変数}` を引数に取るときは、単語の並び（glob は同じく展開する）をパスとして扱う
+      - 引数がパターンのコマンド（`grep` の最初の引数など）もパスとして照合する
+      - 実在しないパスは捨てる
+      - 引用符の中の glob は展開しない
   - item: 認可
     constraint: 制限なし
   - item: ログ
-    constraint: 失敗したときだけ ER 図「ログ」の形式で 1 行書き込む。標準出力には JSON 以外を出さない
-    notes: ログに書き込めないときは同じ 1 行を標準エラー出力へ出す
+    constraint: |-
+      失敗したときだけ ER 図「ログ」の形式で 1 行書き込む。標準出力には JSON 以外を出さない。
+      ログに書き込めないときは同じ 1 行を標準エラー出力へ出す
   - item: ルールの場所の変数参照
-    constraint: エントリの `rule` の `!{名前}`（名前は `[A-Za-z_][A-Za-z0-9_]*`）をフックが受け取った環境変数の値に置き換えてから場所を解く。空の値は空文字に置き換える。未設定の名前が残ったエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・エントリの `rule`・展開できない名前を記載し、ログへ `read_index` を書き込む
+    constraint: |-
+      - エントリの `rule` の `!{名前}`（名前は `[A-Za-z_][A-Za-z0-9_]*`）をフックが受け取った環境変数の値に置き換えてから場所を解く
+      - 空の値は空文字に置き換える
+      - 未設定の名前が残ったエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・エントリの `rule`・展開できない名前を記載し、ログへ `read_index` を書き込む
   - item: 案内済みの記録
-    constraint: 止めない案内（`additionalContext`）に記載したルールの場所を `{state_dir}/{session_id}.guided.txt` に 1 行ずつ追記し、次からはその場所を止めない案内に記載しない。止める案内（`permissionDecisionReason`）に並べた場所は記録しない
-    notes: 書式は ER 図「既読の記録」の案内済みの記録。止める案内は読むまで毎回出す。案内文の長さに収まらず記載しなかった場所は記録しない
+    constraint: |-
+      - 止めない案内（`additionalContext`）に記載したルールの場所を `{state_dir}/{session_id}.guided.txt` に 1 行ずつ追記し、次からはその場所を止めない案内に記載しない
+      - 止める案内（`permissionDecisionReason`）に並べた場所は記録しない
+      - 書式は ER 図「既読の記録」の案内済みの記録
+      - 止める案内は読むまで毎回出す
+      - 案内文の長さに収まらず記載しなかった場所は記録しない
   - item: 引数の照合
-    constraint: '`tools` に該当したエントリのうち `args` を持つものは、記載した全てのキーの値がどれかのパターンに該当するときだけ該当とする。キーが引数に無いとき・値がオブジェクトのときは該当としない。値が配列のとき、およびドット区切りのキーの途中が配列のときは要素ごとにたどり、どれか 1 つが該当すれば該当とする。文字列以外のスカラーは JSON の表記（`true`・`null`・`1.5`）で文字列にして照合する。`exclude_args` を持つエントリは、記載したキーのどれか 1 つで、たどった値の全てが除外のパターンのどれかに該当するときは該当としない。値が配列のとき（ドット区切りのキーの途中の配列と、条件の木の `values` を含む）は要素ごとにたどり、全ての要素を値にする。たどる途中（配列の要素を含む）にキーの無い値やオブジェクトでない値があるとき・たどり着いた値にオブジェクトか配列の中の配列があるとき・たどった値が 0 件のときは、そのキーで除外しない（`args` のように捨てて残りの値で判定しない）'
-    notes: '`args`・`exclude_args` は MCP のツールの呼び出しにだけ照合する。`exclude_args` の配列を全ての要素で判定するのは、除外の対象ではない値を一緒に指す呼び出しで、その値に当てはまるルールを案内から落とさないため（[配列の値の照合の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928336501)）。たどれない値を捨てずに除外しない側にするのも同じ理由（[捨てた要素の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928698873)）'
+    constraint: |-
+      - `tools` に該当したエントリのうち `args` を持つものは、記載した全てのキーの値がどれかのパターンに該当するときだけ該当とする
+      - キーが引数に無いとき・値がオブジェクトのときは該当としない
+      - 値が配列のとき、およびドット区切りのキーの途中が配列のときは要素ごとにたどり、どれか 1 つが該当すれば該当とする
+      - 文字列以外のスカラーは JSON の表記（`true`・`null`・`1.5`）で文字列にして照合する
+      - `exclude_args` を持つエントリは、記載したキーのどれか 1 つで、たどった値の全てが除外のパターンのどれかに該当するときは該当としない
+      - 値が配列のとき（ドット区切りのキーの途中の配列と、条件の木の `values` を含む）は要素ごとにたどり、全ての要素を値にする
+      - たどる途中（配列の要素を含む）にキーの無い値やオブジェクトでない値があるとき・たどり着いた値にオブジェクトか配列の中の配列があるとき・たどった値が 0 件のときは、そのキーで除外しない（`args` のように捨てて残りの値で判定しない）
+      - `args`・`exclude_args` は MCP のツールの呼び出しにだけ照合する
+      - `exclude_args` の配列は、全ての要素で判定する。
+        除外の対象ではない値を一緒に指す呼び出しで、その値に当てはまるルールを案内から落とさないため。
+        経緯は[配列の値の照合の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928336501)にある。
+      - たどれない値を捨てずに除外しない側にするのも同じ理由（[捨てた要素の指摘](https://github.com/shuhei1101/rule-inject/pull/250#discussion_r4928698873)）
   - item: パターンの正規表現
-    constraint: '`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands` のパターンのうち `re:` で始まるものは、残りを正規表現として部分一致（`re.search`）で照合する。それ以外は glob のまま照合する。正規表現は索引を読むときにコンパイルし、コンパイルできないパターンを持つエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・パターン・理由を記載し、ログへ `read_index` を書き込む'
+    constraint: |-
+      - `paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands` のパターンのうち `re:` で始まるものは、残りを正規表現として部分一致（`re.search`）で照合する
+      - それ以外は glob のまま照合する
+      - 正規表現は索引を読むときにコンパイルし、コンパイルできないパターンを持つエントリは読み飛ばす。
+        読み飛ばした場合は、`additionalContext` へ索引の場所・パターン・理由を記載し、ログへ `read_index` を書き込む。
+      - 読み飛ばしは、そのエントリだけに及ぶ
     decided_by: NFR-122-1#requirements[フックの実行時間]
-    notes: 読み飛ばしは、そのエントリだけに及ぶ
   - item: URL のルール
-    constraint: 変数参照を置き換えた後の `rule` が `http://` か `https://` で始まるエントリは読み飛ばし、索引が読めないときと同じく `additionalContext` へ索引の場所・エントリの `rule`・Read で読めない旨を記載し、ログへ `read_index` を書き込む
-    notes: 読み飛ばしは、そのエントリだけに及ぶ
+    constraint: |-
+      変数参照を置き換えた後の `rule` が `http://` か `https://` で始まるエントリは読み飛ばす。
+      `additionalContext` へ索引の場所・エントリの `rule`・Read で読めない旨を記載し、ログへ `read_index` を書き込む。
+      読み飛ばしは、そのエントリだけに及ぶ
   - item: 既読の判定
-    constraint: そのセッションの既読の記録に、ルールの場所と今のルールのファイルの中身の SHA-256 の組み合わせがあるときだけ既読として扱う。ハッシュが違う行・ハッシュを持たない行だけの場所と、ファイルを読めず今のハッシュを取れないルールは未読として扱う
-    notes: ハッシュの取り方は既読の記録の制約「本文のハッシュ」と同じ。今のハッシュは該当したルールの分だけ取る。記録ファイルは書き換えず、再度読んだときに既読の記録が新しいハッシュの行を追記する
+    constraint: |-
+      - そのセッションの既読の記録に、ルールの場所と今のルールのファイルの中身の SHA-256 の組み合わせがあるときだけ既読として扱う
+      - ハッシュが違う行・ハッシュを持たない行だけの場所と、ファイルを読めず今のハッシュを取れないルールは未読として扱う
+      - ハッシュの取り方は既読の記録の制約「本文のハッシュ」と同じ
+      - 今のハッシュは該当したルールの分だけ取る
+      - 記録ファイルは書き換えず、再度読んだときに既読の記録が新しいハッシュの行を追記する
   - item: 設定ファイル
-    constraint: 環境変数 `RULE_INJECT_CONFIG` の値（先頭の `~` はホームに展開）の YAML を読む。`RULE_INJECT_CONFIG` が無いときは `${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml` を読み、そのファイルも無いときは設定ファイルのキーを全て既定値で扱う。`projects` の要素は `match` で照合し、該当した要素を並びの順に `global` へ重ねる。`CLAUDE_PROJECT_DIR` が無いときはどの要素も適用しない
-    notes: キー・既定値・許す値・`match` の当て方は設定の設計書。標準ライブラリだけで読む
+    constraint: |-
+      - 環境変数 `RULE_INJECT_CONFIG` の値（先頭の `~` はホームに展開）の YAML を読む
+      - `RULE_INJECT_CONFIG` が無いときは `${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml` を読む。
+        そのファイルも無いときは、設定ファイルのキーを全て既定値で扱う。
+      - `projects` の要素は `match` で照合し、該当した要素を並びの順に `global` へ重ねる
+      - `CLAUDE_PROJECT_DIR` が無いときはどの要素も適用しない
+      - キー・既定値・許す値・`match` の当て方は設定の設計書
+      - 標準ライブラリだけで読む
   - item: 条件の木の照合
-    constraint: '`args`・`exclude_args` のキーが `{道筋}[{field}]`（例 `filter[tags]`）のときは、ドットの道筋が指す値を条件の木（`field`・`op`・`values` の条件と、`and`・`or`・`not` の束の入れ子）として読み、`and`・`or` の中を深さを問わずたどって、`field` が `{field}` と一致する条件の `values` の要素を照合する値にする。`not` の中と、`op` が `ne`・`not_contains`・`not_exists` の条件は値にしない。道筋の途中や値が配列のときは、ドットの道筋と同じく要素ごとにたどる。条件の木として読めない値（オブジェクトでない・`field` も束のキーも持たない）からは値を取らない。照合する値が 1 つも無いキーは該当しない。`exclude_args` のキーでは、`or` の枝に `field` の一致する否定でない条件を持たないもの（`field` の違う条件・`not`・否定の `op`）が 1 つでもあれば、その木では除外しない。`and` の中の、`field` の一致する否定でない条件を持たない子は、ほかの子が値を持てば無視する'
-    notes: '`not` と否定の `op` の条件は、その値の文書を読まない検索のため照合しない（[条件の木のタグの照合の要件](https://github.com/shuhei1101/rule-inject/blob/0029e8f3d759afb62c8660609754a615c05fc74f/dev/pr/77/%E8%A6%81%E4%BB%B6.md) の推奨案 A）。`[` と `]` を含まないキーは、今どおりドットの道筋として読む'
+    constraint: |-
+      - キーが `{道筋}[{field}]`（例 `filter[tags]`）のときは、ドットの道筋が指す値を条件の木として読む。
+        条件の木は、`field`・`op`・`values` の条件と、`and`・`or`・`not` の束の入れ子。
+        `and`・`or` の中を深さを問わずたどり、`field` が `{field}` と一致する条件の `values` の要素を、照合する値にする。
+      - `not` の中と、`op` が `ne`・`not_contains`・`not_exists` の条件は値にしない
+      - 道筋の途中や値が配列のときは、ドットの道筋と同じく要素ごとにたどる
+      - 条件の木として読めない値（オブジェクトでない・`field` も束のキーも持たない）からは値を取らない
+      - 照合する値が 1 つも無いキーは該当しない
+      - `exclude_args` のキーでは、`or` の枝に `field` の一致する否定でない条件を持たないもの（`field` の違う条件・`not`・否定の `op`）が 1 つでもあれば、その木では除外しない
+      - `and` の中の、`field` の一致する否定でない条件を持たない子は、ほかの子が値を持てば無視する
+      - `not` と否定の `op` の条件は、その値の文書を読まない検索のため照合しない
+      - `[` と `]` を含まないキーは、今どおりドットの道筋として読む
   - item: 参照するツールの案内
-    constraint: '該当したエントリが `read_tool` を持つルールは、パスの行（`- {パス}`）の下に `  ツール: {tool} {args}` の行を配置する。`args` は記載の JSON を読み、キーの順を保って 1 行に変換した JSON（`ensure_ascii` なし・区切りは `, `・`: `）で、`args` を持たないときは `{}` を配置する。`optional_args` を持つときは、行の末尾に `（省略可: {optional_args}）`（同じ変換の JSON）を続ける。同じルールのパスにまとめたエントリの `read_tool` は、`tool`・`args`・`optional_args` が同じものを 1 つにし、該当した順に並べる'
-    notes: パスの行と `ツール:` の行は 1 件として案内文の長さに数え、収まらないときは両方とも記載しない
-  - item: 案内文の構成
-    constraint: 補足「案内文の構成」の表の行を上から順に並べる
-    notes: 文面はユーザーの確認で決めた（[参照するツールの案内の確認ログ](https://github.com/shuhei1101/rule-inject/blob/5d7df8abcf051d8a0367ab1b9dc34b7cf33730a0/dev/pr/102/%E7%A2%BA%E8%AA%8D%E3%83%AD%E3%82%B0.md)）
+    constraint: |-
+      - 該当したエントリが `read_tool` を持つルールは、パスの行（`- {パス}`）の下に `  ツール: {tool} {args}` の行を配置する
+      - `args` は記載の JSON を読み、キーの順を保って 1 行に変換した JSON（`ensure_ascii` なし・区切りは `, `・`: `）で、`args` を持たないときは `{}` を配置する
+      - `optional_args` を持つときは、行の末尾に `（省略可: {optional_args}）`（同じ変換の JSON）を続ける
+      - 同じルールのパスにまとめたエントリの `read_tool` は、`tool`・`args`・`optional_args` が同じものを 1 つにし、該当した順に並べる
+      - パスの行と `ツール:` の行は 1 件として案内文の長さに数え、収まらないときは両方とも記載しない
   - item: 参照するツールの書式
-    constraint: '`read_tool` はオブジェクトで、`tool` に `mcp__` で始まる文字列を持ち、`args`・`optional_args` を持つときは JSON のオブジェクトを表す文字列にする（標準ライブラリの `json` で読む）。許す値の外の値のエントリを持つ索引は、`enabled` が真偽値でないときと同じく読めない索引として扱う'
-    notes: '`read_tool` は案内と既読にだけ使用し、操作を止めるかの照合（`paths`・`tools`・`args`・`commands`）には使用しない'
+    constraint: |-
+      - `read_tool` はオブジェクトで、`tool` に `mcp__` で始まる文字列を持つ。
+        `args`・`optional_args` を持つときは、JSON のオブジェクトを表す文字列にする（標準ライブラリの `json` で読む）。
+      - 許す値の外の値のエントリを持つ索引は、`enabled` が真偽値でないときと同じく読めない索引として扱う
+      - `read_tool` は案内と既読にだけ使用し、操作を止めるかの照合（`paths`・`tools`・`args`・`commands`）には使用しない
   - item: ルールのファイルを読む操作
-    constraint: 操作の種別が `read` で、読む対象のパス（シンボリックリンクを解いた後）が全て、読み込んだ索引の有効なエントリのどれかの `rule` の場所（解いた後）と同じときは、操作を止めない。読む対象と同じ場所のルールは案内に記載せず、ほかに該当した未読のルールは止めない案内（`additionalContext`）に記載する。読む対象にルールの場所でないパスが 1 つでもあるときは、読む対象と同じ場所のルールだけを除いて今までどおり照合する。区切ったコマンドが読むコマンドと `cd` だけのときは、`commands` にヒットしたルールも同じ扱いにする（ほかのコマンドを含むときは、`commands` にヒットしたルールで止める）
-    notes: 読んだ後に既読の記録がそのルールを既読にする。2 つのルールが互いのファイルに該当しても、どちらも読める
+    constraint: |-
+      - 操作の種別が `read` で、読む対象のパス（シンボリックリンクを解いた後）が全て、読み込んだ索引の有効なエントリのどれかの `rule` の場所（解いた後）と同じときは、操作を止めない
+      - 読む対象と同じ場所のルールは案内に記載せず、ほかに該当した未読のルールは止めない案内（`additionalContext`）に記載する
+      - 読む対象にルールの場所でないパスが 1 つでもあるときは、読む対象と同じ場所のルールだけを除いて今までどおり照合する
+      - 区切ったコマンドが読むコマンドと `cd` だけのときは、`commands` にヒットしたルールも同じ扱いにする（ほかのコマンドを含むときは、`commands` にヒットしたルールで止める）
+      - 読んだ後に既読の記録がそのルールを既読にする
+      - 2 つのルールが互いのファイルに該当しても、どちらも読める
   - item: 文面の原本
-    constraint: '`permissionDecisionReason`・`additionalContext` の文面（補足「案内文の構成」の行・失敗の通知・想定外の例外の通知）の本文は、プラグインのルートの `content/prompts/hook/rule-inject/` の `kind: hook` のプロンプトファイルに記載し、フックが標準ライブラリだけで読み込んで `lang` の本文を描画する。描画した文面は、止めない案内の 1 行目の表示の回数の文と、`ツール:` の行があるときの 2 行目の配列の引数と既読にならない場合の文を除いて、プロンプトファイルへ移す前と同じ'
-    notes: 'プロンプトファイルの id と変数はモジュール構成の設計書で定める。失敗の通知の `{場所}: {理由}` の理由の文（例外の文面）はプロンプトファイルに記載しない'
+    constraint: |-
+      - 次の文面の本文は、プラグインのルートの `content/prompts/hook/rule-inject/` のプロンプトファイル（`kind: hook`）に記載する。
+        - 制約「案内文の構成」の行
+        - 失敗の通知
+        - 想定外の例外の通知
+
+        フックは、標準ライブラリだけで読み込み、`lang` の本文を描画する。
+      - 描画した文面は、止めない案内の 1 行目の表示の回数の文と、`ツール:` の行があるときの 2 行目の配列の引数と既読にならない場合の文を除いて、プロンプトファイルへ移す前と同じ
+      - id と変数はプロンプトファイルに記載する
+      - 失敗の通知の `{場所}: {理由}` の理由の文（例外の文面）はプロンプトファイルに記載しない
   - item: 止めない案内への切り替え
-    constraint: 操作の種別が `on` に該当する未読のルールのうち、破棄の記録（`{state_dir}/{session_id}.discarded.txt`）に、場所と今のルールのファイルの中身の SHA-256 が同じ行が 2 行以上あるものは止めないルールとして扱う。ほかに止めるルールが無ければ、止めない案内に記載する。破棄の記録は、操作の種別が `on` に該当する未読のルールがあるときだけ読む
-    notes: 書式は ER 図「既読の記録」の破棄の記録。圧縮の後に再び参照したルールが、圧縮のたびに操作を止め続けないようにする。本文が変わったルールは行が一致しないため止める
+    constraint: |-
+      - 操作の種別が `on` に該当する未読のルールでも、破棄の記録に同じ行が 2 行以上あるものは、止めないルールとして扱う。
+        同じ行は、場所と、今のルールのファイルの中身の SHA-256 が一致する行。
+        破棄の記録は `{state_dir}/{session_id}.discarded.txt`。
+      - ほかに止めるルールが無ければ、止めない案内に記載する
+      - 破棄の記録は、操作の種別が `on` に該当する未読のルールがあるときだけ読む
+      - 書式は ER 図「既読の記録」の破棄の記録
+      - 圧縮の後に再び参照したルールが、圧縮のたびに操作を止め続けないようにする
+      - 本文が変わったルールは行が一致しないため止める
   - item: コマンドの照合
-    constraint: '`tool_name` が `Bash` のとき、`tool_input.command` を、引用符の外の `&&`・`||`・`;`・`|`・`&`・`(`・`)` と改行で区切り、リダイレクト（`2>&1`・`> a.md` のような、番号・記号・対象。番号は `<`・`>` の直前に空白を挟まずに付く数字）とヒアドキュメントの本文（引用符の外で始まるもの）を除く。区切ったコマンドごとに、引用符を除いた単語を半角空白 1 つで結んだ文字列を作り（引用符の中の `*`・`?`・`[` は入力の文字のまま使用する。引用符の中か `\` の直後の記号は区切り・リダイレクトにせず、空の文字列は空の単語として残す）、エントリの `commands` のどれかのパターンが、どれか 1 つの文字列にヒットすれば該当とする。先頭に並ぶ環境変数の代入（`{名前}={値}`）と、シェルの予約語（`if`・`then`・`elif`・`else`・`while`・`until`・`do`・`!`・`time`・`{`）は除いてから結ぶ。glob は文字列の全体に適用し、`*` は `/` と改行を含む全ての文字にヒットする。引用符が閉じていないなどで区切れないコマンドは、入力の文字列の全体を 1 つの文字列として照合する。操作の種別は `command` で、エントリの `on` に `command` があれば止める'
-    notes: 除かない前置き（`env`・`timeout`・`sudo`・`xargs`・`bash -c "…"`）の後ろのコマンドと、二重引用符の中のコマンド置換は、先頭に固定したパターン（例 `gh issue create*`）にはヒットしない。先頭に固定しないパターン（例 `*gh issue create*`）は、引用符の中の文字列（コミットメッセージと、その中の `$(cat <<'EOF' … EOF)` の本文を含む）にもヒットする。ヒアドキュメントの本文の引用符は、後ろのコマンドの区切りに影響しない（二重引用符の中のコマンド置換にあるヒアドキュメントも同じ）。終わりの単語のみの行が後ろに無い `<<`（算術式の `1<<2` など）は、ヒアドキュメントとして扱わない。ヒアドキュメントを使用しないコマンド置換の中で二重引用符が入れ子になる入力（例 `--body "$(printf "%s" "it's")"`）は、区切れないコマンドとして入力の全体に照合する場合がある。リダイレクトの後ろに続く引数（例 `gh pr merge 2>&1 --squash` の `--squash`）は、同じコマンドの文字列に含める。止めるエントリには、先頭に固定したパターンを使用する
+    constraint: |-
+      - `tool_name` が `Bash` のとき、`tool_input.command` を、引用符の外の次の記号と改行で区切る: `&&`・`||`・`;`・`|`・`&`・`(`・`)`。
+        次の 2 つは除く。
+        - リダイレクト（`2>&1`・`> a.md` のような、番号・記号・対象。番号は `<`・`>` の直前に空白を挟まずに付く数字）
+        - ヒアドキュメントの本文（引用符の外で始まるもの）
+      - 区切ったコマンドごとに、引用符を除いた単語を半角空白 1 つで結んだ文字列を作る。
+        エントリの `commands` のどれかのパターンが、どれか 1 つの文字列にヒットすれば該当とする。
+        結ぶときは、次のとおり扱う。
+        - 引用符の中の `*`・`?`・`[` は、入力の文字のまま使用する
+        - 引用符の中か `\` の直後の記号は、区切り・リダイレクトにしない
+        - 空の文字列は、空の単語として残す
+      - 先頭に並ぶ環境変数の代入（`{名前}={値}`）と、シェルの予約語（`if`・`then`・`elif`・`else`・`while`・`until`・`do`・`!`・`time`・`{`）は除いてから結ぶ
+      - glob は文字列の全体に適用し、`*` は `/` と改行を含む全ての文字にヒットする
+      - 引用符が閉じていないなどで区切れないコマンドは、入力の文字列の全体を 1 つの文字列として照合する
+      - 操作の種別は `command` で、エントリの `on` に `command` があれば止める
+      - 次の 2 つは、先頭に固定したパターン（例 `gh issue create*`）にはヒットしない。
+        - 除かない前置き（`env`・`timeout`・`sudo`・`xargs`・`bash -c "…"`）の後ろのコマンド
+        - 二重引用符の中のコマンド置換
+      - 先頭に固定しないパターン（例 `*gh issue create*`）は、引用符の中の文字列（コミットメッセージと、その中の `$(cat <<'EOF' … EOF)` の本文を含む）にもヒットする
+      - ヒアドキュメントの本文の引用符は、後ろのコマンドの区切りに影響しない（二重引用符の中のコマンド置換にあるヒアドキュメントも同じ）
+      - 終わりの単語のみの行が後ろに無い `<<`（算術式の `1<<2` など）は、ヒアドキュメントとして扱わない
+      - ヒアドキュメントを使用しないコマンド置換の中で二重引用符が入れ子になる入力（例 `--body "$(printf "%s" "it's")"`）は、区切れないコマンドとして入力の全体に照合する場合がある
+      - リダイレクトの後ろに続く引数（例 `gh pr merge 2>&1 --squash` の `--squash`）は、同じコマンドの文字列に含める
+      - 止めるエントリには、先頭に固定したパターンを使用する
   - item: 外側のタイムアウト
     constraint: '`hooks.json` の `timeout` に非機能要件の決定値を指定する。設定では変えられない'
     decided_by: NFR-122-1#requirements[フックの外側の上限]
+  - item: 案内文の構成
+    constraint: |-
+      次の表の行を上から順に並べる。
+      文面は利用者の確認で決めた（PR #102 の確認ログ）。
+
+      | 行 | 条件 | 文面 |
+      | --- | --- | --- |
+      | 1 行目 | 止める案内 | この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。 |
+      | 1 行目 | 止めない案内 | この操作に関連する未読のルールがあります。必要に応じて下のルールを参照してください。この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。 |
+      | 2 行目 | 記載したルールに `ツール:` の行が 1 つでもある | `ツール:` の行があるルールは、そのツールで参照してください。記載の引数は全て指定し、「省略可」の引数とその他の引数は任意です。配列の引数には値を追加できます。記載の引数を満たさない呼び出しでは、既読にならない場合があります。ツールを使用できない場合と、`ツール:` の行が無いルールは、パスを Read で参照してください。 |
+      | 2 行目 | `ツール:` の行が無い | パスを Read で参照してください。 |
+      | 3 行目から | - | ルールのパスの行 |
+      | 末尾 | 記載しきれなかった | ほか {N} 件のルールは、上のルールを参照して操作を再試行したときに表示します。 |
+  - item: 除外するプロジェクト
+    constraint: |-
+      - `projects.exclude` のどれかに起動したプロジェクトが該当するエントリは、`enabled: false` と同じく照合に使用しない
+      - 起動したプロジェクトは環境変数 `CLAUDE_PROJECT_DIR` で決める。無い場合は除外しない
+      - 照合の規則は、設定ファイルの `projects[].match` と同じ（設定の設計書）
+      - パス・MCP のツール・コマンドのどの条件を持つエントリにも適用する
+      - 変数参照を展開できない・正規表現を読み取れないエントリも除外し、読み飛ばした理由は記載しない
+      - 書式が誤っている索引は、`enabled` が真偽値でない場合と同じく読めない索引として扱う
 identifier: rule_guide
 test_file: tests/integration/plugin/test_rule_guide.py
-notes:
-  案内文の構成: |-
-    | 行 | 条件 | 文面 |
-    | --- | --- | --- |
-    | 1 行目 | 止める案内 | この操作に関連する未読のルールがあります。下のルールを参照してから、同じ操作を再試行してください。 |
-    | 1 行目 | 止めない案内 | この操作に関連する未読のルールがあります。必要に応じて下のルールを参照してください。この案内は、会話が圧縮されるまで、ルールごとに 1 回だけ表示します。 |
-    | 2 行目 | 記載したルールに `ツール:` の行が 1 つでもある | `ツール:` の行があるルールは、そのツールで参照してください。記載の引数は全て指定し、「省略可」の引数とその他の引数は任意です。配列の引数には値を追加できます。記載の引数を満たさない呼び出しでは、既読にならない場合があります。ツールを使用できない場合と、`ツール:` の行が無いルールは、パスを Read で参照してください。 |
-    | 2 行目 | `ツール:` の行が無い | パスを Read で参照してください。 |
-    | 3 行目から | - | ルールのパスの行 |
-    | 末尾 | 記載しきれなかった | ほか {N} 件のルールは、上のルールを参照して操作を再試行したときに表示します。 |

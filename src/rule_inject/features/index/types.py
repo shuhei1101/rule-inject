@@ -14,14 +14,15 @@ from rule_inject.shared.json_types import JsonValue
 type Operation = Literal["read", "write", "mcp", "command"]
 
 OPERATIONS = cast("tuple[Operation, ...]", get_args(cast("object", Operation.__value__)))
-# 索引を読んだときのエントリごとの扱い（照合に使用する・読み飛ばした・無効）
-type EntryStatus = Literal["effective", "skipped", "disabled"]
+# エントリごとの扱い（照合に使用する・読み飛ばした・無効・起動したプロジェクトを除外する）
+# `excluded` は索引を読んだ時点では付かず、`exclude_project` の適用後にのみ付く
+type EntryStatus = Literal["effective", "skipped", "disabled", "excluded"]
 
 # 索引が `default_on` を記載しないときの止める操作
 DEFAULT_ON: tuple[Operation, ...] = OPERATIONS
 # エントリのキーの値の書式。フックの読み取りとエントリの書き込みの書式を決める
 type EntryValueKind = Literal[
-    "text", "patterns", "operations", "args", "read_by", "read_tool", "flag"
+    "text", "patterns", "operations", "args", "read_by", "read_tool", "flag", "projects"
 ]
 
 
@@ -44,6 +45,7 @@ ENTRY_KEY_SPECS: tuple[EntryKeySpec, ...] = (
     EntryKeySpec(name="args", kind="args"),
     EntryKeySpec(name="exclude_args", kind="args"),
     EntryKeySpec(name="commands", kind="patterns"),
+    EntryKeySpec(name="projects", kind="projects"),
     EntryKeySpec(name="on", kind="operations"),
     EntryKeySpec(name="read_by", kind="read_by"),
     EntryKeySpec(name="read_tool", kind="read_tool"),
@@ -65,6 +67,8 @@ READ_BY_KEYS = ("tools", "args")
 READ_TOOL_KEYS = ("tool", "args", "optional_args")
 # `read_tool` のうち値が JSON のオブジェクトの文字列のキー
 READ_TOOL_JSON_KEYS = ("args", "optional_args")
+# `projects` に許可するキー（`exclude` は必須）
+PROJECTS_KEYS = ("exclude",)
 # MCP のツールの完全名の頭
 MCP_TOOL_PREFIX = "mcp__"
 # コマンドを照合する組み込みのツールの名前
@@ -86,6 +90,13 @@ class RawReadTool(TypedDict, total=False):
     optional_args: str
 
 
+class RawProjects(TypedDict):
+    """`projects` のキーと値。"""
+
+    # エントリを使用しないプロジェクトのパスか名前
+    exclude: list[str]
+
+
 class RawEntry(TypedDict, total=False):
     """`parse_index` が読み込んだエントリのキーと値（記載されたまま）。"""
 
@@ -96,6 +107,7 @@ class RawEntry(TypedDict, total=False):
     args: dict[str, list[str]]
     exclude_args: dict[str, list[str]]
     commands: list[str]
+    projects: RawProjects
     # `OPERATIONS` の値だけを読み込む
     on: list[str]
     read_by: list[RawReadBy]
