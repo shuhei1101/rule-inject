@@ -34,6 +34,12 @@ use_cases:
     detail: 索引のチェックが、除外するプロジェクトの書式の誤りを検出する。既存のシナリオ（Schemaに違反する）で確認できるため、シナリオは変更しない
     depends_on:
       - docs/scenario/SC-122-16.yaml
+  - kind: single
+    scenario: docs/scenario/SC-122-8.yaml
+    impact: following
+    detail: 除外したエントリのみが指すルールを既読にしない。シナリオは追加せず、結合テストで確認する
+    depends_on:
+      - docs/scenario/SC-122-16.yaml
 docs:
   - page: docs/module
     new: false
@@ -127,7 +133,7 @@ docs:
     updated_at: '2026-12-29T16:02:36.998386+00:00'
   - page: docs/guide
     new: false
-    change: 手順書 10 件のスキーマの URL を更新する。案 A の場合、索引への登録と案内の停止の手順書に除外の方法を追加する
+    change: 手順書 10 件のスキーマの URL を更新する（更新済み）。索引への登録と案内の停止の手順書に、除外するプロジェクトの指定方法を追加する
     status: todo
   - page: project-index.yaml
     new: false
@@ -155,7 +161,7 @@ docs:
     updated_at: '2026-12-29T16:02:36.998386+00:00'
   - page: docs/glossary
     new: false
-    change: 案 A の場合、除外するプロジェクトの用語を追加する
+    change: 除外するプロジェクトの用語を追加する
     status: todo
 scope_out:
   - item: rule-inject 以外のリポジトリの設計書の削除と移行

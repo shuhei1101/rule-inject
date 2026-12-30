@@ -14,8 +14,37 @@
   事前の実行: 対象外
   確認の範囲: 目的の全て
   状態: done
+MCP サーバーの再起動:
+  説明: "develop の worktree（/home/shuhei2441/repo/rule-inject/.claude/worktrees/develop）で稼働する常駐の MCP サーバー（systemd --user のユニット rule-inject）に、マージした変更を取り込んで再起動し、除外するプロジェクトのキーを読み込める状態にする。変更前のサーバーは、追加したキーを持つ索引を読み込めないため、『除外するプロジェクトの追加』より前に実施する。変更する本物の対象は、この worktree と稼働中のユニット。処理中のツールの呼び出しは打ち切られるため、呼び出し元の再実行が必要になる。スクリプトは、実装の工程で作成してレビューを受ける"
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: rule-inject.service
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 稼働中のサーバーの tools/list か応答に、除外するプロジェクトに対応した項目がある
+  状態: skipped
+除外するプロジェクトの追加:
+  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定する 40 エントリに、除外するプロジェクトとして rule-inject を追加し、knowledge の develop へ直コミットする。`source` を省略した `write_docs` にも、変更前の文書が案内されないようにする。`exclude`・`exclude_args` は残す。同じ commit で、knowledge の `project-index.yaml` にある索引のスキーマの `ref`（rule-inject の #272 の commit）を、この作業 PR の squash commit へ更新する。更新しないと、追加したキーがスキーマの検査で拒否される。変更する本物の対象は、origin の knowledge の develop の `rules.yaml`・`project-index.yaml` と、端末の rule-inject が参照する worktree。変更前のプラグインと MCP サーバーは、許可されていないキーを持つ索引の全体を読み込めず、全てのプロジェクトで knowledge のルールが案内されなくなる。そのため、前提確認で、端末にインストールされた全てのスコープの rule-inject・稼働中のセッションが使用する rule-inject・稼働中の MCP サーバー・索引のエントリの検査のコマンド（`rule-inject-validate-entry`）が、追加したキーに対応済みであることを確認し、1 つでも未対応なら変更せずに止める。スクリプトは、実装の工程で作成してレビューを受ける"
+  タグ: [ルール索引]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 端末が参照する `rules.yaml` で、rule-inject を起動したプロジェクトとする `source` を省略した `write_docs` の操作に変更前の文書が案内されず、ほかの監視対象では案内される。端末の `rules.yaml` が origin の develop と一致する
+  状態: skipped
 タグの固定の解除の起票:
-  説明: "展開が承認された場合に、knowledge の `rules.yaml` の `design-schemas/v16.0.2` の指定と rule-inject 用のエントリを、全リポジトリ共通のエントリへ統合する Issue を knowledge へ起票する。ai-monitor#4245 で起票した 15 件を依存に記載し、`確認:task-planner` を付ける。変更する本物の対象は knowledge の Issue。スクリプトは、実装の工程で作成してレビューを受ける"
+  説明: "展開が承認された場合に、knowledge の `rules.yaml` の `design-schemas/v16.0.2` の指定と rule-inject 用のエントリを、全リポジトリ共通のエントリへ統合する Issue を knowledge へ起票する。本文には、統合の後に除外するプロジェクトの用途が残らない場合、rule-inject のキーを削除することも記載する。ai-monitor#4245 で起票した 15 件を依存に記載し、`確認:task-planner` を付ける。変更する本物の対象は knowledge の Issue。スクリプトは、実装の工程で作成してレビューを受ける"
   タグ: [起票]
   実行者: planner
   時期: マージの後
