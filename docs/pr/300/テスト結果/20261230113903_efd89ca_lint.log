@@ -1,6 +1,7 @@
 $ 規約『テスト実行方法』の lint の全件実行（TL-4 の run_all）
 
-判定: 型検査の違反は、全て実装が無いことによる（RuleEntry・ListRulesResult の必須の項目と、未使用の _read_projects）。
+判定: src の型検査の違反は、実装が無いことによる（RuleEntry・ListRulesResult の必須の項目と、未使用の _read_projects）。
+tests/unit/rule_inject/server/test_check_tools.py:569 の比較の型の違反は、次の commit で修正する。
 
 All checks passed!
 161 files already formatted
