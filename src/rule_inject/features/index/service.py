@@ -211,7 +211,10 @@ def _exclude_outcome(outcome: EntryOutcome, project_dir: str) -> EntryOutcome:
 
 
 def exclude_project(content: IndexContent, project_dir: str | None) -> IndexContent:
-    """起動したプロジェクトが `projects.exclude` に該当するエントリを、無効のエントリを除いて `excluded` にした読み取り結果を返却する。"""
+    """起動したプロジェクトが `projects.exclude` に該当するエントリを、無効のエントリを除いて `excluded` にした読み取り結果を返却する。
+
+    索引の読み取りの引数にすると、除外の適用前と適用後の両方を使用する索引のチェックが、同じ索引を 2 回読み取る必要があるため、読み取りと分ける。
+    """
     # 起動したプロジェクトの直下が分からなければ除外しない
     if project_dir is None:
         return content

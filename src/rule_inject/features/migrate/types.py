@@ -16,7 +16,10 @@ class MigrationStep(Protocol):
     DESCRIPTION: str
 
     def applies(self, data: MutableMapping[str, object], /) -> bool:
-        """設定ファイルの値にこの手順を適用するかを返却する。"""
+        """設定ファイルの値にこの手順を適用するかを返却する。
+
+        手順を出すリリースのバージョンを記載時に決めなくてよいように、`version` と比べず、設定の中身から判定する。
+        """
         ...
 
     def apply(self, data: MutableMapping[str, object], /) -> dict[str, str]:

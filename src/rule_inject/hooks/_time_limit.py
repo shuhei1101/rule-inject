@@ -31,7 +31,8 @@ def time_limit(limit: TimeLimit) -> Generator[None]:
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous_handler)
-        # 囲む前のタイマーが動いていたか
+        # 囲む前のタイマーが動いていたか（単体テストの pytest-timeout も SIGALRM を使用しており、
+        # 停止したままにするとテストのハングを検知できない）
         if previous_remaining > 0:
             # 動いていた: 経過時間を引いた残り時間で再開する。既に過ぎていれば直ちに発生させる
             remaining = previous_remaining - (time.monotonic() - started)

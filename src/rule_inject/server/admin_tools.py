@@ -211,5 +211,6 @@ def _current_timeouts(env: Mapping[str, str]) -> Timeouts:
 
 def _read_config_path(env: Mapping[str, str]) -> str | None:
     """読んだ設定ファイルの場所。既定のパスにファイルが無く読まなかったときは None。"""
+    # tools.configured_config_path は、既定のパスのファイルを読んだ場合も None を返却するため使用しない
     path = config_path(env)
     return str(path) if path.is_file() else None
