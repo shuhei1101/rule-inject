@@ -9,10 +9,10 @@ import pytest
 
 from rule_inject.shared.errors import SettingsReadError
 from rule_inject.shared.settings import (
-    _matches_project,  # pyright: ignore[reportPrivateUsage] 非公開の処理を直接確認する単体テストのため
     backup_dir,
     config_path,
     load_settings,
+    matches_project,
 )
 
 
@@ -299,7 +299,7 @@ def test_load_settings_when_not_utf8(tmp_path: Path) -> None:
 def test_matches_project_when_absolute(*, current_dir: str, expected: bool) -> None:
     """絶対パスはそのパスと配下に照合する（正常系）。"""
     # 実行
-    result = _matches_project("/w/repo", current_dir)
+    result = matches_project("/w/repo", current_dir)
     # 検証
     assert result is expected
 
@@ -314,7 +314,7 @@ def test_matches_project_when_absolute(*, current_dir: str, expected: bool) -> N
 def test_matches_project_when_name(*, current_dir: str, expected: bool) -> None:
     """プロジェクト名はフォルダ名で照合する（正常系）。"""
     # 実行
-    result = _matches_project("repo", current_dir)
+    result = matches_project("repo", current_dir)
     # 検証
     assert result is expected
 
@@ -330,7 +330,7 @@ def test_matches_project_when_name(*, current_dir: str, expected: bool) -> None:
 def test_matches_project_when_worktree(*, match: str, expected: bool) -> None:
     """worktree は本体で照合する（正常系）。"""
     # 実行
-    result = _matches_project(match, "/w/repo/.claude/worktrees/feat")
+    result = matches_project(match, "/w/repo/.claude/worktrees/feat")
     # 検証
     assert result is expected
 

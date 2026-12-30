@@ -79,6 +79,23 @@ $defs:
         $ref: '#/$defs/patterns'
         title: 照合するコマンド
         description: Bash で実行するコマンドに照合する glob か正規表現。区切ったコマンドごとに照合する。
+      projects:
+        type: object
+        required:
+        - exclude
+        additionalProperties: false
+        title: プロジェクトの条件
+        description: 起動したプロジェクトで、エントリを使用するかを決める条件。
+        properties:
+          exclude:
+            type: array
+            minItems: 1
+            title: 除外するプロジェクト
+            description: 起動したプロジェクトがどれかに該当する場合に、エントリを使用しない。
+            items:
+              type: string
+              pattern: ^(~?/|[^/]+$)
+              description: 絶対パス・`~/` で始まるパス・プロジェクト名のどれか。
       'on':
         $ref: '#/$defs/operations'
         title: 止める操作

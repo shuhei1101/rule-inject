@@ -2804,7 +2804,7 @@ constraints:
       - 起動したプロジェクトは環境変数 `CLAUDE_PROJECT_DIR` で決める。無い場合は除外しない
       - 照合の規則は、設定ファイルの `projects[].match` と同じ（設定の設計書）
       - パス・MCP のツール・コマンドのどの条件を持つエントリにも適用する
-      - 変数参照の展開と正規表現の読み取りより前に判定し、除外したエントリを読み飛ばした理由は記載しない
+      - 変数参照を展開できない・正規表現を読み取れないエントリも除外し、読み飛ばした理由は記載しない
       - 書式が誤っている索引は、`enabled` が真偽値でない場合と同じく読めない索引として扱う
 identifier: rule_guide
 test_file: tests/integration/plugin/test_rule_guide.py

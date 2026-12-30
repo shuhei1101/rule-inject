@@ -16,6 +16,7 @@ from rule_inject.features.index.types import (
     READ_TOOL_KEYS,
     Operation,
     RawEntry,
+    RawProjects,
     RawReadBy,
     RawReadTool,
 )
@@ -177,6 +178,13 @@ def _read_read_tool(
     if READ_TOOL_TOOL_KEY not in item:
         raise yaml_error(line.number, "read_tool に tool がありません")
     return cast("RawReadTool", item), position
+
+
+def _read_projects(
+    lines: list[Line], line: Line, next_position: int, rest: str, key_indent: int
+) -> tuple[RawProjects, int]:
+    """`projects` の続く行に並ぶ `exclude` のブロックのマップを読み、次に読む行の位置を返却する。"""
+    raise NotImplementedError
 
 
 def _read_entry(lines: list[Line], position: int) -> tuple[dict[str, object], int]:

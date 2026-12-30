@@ -86,8 +86,8 @@ class Settings:
     timeouts: Timeouts
 
 
-def _matches_project(match: str, project_dir: str) -> bool:
-    """`projects[].match` が起動したプロジェクトに該当するかを返却する。"""
+def matches_project(match: str, project_dir: str) -> bool:
+    """プロジェクトを指す値（パスか名前）が、起動したプロジェクトに該当するかを返却する。"""
     # worktree は本体のパスで確認する
     normalized = os.path.normpath(project_dir)
     marker = f"/{WORKTREES_DIR}/"
@@ -313,7 +313,7 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     project_dir = env.get(PROJECT_DIR_ENV)
     matched = (
         # `match` は値を確認したときに必須のキーとして確かめている
-        [project for project in projects if _matches_project(project.get("match", ""), project_dir)]
+        [project for project in projects if matches_project(project.get("match", ""), project_dir)]
         if project_dir
         else []
     )

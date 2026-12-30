@@ -195,6 +195,11 @@ def read_index(index_path: str, env: Mapping[str, str]) -> IndexContent:
     return read_index_text(index_path, text, env)
 
 
+def exclude_project(content: IndexContent, project_dir: str | None) -> IndexContent:
+    """起動したプロジェクトが `projects.exclude` に該当するエントリを、無効のエントリを除いて `excluded` にした読み取り結果を返却する。"""
+    raise NotImplementedError
+
+
 def load_indexes(index_paths: Sequence[str], env: Mapping[str, str]) -> IndexLoadResult:
     """設定が決めた索引を引き渡された順に読み、読めたエントリと読めなかった索引・読み飛ばしたエントリを返却する。"""
     entries: list[IndexEntry] = []
