@@ -277,6 +277,8 @@ def test_list_rules_when_every_entry_key(
         "      kind: [rule]\n"
         "    exclude_args:\n"
         '      source: ["workspace-*"]\n'
+        "    projects:\n"
+        "      exclude: [sandbox]\n"
         "    on: [read, write]\n"
         "    read_by:\n"
         "      - tools: [mcp__docs__get_doc]\n"
@@ -299,6 +301,7 @@ def test_list_rules_when_every_entry_key(
         "enabled"
     }
     assert entry["exclude_args"] == {"source": ["workspace-*"]}
+    assert entry["projects"] == {"exclude": ["sandbox"]}
     assert entry["read_by"] == [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}]
     assert entry["read_tool"] == {"tool": "mcp__docs__search_docs", "args": '{"q": "a"}'}
 
@@ -364,3 +367,71 @@ def test_search_rules_when_bash_reads_rule(
     # 検証
     matched = cast("JsonTree", result.structured_content)["matched"]
     assert [(match["rule"], match["blocking"]) for match in matched] == [(str(rule_b), False)]
+
+
+def test_list_rules_when_project_excluded(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    indexes_env: Callable[..., dict[str, str]],
+) -> None:
+    """`project_dir` を除外するエントリを有効なエントリから分け、先頭のページだけに記載する（正常系）。"""
+    from rule_inject.server.tools import list_rules
+
+    # 準備
+    index = make_index(
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        "    projects:\n"
+        "      exclude: [project]\n"
+        "  - rule: /r/b.md\n"
+        "  - rule: /r/c.md\n"
+    )
+    env = indexes_env(index)
+    # 実行
+    first = list_rules(project_dir=str(project_dir), limit=1, cursor=None, format="json", env=env)
+    second = list_rules(project_dir=str(project_dir), limit=1, cursor="1", format="json", env=env)
+    # 検証
+    content = cast("JsonTree", first.structured_content)
+    assert [entry["rule"] for entry in content["entries"]] == ["/r/b.md"]
+    assert content["entries"][0]["projects"] == {}
+    assert content["total"] == 2
+    excluded = content["excluded_entries"]
+    assert [(entry["index"], entry["position"], entry["rule"]) for entry in excluded] == [
+        (str(index), 0, "/r/a.md")
+    ]
+    assert "reason" not in excluded[0]
+    assert content["output"].endswith("無効のエントリ 0 件・除外したエントリ 1 件")
+    assert cast("JsonTree", second.structured_content)["excluded_entries"] == []
+
+
+def test_search_rules_when_project_excluded(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    indexes_env: Callable[..., dict[str, str]],
+) -> None:
+    """`project_dir` を除外するエントリを、照合にも読み飛ばしたエントリにも含めない（正常系）。"""
+    from rule_inject.server.tools import search_rules
+
+    # 準備
+    index = make_index(
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        '    paths: ["**/*.py"]\n'
+        "    projects:\n"
+        "      exclude: [project]\n"
+        '  - rule: "!{UNSET}/b.md"\n'
+        "    projects:\n"
+        "      exclude: [project]\n"
+    )
+    # 実行
+    result = search_rules(
+        project_dir=str(project_dir),
+        path="/p/a.py",
+        operation="write",
+        format="json",
+        env=indexes_env(index),
+    )
+    # 検証
+    content = cast("JsonTree", result.structured_content)
+    assert content["matched"] == []
+    assert content["skipped_entries"] == []

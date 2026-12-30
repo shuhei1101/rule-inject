@@ -1621,3 +1621,138 @@ def test_match_bash_when_no_read_path(make_entry: Callable[..., IndexEntry]) -> 
     )
     # 検証
     assert result == [MatchedRule(location="/r/b.md", blocking=True)]
+
+
+@pytest.mark.parametrize(
+    ("project_dir", "statuses"),
+    [
+        pytest.param("/work/app", ["excluded", "effective"], id="name"),
+        pytest.param(
+            "/work/app/.claude/worktrees/feature", ["excluded", "effective"], id="worktree"
+        ),
+        pytest.param("/srv/tools/sub", ["excluded", "effective"], id="under_path"),
+        pytest.param("/work/other", ["effective", "effective"], id="not_matched"),
+        pytest.param("/work/app/docs", ["effective", "effective"], id="under_name"),
+    ],
+)
+def test_exclude_project(project_dir: str, statuses: list[str]) -> None:
+    """起動したプロジェクトがどれかの値に該当するエントリのみを除外する（正常系）。"""
+    from rule_inject.features.index import exclude_project, read_index_text
+
+    # 準備
+    content = read_index_text(
+        "/p/index.yaml",
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        "    projects:\n"
+        "      exclude: [app, /srv/tools]\n"
+        "  - rule: /r/b.md\n",
+        {},
+    )
+    # 実行
+    result = exclude_project(content, project_dir)
+    # 検証
+    assert result.path == "/p/index.yaml"
+    assert [outcome.status for outcome in result.outcomes] == statuses
+
+
+def test_exclude_project_when_excluded() -> None:
+    """除外したエントリは位置・値・バージョンを保ち、照合するエントリと理由を持たない（正常系）。"""
+    from rule_inject.features.index import exclude_project, read_index_text
+
+    # 準備
+    content = read_index_text(
+        "/p/index.yaml",
+        "rules:\n"
+        "  - rule: /r/b.md\n"
+        '  - rule: "!{UNSET}/a.md"\n'
+        "    projects:\n"
+        "      exclude: [app]\n",
+        {},
+    )
+    # 実行
+    result = exclude_project(content, "/work/app")
+    # 検証
+    outcome = result.outcomes[1]
+    assert content.outcomes[1].status == "skipped"
+    assert outcome.status == "excluded"
+    assert outcome.position == 1
+    assert outcome.raw == {"rule": "!{UNSET}/a.md", "projects": {"exclude": ["app"]}}
+    assert outcome.rev == content.outcomes[1].rev
+    assert outcome.entry is None
+    assert outcome.reason is None
+
+
+def test_exclude_project_when_disabled() -> None:
+    """無効のエントリは、該当しても無効のままにする（正常系）。"""
+    from rule_inject.features.index import exclude_project, read_index_text
+
+    # 準備
+    content = read_index_text(
+        "/p/index.yaml",
+        "rules:\n  - rule: /r/a.md\n    enabled: false\n    projects:\n      exclude: [app]\n",
+        {},
+    )
+    # 実行
+    result = exclude_project(content, "/work/app")
+    # 検証
+    assert [outcome.status for outcome in result.outcomes] == ["disabled"]
+
+
+def test_exclude_project_when_project_unknown() -> None:
+    """起動したプロジェクトの直下が分からない場合は除外しない（正常系）。"""
+    from rule_inject.features.index import exclude_project, read_index_text
+
+    # 準備
+    content = read_index_text(
+        "/p/index.yaml",
+        "rules:\n  - rule: /r/a.md\n    projects:\n      exclude: [app]\n",
+        {},
+    )
+    # 実行
+    result = exclude_project(content, None)
+    # 検証
+    assert [outcome.status for outcome in result.outcomes] == ["effective"]
+
+
+def test_load_indexes_when_project_excluded(make_index: Callable[..., Path]) -> None:
+    """起動したプロジェクトを除外するエントリを、読み飛ばした理由も残さずに除外する（正常系）。"""
+    # 準備
+    index = make_index(
+        "rules:\n"
+        "  - rule: /r/a.md\n"
+        "    projects:\n"
+        "      exclude: [app]\n"
+        '  - rule: "!{UNSET}/b.md"\n'
+        "    projects:\n"
+        "      exclude: [app]\n"
+        "  - rule: /r/a.md\n"
+        "    on: [write]\n"
+    )
+    # 実行
+    result = load_indexes([str(index)], {"CLAUDE_PROJECT_DIR": "/work/app"})
+    # 検証
+    assert [(entry.location, entry.on) for entry in result.entries] == [
+        ("/r/a.md", frozenset({"write"}))
+    ]
+    assert not result.failures
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        pytest.param({"CLAUDE_PROJECT_DIR": "/work/other"}, id="other_project"),
+        pytest.param({"CLAUDE_PROJECT_DIR": ""}, id="empty"),
+        pytest.param({}, id="unset"),
+    ],
+)
+def test_load_indexes_when_project_not_excluded(
+    make_index: Callable[..., Path], env: dict[str, str]
+) -> None:
+    """ほかのプロジェクトで起動した場合と、直下が分からない場合は照合に使用する（正常系）。"""
+    # 準備
+    index = make_index("rules:\n  - rule: /r/a.md\n    projects:\n      exclude: [app]\n")
+    # 実行
+    result = load_indexes([str(index)], env)
+    # 検証
+    assert [entry.location for entry in result.entries] == ["/r/a.md"]

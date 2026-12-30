@@ -521,3 +521,54 @@ def test_decode_scan_cursor_when_mismatched() -> None:
     # 実行・検証
     with pytest.raises(ToolError, match="cursor"):
         _decode_scan_cursor(encoded, "/p", include_global=True)
+
+
+def test_check_indexes_when_project_excluded(
+    project_dir: Path,
+    make_index: Callable[..., Path],
+    rule_file: Callable[..., Path],
+    server_env: Callable[..., dict[str, str]],
+    stub_fetch_used_tags: Callable[..., list[tuple[str, str]]],
+) -> None:
+    """`project_dir` を除外するエントリは、`paths` のヒットのみ確認しない（正常系）。"""
+    from rule_inject.features.index.check import load_validator
+    from rule_inject.server.check_tools import check_indexes
+
+    # 準備
+    stub_fetch_used_tags(("python",), None)
+    index = make_index(
+        "rules:\n"
+        f"  - rule: {rule_file('a.md')}\n"
+        '    paths: ["**/*.rs"]\n'
+        "    args:\n"
+        '      filter[tags]: ["pyhton"]\n'
+        "    projects:\n"
+        "      exclude: [project]\n"
+        "  - rule: /nonexistent/b.md\n"
+        "    projects:\n"
+        "      exclude: [project]\n"
+        '  - rule: "!{UNSET}/c.md"\n'
+        "    projects:\n"
+        "      exclude: [project]\n"
+    )
+    env = server_env(f"projects:\n  - match: {project_dir}\n    indexes:\n      - {index}\n")
+    # 実行
+    result = asyncio.run(
+        check_indexes(
+            project_dir=str(project_dir),
+            format="json",
+            env=env,
+            validator=load_validator(),
+            scan_time_limit=None,
+        )
+    )
+    # 検証
+    report = next(
+        report
+        for report in cast("JsonTree", result.structured_content)["indexes"]
+        if report["index"] == str(index)
+    )
+    assert report["unmatched_paths"] == []
+    assert [entry["position"] for entry in report["missing_rules"]] == [1]
+    assert [entry["position"] for entry in report["skipped_entries"]] == [2]
+    assert [entry["position"] for entry in report["unused_tag_patterns"]] == [0]

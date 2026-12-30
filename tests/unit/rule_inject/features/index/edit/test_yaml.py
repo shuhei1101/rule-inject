@@ -103,6 +103,7 @@ def test_to_yaml_value_when_every_entry_key() -> None:
         "args": {"kind": ["rule"]},
         "exclude_args": {"source": ["workspace-*"]},
         "commands": ["gh issue create*"],
+        "projects": {"exclude": ["sandbox", "~/repo/app"]},
         "on": ["read", "write", "command"],
         "read_by": [{"tools": ["mcp__docs__get_doc"], "args": {"path": ["*.md"]}}],
         "read_tool": {
@@ -122,3 +123,23 @@ def test_to_yaml_value_when_every_entry_key() -> None:
     text = dump_yaml(document, round_trip_yaml())
     # 検証
     assert parse_index(text)[1] == [{**values, "enabled": "true"}]
+
+
+def test_to_yaml_value_when_projects() -> None:
+    """`projects` を、リストが 1 行のブロックのマップで書き出す（正常系）。"""
+    from rule_inject.features.index.edit._yaml import round_trip_yaml, to_yaml_value
+    from rule_inject.shared.ruamel_yaml import dump_yaml
+
+    # 準備
+    entry = CommentedMap()
+    entry["rule"] = "a.md"
+    entry["projects"] = to_yaml_value("projects", {"exclude": ["sandbox", "~/repo/app"]})
+    document = CommentedMap()
+    document["rules"] = CommentedSeq([entry])
+    # 実行
+    text = dump_yaml(document, round_trip_yaml())
+    # 検証
+    assert text.splitlines()[2:] == [
+        "    projects:",
+        "      exclude: [sandbox, ~/repo/app]",
+    ]

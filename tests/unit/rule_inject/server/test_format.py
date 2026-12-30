@@ -46,6 +46,7 @@ def _entry(position: int, rule: str = "/r/a.md", paths: list[str] | None = None)
         args={},
         exclude_args={},
         commands=[],
+        projects={},
         on=["write"],
         read_by=[],
     )
@@ -64,6 +65,7 @@ def _list_result(entries: list[RuleEntry]) -> ListRulesResult:
         unreadable_indexes=[],
         skipped_entries=[],
         disabled_entries=[],
+        excluded_entries=[],
         total=len(entries),
         next_cursor=None,
     )
