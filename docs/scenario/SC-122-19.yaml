@@ -17,6 +17,8 @@ tags:
   - name: action:編集
   - name: action:作成
   - name: action:削除
+  - name: topic:プロジェクト
+  - name: action:除外
 scenarios:
   - name: 正常シナリオ（エントリを新規作成する）
     setup:
@@ -395,6 +397,43 @@ scenarios:
       - エラーに、Bash のコマンドはコマンドのパターンのキーに記載する旨が載っている
       - 索引のファイルが編集の前のバイト列のまま
     test: test_error_when_tool_pattern_never_matches
+  - name: 正常シナリオ（除外するプロジェクトを記載する）
+    setup:
+      - name: Mock
+        description: エントリを新規作成するシナリオと同じ（SDK のクライアントでツールを呼ぶ）
+      - name: 設定ファイル
+        description: '`global.indexes` に、全てのプロジェクトで読む索引を持つ'
+        notes: '`RULE_INJECT_CONFIG` で指す'
+      - name: 索引
+        description: 除外するプロジェクトを記載しないエントリを 1 つ持つ YAML
+        notes: 編集の前の内容を記録し、差分を比べる
+      - name: 引数
+        description: 索引の場所、エントリの位置と、除外するプロジェクトを指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MCP クライアント
+        participant SV as MCP サーバー
+        participant CF as 設定ファイル
+        participant IDX as 索引
+
+        CL->>SV: 編集（索引の場所・エントリの位置・除外するプロジェクト）
+        SV->>CF: 索引の場所が設定ファイルで読む索引かを確認する
+        CF-->>SV: 読む索引
+        SV->>IDX: 索引を読む
+        IDX-->>SV: 書式つきの内容
+        SV->>SV: 対象のエントリに除外するプロジェクトを書き、書き込んだ後の索引をチェックする
+        SV->>IDX: 書き込む
+        SV-->>CL: 書き込んだエントリの位置
+      ```
+
+      <!-- /map -->
+    expected:
+      - 編集の前との差分が、対象のエントリの除外するプロジェクトの行のみ
+      - 索引をフックと同じ読み取りで読むと、対象のエントリが、除外するプロジェクトでは照合に使用されず、ほかのプロジェクトでは使用される
+    test: test_normal_when_excluded_projects_written
 lead: Claude Code が MCP サーバーの編集のツールで索引のエントリを作成・編集・削除する流れを示し、索引のエントリの編集を変えるときに参照する。
 primary_actor: Claude Code のセッション
 stakeholders:
