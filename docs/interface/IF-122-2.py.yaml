@@ -16,6 +16,8 @@ tags:
   - name: action:編集
   - name: action:作成
   - name: action:書き込み
+  - name: topic:プロジェクト
+  - name: action:除外
 entry:
   kind: mcp_tool
   value: '`write_index_entry`'
@@ -656,6 +658,41 @@ flows:
       - 'どちらの結果も `isError: true` で、`rules[1].tools[0]` と、照合されない理由と、Bash のコマンドは `commands` に記載する旨が載っている'
       - 索引のファイルが書き込みの前のバイト列のまま
     test: test_error_when_tool_pattern_never_matches
+  - name: 正常系（除外するプロジェクトを記載する）
+    summary: 位置で指したエントリに `projects.exclude` を記載し、フックの読み取りで除外の条件として読める
+    setup:
+      - name: Mock
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
+      - name: 設定ファイル
+        description: エントリを新規作成するフローと同じ
+      - name: 索引
+        description: '`commands` と `on` を持ち、`projects` を記載しないエントリを 1 つ持つ'
+        notes: 書き込みの前の内容を記録する
+      - name: 引数
+        description: '`position: 0`、`expected_rev`、`entry: {projects: {exclude: ["app"]}}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as write_index_entry
+        participant IDX as 索引
+
+        C->>IF: index・position 0・expected_rev・projects
+        IF->>IDX: round-trip で読む
+        IDX-->>IF: 書式つきの内容
+        IF->>IF: projects を記載し、チェックする
+        IF->>IDX: 一時ファイルに書き込み、置き換える
+        IF-->>C: position・rev・diff
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書き込みの前との差分が `projects` のブロックのマップの行のみで、`commands` の後ろ・`on` の前に並んでいる
+      - 索引をフックの読み取りで読むと、対象のエントリが、プロジェクト名 `app` では除外され、`other` では使用される
+    test: test_normal_when_excluded_projects_written
 lead: 設定ファイルで読み込む索引へエントリを新規作成・書き換えするツールの入出力を定め、エントリの書き込みを修正するときに参照する。
 identifier: write_index_entry
 idempotent: false
@@ -682,7 +719,8 @@ request:
     location: argument
     description: 書き込むキーと値
     constraints: |-
-      キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・`on`・`read_by`・`read_tool`・`enabled`・`name`。
+      キーは `rule`・`paths`・`exclude`・`tools`・`args`・`exclude_args`・`commands`・
+      `projects`・`on`・`read_by`・`read_tool`・`enabled`・`name`。
       `position` が無いときは新しいエントリの全てのキー、あるときは書き換えるキーだけを指定する（指定しないキーはそのまま残る）
   - name: position
     type: int
@@ -832,7 +870,7 @@ constraints:
       - 書き出した内容で対象のエントリの外の行が変わるときは書き込まない
       - 新しく書き込む値の書式は次のとおり
         - 文字列のリスト: 1 行のフロー形式
-        - `args`・`exclude_args`: ブロックのマップ
+        - `args`・`exclude_args`・`projects`: ブロックのマップ
         - `read_by`: ブロックのリスト
         - `read_tool`: ブロックのマップ（`tool`・`args`・`optional_args` の順。後の 2 つは、単一引用符で囲んだ 1 行の文字列）
         - `name`: 1 行の文字列

@@ -15,6 +15,8 @@ tags:
   - name: action:記録
   - name: action:判定
   - name: action:操作
+  - name: topic:プロジェクト
+  - name: action:除外
 entry:
   kind: trigger
   value: '`PreToolUse` フック（matcher `Read|Grep|Edit|Write|NotebookEdit|Bash|mcp__.*`）'
@@ -2248,6 +2250,217 @@ flows:
         - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
+  - name: 正常系（除外するプロジェクトで起動する）
+    summary: 起動したプロジェクトを除外するエントリにのみ該当する MCP のツールの呼び出しでは、止めずに何も出さない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`tools: ["mcp__*__write_docs"]`・`on: [mcp]` のエントリを 1 つ持つ'
+        notes: '`projects.exclude` に、ほかのプロジェクト名と、起動するプロジェクト名を並べる'
+      - name: CLAUDE_PROJECT_DIR
+        description: フォルダ名が `projects.exclude` の 2 つ目の値と一致するフォルダ
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: mcp__docs__write_docs`。`source` の引数を省略する'
+        notes: 引数では除外を判別できない呼び出し
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（MCP のツール名・引数）
+        H->>IDX: 読む（起動したプロジェクトを除外するエントリを除く）
+        H->>H: ツール名に該当するエントリが無い
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 案内済みの記録にルールの場所の行が無い
+      - 終了コードが `0`
+    test: test_normal_when_project_excluded
+  - name: 正常系（除外するプロジェクトのworktreeで起動する）
+    summary: '`.claude/worktrees/` の下で起動した場合も、本体のフォルダ名で除外する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローのエントリに、`projects.exclude` として本体のフォルダ名を記載する
+      - name: CLAUDE_PROJECT_DIR
+        description: '`{本体のフォルダ}/.claude/worktrees/feature`'
+        notes: フォルダ名 `feature` は `projects.exclude` の値と一致しない
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む
+        H->>H: 本体のフォルダ名が projects.exclude に該当するため、エントリを除く
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_normal_when_excluded_project_worktree
+  - name: 正常系（除外するパスの配下でコマンドを実行する）
+    summary: '`projects.exclude` の絶対パスの配下で起動した場合は、コマンドに該当するエントリも除外する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '`commands: ["gh issue create*"]`・`on: [command]` のエントリを 1 つ持つ'
+        notes: '`projects.exclude` に、起動するフォルダの親の絶対パスを記載する'
+      - name: CLAUDE_PROJECT_DIR
+        description: '`projects.exclude` のパスの下のフォルダ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: Bash`、`command: gh issue create --title a`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+
+        CC->>H: 標準入力（Bash・コマンド）
+        H->>IDX: 読む（起動したプロジェクトを除外するエントリを除く）
+        H->>H: コマンドに該当するエントリが無い
+        H-->>CC: 標準出力なし<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_normal_when_excluded_project_subfolder
+  - name: 正常系（除外しないプロジェクトで起動する）
+    summary: 起動したプロジェクトが `projects.exclude` のどれにも該当しない場合は、エントリを適用する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローのエントリに、`projects.exclude` としてパスと名前を 1 つずつ記載する
+        notes: パスは、起動するフォルダと先頭が一致する別のフォルダ（`app` と `app-next`）にする
+      - name: CLAUDE_PROJECT_DIR
+        description: '`projects.exclude` のどちらの値にも該当しないフォルダ'
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む（projects.exclude に該当しない）
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` にルールの場所が載っている'
+      - 終了コードが `0`
+    test: test_normal_when_project_not_excluded
+  - name: 正常系（除外したエントリと同じルールのほかのエントリで案内する）
+    summary: 同じルールの場所を指すほかのエントリがある場合は、そのエントリの条件と参照するツールのみで案内する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: '同じルールを指す 2 つのエントリ。`paths: ["**/*.py"]`・`on: [write]` は共通にする'
+        notes: '`read_tool.args` の値を、エントリごとに変える'
+      - name: 除外するプロジェクト
+        description: 1 つ目のエントリのみ、`projects.exclude` に起動するプロジェクト名を記載する
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: '`tool_name: Write`、`.py` のパス'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant ST as 既読の記録
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む（1 つ目のエントリを除く）
+        H->>H: 2 つ目のエントリが該当する
+        H->>ST: 既読を読む（未読）
+        H-->>CC: permissionDecision: deny + 案内（2 つ目の参照するツール）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が `deny`'
+      - '`permissionDecisionReason` に、ルールの場所と 2 つ目のエントリの引数が載り、1 つ目のエントリの引数が載っていない'
+      - 終了コードが `0`
+    test: test_normal_when_excluded_and_other_entries
+  - name: 異常系（除外するプロジェクトの書式が誤り・止めずに理由を記載する）
+    summary: '`projects` の書式が誤っている索引は読めない索引として扱い、操作を止めずに場所と理由を記載する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 止めて案内するフローのエントリに、知らないキー `include` を持つ `projects` を記載する
+        notes: フローのマップ・空の `projects`・キーの重複も同じ扱い（単体テストで確認する）
+      - name: 既読の記録
+        description: 空
+      - name: 入力
+        description: 止めて案内するフローと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant H as ルール案内
+        participant IDX as 索引
+        participant LOG as ログ
+
+        CC->>H: 標準入力（Write・対象のパス）
+        H->>IDX: 読む（書式の誤り）
+        H->>LOG: read_index を追記する
+        H-->>CC: additionalContext（索引の場所と理由）<br>終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`permissionDecision` が無い'
+      - '`additionalContext` に、索引の場所・行の番号・知らないキー `include` が載っている'
+      - 終了コードが `0`
+    test: test_error_when_projects_invalid
 lead: 操作の対象にヒットする未読のルールを、操作を止めるか止めずに案内するフックの入出力を定め、ルール案内の判定や文面を修正するときに参照する。
 idempotent: false
 side_effects: 止めない案内に記載したルールの場所を、そのセッションの案内済みの記録へ 1 行ずつ追記する（既読の記録と破棄の記録は読むだけ）
@@ -2585,5 +2798,13 @@ constraints:
       | 2 行目 | `ツール:` の行が無い | パスを Read で参照してください。 |
       | 3 行目から | - | ルールのパスの行 |
       | 末尾 | 記載しきれなかった | ほか {N} 件のルールは、上のルールを参照して操作を再試行したときに表示します。 |
+  - item: 除外するプロジェクト
+    constraint: |-
+      - `projects.exclude` のどれかに起動したプロジェクトが該当するエントリは、`enabled: false` と同じく照合に使用しない
+      - 起動したプロジェクトは環境変数 `CLAUDE_PROJECT_DIR` で決める。無い場合は除外しない
+      - 照合の規則は、設定ファイルの `projects[].match` と同じ（設定の設計書）
+      - パス・MCP のツール・コマンドのどの条件を持つエントリにも適用する
+      - 変数参照の展開と正規表現の読み取りより前に判定し、除外したエントリを読み飛ばした理由は記載しない
+      - 書式が誤っている索引は、`enabled` が真偽値でない場合と同じく読めない索引として扱う
 identifier: rule_guide
 test_file: tests/integration/plugin/test_rule_guide.py

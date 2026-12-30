@@ -16,6 +16,7 @@ tags:
   - name: topic:違反
   - name: tool:mcp
   - name: action:検査
+  - name: action:除外
 entry:
   kind: mcp_tool
   value: '`check_indexes`'
@@ -645,6 +646,78 @@ flows:
       - '`tag_check.state` が `skipped` で、`reason` に接続先の URL・`1 秒`・`global.timeouts.project_index_query_seconds` が載っている'
       - どの索引の `unused_tag_patterns` も空
     test: test_normal_when_dev_docs_timed_out
+  - name: 正常系（除外するプロジェクトのエントリがある）
+    summary: '`project_dir` を除外するエントリは `paths` のヒットを確認せず、ルールの場所の実在は確認する'
+    setup:
+      - name: Mock
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
+      - name: 設定ファイル
+        description: 違反が無いフローと同じ
+      - name: プロジェクトのファイル
+        description: '`src/app.py` のみを配置する'
+      - name: 索引
+        description: 'どのファイルにも該当しない `paths: ["**/*.rs"]` のエントリを 2 つ持つ'
+        notes: どちらも `projects.exclude` に `project_dir` のフォルダ名を記載する
+      - name: ルールの本文
+        description: 1 つ目のエントリの場所のみに配置する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as check_indexes
+        participant IDX as 索引
+        participant FS as ルールの本文
+
+        C->>IF: project_dir
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: 読めた
+        IF->>FS: 全てのエントリの場所を確認する
+        FS-->>IF: 2 つ目が無い
+        IF->>IF: project_dir を除外するエントリを、paths の確認から除く
+        IF-->>C: missing_rules
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`missing_rules` に、2 つ目のエントリの位置と解いたルールの場所のみが載っている'
+      - '`unmatched_paths` が空'
+      - '`problem_count` が 1'
+    test: test_normal_when_project_excluded
+  - name: 正常系（除外するプロジェクトが相対パス）
+    summary: どのプロジェクトにも該当しない相対パスを、`violations` に記載する
+    setup:
+      - name: Mock
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
+      - name: 設定ファイル
+        description: 違反が無いフローと同じ
+      - name: 索引
+        description: '`projects.exclude` に `app`・`~/repo/app`・`/srv/app`・`repo/app` を並べたエントリを 1 つ持つ'
+        notes: '`repo/app` のみが違反になる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as check_indexes
+        participant IDX as 索引
+
+        C->>IF: project_dir
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: 読めた
+        IF->>IF: JSON Schema に照らす（違反）
+        IF-->>C: violations
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` が 1 件で、`location` が `rules[0].projects.exclude[3]`'
+      - '`hook_error` が `None`'
+    test: test_normal_when_excluded_project_relative
 lead: プロジェクトで読み込む索引ごとに、読めない理由・スキーマの違反・ルールの無いエントリ・使用されていないタグを返却するツールを定め、索引のチェックを修正するときに参照する。
 identifier: check_indexes
 idempotent: true
@@ -870,12 +943,14 @@ constraints:
         - `args`・`optional_args`（任意）: `{` の後に空白を挟んで `"` が続く文字列。空のオブジェクト `{}` を除くため、正規表現で求める
       - `exclude_args` は `args` と同じ Schema にする
       - `commands` は `paths` と同じ、要素が 1 つ以上の空でない文字列のリストにする
+      - `projects` は `exclude`（必須）のみを許可する。値は要素が 1 つ以上のリストで、要素は `/` か `~/` で始まるか、`/` を含まない空でない文字列にする
   - item: 索引の中の場所
     constraint: キーは `.`、リストの要素は `[位置]` で結ぶ（例 `rules[0].read_by[1].tools`）。最上位の違反は `$`
   - item: ルールの場所の実在
     constraint: |-
       照合に使用するエントリ（`enabled: false` と読み飛ばすエントリを除く）の、解いた場所にファイルがあるかを確認する。
-      読み飛ばすエントリは場所を解けないため `skipped_entries` に記載する
+      読み飛ばすエントリは場所を解けないため `skipped_entries` に記載する。
+      `project_dir` を除外するエントリも、除外しない場合と同じく確認する。場所の誤りは、どのプロジェクトでも修正が必要なため
   - item: 読む索引
     constraint: |-
       インターフェース定義「ルールの一覧」の制約「読む索引」「変数参照」と同じ。
@@ -885,7 +960,7 @@ constraints:
   - item: paths の該当しないエントリ
     constraint: |-
       - `paths` を持つ有効なエントリを、プロジェクトのファイルの絶対パスに当て、どれにも該当しないものを返却する。
-        有効なエントリは、`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリを除いたもの。
+        有効なエントリは、`enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリ・`project_dir` を除外するエントリを除いたもの。
         照合はフックと同じ（`paths` と `exclude`。`on` は問わない）。
       - 確認するのは `project` の索引と、`include_global` が `true` のときの `global` の索引
       - 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。
@@ -921,6 +996,7 @@ constraints:
       - `args`・`exclude_args`・`read_by[].args` のうち、キーが `[tags]` で終わる条件のパターンを、project-index の使用されているタグに照らす。
         対象は、`global` と `project` の全ての索引の有効なエントリ。
         `enabled: false`・読み飛ばすエントリ・フックが読めない索引のエントリは除く。
+        `project_dir` を除外するエントリは含める。
       - パターンはフックと同じ照合（glob・正規表現）で、返ったタグそのものか、NFKC と `casefold` で正規化したタグのどちらかに該当すれば使用されているとし、どれにも該当しないものを返却する
       - 書き込み前の検証（インターフェース定義「エントリの書き込み」「エントリの削除」）には含めない。
         記載する時点で、まだ文書に付けていないタグを指すことがあるため。

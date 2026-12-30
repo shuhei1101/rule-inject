@@ -13,6 +13,7 @@ tags:
   - name: tool:mcp
   - name: action:取得
   - name: action:確認
+  - name: action:除外
 entry:
   kind: mcp_tool
   value: '`list_rules`'
@@ -293,6 +294,46 @@ flows:
       - 1 つ目のエントリの `commands` が `["gh issue create*"]`、`on` が `["command"]`
       - 2 つ目のエントリの `commands` が空のリスト、`on` が `["write"]`
     test: test_normal_when_entry_has_commands
+  - name: 正常系（除外するプロジェクトを記載したエントリがある）
+    summary: '`project_dir` を除外するエントリを `excluded_entries` に分け、ほかのプロジェクトでは `entries` に返却する'
+    setup:
+      - name: Mock
+        description: なし。子プロセスとして起動したサーバーを、MCP の Python SDK のクライアントで呼ぶ
+        notes: サーバーは `127.0.0.1` の空いているポートで待ち受ける
+      - name: 設定ファイル
+        description: '`global.indexes` に索引を 1 つ持つ'
+      - name: 索引
+        description: '`projects: {exclude: ["app"]}` を記載したエントリと、記載しないエントリを 1 つずつ持つ'
+        notes: 索引にはブロックのマップで記載する
+      - name: 引数
+        description: '`project_dir` を、フォルダ名が `app` のプロジェクト・`other` のプロジェクトの順に 2 回呼ぶ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as list_rules
+        participant IDX as 索引
+
+        C->>IF: project_dir（app）
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: エントリ
+        IF-->>C: entries 1 件・excluded_entries 1 件
+        C->>IF: project_dir（other）
+        IF->>IDX: フックと同じ読み取りで読む
+        IDX-->>IF: エントリ
+        IF-->>C: entries 2 件・excluded_entries 0 件
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `entries` に記載しないエントリのみが載り、`projects` が空のマップで、`total` が 1
+      - 1 回目の `excluded_entries` に、記載したエントリの索引の場所・位置・`rev`・`rule` が載っている
+      - 1 回目の `output` に、除外したエントリの件数 1 件が載っている
+      - '2 回目の `entries` に 2 件が載り、記載したエントリの `projects` が `{"exclude": ["app"]}`'
+      - 2 回目の `excluded_entries` が空
+    test: test_normal_when_entry_has_excluded_projects
 lead: プロジェクトで読み込む索引と有効なエントリを、読めない索引や無効のエントリの理由と一緒に返却するツールを定め、ルールの一覧を修正するときに参照する。
 identifier: list_rules
 idempotent: true
@@ -446,11 +487,28 @@ response:
     type: list[str]
     description: 照合するコマンドのパターン（索引に記載したまま）
     constraints: エントリが `commands` を記載しないときは空のリスト
+  - name: entries[].projects
+    type: dict[str, list[str]]
+    description: プロジェクトの条件（索引に記載したまま）
+    constraints: キーは `exclude` のみ。エントリが `projects` を記載しない場合は空のマップ
+  - name: excluded_entries[].index
+    type: str
+    description: '`project_dir` を除外するエントリを持つ索引の場所'
+    constraints: '`enabled: false` のエントリは、`project_dir` を除外する場合も `disabled_entries` のみに記載する'
+  - name: excluded_entries[].position
+    type: int
+    description: 索引の `rules` の中の位置
+  - name: excluded_entries[].rev
+    type: str
+    description: エントリのバージョン
+  - name: excluded_entries[].rule
+    type: str
+    description: 索引に記載したままの `rule`
 response_example: |-
   ```json
   {
     "success": true,
-    "output": "索引 2 件・有効なエントリ 2 件・読めない索引 0 件・読み飛ばしたエントリ 0 件・無効のエントリ 0 件",
+    "output": "索引 2 件・有効なエントリ 2 件・読めない索引 0 件・読み飛ばしたエントリ 0 件・無効のエントリ 0 件・除外したエントリ 0 件",
     "config_path": "/home/user/.config/rule-inject/settings.yaml",
     "indexes": ["/home/user/.config/rule-inject/rules.yaml", "/home/user/project/rules.yaml"],
     "entries": [
@@ -465,6 +523,7 @@ response_example: |-
         "args": {},
         "exclude_args": {},
         "commands": [],
+        "projects": {},
         "on": ["write"],
         "read_by": []
       }
@@ -472,6 +531,7 @@ response_example: |-
     "unreadable_indexes": [],
     "skipped_entries": [],
     "disabled_entries": [],
+    "excluded_entries": [],
     "total": 2,
     "next_cursor": null
   }
@@ -494,7 +554,7 @@ constraints:
   - item: 読む索引
     constraint: |-
       フックと同じ規則（設定ファイルの `global.indexes`・該当した `projects[].indexes`・既定の配置場所）を、`project_dir` を `CLAUDE_PROJECT_DIR` として適用する。
-      規則はインターフェース定義「ルール案内」の制約「索引」。フックと同じコードで読む
+      規則はインターフェース定義「ルール案内」の制約「索引」「除外するプロジェクト」。フックと同じコードで読む
   - item: 変数参照
     constraint: |-
       `rule` の `!{名前}` は、制約「設定ファイルの決め方」と同じく `session_env` を重ねた環境変数で展開する。`session_env` が無いときは、サーバーを起動した環境の環境変数で展開する。
@@ -506,7 +566,7 @@ constraints:
   - item: 応答の長さ
     constraint: |-
       有効なエントリを `limit` 件まで返却し、応答が上限を超えるときはその手前で切って `next_cursor` を返却する。
-      読めない索引・読み飛ばしたエントリ・無効のエントリは先頭のページだけに記載する
+      読めない索引・読み飛ばしたエントリ・無効のエントリ・除外したエントリは先頭のページだけに記載する
     decided_by: NFR-122-1#requirements[MCPのツールの応答の長さ]
   - item: 認可
     constraint: 制限なし

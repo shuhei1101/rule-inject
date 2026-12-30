@@ -16,6 +16,8 @@ tags:
   - name: tool:bash
   - name: action:記録
   - name: action:判定
+  - name: topic:プロジェクト
+  - name: action:除外
 entry:
   kind: trigger
   value: '`PostToolUse` フック（matcher `Read|Bash|mcp__.*`）'
@@ -851,6 +853,108 @@ flows:
         - `reason`: `1 秒` と `global.timeouts.hook_seconds` を含む
       - 終了コードが `0`
     test: test_error_when_hook_timed_out
+  - name: 正常系（除外するプロジェクトでルールをReadで読む）
+    summary: 起動したプロジェクトを除外するエントリのみが指すルールを、Read で全体を読んでも記録しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: ルールの場所を持ち、`projects.exclude` に起動するプロジェクト名を記載したエントリを 1 つ持つ
+      - name: CLAUDE_PROJECT_DIR
+        description: フォルダ名が `projects.exclude` の値と一致するフォルダ
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: '`tool_name: Read`。`file_path` はそのルールの場所で、全体を読んだ結果'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant IDX as 索引
+
+        CC->>P: 標準入力（Read・ルールの場所）
+        P->>IDX: 読む（起動したプロジェクトを除外するため該当しない）
+        P-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルが作られていない
+      - 既読の履歴ファイルが作られていない
+      - 終了コードが `0`
+    test: test_normal_when_project_excluded
+  - name: 正常系（除外するプロジェクトでread_byに該当する）
+    summary: 起動したプロジェクトを除外するエントリの `read_by` に該当する MCP のツールの呼び出しでは記録しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: 正常系（MCPのツールで読む）のエントリに、`projects.exclude` として起動するプロジェクト名を記載する
+      - name: CLAUDE_PROJECT_DIR
+        description: フォルダ名が `projects.exclude` の値と一致するフォルダ
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: 正常系（MCPのツールで読む）と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant IDX as 索引
+
+        CC->>P: 標準入力（MCP のツール名・引数・結果）
+        P->>P: 結果から文書を取り出す（書式に従う文書が無い）
+        P->>IDX: read_by に該当するエントリを選ぶ（起動したプロジェクトを除外するため該当しない）
+        P-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルが作られていない
+      - 既読の履歴ファイルが作られていない
+      - 標準出力が空
+      - 終了コードが `0`
+    test: test_normal_when_read_by_project_excluded
+  - name: 正常系（除外するプロジェクトでルールをBashで読む）
+    summary: 起動したプロジェクトを除外するエントリのみが指すルールを、Bash の読むコマンドで読んでも記録しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 索引
+        description: ルールの場所を持ち、`projects.exclude` に起動するプロジェクト名を記載したエントリを 1 つ持つ
+      - name: CLAUDE_PROJECT_DIR
+        description: フォルダ名が `projects.exclude` の値と一致するフォルダ
+      - name: 既読の記録
+        description: 空の一時フォルダ
+      - name: 入力
+        description: 正常系（Bashで読む）と同じ（`cat {ルールの場所の相対パス}`）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant P as 既読の記録
+        participant IDX as 索引
+
+        CC->>P: 標準入力（Bash・コマンド）
+        P->>P: 読むコマンドの引数からパスを取り出す
+        P->>IDX: 読む（起動したプロジェクトを除外するため該当しない）
+        P-->>CC: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 記録ファイルが作られていない
+      - 既読の履歴ファイルが作られていない
+      - 終了コードが `0`
+    test: test_normal_when_bash_project_excluded
 lead: Read・Bash・MCP のツールで全体を読んだルールの場所を本文のハッシュと一緒に既読として記録するフックを定め、既読の判定を修正するときに参照する。
 idempotent: true
 side_effects: そのセッションの既読の記録ファイルへルールの場所と本文のハッシュを 1 行ずつ追記し、既読の履歴ファイルへ同じ場所の行を 1 行ずつ追記する
@@ -950,6 +1054,7 @@ constraints:
       - 制約「記録する場所」の表のとおり
       - 案内用の `tools`・`args` に該当しただけのエントリは記録しない
       - `enabled: false` のエントリは、ルールの場所も `read_by` も `read_tool` も照合に使用しない
+      - 起動したプロジェクトを除外するエントリも同じく使用しない（ルール案内の制約「除外するプロジェクト」）
       - 変数参照を置き換えた後の `rule` が `http://` か `https://` で始まるエントリは読み飛ばし、記録しない
       - 読み飛ばしの理由は記載せず、ログにも書き込まない
       - 同じ索引を読むルール案内が、URL のエントリを読み飛ばした理由を案内とログに記載する
