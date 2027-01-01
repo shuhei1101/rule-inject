@@ -11,7 +11,7 @@ import subprocess
 import time
 import uuid
 import warnings
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -28,9 +28,11 @@ ARTIFACT = "test-log"
 LOG_FILE = "test.log"
 BRANCH_PREFIX = "test-workflow/"
 
-# キャッシュのキーのハッシュを求めるファイル（workflow の hashFiles の引数の順）
+# uv のキャッシュのキーのハッシュを求めるファイル（workflow の cache-dependency-glob の順）
 LOCK_FILES = ("uv.lock", ".python-version")
-CACHE_KEY_PREFIX = "python-deps-Linux-"
+# Python のキャッシュのキーのハッシュを求めるファイル
+PYTHON_FILES = (".python-version",)
+PYTHON_KEY_PREFIX = "uv-python-Linux-"
 
 # git・gh の 1 回の操作を待つ上限の秒数。最長の実測（gh run download の 6.87 秒）に、ネットワークの遅延を見込んだ値
 COMMAND_TIMEOUT_SEC = 120
@@ -71,6 +73,19 @@ class RunResult:
     jobs: dict[str, JobResult]
 
 
+@dataclass(frozen=True)
+class CacheKeys:
+    """ブランチのファイルから求めた、uv と Python のキャッシュのキー。"""
+
+    # setup-uv のキーは、途中にランナーの OS のバージョンなどを含むため、末尾のハッシュのみを持つ
+    uv_digest: str
+    python: str
+
+    def matches_uv(self, key: str) -> bool:
+        """キーが uv のキャッシュのものかを返却する。"""
+        return key.startswith("setup-uv-") and key.endswith(f"-{self.uv_digest}")
+
+
 # 検証用のブランチを push する前に、worktree へ適用する変更
 type Mutation = Callable[[Path], None]
 type BranchFactory = Callable[[Mutation], str]
@@ -82,6 +97,8 @@ type RunCanceller = Callable[[str], None]
 type LogReader = Callable[[str], str]
 type ArtifactLister = Callable[[str], list[str]]
 type CacheLister = Callable[[str], list[str]]
+type CacheKeyReader = Callable[[Path], CacheKeys]
+type JobLogReader = Callable[[str, str], str]
 
 
 def _describe_failure(result: subprocess.CompletedProcess[str]) -> str:
@@ -203,6 +220,22 @@ def _list_caches(ref: str) -> dict[str, str]:
     }
 
 
+def _hash_files(names: Iterable[str], read: Callable[[str], bytes]) -> str:
+    """ファイルの内容から、workflow の hashFiles と同じハッシュを求める。"""
+    digest = hashlib.sha256()
+    for name in names:
+        digest.update(hashlib.sha256(read(name)).digest())
+    return digest.hexdigest()
+
+
+def _build_cache_keys(read: Callable[[str], bytes]) -> CacheKeys:
+    """ファイルの内容を返却する関数から、キャッシュのキーを求める。"""
+    return CacheKeys(
+        uv_digest=_hash_files(LOCK_FILES, read),
+        python=PYTHON_KEY_PREFIX + _hash_files(PYTHON_FILES, read),
+    )
+
+
 def _clean_up(branch: str, worktree: Path) -> list[str]:
     """ブランチで実行中の workflow・保存されたキャッシュ・ブランチ・worktree を削除し、失敗した操作を返却する。"""
     failures: list[str] = []
@@ -270,16 +303,28 @@ def branch_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[B
 
 
 @pytest.fixture
-def develop_cache() -> None:
-    """develop に依存のキャッシュがあることを確認する。"""
+def develop_cache() -> CacheKeys:
+    """develop に uv と Python のキャッシュがあることを確認し、キーを返却する。"""
     _read(["git", "fetch", "origin", "develop"])
-    digest = hashlib.sha256()
-    for name in LOCK_FILES:
-        content = _run(["git", "show", f"origin/develop:{name}"]).stdout
-        digest.update(hashlib.sha256(content.encode()).digest())
-    key = CACHE_KEY_PREFIX + digest.hexdigest()
-    if key not in _list_caches("refs/heads/develop").values():
-        pytest.fail(f"前提の develop のキャッシュがありません: {key}")
+    keys = _build_cache_keys(
+        lambda name: _run(["git", "show", f"origin/develop:{name}"]).stdout.encode()
+    )
+    caches = _list_caches("refs/heads/develop").values()
+    if not any(keys.matches_uv(key) for key in caches):
+        pytest.fail(f"前提の develop の uv のキャッシュがありません: {keys.uv_digest}")
+    if keys.python not in caches:
+        pytest.fail(f"前提の develop の Python のキャッシュがありません: {keys.python}")
+    return keys
+
+
+@pytest.fixture
+def cache_key_reader() -> CacheKeyReader:
+    """worktree のファイルから、保存されるキャッシュのキーを求める関数を返却する。"""
+
+    def _read_keys(worktree: Path) -> CacheKeys:
+        return _build_cache_keys(lambda name: (worktree / name).read_bytes())
+
+    return _read_keys
 
 
 @pytest.fixture
@@ -376,6 +421,18 @@ def log_reader(tmp_path: Path) -> LogReader:
         return (destination / LOG_FILE).read_text(encoding="utf-8")
 
     return _read_log
+
+
+@pytest.fixture
+def job_log_reader() -> JobLogReader:
+    """実行のログから、ジョブの行のみを返却する関数を返却する。"""
+
+    def _read_job_log(run_id: str, job: str) -> str:
+        log = _read(["gh", "run", "view", run_id, "--log"]).stdout
+        # gh は、行の先頭にジョブの名前とタブを出力する
+        return "\n".join(line for line in log.splitlines() if line.startswith(f"{job}\t"))
+
+    return _read_job_log
 
 
 @pytest.fixture

@@ -1,0 +1,20 @@
+docs:
+  - page: docs/library/LIB-273-2.yaml
+    new: false
+    change: enable-cache を使用しない決定を、uv のキャッシュを setup-uv で保存する決定に変更する。カタログに prune-cache・cache-dependency-glob を追加し、検証記録を変更後の構成での実行に更新する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T09:07:02.868950+00:00'
+  - page: docs/test-procedure/TP-122-1.yaml
+    new: false
+    change: E2E テストの層の前提から、変更前のキャッシュのキーの接頭辞 python-deps- を削除し、必要なキャッシュを uv と Python に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T09:07:02.868950+00:00'
+scope_out:
+  - item: '#295 で変更したタイムアウトと待ちの処理の、ランナーでの確認の記録'
+    reason: キャッシュの構成の変更とは別の確認で、停止中の Issue がある
+    plan: '#297'
+  - item: develop に残る変更前のキー（python-deps-）のキャッシュの削除
+    reason: 変更後は参照されず、7 日アクセスの無いキャッシュとして GitHub が削除するため対応しない
+    plan: none

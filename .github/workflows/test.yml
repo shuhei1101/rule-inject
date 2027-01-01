@@ -49,28 +49,22 @@ jobs:
       - name: uv をインストールする
         uses: astral-sh/setup-uv@v10.4.2
         with:
-          # uv のキャッシュは「依存のキャッシュを復元する」で .venv と一緒に保存する
-          enable-cache: false
+          enable-cache: true
+          prune-cache: false
+          # 既定の対象に .python-version が含まれないため、キーに使用するファイルを指定する
+          cache-dependency-glob: |
+            uv.lock
+            .python-version
 
-      - name: uv のフォルダを取得する
-        id: uv-dirs
-        run: |
-          echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
-          echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
-
-      # パスとキーはジョブ cache と同じにする
-      - name: 依存のキャッシュを復元する
-        id: deps-cache
+      # uv のキャッシュの入力と、Python のキャッシュのパス・キーは、ジョブ cache と同じにする
+      - name: Python のキャッシュを復元する
         uses: actions/cache@v6
         with:
-          path: |
-            .venv
-            ${{ steps.uv-dirs.outputs.cache }}
-            ${{ steps.uv-dirs.outputs.python }}
-          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+          path: ${{ env.UV_PYTHON_INSTALL_DIR }}
+          key: uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}
 
+      # .venv はキャッシュしないため、キャッシュを復元できた場合も実行する
       - name: 依存をインストールする
-        if: steps.deps-cache.outputs.cache-hit != 'true'
         run: uv sync --frozen
 
       - name: テストを実行する
@@ -146,25 +140,19 @@ jobs:
       - name: uv をインストールする
         uses: astral-sh/setup-uv@v10.4.2
         with:
-          enable-cache: false
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: |
+            uv.lock
+            .python-version
 
-      - name: uv のフォルダを取得する
-        id: uv-dirs
-        run: |
-          echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
-          echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
-
-      # パスとキーはジョブ test と同じにする
-      - name: 依存のキャッシュを復元する
-        id: deps-cache
+      # uv のキャッシュの入力と、Python のキャッシュのパス・キーは、ジョブ test と同じにする
+      - name: Python のキャッシュを復元する
         uses: actions/cache@v6
         with:
-          path: |
-            .venv
-            ${{ steps.uv-dirs.outputs.cache }}
-            ${{ steps.uv-dirs.outputs.python }}
-          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+          path: ${{ env.UV_PYTHON_INSTALL_DIR }}
+          key: uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}
 
+      # .venv はキャッシュしないため、キャッシュを復元できた場合も実行する
       - name: 依存をインストールする
-        if: steps.deps-cache.outputs.cache-hit != 'true'
         run: uv sync --frozen
