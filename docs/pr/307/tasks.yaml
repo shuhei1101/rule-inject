@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T09:00:18.620985+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-273-1 のキャッシュの制約・フロー図・期待値を修正する
+    updated_by: planner
+    updated_at: '2027-01-01T09:07:03.592354+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーとエージェントを変更しない
@@ -83,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T09:00:18.620985+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: LIB-273-2 と TP-122-1 を修正する。LIB-273-2 の検証記録は、ランナーでの確認の後に記載する
+    status: done
+    note: LIB-273-2 と TP-122-1 は、インターフェース定義設計の工程で修正済み
+    updated_by: planner
+    updated_at: '2027-01-01T09:07:03.592354+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: workflow の変更で、対象になる単体テストが無い
@@ -95,4 +99,4 @@ tasks:
     note: test.yml を修正し、作業ブランチのランナーで、キャッシュを復元した実行の成功を確認する
   - process: 結合テスト作成
     status: todo
-    note: workflow の E2E テスト（tests/e2e/workflow/）の修正を含む。E2E テストの全件実行は、マージの後の反映作業で実施する
+    note: workflow の E2E テスト（tests/e2e/workflow/）の修正と、develop のキャッシュを前提にする 2 件を除く実行を含む。全件実行は、マージの後の反映作業で実施する
