@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 import shutil
 import uuid
@@ -15,7 +14,10 @@ if TYPE_CHECKING:
     from tests.e2e.workflow.conftest import (
         ArtifactLister,
         BranchFactory,
+        CacheKeyReader,
+        CacheKeys,
         CacheLister,
+        JobLogReader,
         JobResult,
         LogReader,
         PushRunFinder,
@@ -27,8 +29,7 @@ if TYPE_CHECKING:
 
 CHECKOUT = "ブランチを取得する"
 SETUP_UV = "uv をインストールする"
-UV_DIRS = "uv のフォルダを取得する"
-RESTORE = "依存のキャッシュを復元する"
+RESTORE = "Python のキャッシュを復元する"
 SYNC = "依存をインストールする"
 RUN_TESTS = "テストを実行する"
 SAVE_LOG = "ログを成果物に保存する"
@@ -37,13 +38,12 @@ SAVE_LOG = "ログを成果物に保存する"
 SETUP_STEPS = {
     CHECKOUT: "success",
     SETUP_UV: "success",
-    UV_DIRS: "success",
     RESTORE: "success",
 }
-# キャッシュを復元し、全件が pass したジョブ test の step
+# 全件が pass したジョブ test の step
 PASSED_STEPS = {
     **SETUP_STEPS,
-    SYNC: "skipped",
+    SYNC: "success",
     RUN_TESTS: "success",
     SAVE_LOG: "success",
 }
@@ -78,7 +78,7 @@ def _replace_tests(worktree: Path, files: dict[str, str]) -> None:
 
 
 def _change_cache_key(worktree: Path) -> None:
-    """uv.lock の末尾に実行ごとに異なるコメントを追加し、キャッシュのキーのみを変える。"""
+    """uv.lock の末尾に実行ごとに異なるコメントを追加し、uv のキャッシュのキーのみを変える。"""
     with (worktree / "uv.lock").open("a", encoding="utf-8") as file:
         file.write(f"# {uuid.uuid4().hex}\n")
 
@@ -106,14 +106,23 @@ def _assert_steps(job: JobResult, expected: dict[str, str]) -> None:
     assert {name: job.steps[name].conclusion for name in expected} == expected
 
 
-@pytest.mark.usefixtures("develop_cache")
+def _assert_restored(log: str, keys: CacheKeys) -> None:
+    """ジョブのログに、uv と Python のキャッシュをキーで復元した行があることを確認する。"""
+    uv_message = "cache restored from GitHub Actions cache with key: "
+    uv_keys = [line.split(uv_message)[1] for line in log.splitlines() if uv_message in line]
+    assert [key for key in uv_keys if keys.matches_uv(key)]
+    assert f"Cache restored from key: {keys.python}" in log
+
+
 def test_normal(
+    develop_cache: CacheKeys,
     branch_factory: BranchFactory,
     workflow_dispatcher: WorkflowDispatcher,
     run_waiter: RunWaiter,
+    job_log_reader: JobLogReader,
     log_reader: LogReader,
 ) -> None:
-    """develop のキャッシュを復元し、層の全件が pass して成功で終わる（正常系）。"""
+    """develop の uv と Python のキャッシュを復元し、層の全件が pass して成功で終わる（正常系）。"""
     # 準備
     branch = branch_factory(
         lambda worktree: _replace_tests(worktree, {"tests/unit/test_probe.py": PASSING_TEST})
@@ -126,11 +135,11 @@ def test_normal(
     # 検証
     assert result.conclusion == "success"
     _assert_steps(result.jobs["test"], PASSED_STEPS)
+    _assert_restored(job_log_reader(run_id, "test"), develop_cache)
     assert result.jobs["cache"].conclusion == "skipped"
     assert re.search(r"^=+ 1 passed in ", log_reader(run_id), re.MULTILINE)
 
 
-@pytest.mark.usefixtures("develop_cache")
 def test_normal_when_paths_given(
     branch_factory: BranchFactory,
     workflow_dispatcher: WorkflowDispatcher,
@@ -165,14 +174,17 @@ def test_normal_when_cache_missing(
     branch_factory: BranchFactory,
     workflow_dispatcher: WorkflowDispatcher,
     run_waiter: RunWaiter,
+    cache_key_reader: CacheKeyReader,
     cache_lister: CacheLister,
 ) -> None:
-    """依存をインストールしてテストを実行し、キャッシュを保存する（正常系: キャッシュが無い）。"""
-
+    """依存を取得してテストを実行し、uv のキャッシュを保存する（正常系: キャッシュが無い）。"""
     # 準備
+    keys: list[CacheKeys] = []
+
     def _mutate(worktree: Path) -> None:
         _replace_tests(worktree, {"tests/nfr/test_probe.py": PASSING_TEST})
         _change_cache_key(worktree)
+        keys.append(cache_key_reader(worktree))
 
     branch = branch_factory(_mutate)
 
@@ -181,26 +193,25 @@ def test_normal_when_cache_missing(
 
     # 検証
     assert result.conclusion == "success"
-    _assert_steps(result.jobs["test"], {**PASSED_STEPS, SYNC: "success"})
-    assert [key for key in cache_lister(branch) if key.startswith("python-deps-")]
+    _assert_steps(result.jobs["test"], PASSED_STEPS)
+    assert [key for key in cache_lister(branch) if keys[0].matches_uv(key)]
 
 
 def test_normal_when_cache_job(
     branch_factory: BranchFactory,
     push_run_finder: PushRunFinder,
     run_waiter: RunWaiter,
+    cache_key_reader: CacheKeyReader,
     cache_lister: CacheLister,
 ) -> None:
     """push で、テストを実行せずに依存のキャッシュを保存する（正常系: キャッシュの作成）。"""
     # 準備
-    digest = hashlib.sha256()
+    keys: list[CacheKeys] = []
 
     def _mutate(worktree: Path) -> None:
         _enable_push(worktree)
         _change_cache_key(worktree)
-        # 変更後のファイルから、保存されるキーのハッシュを求める
-        for name in ("uv.lock", ".python-version"):
-            digest.update(hashlib.sha256((worktree / name).read_bytes()).digest())
+        keys.append(cache_key_reader(worktree))
 
     # 実行
     branch = branch_factory(_mutate)
@@ -210,27 +221,29 @@ def test_normal_when_cache_job(
     assert result.conclusion == "success"
     assert result.jobs["test"].conclusion == "skipped"
     _assert_steps(result.jobs["cache"], {**SETUP_STEPS, SYNC: "success"})
-    assert f"python-deps-Linux-{digest.hexdigest()}" in cache_lister(branch)
+    assert [key for key in cache_lister(branch) if keys[0].matches_uv(key)]
 
 
-@pytest.mark.usefixtures("develop_cache")
 def test_normal_when_cache_job_restored(
+    develop_cache: CacheKeys,
     branch_factory: BranchFactory,
     push_run_finder: PushRunFinder,
     run_waiter: RunWaiter,
+    job_log_reader: JobLogReader,
 ) -> None:
-    """push でキャッシュを復元し、依存をインストールせずに終わる（正常系: キャッシュが残っている）。"""
+    """push で、キャッシュを復元して依存をインストールし、テストを実行せずに終わる（正常系: キャッシュが残っている）。"""
     # 実行
     branch = branch_factory(_enable_push)
-    result = run_waiter(push_run_finder(branch))
+    run_id = push_run_finder(branch)
+    result = run_waiter(run_id)
 
     # 検証
     assert result.conclusion == "success"
     assert result.jobs["test"].conclusion == "skipped"
-    _assert_steps(result.jobs["cache"], {**SETUP_STEPS, SYNC: "skipped"})
+    _assert_steps(result.jobs["cache"], {**SETUP_STEPS, SYNC: "success"})
+    _assert_restored(job_log_reader(run_id, "cache"), develop_cache)
 
 
-@pytest.mark.usefixtures("develop_cache")
 def test_error_when_test_fails(
     branch_factory: BranchFactory,
     workflow_dispatcher: WorkflowDispatcher,
@@ -255,7 +268,6 @@ def test_error_when_test_fails(
     assert re.search(r"^=+ 1 failed in ", log, re.MULTILINE)
 
 
-@pytest.mark.usefixtures("develop_cache")
 def test_error_when_output_stops(
     branch_factory: BranchFactory,
     workflow_dispatcher: WorkflowDispatcher,
@@ -279,7 +291,6 @@ def test_error_when_output_stops(
     assert "秒を超えて変わらないため、テストを停止しました" in log_reader(run_id)
 
 
-@pytest.mark.usefixtures("develop_cache")
 @pytest.mark.parametrize(
     ("layer", "paths", "reason"),
     [
@@ -381,7 +392,6 @@ def test_error_when_cache_job_fails(
     assert cache_lister(branch) == []
 
 
-@pytest.mark.usefixtures("develop_cache")
 def test_error_when_cancelled(
     branch_factory: BranchFactory,
     workflow_dispatcher: WorkflowDispatcher,
