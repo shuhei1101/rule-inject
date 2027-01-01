@@ -33,8 +33,9 @@ selection:
   candidates: astral-sh/setup-uv
   decision: uv の提供元の公式の Action
   consequences: |-
-    `enable-cache` は使用せず、`actions/cache` で `.venv`・uv のキャッシュ・Python をまとめて保存する。
-    `enable-cache` は、`uv sync` を実行しなかったジョブでも uv のキャッシュを保存し、依存の無いキャッシュが残るため
+    uv のキャッシュは `enable-cache` で保存し、uv が入れた Python は `actions/cache` で保存する。
+    `enable-cache` は、`uv sync` を実行しなかったジョブでも uv のキャッシュを保存する。
+    依存の無いキャッシュを残さないように、使用するジョブは `uv sync` を毎回実行する
 install: 'workflow の step に `uses: astral-sh/setup-uv@v10.4.2` と、`with` の入力を記載する'
 catalogs:
   - name: 設定
@@ -43,6 +44,18 @@ catalogs:
       - name: enable-cache
         kind: 入力
         purpose: uv のキャッシュを Actions のキャッシュに保存・復元する（既定 `auto`。GitHub のランナーでは有効）
+        description: |-
+          保存はジョブの終了時の post step で実行し、ジョブが成功した場合のみ保存する（`post-if: success()`）。キーに一致するキャッシュを復元した場合は保存しない。
+          キーは `setup-uv-` で始まり、ランナーの OS のバージョンなどを含み、`cache-dependency-glob` のファイルのハッシュで終わる
+      - name: prune-cache
+        kind: 入力
+        purpose: 保存の前に、ビルド済みの wheel をキャッシュから削除する（既定 `false`）
+      - name: cache-dependency-glob
+        kind: 入力
+        purpose: キャッシュのキーのハッシュを求めるファイルの glob
+        description: |-
+          既定は `**/pyproject.toml`・`**/uv.lock` などで、`.python-version` を含まない。
+          ハッシュは、同じファイルを同じ順に指定した workflow の `hashFiles` の値と一致する
   - name: uv の環境変数とコマンド
     version: '2026-12-22'
     entries:
@@ -50,21 +63,26 @@ catalogs:
         kind: 環境変数
         purpose: 使用する Python の選び方
         description: '`only-managed` は、ランナーのイメージの Python を使用せず、uv が管理する Python をインストールする'
-      - name: uv cache dir
-        kind: コマンド
-        purpose: uv のキャッシュのフォルダを出力する
-      - name: uv python dir
-        kind: コマンド
-        purpose: uv が管理する Python のフォルダを出力する
+      - name: UV_CACHE_DIR
+        kind: 環境変数
+        purpose: uv のキャッシュのフォルダ。キャッシュが有効な場合に `setup-uv` が設定し、後の step の `uv` も使用する
+      - name: UV_PYTHON_INSTALL_DIR
+        kind: 環境変数
+        purpose: uv が Python をインストールするフォルダ。`setup-uv` が常に設定し、後の step で `env` から参照できる
       - name: uv sync --frozen
         kind: コマンド
         purpose: '`uv.lock` を更新せずに、記載されたバージョンの依存を `.venv` にインストールする'
 verification:
   state: 済
   detail: |-
-    作業ブランチへの push で、uv のインストールと `uv sync --frozen` が成功した。
-    workflow には `enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した。
-    `uv cache dir`・`uv python dir` のフォルダを、`actions/cache` で保存した。
-    復元した `.venv` で `uv sync` を実行せずに、テストが全件 pass した。
-    記録は[実行](https://github.com/shuhei1101/rule-inject/actions/runs/50980548386)にある。
-  date: '2026-12-22'
+    測定用の workflow を一時のブランチへの push で実行し、次の挙動を確認した。
+
+    | 実行 | 確認した挙動 |
+    | --- | --- |
+    | [1 回目](https://github.com/shuhei1101/rule-inject/actions/runs/53116650409) | キャッシュが無い場合は、ジョブの成功時に uv のキャッシュを保存する。キーの末尾は `hashFiles('uv.lock', '.python-version')` の値と一致する |
+    | [2 回目](https://github.com/shuhei1101/rule-inject/actions/runs/53116724427) | 復元した uv のキャッシュと Python から、`uv sync --frozen` が `.venv` を作成する。復元したキャッシュは再保存しない |
+    | [3 回目](https://github.com/shuhei1101/rule-inject/actions/runs/53116825184) | `actions/cache` の `path` に、`env.UV_PYTHON_INSTALL_DIR` を指定できる |
+
+    復元した場合は、ログに `cache restored from GitHub Actions cache with key: {キー}` を出力する。
+    測定用の workflow は、テストを実行しない 1 つのジョブのみを持つ。
+  date: '2027-01-01'
